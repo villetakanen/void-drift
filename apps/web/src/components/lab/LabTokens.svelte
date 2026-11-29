@@ -1,6 +1,6 @@
 <script lang="ts">
+import Logo from "@void-drift/design-system/Logo.svelte";
 import { onMount } from "svelte";
-import Logo from "../Logo.svelte";
 import "./catalog.css";
 
 // Colour roles from core tokens.css, rendered and measured in this browser.

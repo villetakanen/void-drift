@@ -21,6 +21,7 @@ follows:
 | --- | --- |
 | [ShipCAD root spec](../../specs/shipCAD/spec.md) | The authority for this epic. Checked by `human:ville-takanen` on 2026-11-27, then amended on 2026-11-29 to move the route into the package. The amended text has no human check yet. |
 | [Design draft](README.md) with its [lighting](02-lighting-and-colormaps.md) and [workspace and SVG](03-svg-and-agent-brief.md) parts | Unverified drafts of 2026-11-27, written before the root spec. Design input only. |
+| [UI direction](04-ui-direction.md) with its [mockups](04-ui-direction-mockups.html) | Unverified proposal of 2026-11-29 for a CAD-style interface. Design input only; the direction is not chosen. |
 | Implementation | None. Read at `91e532e4` on 2026-11-29: there is no `packages/ship-cad`, no `/lab/ship-cad` route and no ShipCAD test. |
 | The week's scope below | Proposal by the generating agent. |
 

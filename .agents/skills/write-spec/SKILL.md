@@ -2,8 +2,8 @@
 name: write-spec
 description: Create or amend a living feature spec, resolve questions about expected behaviour, or propose how to organise a repository’s specs.
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-11-26T10:18:26Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-29T02:39:11Z"
 verified: []
 ---
 
@@ -25,12 +25,25 @@ Read the request, the governing spec and its neighbours, and enough of the imple
 Use the feature name as the title. Take the required headings, their order and the scenario syntax from [template.md](template.md).
 
 - Explain who needs the feature and what they are trying to do. One sentence often suffices.
-- State the agreed behaviour. In a Blueprint, write a single rule directly under the heading. Use `### Architecture` to explain responsibilities or interfaces and `### Constraints` for limits or rules that hold across cases. Either is optional. Link to a source file or schema when it answers a reader’s question.
+- State the agreed behaviour. In a Blueprint, write a single rule directly under the heading. Use `### Architecture` to explain responsibilities or interfaces and `### Constraints` for limits or rules that hold across cases. Either is optional.
 - Give each scenario a name, a starting condition, an action or event and an observable outcome. When the template uses fenced Gherkin, keep the scenarios in one block and repeat the spec title after `Feature:`. Keep boundary examples that show what happens at or beyond a limit.
 
 Use the brief, governing spec and explicit decisions to establish expected behaviour. Put undecided outcomes in the handover. Carry a regression guardrail forward as a general rule or as the outcome of a particular action. For example, keeping a details panel open after switching projects belongs in the switching scenario. Preserve distinct promises from older checklists. Keep acceptance criteria, checkboxes, task lists and test instructions out of specs.
 
-Split out a part when it can change independently. Link parent and child both ways. Use the [guide to splitting specs](references/splitting.md) for child specs and bulky attachments.
+### Keep the spec compact
+
+Give each requirement one authoritative home. Keep shared rules in the nearest governing spec and link to them from children. Link to schemas, code or configuration for details they define; keep the promised behaviour in the spec.
+
+| To show | Prefer |
+| --- | --- |
+| Comparable rules, roles, limits or cases | A table |
+| Dependency direction, topology or flow | Mermaid |
+| A starting condition, action and observable outcome | Gherkin |
+| Purpose, an invariant or a reason that changes a decision | Short prose |
+
+Before handoff, remove prose that merely introduces or repeats a table, diagram or scenario. Delete a duplicated rule only if the surviving text preserves its scope, conditions and exceptions. An example does not replace a general rule.
+
+Aim for about 100 lines, not as a minimum or a gate. Above 120, review scope and duplication before splitting. Split out a part when it can change independently. Link parent and child both ways. Use the [guide to splitting specs](references/splitting.md) for child specs and bulky attachments. The [ShipCAD root spec](../../../docs/specs/shipCAD/spec.md) shows how these formats can work together.
 
 ## Record and hand over the change
 

@@ -18,7 +18,7 @@ Tabs, bounded numeric inputs and flight thrust pads share input foundations whil
 ### Architecture
 
 **Source of truth:** `packages/core/src/lib/styles/tokens.css`,
-`apps/web/src/components/inputs/SegmentedControl.svelte`, `apps/web/src/components/inputs/RingSlider.svelte`,
+`apps/web/src/components/inputs/SegmentedControl.svelte`, `packages/design-system/src/RingSlider.svelte`,
 `apps/web/src/components/inputs/Switch.svelte`.
 **References:** `/lab/surfaces`, `/lab/ds/choices`, `/lab/ds/slider`.
 

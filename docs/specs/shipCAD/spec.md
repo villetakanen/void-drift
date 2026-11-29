@@ -1,7 +1,7 @@
 ---
 generated:
-  by: anthropic/claude-fable-5-2
-  at: "2026-11-29T03:15:15Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-11-29T07:27:15Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-27T20:14:53Z"
@@ -52,12 +52,19 @@ flowchart LR
 | Portability | The SVG master carries the editable hull and its rendered artwork. The reference sketch and its calibration stay in the local workspace. |
 | Runtime isolation | Game routes and packages do not import ShipCAD code or colormap tables, and player-facing bundles do not ship either. Game integration is a reviewed source change, not a runtime import. |
 | Shell boundary | `apps/web` holds no ShipCAD source file; removing the integration entry and the dependency removes ShipCAD from the site. |
-| UI dependencies | ShipCAD does not import from `apps/web`. Reuse Design System primitives through a shared UI boundary; do not copy them into ShipCAD or add Design System code to `packages/core`. |
+| UI dependencies | ShipCAD does not import from `apps/web`. Compose the [Page header](../factory/design-system/page-header/spec.md) and other Design System primitives through a shared UI boundary; do not copy them into ShipCAD or add Design System code to `packages/core`. |
 
 ## Scenarios
 
 ```gherkin
 Feature: ShipCAD
+
+  Scenario: Open the authoring workspace
+    Given a viewport at least 1280 CSS px wide
+    When I open /lab/ship-cad
+    Then the shared Page header spans the workspace with plain ShipCAD identity
+    And the bow-up editing stage sits beside a distinct inspector for hull controls and scale previews
+    And there is no Lab navigation tray
 
   Scenario: Author a hull from a sketch
     Given I have a reference sketch behind the bow-up grid

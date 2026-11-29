@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import PageHeader from "../components/PageHeader.svelte";
+import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
+import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import "@void-drift/core/styles/reset.css";
 import "@void-drift/core/styles/tokens.css";
 import "@void-drift/core/styles/typography.css";
@@ -27,10 +28,7 @@ const { study } = Astro.props;
         title="Design studies"
         pageName={study?.title}
         href="/lab/studies"
-        links={[
-          { href: "/lab/ds", label: "DS" },
-          { href: "/lab", label: "lab" },
-        ]}
+        links={developmentSiteLinks("/lab/studies")}
         navigationLabel="Development sites"
       />
     </div>

@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ShipCAD UI direction mockups</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"
+    >
+    <style>
+    /*
+  Mockups for docs/epics/shipCAD/04-ui-direction.md.
+  Illustrative only: colours approximate packages/core tokens by eye, and the
+  frames are drawn 680px wide, far tighter than the 1280px minimum viewport.
+  Do not copy these values or this markup into ShipCAD.
+*/
+    body {
+      margin: 0;
+      padding: 32px;
+      background: #0c0b14;
+      color: #c9c8d6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+    }
+    h1 {
+      font-size: 16px;
+      color: #fdfdf0;
+      margin: 0 0 8px;
+    }
+    h2 {
+      font-size: 13px;
+      color: #fdfdf0;
+      margin: 32px 0 8px;
+    }
+    p {
+      max-width: 680px;
+      color: #85839a;
+      margin: 0 0 12px;
+      line-height: 1.5;
+    }
+    .frame {
+      width: 680px;
+      background: #07060c;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #2a2640;
+    }
+    .m {
+      color: #85839a;
+    }
+    .f {
+      background: #07060c;
+      border: 1px solid #37324f;
+      border-radius: 2px;
+      padding: 1px 6px;
+      color: #fdfdf0;
+      min-width: 38px;
+      display: inline-block;
+    }
+    .t {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      font-size: 16px;
+      color: #9d9bb0;
+    }
+    .on {
+      background: #f6f34a;
+      color: #07060c;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 10px;
+      gap: 8px;
+    }
+
+    .a .bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 10px;
+      background: #12101c;
+      border-bottom: 1px solid #26223a;
+      height: 26px;
+      white-space: nowrap;
+    }
+    .a .ctx {
+      background: #191628;
+      height: 32px;
+    }
+    .a .rail {
+      width: 34px;
+      background: #12101c;
+      border-right: 1px solid #26223a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 0;
+    }
+    .a .dock {
+      width: 178px;
+      background: #12101c;
+      border-left: 1px solid #26223a;
+    }
+    .a .tab {
+      padding: 6px 10px;
+      color: #85839a;
+    }
+    .a .tab.s {
+      color: #fdfdf0;
+      box-shadow: inset 0 -2px #f6f34a;
+    }
+    .a .h {
+      padding: 6px 10px 4px;
+      color: #85839a;
+      border-top: 1px solid #26223a;
+      margin-top: 6px;
+    }
+    .a .chip {
+      padding: 1px 8px;
+      border-radius: 10px;
+      border: 1px solid #37324f;
+    }
+    .a .chip.s {
+      background: #3a3920;
+      border-color: #f6f34a;
+      color: #f6f34a;
+    }
+
+    .b {
+      position: relative;
+      height: 400px;
+    }
+    .b .fl {
+      position: absolute;
+      background: #1c1930;
+      border: 1px solid #37324f;
+      border-radius: 8px;
+    }
+    .b .t {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+    }
+    .b .f {
+      border-radius: 4px;
+      padding: 2px 6px;
+      min-width: 36px;
+    }
+    </style>
+  </head>
+  <body>
+    <h1>ShipCAD UI direction mockups</h1>
+    <p>
+      Companion to 04-ui-direction.md. Both frames sit below the shared Page
+      header, which is unchanged and not drawn. Tools beyond the shoulder handle
+      are illustrative.
+    </p>
+
+    <h2>Direction A: docked workbench (recommended)</h2>
+    <p>
+      Menu bar, tool settings bar, tool rail, ruled canvas, properties dock,
+      status bar.
+    </p>
+    <div class="frame a">
+      <div class="bar">
+        <span>File</span><span>Edit</span><span>View</span><span>Hull</span
+        ><span>Object</span
+        ><span style="margin-left:auto" class="m"
+          >working-hull.svg · unsaved</span
+        >
+      </div>
+      <div class="bar ctx">
+        <i class="ti ti-vector" style="font-size:16px;color:#f6f34a"></i
+        ><span style="color:#fdfdf0">Vertex</span><span class="m">X</span
+        ><span class="f">14.0</span><span class="m">Y</span
+        ><span class="f">0.0</span><span class="chip s">Mirror</span
+        ><span class="chip">Lock axis</span
+        ><span style="margin-left:auto" class="m"
+          ><i class="ti ti-arrow-back-up" style="font-size:16px"></i>
+          <i class="ti ti-arrow-forward-up" style="font-size:16px"></i></span
+        >
+      </div>
+      <div style="display:flex;height:340px">
+        <div class="rail">
+          <div class="t"><i class="ti ti-pointer"></i></div>
+          <div class="t on"><i class="ti ti-vector"></i></div>
+          <div class="t"><i class="ti ti-triangle"></i></div>
+          <div class="t"><i class="ti ti-flip-vertical"></i></div>
+          <div class="t"><i class="ti ti-rocket"></i></div>
+          <div class="t"><i class="ti ti-photo"></i></div>
+          <div
+            style="height:1px;width:20px;background:#26223a;margin:4px 0"
+          ></div>
+          <div class="t"><i class="ti ti-ruler-2"></i></div>
+          <div class="t"><i class="ti ti-hand-stop"></i></div>
+          <div class="t"><i class="ti ti-zoom-in"></i></div>
+        </div>
+        <div style="flex:1;min-width:0">
+          <svg
+            viewBox="0 0 466 340"
+            width="100%"
+            height="340"
+            role="img"
+            aria-label="Bow-up hull on a grid with rulers, a selected shoulder vertex and its coordinate readout"
+          >
+            <defs>
+              <pattern
+                id="g1"
+                width="12"
+                height="12"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M12 0H0V12"
+                  fill="none"
+                  stroke="#1c1930"
+                  stroke-width="1"
+                />
+              </pattern>
+              <pattern
+                id="g2"
+                width="60"
+                height="60"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M60 0H0V60"
+                  fill="none"
+                  stroke="#2c2846"
+                  stroke-width="1"
+                />
+              </pattern>
+            </defs>
+            <rect width="466" height="340" fill="#07060c" />
+            <rect x="16" y="16" width="450" height="324" fill="url(#g1)" />
+            <rect x="16" y="16" width="450" height="324" fill="url(#g2)" />
+            <rect width="466" height="16" fill="#12101c" />
+            <rect width="16" height="340" fill="#12101c" />
+            <g
+              fill="#85839a"
+              font-size="11"
+              font-family="ui-monospace,Menlo,monospace"
+            >
+              <text x="124" y="12">-20</text>
+              <text x="236" y="12">0</text>
+              <text x="352" y="12">20</text>
+            </g>
+            <g stroke="#56526e">
+              <path
+                d="M60 10v6M120 10v6M180 10v6M240 6v10M300 10v6M360 10v6M420 10v6M10 60h6M10 120h6M6 180h10M10 240h6M10 300h6"
+              />
+            </g>
+            <path d="M240 16V340" stroke="#4a6b7c" stroke-dasharray="4 4" />
+            <polygon
+              points="240,44 156,186 198,262 216,262 216,306 240,306"
+              fill="#86b2c6"
+            />
+            <polygon
+              points="240,44 324,186 282,262 264,262 264,306 240,306"
+              fill="#5f8ea3"
+            />
+            <path
+              d="M240 44L156 186L198 262H216V306H264V262H282L324 186Z"
+              fill="none"
+              stroke="#cfe6f0"
+              stroke-width="1"
+            />
+            <g fill="#07060c" stroke="#cfe6f0">
+              <rect x="237" y="41" width="6" height="6" />
+              <rect x="153" y="183" width="6" height="6" />
+              <rect x="195" y="259" width="6" height="6" />
+              <rect x="279" y="259" width="6" height="6" />
+              <rect x="213" y="303" width="6" height="6" />
+              <rect x="261" y="303" width="6" height="6" />
+            </g>
+            <rect x="320" y="182" width="8" height="8" fill="#f6f34a" />
+            <path
+              d="M324 16V186M16 186H324"
+              stroke="#f6f34a"
+              stroke-width="0.5"
+              stroke-dasharray="2 3"
+            />
+            <path
+              d="M320 0h8v16h-8zM0 182h16v8H0z"
+              fill="#f6f34a"
+              opacity="0.5"
+            />
+            <rect
+              x="334"
+              y="162"
+              width="82"
+              height="20"
+              rx="2"
+              fill="#29243f"
+            />
+            <text
+              x="342"
+              y="176"
+              fill="#fdfdf0"
+              font-size="11"
+              font-family="ui-monospace,Menlo,monospace"
+            >
+              14.0, 0.0
+            </text>
+          </svg>
+        </div>
+        <div class="dock">
+          <div style="display:flex;border-bottom:1px solid #26223a">
+            <span class="tab s">Properties</span><span class="tab">Layers</span>
+          </div>
+          <div style="padding-top:6px">
+            <div class="row"><span class="m">Shoulder half-width</span></div>
+            <div class="row">
+              <span class="f" style="flex:1">14.0</span><span class="m">u</span>
+            </div>
+            <div class="row"><span class="m">Centreline height</span></div>
+            <div class="row">
+              <span class="f" style="flex:1">0.0</span><span class="m">u</span>
+            </div>
+          </div>
+          <div class="h">Preview</div>
+          <div style="display:flex;gap:6px;padding:0 10px">
+            <div
+              style="flex:1;background:#07060c;border:1px solid #26223a;height:74px;display:flex;align-items:center;justify-content:center"
+            >
+              <svg width="26" height="40" viewBox="150 40 180 270">
+                <title>Native scale preview</title>
+                <path
+                  d="M240 44L156 186L198 262H216V306H264V262H282L324 186Z"
+                  fill="#74a2b6"
+                />
+              </svg>
+            </div>
+            <div
+              style="flex:1;background:#07060c;border:1px solid #26223a;height:74px;display:flex;align-items:center;justify-content:center"
+            >
+              <svg width="17" height="26" viewBox="150 40 180 270">
+                <title>Flight scale preview</title>
+                <path
+                  d="M240 44L156 186L198 262H216V306H264V262H282L324 186Z"
+                  fill="#74a2b6"
+                />
+              </svg>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;padding:4px 10px" class="m">
+            <span style="flex:1">Native 1.00</span
+            ><span style="flex:1">Flight 0.65</span>
+          </div>
+        </div>
+      </div>
+      <div class="bar" style="border-top:1px solid #26223a;border-bottom:0">
+        <span style="color:#fdfdf0">x 14.0 y 0.0</span
+        ><span class="chip s">Grid</span><span class="chip s">Snap 1u</span
+        ><span class="chip">Sketch</span
+        ><span class="m" style="margin-left:auto"
+          >Arrows nudge · Home/End limits</span
+        ><span>400%</span>
+      </div>
+    </div>
+
+    <h2>Direction B: floating artboard</h2>
+    <p>
+      Full-bleed canvas with a floating tool pill, contextual bar and inspector
+      cards.
+    </p>
+    <div class="frame b">
+      <svg
+        viewBox="0 0 680 400"
+        width="100%"
+        height="400"
+        style="position:absolute;inset:0"
+        role="img"
+        aria-label="Hull on a grid that fills the whole window, with a selected shoulder vertex"
+      >
+        <defs>
+          <pattern id="h1" width="13" height="13" patternUnits="userSpaceOnUse">
+            <path
+              d="M13 0H0V13"
+              fill="none"
+              stroke="#1a1730"
+              stroke-width="1"
+            />
+          </pattern>
+          <pattern id="h2" width="65" height="65" patternUnits="userSpaceOnUse">
+            <path
+              d="M65 0H0V65"
+              fill="none"
+              stroke="#2a2644"
+              stroke-width="1"
+            />
+          </pattern>
+        </defs>
+        <rect width="680" height="400" fill="url(#h1)" />
+        <rect width="680" height="400" fill="url(#h2)" />
+        <path d="M300 0V400" stroke="#4a6b7c" stroke-dasharray="4 4" />
+        <polygon
+          points="300,50 204,208 252,292 272,292 272,340 300,340"
+          fill="#86b2c6"
+        />
+        <polygon
+          points="300,50 396,208 348,292 328,292 328,340 300,340"
+          fill="#5f8ea3"
+        />
+        <path
+          d="M300 50L204 208L252 292H272V340H328V292H348L396 208Z"
+          fill="none"
+          stroke="#cfe6f0"
+        />
+        <g fill="#07060c" stroke="#cfe6f0">
+          <rect x="297" y="47" width="6" height="6" />
+          <rect x="201" y="205" width="6" height="6" />
+          <rect x="249" y="289" width="6" height="6" />
+          <rect x="345" y="289" width="6" height="6" />
+          <rect x="269" y="337" width="6" height="6" />
+          <rect x="325" y="337" width="6" height="6" />
+        </g>
+        <rect x="392" y="204" width="8" height="8" fill="#f6f34a" />
+      </svg>
+      <div
+        class="fl"
+        style="left:10px;top:60px;padding:4px;display:flex;flex-direction:column;gap:2px"
+      >
+        <div class="t"><i class="ti ti-pointer"></i></div>
+        <div class="t on"><i class="ti ti-vector"></i></div>
+        <div class="t"><i class="ti ti-triangle"></i></div>
+        <div class="t"><i class="ti ti-flip-vertical"></i></div>
+        <div class="t"><i class="ti ti-rocket"></i></div>
+        <div class="t"><i class="ti ti-photo"></i></div>
+        <div class="t"><i class="ti ti-ruler-2"></i></div>
+      </div>
+      <div
+        class="fl"
+        style="left:10px;top:10px;padding:5px 10px;display:flex;gap:10px;align-items:center"
+      >
+        <i class="ti ti-menu-2" style="font-size:16px"></i
+        ><span style="color:#fdfdf0">working-hull</span
+        ><span class="m">unsaved</span>
+      </div>
+      <div
+        class="fl"
+        style="left:176px;bottom:12px;padding:5px 10px;display:flex;gap:10px;align-items:center;border-radius:20px"
+      >
+        <span style="color:#f6f34a">Vertex</span><span class="m">X</span
+        ><span class="f">14.0</span><span class="m">Y</span
+        ><span class="f">0.0</span
+        ><i class="ti ti-flip-vertical" style="font-size:16px;color:#f6f34a"></i
+        ><i class="ti ti-magnet" style="font-size:16px;color:#f6f34a"></i
+        ><i class="ti ti-grid-dots" style="font-size:16px"></i>
+      </div>
+      <div class="fl" style="right:10px;top:10px;width:170px;padding:6px 0">
+        <div class="row">
+          <span style="color:#fdfdf0">Hull</span
+          ><i class="ti ti-chevron-down" style="font-size:16px"></i>
+        </div>
+        <div class="row">
+          <span class="m">Shoulder</span><span class="f">14.0</span>
+        </div>
+        <div class="row">
+          <span class="m">Centreline</span><span class="f">0.0</span>
+        </div>
+      </div>
+      <div class="fl" style="right:10px;top:112px;width:170px;padding:6px 0">
+        <div class="row">
+          <span style="color:#fdfdf0">Preview</span
+          ><i class="ti ti-chevron-down" style="font-size:16px"></i>
+        </div>
+        <div style="display:flex;gap:6px;padding:2px 10px">
+          <div
+            style="flex:1;background:#07060c;height:66px;border-radius:4px;display:flex;align-items:center;justify-content:center"
+          >
+            <svg width="26" height="40" viewBox="200 46 200 298">
+              <title>Native scale preview</title>
+              <path
+                d="M300 50L204 208L252 292H272V340H328V292H348L396 208Z"
+                fill="#74a2b6"
+              />
+            </svg>
+          </div>
+          <div
+            style="flex:1;background:#07060c;height:66px;border-radius:4px;display:flex;align-items:center;justify-content:center"
+          >
+            <svg width="17" height="26" viewBox="200 46 200 298">
+              <title>Flight scale preview</title>
+              <path
+                d="M300 50L204 208L252 292H272V340H328V292H348L396 208Z"
+                fill="#74a2b6"
+              />
+            </svg>
+          </div>
+        </div>
+        <div class="row m"><span>Native</span><span>Flight 0.65</span></div>
+      </div>
+      <div
+        class="fl"
+        style="right:10px;bottom:12px;padding:5px 10px;display:flex;gap:10px;align-items:center;border-radius:20px"
+      >
+        <i class="ti ti-minus" style="font-size:16px"></i><span>400%</span
+        ><i class="ti ti-plus" style="font-size:16px"></i>
+      </div>
+    </div>
+  </body>
+</html>

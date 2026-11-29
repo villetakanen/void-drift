@@ -5,6 +5,7 @@ import mdx from "@astrojs/mdx";
 import svelte from "@astrojs/svelte";
 import sentry from "@sentry/astro/integration";
 import { sentryVitePlugin } from "@sentry/bundler-plugins/vite";
+import shipCad from "@void-drift/ship-cad/astro";
 import { defineConfig } from "astro/config";
 import { generatedWrapperMap } from "./src/lib/generated-wrapper-map.mjs";
 import { sentryBrowserConfig } from "./src/lib/sentry-build-config.mjs";
@@ -104,7 +105,7 @@ export default defineConfig({
   // Preserve the existing MDX parser and rendered content during the upgrade.
   markdown: { processor: unified() },
   envDir: "../../",
-  integrations: [svelte(), mdx(), browserReporting],
+  integrations: [svelte(), mdx(), shipCad(), browserReporting],
   redirects: {
     "/lab/entities/ship": { destination: "/lab/mount-planner", status: 302 },
   },

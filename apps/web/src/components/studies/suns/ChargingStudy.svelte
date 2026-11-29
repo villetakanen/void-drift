@@ -1,6 +1,6 @@
 <script lang="ts">
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import type { BurnId } from "../../../lib/instrument";
-import RingSlider from "../../inputs/RingSlider.svelte";
 import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 import MotionInstrumentScreen from "../../lab/instrument/MotionInstrumentScreen.svelte";
 import type { FieldProfile } from "./charging";

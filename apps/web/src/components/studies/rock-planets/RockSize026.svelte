@@ -11,6 +11,7 @@ import {
   RockBodyPainter,
   updatePlanetOrbit,
 } from "@void-drift/core";
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import {
   applyYellowFamilyProfile,
   type FlightLayerId,
@@ -22,7 +23,6 @@ import {
 } from "@void-drift/mode-a";
 import { onMount, untrack } from "svelte";
 import FlightLayers from "../../FlightLayers.svelte";
-import RingSlider from "../../inputs/RingSlider.svelte";
 import { loadAuthoredRockMaterials } from "./authored-materials";
 import { quiltMineralMaterial } from "./quilted-material";
 import { SphericalSurface } from "./spherical-surface";

@@ -7,6 +7,7 @@ import {
   RockBodyPainter,
   updatePlanetOrbit,
 } from "@void-drift/core";
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import {
   type FlightLayerContexts,
   type FlightLayerId,
@@ -15,7 +16,6 @@ import {
 } from "@void-drift/mode-a";
 import { onMount, untrack } from "svelte";
 import FlightLayers from "../../FlightLayers.svelte";
-import RingSlider from "../../inputs/RingSlider.svelte";
 import {
   loadAuthoredRockMaterials,
   loadMercuryReferenceAtlas,

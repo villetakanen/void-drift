@@ -1,5 +1,6 @@
 <script lang="ts">
 import { COLOR, loadCanvasFonts } from "@void-drift/core";
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import {
   BUILD_FLIGHT_SCALE,
   buildSlotLinks,
@@ -24,7 +25,6 @@ import {
   WASP,
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
-import RingSlider from "../../inputs/RingSlider.svelte";
 import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 
 let { label = "Ship mount planner" }: { label?: string } = $props();

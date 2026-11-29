@@ -1,5 +1,5 @@
 <script lang="ts">
-import RingSlider from "../../inputs/RingSlider.svelte";
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 import FlightSceneInstrument from "../../lab/flight-scene/FlightSceneInstrument.svelte";
 import { EncounterSettings, HullResponse } from "./armed-encounter";

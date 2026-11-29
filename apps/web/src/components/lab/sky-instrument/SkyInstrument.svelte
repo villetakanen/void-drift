@@ -1,8 +1,8 @@
 <script lang="ts">
 import { SkySeedSchema } from "@void-drift/core";
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import { type SkySightline, SOL_SKY, systemSky } from "@void-drift/mode-a";
 import { prepare } from "../../../lib/assets/flight-sky/prepare";
-import RingSlider from "../../inputs/RingSlider.svelte";
 import SideSheet from "../instrument/SideSheet.svelte";
 import SkyView from "./SkyView.svelte";
 

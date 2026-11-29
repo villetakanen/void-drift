@@ -1,5 +1,6 @@
 ---
-import PageHeader from "../components/PageHeader.svelte";
+import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
+import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import Tray from "../components/Tray.svelte";
 import { labPages } from "../data/lab-pages";
 import "@void-drift/core/styles/reset.css";
@@ -57,10 +58,7 @@ const componentLinks = designSystemPages
           title={section}
           pageName={title === section ? undefined : title}
           href="/lab/ds"
-          links={[
-            { href: "/lab", label: "lab" },
-            { href: "/lab/studies", label: "studies" },
-          ]}
+          links={developmentSiteLinks("/lab/ds")}
           navigationLabel="Development sites"
         />
       </div>

@@ -5,6 +5,7 @@ import {
   type RockBodyLighting,
   RockBodyLightingSchema,
 } from "@void-drift/core";
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import {
   type FlightLayerId,
   HABITABLE_RADIUS,
@@ -22,7 +23,6 @@ import {
   PlanetInspectorScene,
 } from "../../../lib/planet-inspector";
 import GameField from "../../GameField.svelte";
-import RingSlider from "../../inputs/RingSlider.svelte";
 import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 import Switch from "../../inputs/Switch.svelte";
 import SideSheet from "../instrument/SideSheet.svelte";

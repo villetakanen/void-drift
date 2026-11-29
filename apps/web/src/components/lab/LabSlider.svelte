@@ -1,6 +1,6 @@
 <script lang="ts">
 import "./catalog.css";
-import RingSlider from "../inputs/RingSlider.svelte";
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 
 let { label = "Slider design system" }: { label?: string } = $props();
 let time = $state(7);

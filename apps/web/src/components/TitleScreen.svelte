@@ -1,5 +1,6 @@
 <script lang="ts">
 import { COLOR, paintBeam } from "@void-drift/core";
+import Logo from "@void-drift/design-system/Logo.svelte";
 import {
   BUILD_FLIGHT_SCALE,
   buildMounts,
@@ -21,7 +22,6 @@ import { version } from "../../package.json";
 import { LANDING_HINTS } from "../data/landing-hints";
 import { isNarrowerThanMinRatio } from "../lib/game-screen";
 import ActionGroup from "./inputs/ActionGroup.svelte";
-import Logo from "./Logo.svelte";
 import PlaygroundStatus from "./PlaygroundStatus.svelte";
 
 let {

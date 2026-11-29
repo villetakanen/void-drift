@@ -1,6 +1,6 @@
 <script lang="ts">
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import { DERELICT_INSTRUMENT_SCENE as config } from "../../lib/flight-scene/derelict-fixture";
-import RingSlider from "../inputs/RingSlider.svelte";
 import FlightSceneInstrument from "./flight-scene/FlightSceneInstrument.svelte";
 
 let { label = "Staged derelict encounter" }: { label?: string } = $props();

@@ -1,4 +1,5 @@
 <script lang="ts">
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import type { Snippet } from "svelte";
 import {
   type BurnId,
@@ -8,7 +9,6 @@ import {
   TICK_RATE,
   type Track,
 } from "../../../lib/instrument";
-import RingSlider from "../../inputs/RingSlider.svelte";
 import BurnRow from "./BurnRow.svelte";
 import Legend from "./Legend.svelte";
 import PathPane from "./PathPane.svelte";

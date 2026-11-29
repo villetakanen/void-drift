@@ -8,6 +8,7 @@ Uncommitted epic draft, started 2026-11-27. Lives in `docs/epics/shipCAD/` rathe
 
 - [02 — Lighting, Mirror X & 11-Step LCH Colormaps](02-lighting-and-colormaps.md)
 - [03 — Workspace, Self-Contained SVG & Agent Brief](03-svg-and-agent-brief.md)
+- [04 — UI Direction: ShipCAD as a CAD Program](04-ui-direction.md), with [mockups](04-ui-direction-mockups.html) (proposal of 2026-11-29)
 
 ---
 

@@ -1,9 +1,9 @@
 <script lang="ts">
+import Logo from "@void-drift/design-system/Logo.svelte";
 import { onMount } from "svelte";
 import { settings } from "../lib/stores/settings";
 import FlightDeck from "./FlightDeck.svelte";
 import Switch from "./inputs/Switch.svelte";
-import Logo from "./Logo.svelte";
 
 // Accept Astro's hydration attribute without an empty-props integration mismatch.
 let _props: { "client:only"?: string } = $props();

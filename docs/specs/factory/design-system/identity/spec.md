@@ -1,17 +1,11 @@
 ---
-
-title: "Spec: Identity"
-status: draft
 generated:
   by: "openai-codex/gpt-6.1-sol"
   at: "2026-11-19T12:32:56+02:00"
-verified:
-- by: "openai-codex/gpt-6.1-sol"
-  at: "2026-11-19T12:33:38+02:00"
-
+verified: []
 ---
 
-# Spec: Identity
+# Identity
 
 ## Blueprint
 
@@ -21,7 +15,7 @@ The linked SVG logomark identifies Void Drift consistently without a served logo
 
 ### Architecture
 
-**Source of truth:** `apps/web/src/components/Logo.svelte`, `apps/web/src/components/logomark.ts`
+**Source of truth:** `packages/design-system/src/Logo.svelte`, `packages/design-system/src/logomark.ts`
 and the `--logomark-height-*` tokens. **Lab:** `/lab/logomark`.
 
 #### Logomark

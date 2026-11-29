@@ -1,4 +1,5 @@
 <script lang="ts">
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import type {
   FlightLayerCanvases,
   FlightLayerContexts,
@@ -32,7 +33,6 @@ import {
 } from "../../../lib/instrument";
 import { settings } from "../../../lib/stores/settings";
 import GameField from "../../GameField.svelte";
-import RingSlider from "../../inputs/RingSlider.svelte";
 import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 import BurnRow from "../instrument/BurnRow.svelte";
 import SideSheet from "../instrument/SideSheet.svelte";

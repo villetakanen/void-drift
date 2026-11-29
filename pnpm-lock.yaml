@@ -68,9 +68,15 @@ importers:
       '@void-drift/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@void-drift/design-system':
+        specifier: workspace:*
+        version: link:../../packages/design-system
       '@void-drift/mode-a':
         specifier: workspace:*
         version: link:../../packages/mode-a
+      '@void-drift/ship-cad':
+        specifier: workspace:*
+        version: link:../../packages/ship-cad
       astro:
         specifier: ^7.4.13
         version: 7.4.13(@astrojs/markdown-remark@7.3.10)(@types/node@24.10.3)(jiti@2.7.0)(yaml@2.9.1)
@@ -97,6 +103,12 @@ importers:
         specifier: ^3.23.8
         version: 3.25.76
 
+  packages/design-system:
+    dependencies:
+      svelte:
+        specifier: ^5.0.0
+        version: 5.59.2
+
   packages/mode-a:
     dependencies:
       '@void-drift/core':
@@ -107,6 +119,27 @@ importers:
         version: 13.1.0
       zod:
         specifier: ^3.23.8
+        version: 3.25.76
+
+  packages/ship-cad:
+    dependencies:
+      '@void-drift/core':
+        specifier: workspace:*
+        version: link:../core
+      '@void-drift/design-system':
+        specifier: workspace:*
+        version: link:../design-system
+      '@void-drift/mode-a':
+        specifier: workspace:*
+        version: link:../mode-a
+      astro:
+        specifier: ^7.4.13
+        version: 7.4.13(@astrojs/markdown-remark@7.3.10)(@types/node@24.10.3)(jiti@2.7.0)(yaml@2.9.1)
+      svelte:
+        specifier: ^5.59.2
+        version: 5.59.2
+      zod:
+        specifier: ^3.25.76
         version: 3.25.76
 
 packages:

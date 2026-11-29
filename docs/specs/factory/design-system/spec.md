@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai/gpt-6.1-terra"
-  at: "2026-11-24T14:37:17+02:00"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-11-29T07:27:15Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-25T09:16:37+02:00"
@@ -19,10 +19,10 @@ part artwork. It keeps the game HUD, menus and
 the Lab consistent in one register, utilitarian sci-fi neon on the void, so a
 screen composes shared definitions instead of inventing its own.
 
-The Design system at `/lab/ds`, [Lab](../../lab/spec.md) at `/lab`, and
-[Studies](../../studies/spec.md) at `/lab/studies` are peer development tools.
+The Design system at `/lab/ds`, [Lab](../../lab/spec.md) at `/lab`,
+[Studies](../../studies/spec.md) at `/lab/studies` and [ShipCAD](../../shipCAD/spec.md) at `/lab/ship-cad` are peer development tools.
 Their URL nesting is a convention. The Design system owns its definitions and
-canonical examples; Lab and Studies consume them without acquiring ownership.
+canonical examples; its peers consume them without acquiring ownership.
 
 ### Architecture
 
@@ -30,8 +30,10 @@ canonical examples; Lab and Studies consume them without acquiring ownership.
   `packages/core/src/lib/ui/colors.ts` mirrors the colours canvas needs;
   `scripts/check-contracts.mjs` keeps them equal.
 - Shared CSS lives beside the tokens: `buttons.css`, `surfaces.css` and
-  `flight.css`. Shared input components live in `apps/web/src/components/inputs/`.
-- `apps/web/src/components/Logo.svelte` draws the logomark from SVG outlines;
+  `flight.css`. RingSlider lives in `packages/design-system` and is imported as
+  `@void-drift/design-system/RingSlider.svelte`. Other shared input components
+  live in `apps/web/src/components/inputs/`.
+- `packages/design-system/src/Logo.svelte` draws the logomark from SVG outlines;
   fonts are self-hosted.
 - The design system has one canonical home, `/lab/ds`. Each app-wide shared
   part has one canonical page at `/lab/ds/<name>`. Instrument-scoped parts are

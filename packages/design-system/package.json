@@ -1,0 +1,15 @@
+{
+  "name": "@void-drift/design-system",
+  "version": "0.7.4",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./RingSlider.svelte": "./src/RingSlider.svelte",
+    "./PageHeader.svelte": "./src/PageHeader.svelte",
+    "./Logo.svelte": "./src/Logo.svelte",
+    "./development-sites": "./src/development-sites.ts"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  }
+}

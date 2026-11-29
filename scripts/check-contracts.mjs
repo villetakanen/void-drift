@@ -271,6 +271,7 @@ const sharedParts = execFileSync(
     "--exclude-standard",
     "--",
     "apps/web/src/components/inputs/*.svelte",
+    "packages/design-system/src/*.svelte",
     "packages/core/src/lib/styles/*.css",
   ],
   { encoding: "utf8" },

@@ -1,5 +1,6 @@
 <script lang="ts">
 import { COLOR, loadCanvasFonts } from "@void-drift/core";
+import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import {
   buildMounts,
   buildSlotLinks,
@@ -36,7 +37,6 @@ import PartCard from "./hangar/PartCard.svelte";
 import SegmentedControl from "./inputs/SegmentedControl.svelte";
 import Switch from "./inputs/Switch.svelte";
 import Tabs from "./inputs/Tabs.svelte";
-import PageHeader from "./PageHeader.svelte";
 import PlaygroundStatus from "./PlaygroundStatus.svelte";
 
 const shipIds = ["wasp", "scout", "fighter", "corvette", "fiddler"] as const;

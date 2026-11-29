@@ -1,6 +1,6 @@
 <script lang="ts">
+import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import Switch from "../inputs/Switch.svelte";
-import PageHeader from "../PageHeader.svelte";
 import ComponentFrame from "./ComponentFrame.svelte";
 
 let {

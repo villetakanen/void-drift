@@ -62,7 +62,7 @@ export const labPages = z.array(labPageSchema).parse([
     purpose: "Page identity, navigation and controls in a single row.",
     group: "design-system",
     source: "production",
-    defines: ["apps/web/src/components/PageHeader.svelte"],
+    defines: ["packages/design-system/src/PageHeader.svelte"],
     spec: "docs/specs/factory/design-system/page-header/spec.md#architecture",
   },
   {
@@ -190,7 +190,7 @@ export const labPages = z.array(labPageSchema).parse([
     purpose: "Ring slider for bounded numeric values.",
     group: "design-system",
     source: "production",
-    defines: ["apps/web/src/components/inputs/RingSlider.svelte"],
+    defines: ["packages/design-system/src/RingSlider.svelte"],
     spec: "docs/specs/factory/design-system/inputs/spec.md#ring-slider",
   },
   {
@@ -263,7 +263,7 @@ export const labPages = z.array(labPageSchema).parse([
     purpose: "The mark and its sizes.",
     group: "design-system",
     source: "production",
-    defines: ["apps/web/src/components/Logo.svelte"],
+    defines: ["packages/design-system/src/Logo.svelte"],
     spec: "docs/specs/factory/design-system/identity/spec.md#architecture",
   },
   {

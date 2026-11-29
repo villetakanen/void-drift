@@ -4,6 +4,7 @@ generated:
   at: "<current RFC 3339 timestamp>"
 verified: []
 # Architecture and Constraints are optional subheadings of Blueprint. Use either, both, or plain prose.
+# Drafting guidance: [Keep the spec compact](SKILL.md#keep-the-spec-compact).
 ---
 
 # Row export

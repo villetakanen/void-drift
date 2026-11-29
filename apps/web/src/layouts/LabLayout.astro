@@ -1,5 +1,6 @@
 ---
-import PageHeader from "../components/PageHeader.svelte";
+import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
+import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import Tray from "../components/Tray.svelte";
 import { labGroups, labPages } from "../data/lab-pages";
 import "@void-drift/core/styles/reset.css";
@@ -49,10 +50,7 @@ const activeHref =
           title="Lab"
           pageName={currentPath === "/lab" ? undefined : title}
           href="/lab"
-          links={[
-            { href: "/lab/ds", label: "DS" },
-            { href: "/lab/studies", label: "studies" },
-          ]}
+          links={developmentSiteLinks("/lab")}
           navigationLabel="Development sites"
         />
       </div>

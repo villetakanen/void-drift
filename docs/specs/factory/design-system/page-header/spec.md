@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-24T15:56:39+00:00"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-11-29T07:27:15Z"
 verified: []
 ---
 
@@ -13,15 +13,15 @@ verified: []
 
 The shared page header combines the brand mark, sub-site name, optional page name, controls
 and navigation. Its current consumers are the Design system at `/lab/ds`, including
-its component pages at earlier URLs, Hangar at `/hangar`, Lab at `/lab` and
-Design Studies at `/lab/studies`. Other game screens retain their existing headers. Design system, Lab and Studies are peer sites; URL
+its component pages at earlier URLs, Hangar at `/hangar`, Lab at `/lab`,
+Design Studies at `/lab/studies`, and ShipCAD at `/lab/ship-cad`. Other game screens retain their existing headers. Design system, Lab, Studies and ShipCAD are peer sites; URL
 nesting does not define ownership. Field Guide also composes this header with Field Guide identity linked to
 `/field-guide` on articles and the article title as its page name. Its host uses
 the same 8px vertical and 16px horizontal padding. Broader adoption requires a separate decision.
 
 ### Architecture
 
-`apps/web/src/components/PageHeader.svelte` owns the semantic header, home-linked
+`packages/design-system/src/PageHeader.svelte` owns the semantic header, home-linked
 Logo, identity text, action region, labelled navigation and single-row layout.
 Pages supply the sub-site name (`title`), optional `pageName`, sub-site destination
 (`href`, defaulting to `/`), navigation label and links, and optional
@@ -35,12 +35,13 @@ the current page name; the overview has no suffix.
 StudyLayout composes Design studies identity and the available study title,
 with peer-site navigation on the right. The sub-site name returns to the
 study index. Its host supplies the UI font while article prose keeps its family,
-H1, status and question. All three hosts provide 8px vertical and 16px horizontal
+H1, status and question. ShipCAD hosts the header above its [authoring workspace](../../../shipCAD/spec.md). All four hosts provide 8px vertical and 16px horizontal
 padding with no divider below the header.
-Each development site supplies links to the other two through the shared header's
-links input: `DS` leads to `/lab/ds`, `lab` to `/lab`, and `studies` to
-`/lab/studies`. The current site is omitted from this navigation, labelled
-Development sites. Existing URLs and package boundaries remain unchanged.
+The Design system, Lab, Studies and ShipCAD layouts supply a shared list of destinations
+through the header's links input. The navigation is labelled Development sites.
+In order, `DS` leads to `/lab/ds`, `lab` to `/lab`, `studies` to `/lab/studies`,
+and `ShipCAD` to `/lab/ship-cad`. Each layout omits its own site from the list.
+The ShipCAD link does not appear in the side trays or game navigation.
 
 Hangar supplies the plain Hangar identity, its persisted Playground Switch as
 an actions snippet, and Settings linking to `/settings?from=hangar`. Its page
@@ -81,7 +82,7 @@ The controls example keeps its state local without changing game settings.
 
 ### Definition of Done
 
-- Design system, Hangar, Lab and Studies layouts compose the shared header.
+- Design system, Hangar, Lab, Studies and ShipCAD layouts compose the shared header.
 - Its MDX overview lists the MDX header page, shared source and this contract.
 - The MDX component page introduces Page header and presents labelled live examples before its input reference.
 - Live examples show the single-row header at supported desktop widths.
@@ -144,16 +145,17 @@ Scenario: Navigate a study with shared identity
 Scenario Outline: Navigate between peer development sites
   Given a page using the <site> layout at a viewport of at least 1280px
   When I inspect its header navigation labelled Development sites
-  Then it has exactly the links <first> to <firstRoute> and <second> to <secondRoute>
+  Then it lists <first>, <second> and <third> in that order
   And it omits a navigation link to the current site
-  When I follow either link
-  Then the corresponding peer-site overview opens
+  When I follow one of the links
+  Then the corresponding site opens
 
   Examples:
-    | site          | first | firstRoute | second  | secondRoute  |
-    | Design system | lab   | /lab       | studies | /lab/studies |
-    | Lab           | DS    | /lab/ds    | studies | /lab/studies |
-    | Studies       | DS    | /lab/ds    | lab     | /lab         |
+    | site          | first | second  | third   |
+    | Design system | lab   | studies | ShipCAD |
+    | Lab           | DS    | studies | ShipCAD |
+    | Studies       | DS    | lab     | ShipCAD |
+    | ShipCAD       | DS    | lab     | studies |
 
 Scenario: Preserve other game headers
   Given the title screen or flight

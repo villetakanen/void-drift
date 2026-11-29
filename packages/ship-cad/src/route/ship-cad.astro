@@ -1,0 +1,41 @@
+---
+import "@void-drift/core/styles/reset.css";
+import "@void-drift/core/styles/tokens.css";
+import "@void-drift/core/styles/surfaces.css";
+import "@void-drift/core/styles/typography.css";
+import "@void-drift/core/styles/buttons.css";
+import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
+import PageHeader from "@void-drift/design-system/PageHeader.svelte";
+import ShipCadEditor from "@void-drift/ship-cad/ShipCadEditor.svelte";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <title>ShipCAD | Void Drift</title>
+  </head>
+  <body>
+    <div class="site-header">
+      <PageHeader
+        title="ShipCAD"
+        navigationLabel="Development sites"
+        links={developmentSiteLinks("/lab/ship-cad")}
+      />
+    </div>
+    <ShipCadEditor client:only="svelte" />
+  </body>
+</html>
+
+<style>
+.site-header {
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+body {
+  background: var(--color-void);
+  color: var(--color-text);
+  font-family: var(--font-family-ui);
+}
+</style>

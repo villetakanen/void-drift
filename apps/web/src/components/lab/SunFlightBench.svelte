@@ -15,7 +15,7 @@ import {
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import "@void-drift/core/styles/buttons.css";
-import RingSlider from "../inputs/RingSlider.svelte";
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 
 const loadout = defaultLoadout("wasp");
 let sim = new Simulation({
