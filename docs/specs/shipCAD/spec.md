@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-27T20:13:13Z"
+  by: anthropic/claude-fable-5-2
+  at: "2026-11-29T03:15:15Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-27T20:14:53Z"
@@ -15,16 +15,17 @@ Void Drift ship designers need to author low-poly hulls, judge them at game scal
 
 ## Blueprint
 
-ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship hull artwork; it does not design standalone parts, fit loadouts or tune flight.
+ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship hull artwork; it does not design standalone parts, fit loadouts or tune flight. See [Hull authoring](hull-authoring/spec.md) for the first editable ridge.
 
 ### Architecture
 
 ```mermaid
 flowchart LR
     subgraph ShipCAD["packages/ship-cad"]
-        Editor["Svelte editor entry point"] --> CAD["Plain TypeScript CAD logic"]
+        Route["Astro integration · /lab/ship-cad"] -->|mounts| Editor["Svelte editor entry point"]
+        Editor --> CAD["Plain TypeScript CAD logic"]
     end
-    Route["apps/web · /lab/ship-cad"] -->|mounts| Editor
+    Shell["apps/web · Astro shell"] -->|lists the integration| Route
     Editor -->|composes shared UI| DS["Design system"]
     Editor <-->|saves and restores workspace| Local["Browser-local storage"]
     CAD -->|reads production references| Mode["@void-drift/mode-a"]
@@ -34,13 +35,14 @@ flowchart LR
 
 | Part | Location | Responsibility |
 | --- | --- | --- |
-| Astro shell | `apps/web/src/pages/lab/ship-cad.astro` | Serves `/lab/ship-cad` and mounts the browser editor. The `/lab/` prefix is shared by sibling apps; ShipCAD does not use the Game Dev Lab layout or the game shell. |
+| Astro shell | `apps/web/astro.config.mjs` | Lists the ShipCAD integration and builds the site. Holds no ShipCAD page, component or logic. |
+| Route | `packages/ship-cad/src/route/` | An Astro integration that injects `/lab/ship-cad`, and the page that mounts the browser editor. The `/lab/` prefix is shared by sibling apps; ShipCAD does not use the Game Dev Lab layout or the game shell. |
 | Svelte editor | `packages/ship-cad/src/editor/` | Owns editing and browser-local workspace state at widths of 1280 CSS px and up. |
 | CAD logic | `packages/ship-cad/src/lib/` | Owns hull geometry, artwork colormaps, validation and file exchange. Does not import Svelte or Astro. |
 | [Design system](../factory/design-system/spec.md) | Shared UI boundary, independent of the game engine and Astro host | Owns the tokens, surfaces and controls ShipCAD composes. |
 | Game library | `packages/mode-a` | Owns production fleet art, cockpit references, flight scale and any ship later integrated into the game. |
 
-`apps/web` declares `@void-drift/ship-cad` as a `workspace:*` dependency and mounts its public editor entry point from the ShipCAD route. Both the editor and CAD logic live in that one pnpm workspace package. ShipCAD has no separate deployment.
+`apps/web` declares `@void-drift/ship-cad` as a `workspace:*` dependency and adds the package's integration to its Astro configuration. The route, the editor and the CAD logic live in that one pnpm workspace package. ShipCAD has no separate deployment.
 
 ### Constraints
 
@@ -49,6 +51,7 @@ flowchart LR
 | SVG import | Restore hull state only from supported metadata validated with Zod. Redraw from that state; never mount imported SVG markup in the editor. |
 | Portability | The SVG master carries the editable hull and its rendered artwork. The reference sketch and its calibration stay in the local workspace. |
 | Runtime isolation | Game routes and packages do not import ShipCAD code or colormap tables, and player-facing bundles do not ship either. Game integration is a reviewed source change, not a runtime import. |
+| Shell boundary | `apps/web` holds no ShipCAD source file; removing the integration entry and the dependency removes ShipCAD from the site. |
 | UI dependencies | ShipCAD does not import from `apps/web`. Reuse Design System primitives through a shared UI boundary; do not copy them into ShipCAD or add Design System code to `packages/core`. |
 
 ## Scenarios

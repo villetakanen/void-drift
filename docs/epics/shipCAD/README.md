@@ -1,5 +1,7 @@
 # Epic Draft: ShipCAD
 
+> The active work package is [work-package.md](work-package.md). This draft is design input; where it differs from the [ShipCAD spec](../../specs/shipCAD/spec.md), the spec holds.
+
 Uncommitted epic draft, started 2026-11-27. Lives in `docs/epics/shipCAD/` rather than `docs/plans/` because it maps a larger, undecided enterprise. Nothing here modifies specs until explicitly agreed for implementation.
 
 ### Companion documents
