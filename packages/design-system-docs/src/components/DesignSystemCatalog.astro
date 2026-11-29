@@ -1,18 +1,19 @@
 ---
 import "./catalog.css";
-import { designSystemPages } from "../catalog";
+import { readDesignSystemEntries } from "../entries";
+
+const designSystemPages = await readDesignSystemEntries();
 
 // Every shared part of the design system, read from its catalog:
 // its Lab page, the files that define it and the section of its contract.
 const parts = designSystemPages
-  .filter((page) => page.group === "design-system" && page.href !== "/lab/ds")
+  .filter((page) => page.id !== "index")
   .map((page) => {
     const [file, anchor] = (page.spec ?? "").split("#");
     return {
       ...page,
       specFile: file,
       specSection: anchor,
-      atHome: page.href.startsWith("/lab/ds/"),
     };
   });
 ---
@@ -23,11 +24,6 @@ const parts = designSystemPages
       Shared definitions for screens to compose: {parts.length} canonical pages.
       A part that is not listed here does not exist yet; say so instead of
       building it in place.
-    </p>
-    <p class="caption">
-      The Design system owns these component pages, including the four pages
-      with earlier addresses under <code>/lab</code>. Instrument parts now lives
-      in the Design system section.
     </p>
   </section>
   {parts.map((part) => (
@@ -40,7 +36,6 @@ const parts = designSystemPages
         <dt>Page</dt>
         <dd>
           <code>{part.href}</code>
-          {!part.atHome && <span class="caption"> earlier address</span>}
         </dd>
         <dt>Defined in</dt>
         <dd>
@@ -54,8 +49,12 @@ const parts = designSystemPages
         </dd>
         <dt>Contract</dt>
         <dd>
-          <code>{part.specFile}</code>, section
-          <code>{part.specSection}</code>
+          <a
+            href={`https://github.com/villetakanen/void-drift/blob/main/${part.spec}`}
+          >
+            <code>{part.specFile}</code>, section{" "}
+            <code>{part.specSection}</code>
+          </a>
         </dd>
       </dl>
     </section>

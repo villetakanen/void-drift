@@ -1,0 +1,19 @@
+---
+title: "Engines"
+purpose: "Engine artwork: SVG masters, poses, plume and decorative markings."
+source: "production"
+order: 18
+defines:
+  - "packages/mode-a/src/lib/art/engines/service-ion.svg"
+  - "packages/mode-a/src/lib/testing-marking.ts"
+spec: "docs/specs/factory/design-system/artwork/spec.md#architecture"
+---
+
+import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
+import { masters } from "@ds-host/artwork";
+import LabEngines from "@ds-host/LabEngines";
+
+{/* Engine artwork: each SVG master beside the art the game draws from it. */}
+<DesignSystemLayout title="Engines" wide>
+  <LabEngines masters={masters} client:load />
+</DesignSystemLayout>

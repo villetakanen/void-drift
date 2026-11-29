@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     "./astro": "./src/integration.mjs",
-    "./catalog": "./src/catalog.ts"
+    "./collection": "./src/collection.ts",
+    "./schema": "./src/schema.mjs",
+    "./entries": "./src/entries.ts"
   },
   "dependencies": {
     "@void-drift/design-system": "workspace:*",

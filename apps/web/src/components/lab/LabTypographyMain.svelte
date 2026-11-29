@@ -114,7 +114,7 @@ function drawCanvasSample(ctx: CanvasRenderingContext2D) {
         </header>
         <p class="note">
           Shipped as SVG outlines; the font itself is never served. See
-          <a href="/lab/logomark">Logomark</a>.
+          <a href="/lab/ds/logomark">Logomark</a>.
         </p>
       </article>
     </div>

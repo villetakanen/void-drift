@@ -144,10 +144,12 @@ for (const file of files.filter((name) =>
     if (
       isDocs &&
       unit !== "design-system-docs" &&
-      file !== "apps/web/src/data/lab-pages.ts" &&
+      file !== "apps/web/src/content.config.ts" &&
+      file !== "apps/web/src/pages/lab/index.astro" &&
       !(file === "apps/web/astro.config.mjs" && spec === `${docs}/astro`)
     )
-      reason = "only the developer catalog may import docs from outside docs";
+      reason =
+        "only collection registration, the Lab index and integration config may import docs";
     if (
       file.startsWith("packages/design-system/src/canvas/") &&
       !file.endsWith("/load-fonts.ts") &&

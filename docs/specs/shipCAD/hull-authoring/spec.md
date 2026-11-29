@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.1-terra
-  at: "2026-11-29T10:24:01Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-11-29T13:36:01Z"
 verified: []
 ---
 
@@ -13,15 +13,15 @@ Ship designers need room to shape a hull’s outline and spine in [ShipCAD](../s
 
 ## Blueprint
 
-With no saved workspace, `/lab/ship-cad` opens on a mirrored hull made of triangular faces in a large bow-up editor: the designer shapes its shoulders in plan view and raises or lowers its spine.
+With no saved workspace, `/lab/ship-cad` opens on a mirrored hull made of triangular faces in a large bow-up editor: the designer shapes its shoulders in plan view and raises or lowers its spine. [Selection](../selection/spec.md) defines the one selection every workbench surface shares and the operations that change it; this spec defines the gestures with which its tools call those operations and what each mode lets the designer edit and inspect.
 
 | Convention | Rule |
 | --- | --- |
 | Editor | Enlarge the hull in an edge-to-edge viewport stage over a centered one-CAD-unit grid with 10-unit major lines and a distinct `x = 0` centreline, without prose captions around the canvas. The outline has a recognisable nose, paired shoulders and tail. |
 | Mode rail | ShipCAD supplies Select Node, Select Surface and Select Object to the shared [ToolRail](../../factory/design-system/toolbar/spec.md), named Selection mode, in the left dock. Its crisp inline geometric SVG icons do not use an external icon font. |
 | Select Node | Default mode: edit vertices, shoulders and spine. Show a draggable starboard shoulder slider handle, mirrored port shoulder marker and spine marker. On the handle, `ArrowLeft`/`ArrowDown` narrow, `ArrowRight`/`ArrowUp` widen, and `Home`/`End` jump to the limits. The inspector's `Hull` controls include Shoulder half-width, Spine height and `RingSlider`; the status bar shows pointer CAD coordinates, active node dimensions and hints. |
-| Select Surface | Click a triangular hull face or cycle faces with the stage's arrow keys and `Home`/`End`. Highlight the selected face on the editor stage. The inspector and status bar report its identity, `port` or `starboard` side, `ship` LCH ramp shade step (`0`–`10`) and LCH color. |
-| Select Object | Click inside the hull or press `Enter`/`Space` on the stage to select the whole hull. Frame its live CAD bounding box on the stage. The inspector reports live CAD bounds (`X` width, `Y` length, `Z` relief) and an object layer entry. The status bar reports width, length, signed spine height and the port/starboard face split; both show the triangular face count and `Mirror X` state. |
+| Select Surface | Click a triangular hull face or cycle faces with the stage's arrow keys and `Home`/`End`; either replaces the surface selection with that face. Highlight the selected face on the editor stage. The inspector and status bar report its identity, `port` or `starboard` side, `ship` LCH ramp shade step (`0`–`10`) and LCH color. |
+| Select Object | Click inside the hull or press `Enter`/`Space` on the stage to select the whole hull in the object selection. Frame its live CAD bounding box on the stage. The inspector reports live CAD bounds (`X` width, `Y` length, `Z` relief) and an object layer entry. The status bar reports width, length, signed spine height and the port/starboard face split; both show the triangular face count and `Mirror X` state. |
 | CAD authoring space | `x` crosses the ship: negative is port, positive is starboard, and `x = 0` is the centreline. Negative `y` is forward (bow, up on screen); positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
 | Game ship-local space | `gameX = -y` (forward), `gameY = x` (right); one CAD unit equals one game ship unit. |
 | Inspector numeric controls | The docked inspector provides dense direct numeric entry with unit `u` for Shoulder half-width (`4` to `28` CAD units) and Spine height (`-12` to `12` CAD units in `0.5`-unit steps), with continuous range scrubbing for spine height. Clamp finite input to bounds and snap spine height to `0.5`-unit steps. On commit or `Escape`, revert invalid or non-numeric drafts without corrupting hull state. |
@@ -35,12 +35,22 @@ With no saved workspace, `/lab/ship-cad` opens on a mirrored hull made of triang
 ### Architecture
 
 ShipCAD owns mode activation and its side effects. Activating a mode other than
-Node cancels any shoulder drag. Activating Surface with no face selected restores
-the last active face; activating Object selects the primary hull. Explicit
+Node cancels any shoulder drag. Activation makes that mode's selection the
+current one in [Selection](../selection/spec.md). Activating Surface with no
+face selected replaces the surface selection with the last active face;
+activating Object with no object selected selects the primary hull. Explicit
 activation runs these effects even if the mode is already active, whether from
 the rail or a ShipCAD shortcut. Activation keeps rail focus on the chosen tool,
 hands stage focus to the chosen mode's stage control if focus was on the stage,
 and otherwise leaves focus alone.
+
+The stage, the rail and Layers hold no selection of their own: each gesture
+here calls an operation on the shared [Selection](../selection/spec.md). The
+last active face is the stage's own keyboard position, not part of the
+selection: it is the face most recently selected, survives clearing, and is
+where arrow-key cycling continues from and what activating Surface restores.
+While the pointer is over the stage, the stage sets the hover candidate to the
+element under it and clears the candidate when the pointer leaves.
 
 ShipCAD handles window shortcuts. Keys starts on and enables case-insensitive
 `N`, `S` and `O` for Node, Surface and Object. Shortcuts skip text-entry and
@@ -53,8 +63,9 @@ dispatch and removes the shortcuts from rail hints, accessible shortcut metadata
 and status-bar text; Grid and the active mode are unchanged.
 
 Stage Escape and an empty-stage click clear the current face or object selection
-without changing the mode. The local `Primary hull` row in Layers toggles that
-same object selection; it is neither a mode nor a shared tool toggle.
+without changing the mode. The local `Primary hull` row in Layers shows and
+toggles the hull in that same object selection; it is neither a mode nor a
+shared tool toggle.
 
 ## Scenarios
 
@@ -88,6 +99,13 @@ Feature: Hull authoring
     Given Object mode is active and the hull has been deselected
     When I activate Select Object again on the rail
     Then the primary hull is selected again and Object remains active
+
+  Scenario: Deselect and reselect the hull from Layers and the stage
+    Given Select Object is active with the primary hull selected
+    When I press the Primary hull row in Layers
+    Then the stage, inspector and status bar show no selected object
+    When I click inside the hull on the stage
+    Then the Primary hull row shows the hull as selected
 
   Scenario: Inspect hull faces
     Given Select Surface is active

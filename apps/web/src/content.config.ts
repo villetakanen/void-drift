@@ -1,4 +1,5 @@
 import { defineCollection } from "astro:content";
+import { designSystemCollection } from "@void-drift/design-system-docs/collection";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 
@@ -48,4 +49,8 @@ const studies = defineCollection({
   }),
 });
 
-export const collections = { fieldGuide, studies };
+export const collections = {
+  fieldGuide,
+  studies,
+  designSystem: designSystemCollection,
+};

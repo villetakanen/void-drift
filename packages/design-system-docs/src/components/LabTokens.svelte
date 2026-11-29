@@ -167,7 +167,7 @@ const fmt = (ratio: number | undefined) =>
       <button class="btn btn-ghost" type="button" aria-pressed="true">
         Selected
       </button>
-      <a href="/lab/surfaces">Surfaces page</a>
+      <a href="/lab/ds/surfaces">Surfaces page</a>
     </div>
   </section>
 
@@ -255,7 +255,7 @@ const fmt = (ratio: number | undefined) =>
     <h2>Surfaces and scrim</h2>
     <p>
       The void is the page. The elevation steps from the
-      <a href="/lab/surfaces">surfaces page</a>
+      <a href="/lab/ds/surfaces">surfaces page</a>
       are the raised surfaces; glass is the void at 91% over the stage. Hover
       tints any surface, and the backdrop dims what an overlay covers.
     </p>

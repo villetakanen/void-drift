@@ -1,4 +1,3 @@
-import { designSystemPages } from "@void-drift/design-system-docs/catalog";
 import { z } from "zod";
 
 // The Lab's page map: the nav rail and the /lab index render from it.
@@ -39,7 +38,6 @@ export const labPageSchema = z.object({
 export type LabPage = z.infer<typeof labPageSchema>;
 
 export const labPages = z.array(labPageSchema).parse([
-  ...designSystemPages,
   {
     href: "/lab/sky-instrument",
     title: "Sky instrument",

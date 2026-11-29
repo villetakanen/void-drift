@@ -13,12 +13,11 @@ continues after it. Runs beside the
 [Ship CAD epic](../shipCAD/work-package.md) under the
 [working arrangement](../README.md).
 
-**Blocked (2026-11-29):** The Design System package move did not deliver its
-Astro content collection. It does not count toward the package-move criterion.
-Resolve the [collateral task](design-system-content-collection-blocker.md)
-before advancing this epic. Its correction for the four historical Design
-System URLs is the sole exception to this package's route-preservation wording;
-the blocker governs that exception.
+**Collateral blocker resolved (2026-11-29):** The Design System content
+collection cutover met the [collateral task's exit gate](design-system-content-collection-blocker.md#cutover-and-exit-evidence).
+Its correction for the four historical Design System URLs is the sole exception
+to this package's route-preservation wording. This does not complete the epic or
+establish a green release gate.
 
 ## Verification state
 

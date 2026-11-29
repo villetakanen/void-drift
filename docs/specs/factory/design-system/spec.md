@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-29T13:01:44Z"
+  at: "2026-11-29T13:37:00Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-29T13:04:55Z"
@@ -63,7 +63,7 @@ The collection entry supplies page identity, destination, description, source cl
 
 #### Documentation navigation
 
-The Design system layout supplies the [Tray](tray/spec.md) with an `activeHref` resolved from the current path. Only Overview and published Design system destinations are eligible, never footer links. The layout chooses the most specific eligible destination whose path matches exactly or is a slash-delimited prefix of the current path.
+The Design system layout supplies the [Tray](tray/spec.md) with an `activeHref` resolved from the current path. Only Overview and published Design system destinations are eligible. The layout chooses the most specific eligible destination whose path matches exactly or is a slash-delimited prefix of the current path.
 
 #### Surfaces and layers
 
@@ -96,7 +96,7 @@ Feature: Design system
     When I inspect the labelled tray navigation
     Then the first link is Overview to /lab/ds, and only Overview is marked current
     And the Components group lists the published entries in their relative display order, excluding Overview
-    And the last links are Lab to /lab, Design studies to /lab/studies, and Back to Game to /, in that order
+    And the tray contains only Overview and the Components group, with no footer links
     When I follow Tray to /lab/ds/tray
     Then only Tray is marked current
 

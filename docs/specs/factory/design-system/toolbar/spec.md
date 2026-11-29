@@ -25,7 +25,7 @@ A **ToolRail** selects one editing mode. A **ToolToggle** turns one tool on or o
 | Mode rail | [`ToolRail.svelte`](../../../../../packages/design-system/src/ToolRail.svelte) | Named vertical radio group, exclusive checked state, local focus and keyboard navigation, and tool hints. |
 | Pressed tool | [`ToolToggle.svelte`](../../../../../packages/design-system/src/ToolToggle.svelte) | Standalone native button with a stable accessible name and host-supplied `aria-pressed` state. |
 | Workbench | For example, [ShipCAD hull authoring](../../../shipCAD/hull-authoring/spec.md) | Supplies names, icons, availability and state. Owns placement, tool effects, focus handoff outside the controls and shortcut bindings. A shortcut on a tool advertises the key; it does not bind it. |
-| Canonical reference | [`toolbar.mdx`](../../../../../packages/design-system-docs/src/pages/ds/toolbar.mdx), served at `/lab/ds/toolbar` | Demonstrates the real controls in the shared documentation layout and explains how to compose them. The overview entry follows the [Design system](../spec.md) source-file and contract reference rule. |
+| Canonical reference | [`toolbar.mdx`](../../../../../packages/design-system-docs/src/content/toolbar.mdx), served at `/lab/ds/toolbar` | Demonstrates the real controls in the shared documentation layout and explains how to compose them. The overview entry follows the [Design system](../spec.md) source-file and contract reference rule. |
 
 The docs package consumes the runtime controls. Neither control depends on docs, the Astro shell, ShipCAD or the game. Docs and their live examples stay out of the player entry under the [workspace boundary](../../monorepo/spec.md#current-design-system-dependency-boundary).
 

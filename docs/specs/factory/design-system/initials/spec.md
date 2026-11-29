@@ -20,7 +20,7 @@ records that in its own contract.
 ### Architecture
 
 - `packages/design-system/src/Initials.svelte` owns the component, its
-  key handling and its styles. `packages/design-system-docs/src/pages/ds/initials.mdx` owns
+  key handling and its styles. `packages/design-system-docs/src/content/initials.mdx` owns
   the canonical page at `/lab/ds/initials`, and the Design system registry
   names both the source and this contract.
 - The component is one native text field inside one `label` element. Three

@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "run_id": "c6937ce4-1d84-43ed-b987-57c528ebc506",
+  "recorded_at": "2026-11-29T13:41:17Z",
+  "loop": "Factory Repair Part Two: Design System content collection cutover and tray cleanup",
+  "worked": [
+    "Reviewing the Design System and shared Tray specs separately clarified which decisions belong to the docs layout. The designer corrected two mistaken compatibility assumptions before implementation: publish MDX only and retire the old URLs without redirects.",
+    "Splitting content conversion, collection plumbing and repository guards let the work proceed after the initial broad assignment returned only baseline evidence.",
+    "The disposable-entry check proved that routing and all three discovery surfaces update together. Built-browser checks caught concerns worth following up, and the built player chunk check gave stronger boundary evidence than source inspection alone.",
+    "Removing the live tray footer at the layout left other Tray consumers alone. The shared preview confirmed the smaller rail still marks the current page."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially carried forward the blocker’s promise to preserve historical URLs and a mixed-format publishing path; the designer explicitly rejected both. I also left the root spec in the legacy format in the first pass.",
+      "effect": "The specs needed multiple review passes before implementation could begin.",
+      "interpretation": "I treated the old blocker and spec structure as more authoritative than they were; comparison against the current template and confirmation of migration exceptions earlier would likely have reduced rework."
+    },
+    {
+      "area": "harness",
+      "observation": "The first all-in-one implementation assignment returned baseline results without changing the code.",
+      "effect": "I had to redispatch as independent content, plumbing and guard assignments, then integrate their outputs.",
+      "interpretation": "That split fit the work better. The reason the first assignment did not complete is not established."
+    },
+    {
+      "area": "project",
+      "observation": "Full verification was not green: a concurrent temporary graph config affected lint, Astro’s dev lock blocked the normal browser server, and Firebase rules tests raised a doc() invalid-argument error.",
+      "effect": "Lint and the offline Chromium suite passed separately after cleanup and the lock workaround. The backend gate remained unverified or failing.",
+      "interpretation": "The run established the lint and browser startup causes. The Firebase failure involved unchanged inputs, but its root cause and baseline status were not established."
+    }
+  ]
+}

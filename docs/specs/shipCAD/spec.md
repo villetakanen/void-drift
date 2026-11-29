@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-29T09:49:12Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-11-29T13:29:56Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-27T20:14:53Z"
@@ -15,7 +15,7 @@ Void Drift ship designers need to author low-poly hulls, judge them at game scal
 
 ## Blueprint
 
-ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship hull artwork; it does not design standalone parts, fit loadouts or tune flight. See [Hull authoring](hull-authoring/spec.md) for the first editable ridge.
+ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship hull artwork; it does not design standalone parts, fit loadouts or tune flight. See [Hull authoring](hull-authoring/spec.md) for the first editable ridge and [Selection](selection/spec.md) for how nodes, surfaces and objects are selected.
 
 ### Architecture
 
@@ -38,7 +38,7 @@ flowchart LR
 | Astro shell | `apps/web/astro.config.mjs` | Lists the ShipCAD integration and builds the site. Holds no ShipCAD page, component or logic. |
 | Route | `packages/ship-cad/src/route/` | An Astro integration that injects `/lab/ship-cad`, and the page that mounts the browser editor. The `/lab/` prefix is shared by sibling apps; ShipCAD does not use the Game Dev Lab layout or the game shell. |
 | Svelte editor | `packages/ship-cad/src/editor/` | Owns editing and browser-local workspace state. |
-| CAD logic | `packages/ship-cad/src/lib/` | Owns hull geometry, artwork colormaps, validation and file exchange. Does not import Svelte or Astro. |
+| CAD logic | `packages/ship-cad/src/lib/` | Owns hull geometry, artwork colormaps, selection rules and hit-testing, validation and file exchange. Does not import Svelte or Astro. |
 | Workbench UI | `packages/ship-cad/src/ui/` | May hold domain-free primitives built strictly with Svelte 5 Runes and `@void-drift/design-system` CSS tokens, with no ShipCAD domain imports, so they can be promoted cleanly to `@void-drift/design-system`. |
 | [Design system](../factory/design-system/spec.md) | Shared UI boundary, independent of the game engine and Astro host | Owns the tokens, surfaces and controls ShipCAD composes. |
 | Game library | `packages/mode-a` | Owns production fleet art, cockpit references, flight scale and any ship later integrated into the game. |

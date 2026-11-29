@@ -1,0 +1,17 @@
+---
+title: "Colour roles"
+purpose: "Colour tokens and the roles each one may play."
+source: "production"
+order: 5
+defines:
+  - "packages/design-system/src/styles/tokens.css"
+  - "packages/design-system/src/canvas/colors.ts"
+spec: "docs/specs/factory/design-system/colour/spec.md#architecture"
+---
+
+import LabTokens from "../components/LabTokens.svelte";
+import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
+
+<DesignSystemLayout title="Colour roles" wide>
+  <LabTokens client:load />
+</DesignSystemLayout>

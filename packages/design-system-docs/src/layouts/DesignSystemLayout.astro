@@ -2,7 +2,7 @@
 import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import Tray from "@void-drift/design-system/Tray.svelte";
-import { designSystemPages } from "../catalog";
+import { readDesignSystemEntries } from "../entries";
 import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
 import "@void-drift/design-system/styles/buttons.css";
@@ -24,6 +24,7 @@ const {
   documentProse = false,
 } = Astro.props;
 const section = "Design system";
+const designSystemPages = await readDesignSystemEntries();
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 const covers = (href: string) =>
   currentPath === href || currentPath.startsWith(`${href}/`);
@@ -66,11 +67,6 @@ const componentLinks = designSystemPages
           label={section}
           links={[{ href: "/lab/ds", label: "Overview" }]}
           groups={[{ label: "Components", links: componentLinks }]}
-          footerLinks={[
-            { href: "/lab", label: "Lab" },
-            { href: "/lab/studies", label: "Design studies" },
-            { href: "/", label: "Back to Game" },
-          ]}
           activeHref={activeHref}
         />
       </aside>

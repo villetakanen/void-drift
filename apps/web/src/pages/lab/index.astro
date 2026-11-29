@@ -1,11 +1,16 @@
 ---
 import { getCollection } from "astro:content";
+import { readDesignSystemEntries } from "@void-drift/design-system-docs/entries";
 import { labGroups, labPages } from "../../data/lab-pages";
 import LabLayout from "../../layouts/LabLayout.astro";
 
+const designSystemPages = await readDesignSystemEntries();
 const groups = labGroups.map((group) => ({
   ...group,
-  pages: labPages.filter((page) => page.group === group.id),
+  pages:
+    group.id === "design-system"
+      ? designSystemPages
+      : labPages.filter((page) => page.group === group.id),
 }));
 const latestStudies = (await getCollection("studies"))
   .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
