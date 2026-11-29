@@ -25,6 +25,26 @@ export const heightSchema = z
   .max(HEIGHT_MAX)
   .multipleOf(HEIGHT_STEP);
 
+export const selectionModeSchema = z.enum(["node", "surface", "object"]);
+export const cadPoint2DSchema = z.object({
+  x: z.number().finite(),
+  y: z.number().finite(),
+});
+export const hullBoundsSchema = z.object({
+  minX: z.number().finite(),
+  maxX: z.number().finite(),
+  width: z.number().finite(),
+  minY: z.number().finite(),
+  maxY: z.number().finite(),
+  length: z.number().finite(),
+  minZ: z.number().finite(),
+  maxZ: z.number().finite(),
+  relief: z.number().finite(),
+});
+export type SelectionMode = z.infer<typeof selectionModeSchema>;
+export type CadPoint2D = z.infer<typeof cadPoint2DSchema>;
+export type HullBounds = z.infer<typeof hullBoundsSchema>;
+
 const vertexSchema = z.object({
   x: z.number().finite(),
   y: z.number().finite(),

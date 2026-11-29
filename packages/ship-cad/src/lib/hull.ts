@@ -1,9 +1,11 @@
 import { shipColors } from "./colormaps";
 import {
+  type CadPoint2D,
   DEFAULT_SHOULDER_WIDTH,
   HEIGHT_MAX,
   HEIGHT_MIN,
   HEIGHT_STEP,
+  type HullBounds,
   type HullFace,
   heightSchema,
   SHOULDER_MAX,
@@ -121,4 +123,59 @@ export function hullFaces(
       point,
     ]),
   );
+}
+
+export function faceCentroid(face: HullFace): CadPoint2D {
+  const [a, b, c] = face.vertices;
+  return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
+}
+
+export function mirrorFaceIndex(faceCount: number, index: number): number {
+  return faceCount - 1 - index;
+}
+
+export function hitTestHullFace(
+  faces: readonly HullFace[],
+  point: CadPoint2D,
+): number | null {
+  const cross = (a: CadPoint2D, b: CadPoint2D) =>
+    (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
+  for (let i = 0; i < faces.length; i++) {
+    const [a, b, c] = faces[i].vertices;
+    const values = [cross(a, b), cross(b, c), cross(c, a)];
+    const tolerance = 1e-9;
+    if (
+      !(values.some((v) => v < -tolerance) && values.some((v) => v > tolerance))
+    )
+      return i;
+  }
+  return null;
+}
+
+export function hullBounds(
+  outline: readonly CadPoint2D[],
+  height: number,
+): HullBounds {
+  if (!outline.length || !Number.isFinite(height))
+    throw new RangeError(
+      "Bounds require a non-empty outline and finite height",
+    );
+  const normalize = (n: number) => (n === 0 ? 0 : n);
+  const minX = normalize(Math.min(...outline.map((p) => p.x)));
+  const maxX = normalize(Math.max(...outline.map((p) => p.x)));
+  const minY = normalize(Math.min(...outline.map((p) => p.y)));
+  const maxY = normalize(Math.max(...outline.map((p) => p.y)));
+  const minZ = normalize(Math.min(0, height));
+  const maxZ = normalize(Math.max(0, height));
+  return {
+    minX,
+    maxX,
+    width: normalize(maxX - minX),
+    minY,
+    maxY,
+    length: normalize(maxY - minY),
+    minZ,
+    maxZ,
+    relief: normalize(maxZ - minZ),
+  };
 }

@@ -3,11 +3,13 @@ import type { Snippet } from "svelte";
 
 let {
   stage,
+  toolrail,
   inspector,
   statusbar,
   inspectorLabel = "Inspector",
 }: {
   stage: Snippet;
+  toolrail?: Snippet;
   inspector: Snippet;
   statusbar?: Snippet;
   inspectorLabel?: string;
@@ -15,6 +17,9 @@ let {
 </script>
 <main class="workbench">
   <div class="row">
+    {#if toolrail}
+      {@render toolrail()}
+    {/if}
     <div class="stage">{@render stage()}</div>
     <aside aria-label={inspectorLabel}>{@render inspector()}</aside>
   </div>

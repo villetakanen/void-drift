@@ -5,11 +5,15 @@ import {
   clampSpineHeight,
   DEFAULT_HEIGHT,
   DEFAULT_SHOULDER_WIDTH,
+  faceCentroid,
   HEIGHT_MAX,
   HEIGHT_MIN,
   HEIGHT_STEP,
+  hitTestHullFace,
+  hullBounds,
   hullFaces,
   hullOutline,
+  mirrorFaceIndex,
   SHOULDER_MAX,
   SHOULDER_MIN,
   SHOULDER_Y,
@@ -168,5 +172,45 @@ describe("seeded hull", () => {
       expect(ridge[i].shade).toBe(ridge[mirror].shade);
       expect(valley[i].shade).toBe(valley[mirror].shade);
     }
+  });
+});
+
+describe("selection geometry", () => {
+  it.each([SHOULDER_MIN, DEFAULT_SHOULDER_WIDTH, SHOULDER_MAX])(
+    "hits each face at its centroid for width %s",
+    (width) => {
+      const faces = hullFaces(0, width);
+      faces.forEach((face, i) => {
+        expect(hitTestHullFace(faces, faceCentroid(face))).toBe(i);
+        expect(mirrorFaceIndex(faces.length, i)).toBe(9 - i);
+      });
+      expect(hitTestHullFace(faces, { x: 0, y: 0 })).not.toBeNull();
+      expect(hitTestHullFace(faces, { x: 100, y: 100 })).toBeNull();
+    },
+  );
+  it("calculates live plan and relief bounds", () => {
+    expect(hullBounds(hullOutline(14), 0)).toEqual({
+      minX: -14,
+      maxX: 14,
+      width: 28,
+      minY: -24,
+      maxY: 20,
+      length: 44,
+      minZ: 0,
+      maxZ: 0,
+      relief: 0,
+    });
+    expect(hullBounds(hullOutline(28), 12).width).toBe(56);
+    expect(hullBounds(hullOutline(4), -12)).toMatchObject({
+      width: 14,
+      minZ: -12,
+      maxZ: 0,
+      relief: 12,
+    });
+    expect(hullBounds(hullOutline(14), 12)).toMatchObject({
+      minZ: 0,
+      maxZ: 12,
+      relief: 12,
+    });
   });
 });

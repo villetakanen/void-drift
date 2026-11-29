@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.1-terra
-  at: "2026-11-29T08:01:17Z"
+  at: "2026-11-29T09:25:03Z"
 verified: []
 ---
 
@@ -17,12 +17,16 @@ With no saved workspace, `/lab/ship-cad` opens on a mirrored hull made of triang
 
 | Convention | Rule |
 | --- | --- |
-| Editor | Enlarge the hull in an edge-to-edge viewport stage over a centered one-CAD-unit grid with 10-unit major lines and a distinct `x = 0` centreline, without prose captions around the canvas. The outline has a recognisable nose, paired shoulders and tail. A visible drag handle identifies the editable starboard shoulder; a mirrored marker tracks the port shoulder. On the handle, `ArrowLeft` and `ArrowDown` narrow, `ArrowRight` and `ArrowUp` widen, and `Home` and `End` jump to the limits. |
+| Editor | Enlarge the hull in an edge-to-edge viewport stage over a centered one-CAD-unit grid with 10-unit major lines and a distinct `x = 0` centreline, without prose captions around the canvas. The outline has a recognisable nose, paired shoulders and tail. |
+| ToolRail | A hairline-docked left `ToolRail` provides three mutually exclusive selection modes as an accessible vertical `radiogroup` with roving tabindex: arrow keys move between modes, `Home`/`End` reach the first/last. Use crisp inline geometric SVG icons, not an external icon font; hover and focus show tooltips, and `Escape` dismisses a tooltip without losing selection. When the status bar's `Keys` toggle is on, outside text inputs, `N`, `S` and `O` select Node, Surface and Object respectively; when off, these single-key shortcuts and their hints are disabled. Mark the active mode with `--color-selected` and provide clear `:focus-visible` and `forced-colors` treatment. |
+| Select Node | Default mode: edit vertices, shoulders and spine. Show a draggable starboard shoulder slider handle, mirrored port shoulder marker and spine marker. On the handle, `ArrowLeft`/`ArrowDown` narrow, `ArrowRight`/`ArrowUp` widen, and `Home`/`End` jump to the limits. The inspector's `Hull` controls include Shoulder half-width, Spine height and `RingSlider`; the status bar shows pointer CAD coordinates, active node dimensions and hints. |
+| Select Surface | Click a triangular hull face or cycle faces with the stage's arrow keys and `Home`/`End`; `Escape` or an empty-stage click clears selection. Highlight the selected face on the editor stage. The inspector and status bar report its identity, `port` or `starboard` side, `ship` LCH ramp shade step (`0`–`10`) and LCH color. |
+| Select Object | Click inside the hull or press `Enter`/`Space` on the stage to select the whole hull; an empty-stage click or `Escape` clears selection. Frame its live CAD bounding box on the stage. The inspector reports live CAD bounds (`X` width, `Y` length, `Z` relief) and an object layer entry. The status bar reports width, length, signed spine height and the port/starboard face split; both show the triangular face count and `Mirror X` state. |
 | CAD authoring space | `x` crosses the ship: negative is port, positive is starboard, and `x = 0` is the centreline. Negative `y` is forward (bow, up on screen); positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
 | Game ship-local space | `gameX = -y` (forward), `gameY = x` (right); one CAD unit equals one game ship unit. |
 | Inspector numeric controls | The docked inspector provides dense direct numeric entry with unit `u` for Shoulder half-width (`4` to `28` CAD units) and Spine height (`-12` to `12` CAD units in `0.5`-unit steps), with continuous range scrubbing for spine height. Clamp finite input to bounds and snap spine height to `0.5`-unit steps. On commit or `Escape`, revert invalid or non-numeric drafts without corrupting hull state. |
-| Preview scale | Enlargement applies only to the editor. Show the same hull and shading live side by side in the docked inspector at native size (1 CSS px per CAD unit) and at the actual game-owned [`BUILD_FLIGHT_SCALE`](../../../../packages/mode-a/src/lib/build-renderer.ts) CSS px per CAD unit. |
-| Status bar | A compact bottom status bar shows live pointer CAD coordinates (`x`, `y`) while hovering the stage, active hull dimensions, a grid visibility toggle, keyboard hints, editor scale and unsaved state. |
+| Preview scale | Enlargement applies only to the editor. In every selection mode, show the hull and shading live side by side in the docked inspector at Native size (1 CSS px per CAD unit) and Flight scale (the game-owned [`BUILD_FLIGHT_SCALE`](../../../../packages/mode-a/src/lib/build-renderer.ts) CSS px per CAD unit). Previews render only hull artwork, without stage selection overlays. |
+| Status bar | A compact bottom status bar shows live pointer CAD coordinates (`x`, `y`) while hovering the stage, active hull dimensions, a grid visibility toggle, a `Keys` toggle for single-key mode shortcuts, keyboard hints, editor scale and unsaved state. |
 | Shoulder drag | Move the shoulder horizontally in or out, keeping its `y` and `z` fixed. Reflect its `x` live across the centreline. Constrain travel so neither shoulder reaches or crosses the centreline and no face folds or collapses to zero area. |
 | Spine height | The editable centreline vertex is abeam of the shoulders. Its `z` defaults to `0` and ranges from `-12` to `12` CAD units inclusive in `0.5`-unit steps. Height edits preserve every `x` and `y`; all other vertices stay at `z = 0`. |
 | Mirrored faces | Both edits preserve symmetry, a gap-free shared seam at `x = 0`, and outward `+z` winding and normals on every face. Recalculate normals and palette steps from the edited geometry. |
@@ -32,6 +36,32 @@ With no saved workspace, `/lab/ship-cad` opens on a mirrored hull made of triang
 
 ```gherkin
 Feature: Hull authoring
+
+  Scenario: Switch selection modes
+    Given Select Node is active by default with Keys enabled
+    When I choose Select Surface or Select Object on the tool rail or press S or O outside a text input
+    Then the chosen mode alone is active
+    When I choose Select Node on the rail or press N outside a text input
+    Then Select Node alone is active and both scale previews remain visible
+    When I turn Keys off and press N, S or O outside a text input
+    Then the active mode does not change
+
+  Scenario: Inspect hull faces
+    Given Select Surface is active
+    When I select a face on the stage or cycle to it with the keyboard
+    Then the stage highlights it and the inspector and status bar identify its side, shade step and LCH color
+    When I select faces on the port and starboard sides or change the hull geometry
+    Then the reported side and LCH shade step reflect the selected face and its live shading
+    And the scale previews remain unannotated
+
+  Scenario: Inspect the hull object
+    Given Select Object is active
+    When I select the hull on the stage
+    Then the stage frames its live CAD bounding box
+    And the inspector reports its live X, Y and Z bounds
+    And the status bar reports its width, length, signed spine height and 5 port and 5 starboard faces
+    And both report 10 faces and Mirror X state
+    And the inspector shows its object layer entry
 
   Scenario: Shape the shoulders against the grid
     Given the seeded hull is open with the nose above the tail

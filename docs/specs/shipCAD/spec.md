@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.1-terra
-  at: "2026-11-29T08:01:17Z"
+  at: "2026-11-29T09:03:58Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-27T20:14:53Z"
@@ -39,6 +39,7 @@ flowchart LR
 | Route | `packages/ship-cad/src/route/` | An Astro integration that injects `/lab/ship-cad`, and the page that mounts the browser editor. The `/lab/` prefix is shared by sibling apps; ShipCAD does not use the Game Dev Lab layout or the game shell. |
 | Svelte editor | `packages/ship-cad/src/editor/` | Owns editing and browser-local workspace state at widths of 1280 CSS px and up. |
 | CAD logic | `packages/ship-cad/src/lib/` | Owns hull geometry, artwork colormaps, validation and file exchange. Does not import Svelte or Astro. |
+| Workbench UI | `packages/ship-cad/src/ui/` | May hold domain-free primitives built strictly with Svelte 5 Runes and `@void-drift/design-system` CSS tokens, with no ShipCAD domain imports, so they can be promoted cleanly to `@void-drift/design-system`. |
 | [Design system](../factory/design-system/spec.md) | Shared UI boundary, independent of the game engine and Astro host | Owns the tokens, surfaces and controls ShipCAD composes. |
 | Game library | `packages/mode-a` | Owns production fleet art, cockpit references, flight scale and any ship later integrated into the game. |
 
@@ -63,8 +64,9 @@ Feature: ShipCAD
     Given a viewport at least 1280 CSS px wide
     When I open /lab/ship-cad
     Then the shared Page header spans the workspace with plain ShipCAD identity
-    And below it a full-viewport docked workbench frames an edge-to-edge bow-up editing stage beside a hairline-docked right inspector for hull geometry controls and side-by-side scale previews
+    And below it a full-viewport docked workbench frames an edge-to-edge bow-up editing stage between a hairline-docked left tool rail and right inspector for hull controls and side-by-side scale previews
     And a single-line status bar runs along the bottom of the workbench
+    And every tool on the rail performs real work
     And there is no page-level prose heading, explanatory paragraph or Lab navigation tray
     And the workbench has no fake menu bar or nonfunctional placeholder tool icons
 
