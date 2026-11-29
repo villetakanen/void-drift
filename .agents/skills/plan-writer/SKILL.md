@@ -8,7 +8,7 @@ A plan is a map, not the territory. It records what we know about a topic, what 
 
 Example of a good plan: [ship parts territory](../../../docs/plans/2026-11-24-ship-parts-territory.md).
 
-1. Read `docs/plans/AGENTS.md`, then the code, specs and pages the topic touches. Every claim about the present is checked against them and cites a path.
+1. Read [Writing](../../../docs/WRITING.md) and `docs/plans/AGENTS.md`, then the code, specs and pages the topic touches. Every claim about the present is checked against them and cites a path.
 2. Name it `docs/plans/YYYY-MM-DD-topic.md`. Open by saying it is an open planning document, its start date, and that it settles nothing unless a point is marked agreed with a date.
 3. Shape it to fit the topic. Plans usually cover:
    - **Where this started:** the problem as found, with the evidence.
@@ -17,6 +17,6 @@ Example of a good plan: [ship parts territory](../../../docs/plans/2026-11-24-sh
    - **Later:** the rest of the territory, each area with its facts and its open questions.
 4. Keep what exists today separate from what we want and from what is open. Phrase open points as questions with their real alternatives, and name the specs each area would touch.
 5. Write the user's intent in plain words. Put the user's examples in as examples, not as requirements.
-6. Do not write checkboxes, steps, estimates, assignees or status. Do not write acceptance criteria, which belong in specs. Leave open questions open for the user.
+6. Do not write checkboxes, steps, estimates, assignees or status. Leave delivery checklists out of plans; put agreed behaviour in the governing spec. Leave open questions open for the user.
 7. When the user agrees on a point, mark it agreed with the date, and move it into a spec once it holds.
 8. Update an existing plan on its topic rather than starting a new one. Never delete a plan.

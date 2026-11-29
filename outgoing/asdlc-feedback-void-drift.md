@@ -95,7 +95,7 @@ they validate a general approach.
 - [Design-study retrospective](../docs/factory-experiment-design-studies.md): second-session
   report; this draft does not independently reverify its release claims.
 - [Design-study specification](../docs/specs/studies/spec.md): workflow and promotion history.
-- [Factory contract](../docs/specs/factory/spec.md) and
+- [historical factory contract](../docs/archive/specs/factory/spec.md) and
   [development guide](../docs/development.md): repository workflow context.
 - [First-loop CI run](https://github.com/villetakanen/void-drift/actions/runs/40675444224).
 - Public examples: [flight Lab](https://void-drift-alpha.web.app/lab/flight),

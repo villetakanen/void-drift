@@ -45,7 +45,7 @@ to the separate Options page; it does not reveal settings inside the dialog.
 ### Architecture
 
 `packages/design-system/src/Dialog.svelte` and `packages/design-system/src/styles/surfaces.css`
-implement the shared [dialog appearance](../../factory/design-system/spec.md#surfaces-and-layers),
+implement the shared [dialog appearance](../../design-system/spec.md#surfaces-and-layers),
 shown at `/lab/ds/surfaces`.
 
 `Dialog.svelte` is the only dialog implementation. Props: `label` (accessible name),

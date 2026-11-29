@@ -43,8 +43,8 @@ will fit every design problem.
   values, and composition details may use private `--_name` properties. CSS privacy
   is a convention, not an enforced boundary.
 
-These decisions are recorded in [design guidance](design.md),
-[architecture](architecture.md), and the [study specification](specs/studies/spec.md).
+These decisions are recorded in [design guidance](DESIGN.md),
+[architecture](ARCHITECTURE.md), and the [study specification](specs/studies/spec.md).
 
 ## Lessons from design iteration
 

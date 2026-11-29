@@ -39,7 +39,7 @@ never the run.
   the appearance and arrangement of the thrust pads within the side gutters;
   [dialogs](../dialogs/spec.md) owns modal behavior and focus management.
   The deck's instruments own their values and appearance; this screen places
-  them. The [world HUD](../../../architecture.md#canonical-feature-names) is drawn
+  them. The [world HUD](../../../ARCHITECTURE.md#canonical-feature-names) is drawn
   with the world and belongs to the features that draw it.
 - [Landing page](../landing-page/spec.md) owns the title composition and launch;
   [Test flight](../test-flight/spec.md) owns Practice rules and its return to
@@ -81,7 +81,7 @@ never the run.
   contract owns the scale and label calculation.
 - At a safe viewport height of 700 CSS px and above, the side gutters hold
   their instruments, flaps and full-height pads without overlap.
-- Every mode uses the [paired deck flaps](../../factory/design-system/inputs/spec.md#deck-flaps)
+- Every mode uses the [paired deck flaps](../../design-system/inputs/spec.md#deck-flaps)
   just above the pads: Pause on the left and Weapons on the right. Activating
   Pause opens the Paused dialog as Escape does.
 - In flight, the right flap shows the simulation's Auto or Off choice. When

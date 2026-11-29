@@ -2,7 +2,7 @@
   "schema_version": 2,
   "run_id": "1b3d9681-1d35-463d-9284-bfac078a02b8",
   "recorded_at": "2026-11-29T15:15:41Z",
-  "loop": "First-mate loop: add ToolToggleRail (independent on/off toolbar rail) to the design system, document it on the Toolbar DS page, amend the toolbar spec, fix the Toolbar.svelte type error, add the on-state bracket mark, and drop forced colours from the toolbar family and ShipCAD with a developer-tool scope remark in design.md.",
+  "loop": "First-mate loop: add ToolToggleRail (independent on/off toolbar rail) to the design system, document it on the Toolbar DS page, amend the toolbar spec, fix the Toolbar.svelte type error, add the on-state bracket mark, and drop forced colours from the toolbar family and ShipCAD with a developer-tool scope remark in DESIGN.md.",
   "worked": [
     "Settling the look before delegating (elevation-3 cut-corner plate, never brand lime) gave the developer a brief it could implement in one pass.",
     "An independent reviewer caught a real forced-colours hover defect and the weak roving-tabindex semantics before the user saw the component.",
@@ -26,7 +26,7 @@
     {
       "area": "context",
       "observation": "I carried forced-colours support into the new component because ToolRail had it, and recommended dropping pen support from developer-tool docs when the user only wanted keyboard and mouse named; the user wanted pen kept.",
-      "effect": "Extra review, fix and spec text for forced colours later removed; one design.md sentence written and then corrected to allow pen.",
+      "effect": "Extra review, fix and spec text for forced colours later removed; one DESIGN.md sentence written and then corrected to allow pen.",
       "interpretation": "I mirrored existing component behaviour and read 'kb and mouse' as exclusive without checking the project's scope intent; the harness permission check stopped the further pen removals before they landed."
     },
     {

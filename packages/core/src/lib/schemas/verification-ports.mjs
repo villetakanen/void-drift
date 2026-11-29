@@ -8,7 +8,7 @@ const port = z
 
 export const verificationPortsSchema = z
   .object({
-    PLAYWRIGHT_PORT: port.default("4322"),
+    PLAYWRIGHT_PORT: port.default("4321"),
     PLAYWRIGHT_FIREBASE_PORT: port.default("4323"),
   })
   .refine(

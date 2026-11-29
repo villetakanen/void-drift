@@ -40,7 +40,7 @@ A ready turret within 2° of the bearing fires only if the first physical contac
 
 Each shot debits 0.1p and starts that turret’s ⅓-second cooldown (0.3p/s continuously firing). Idle and tracking draw zero. [Shared weapon operation](../parts/spec.md#weapon-operation) governs Auto, the reserve and funding order after life support and engines. Lasers keep their threat priority and saved rail guns stay inert. Keyboard and landscape touch use the normal flight loop and gravity and friction retain their tuning.
 
-For 80 ms, topmost light follows the current muzzle and heading even beneath a hull. Clip the cached 200-unit blue cannon profile with its transparent tip to the lesser of discharge distance and current obstruction. This visual query deals no damage. The cannon retains its 300-unit profile. Only the 65% dispersal enters persistent FX under the shared [decay, pause, camera, wrap and reset rules](../../factory/effects/spec.md).
+For 80 ms, topmost light follows the current muzzle and heading even beneath a hull. Clip the cached 200-unit blue cannon profile with its transparent tip to the lesser of discharge distance and current obstruction. This visual query deals no damage. The cannon retains its 300-unit profile. Only the 65% dispersal enters persistent FX under the shared [decay, pause, camera, wrap and reset rules](../render/effects/spec.md).
 
 ## Scenarios
 

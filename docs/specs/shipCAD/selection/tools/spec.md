@@ -1,7 +1,7 @@
 ---
 generated:
   by: claude-code/claude-fable-5-2
-  at: "2026-11-29T14:20:02Z"
+  at: "2026-11-29T19:37:37Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T14:20:50Z"
@@ -23,14 +23,14 @@ The selection tools are one feature: three mode tools that each do one thing to 
 | 2 | Select Surface | Select Surface | `S` |
 | 3 | Select Object | Select Object | `O` |
 
-What the designer can select, edit and inspect once a mode is active belongs to the spec of the tool that works in that mode, today [Body authoring](../../body-authoring/spec.md). That includes stage gestures, hover, clearing the selection and any reaction of its own to a mode change.
+The [Editor](../../editor/spec.md) and its mode specs own stage gestures, hover, clearing the selection and what the designer can select, edit and inspect in each mode.
 
 ### Architecture
 
 | Part | Responsibility |
 | --- | --- |
 | [Selection](../spec.md) | Records the active mode and remembers a selection per kind. Defines Set mode. |
-| [Toolbar controls](../../../factory/design-system/toolbar/spec.md) | Own the grouped surface, the rail's exclusive checked state, rail navigation, hints and feedback. |
+| [Toolbar controls](../../../design-system/toolbar/spec.md) | Own the grouped surface, the rail's exclusive checked state, rail navigation, hints and feedback. |
 | ShipCAD editor | Places one Toolbar surface in the left dock holding the selection tools as a single rail named Selection mode, so a later tool group joins the surface as a separate rail. Supplies each tool's name, icon, availability, checked state and advertised shortcut; binds the shortcuts; hands focus off after activation. |
 
 The rail's checked tool is read from the model's active mode. Whichever workbench surface sets the mode, the rail shows it.
@@ -43,10 +43,9 @@ Each icon is crisp inline geometric SVG drawn in the editor; ShipCAD loads no ic
 | --- | --- |
 | One effect | Activation from the rail or a shortcut calls Set mode and no other selection operation. An empty remembered selection stays empty. |
 | Re-activation | Activating the tool whose mode is already active changes neither the mode nor any selection. |
-| Shortcuts | With Keys on, `N`, `S` and `O` activate their tool from anywhere in the window, in either letter case. |
+| Shortcuts | `N`, `S` and `O` activate their tool from anywhere in the window, in either letter case. They are always on. |
 | Shortcut skips | A shortcut does nothing when the key event targets a text-entry control (an input other than range, button, checkbox or radio; a textarea; a select; contenteditable content), when Ctrl, Meta or Alt is held, when the key is auto-repeating, or when its tool is unavailable. Range, button, checkbox and radio inputs do not block it. |
-| Keys | The Keys toggle starts on. Turning it off stops shortcut dispatch and removes the shortcuts from the rail hints and the tools' accessible shortcut metadata. It changes neither the active mode nor any selection, and the rail still activates tools. [Body authoring](../../body-authoring/spec.md) places the toggle. |
-| Focus handoff | After activation: if focus was in the rail, it is on the chosen tool; if focus was on a stage control, it moves to the chosen mode's stage control; anywhere else, focus stays where it was. |
+| Focus handoff | After activation: if focus was in the rail, it is on the chosen tool; if focus was on a stage control, it moves to the chosen mode's stage control; if focus was on a [Tool options](../../editor/tool-options/spec.md) control that the mode change removes, it moves to the chosen mode's stage control; anywhere else, focus stays where it was. |
 
 ## Scenarios
 
@@ -59,7 +58,7 @@ Feature: Selection tools
     Then the Selection mode rail lists Select Node, Select Surface and Select Object in that order with Select Node checked
 
   Scenario: Switch modes from the rail and the keyboard
-    Given Select Node is active with Keys on
+    Given Select Node is active
     When I choose Select Surface on the rail
     Then Select Surface alone is active and checked
     When I press o
@@ -90,7 +89,7 @@ Feature: Selection tools
     Then the rail shows Select Surface checked
 
   Scenario: Skip shortcuts that are not meant for the tools
-    Given Select Node is active with Keys on
+    Given Select Node is active
     When I press S in a text input, a select or contenteditable content
     Then Select Node remains active
     When I press S with Ctrl, Meta or Alt held
@@ -100,22 +99,18 @@ Feature: Selection tools
     When I hold N until it repeats and choose Select Object on the rail while still holding it
     Then Select Object remains active
 
-  Scenario: Turn Keys off
-    Given Select Surface is active with Keys on and one face selected
-    When I turn Keys off
-    Then the rail hints and the tools' shortcut metadata show no shortcut
-    And Select Surface remains active with the same face selected
-    When I press N, S or O outside a text input
-    Then the active mode does not change
-    When I choose Select Object on the rail
-    Then Select Object is active
-
   Scenario: Hand focus to the chosen tool or stage control
-    Given Keys is on
+    Given Select Node is active
     When I press S while a rail tool has focus
     Then focus is on Select Surface in the rail
     When I press N while the Select Surface stage control has focus
     Then focus is on the Select Node stage control
-    When I press O while an inspector control that accepts shortcuts has focus
-    Then focus stays on that inspector control
+    When I press O while the Tool options collapse button has focus
+    Then focus stays on that collapse button
+
+  Scenario: Move focus from a Tool options control the mode change removes
+    Given Select Node is active with a node selected and the Z height slider focused
+    When I press S
+    Then Select Surface is active and Tool options shows no slider
+    And focus is on the Select Surface stage control
 ```

@@ -75,7 +75,7 @@
       "sha256": "c6b801391c73c8e45fc2350c118e59dc9339fd429aeaf6834710d267e44538ec"
     },
     {
-      "path": "docs/architecture.md",
+      "path": "docs/ARCHITECTURE.md",
       "sha256": "7c1d5cf51216f6bcdbfbeb78ffadf0af22d5d78066a4ee2934bb9d036fa2b408"
     },
     {
@@ -111,7 +111,7 @@
       "sha256": "fc4b6a05bc2e3f9a562fc3a8a4fb93fa4dcc727b86ba18691f47dadf22dd4b1a"
     },
     {
-      "path": "docs/design.md",
+      "path": "docs/DESIGN.md",
       "sha256": "751be510ab927f0c887156100e7d1fedb4a20c77e4edab0d6f44d74643b0a4f1"
     },
     {
@@ -759,11 +759,11 @@
       "sha256": "127514bc5d07b4f7e0e1baeac493f812456633ccec6aaede3c725a3995cc703b"
     },
     {
-      "path": "docs/specs/factory/monorepo/scaffold.md",
+      "path": "docs/archive/specs/monorepo/scaffold.md",
       "sha256": "05173118cef2065a55b780d9e6f091c68c2925c42a0dda91c7f82eacedc4f6f5"
     },
     {
-      "path": "docs/specs/factory/monorepo/spec.md",
+      "path": "docs/archive/specs/monorepo/spec.md",
       "sha256": "193e29d70e56fbaad362554319445f268ab57e265d3d1897ec380f8efde6a991"
     },
     {

@@ -1,7 +1,7 @@
 # Ship drawing
 
 The construction guide for Void Drift's ship artwork. Overall experience and
-art direction live in [Design](design.md); this guide applies that direction to
+art direction live in [Design](DESIGN.md); this guide applies that direction to
 the planar chassis language. The [weapon drawing guide](weapon-drawing.md) describes
 the construction of the current weapons. Natural bodies and effects have their
 own drawing languages.

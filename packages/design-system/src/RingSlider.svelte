@@ -11,6 +11,8 @@ let {
   unit = "",
   digits = 0,
   compact = false,
+  valueText,
+  disabled = false,
 }: {
   value: number;
   min: number;
@@ -21,19 +23,31 @@ let {
   digits?: number;
   /** Hides the label and value line where the host shows them itself. */
   compact?: boolean;
+  /**
+   * Replaces the shown and announced value, unit included, such as `Mixed`.
+   * An empty string shows no value: no text, fill or knob.
+   */
+  valueText?: string;
+  disabled?: boolean;
 } = $props();
 
 const id = `slider-${Math.random().toString(36).slice(2, 8)}`;
 const p = $derived(Math.max(0, Math.min(1, (value - min) / (max - min))));
+const text = $derived(
+  valueText ?? `${value.toFixed(digits)}${unit ? ` ${unit}` : ""}`,
+);
 </script>
 
-<div class="slider" style={`--_p:${p}`}>
+<div
+  class="slider"
+  class:disabled
+  class:blank={valueText === ""}
+  style={`--_p:${p}`}
+>
   <div class="head" class:compact>
     <label for={id}>{label}</label>
     <!-- The input's aria-valuetext announces the value; this is visual only. -->
-    <span class="value" aria-hidden="true">
-      {value.toFixed(digits)}{unit ? ` ${unit}` : ""}
-    </span>
+    <span class="value" aria-hidden="true">{text}</span>
   </div>
   <div class="control">
     <div class="track" aria-hidden="true"><div class="fill"></div></div>
@@ -45,8 +59,15 @@ const p = $derived(Math.max(0, Math.min(1, (value - min) / (max - min))));
       {max}
       {step}
       {value}
-      oninput={(event) => (value = event.currentTarget.valueAsNumber)}
-      aria-valuetext={`${value.toFixed(digits)} ${unit}`.trim()}
+      {disabled}
+      oninput={(event) => {
+        const input = event.currentTarget;
+        value = input.valueAsNumber;
+        // A host may apply a different value than asked; keep the input on it
+        // so the next key step starts from the value shown.
+        if (input.valueAsNumber !== value) input.value = String(value);
+      }}
+      aria-valuetext={text || "No value"}
     >
   </div>
 </div>
@@ -139,6 +160,19 @@ input::-moz-range-thumb {
 /* The unfilled track takes a faint lime tint under a pointer. */
 .control:hover .track {
   background: color-mix(in srgb, var(--color-action) 28%, transparent);
+}
+.slider.disabled {
+  opacity: var(--state-disabled-opacity);
+}
+.slider.disabled input {
+  cursor: not-allowed;
+}
+.slider.blank .fill,
+.slider.blank .thumb {
+  display: none;
+}
+.slider.disabled .control:hover .track {
+  background: var(--color-border-subtle);
 }
 @media (prefers-reduced-motion: reduce) {
   .track {

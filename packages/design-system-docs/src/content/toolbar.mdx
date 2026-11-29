@@ -8,7 +8,7 @@ defines:
   - "packages/design-system/src/ToolRail.svelte"
   - "packages/design-system/src/ToolToggleRail.svelte"
   - "packages/design-system/src/ToolToggle.svelte"
-spec: "docs/specs/factory/design-system/toolbar/spec.md#architecture"
+spec: "docs/specs/design-system/toolbar/spec.md#architecture"
 generated:
   by: openai-codex/gpt-6.2-sol
   at: "2026-11-29T10:32:38Z"
@@ -60,7 +60,7 @@ Use this density for developer-tool views at 1280 CSS px and up, used with keybo
 
 The rail is a named vertical radio group and takes one Tab stop when it has an available mode. Arrow keys move focus and select, wrapping past unavailable modes. Home and End go to the first and last available modes. Tab and Shift+Tab leave the rail, moving normally between grouped rails. Arrows stay within the focused rail. A ToolToggleRail is a named group of native buttons with `aria-pressed`: every available toggle is its own Tab stop; Arrow, Home and End move focus within the rail without toggling, and Enter and Space toggle. A standalone toggle has its own Tab stop. Enter and Space activate every control.
 
-Hints open on hover or focus and close with Escape. If the focused and hovered tools differ within one rail, the focused hint takes precedence. A hover-only hint does not take Escape away from the focused editor. See the Toolbar spec (`docs/specs/factory/design-system/toolbar/spec.md`) for detailed Escape cases. Names, checked and pressed states, and supplied shortcut metadata are exposed without the hint.
+Hints open on hover or focus and close with Escape. If the focused and hovered tools differ within one rail, the focused hint takes precedence. A hover-only hint does not take Escape away from the focused editor. See the Toolbar spec (`docs/specs/design-system/toolbar/spec.md`) for detailed Escape cases. Names, checked and pressed states, and supplied shortcut metadata are exposed without the hint.
 
 ## Inputs and host responsibilities
 

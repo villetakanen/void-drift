@@ -112,7 +112,7 @@ This conversion does not retire instruments or reshape evidence (see the
 [static-record plan](2026-11-17-old-studies-to-static-records.md)), revise the
 [designer-led study method](2026-11-24-designer-led-studies.md), or adopt study
 proposals into production. [Lab](../specs/lab/spec.md) and the
-[shared page header](../specs/factory/design-system/page-header/spec.md) are
+[shared page header](../specs/design-system/page-header/spec.md) are
 neighbouring contracts; the proposal does not change their ownership or
 navigation.
 

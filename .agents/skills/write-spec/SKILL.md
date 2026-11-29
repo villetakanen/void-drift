@@ -34,14 +34,7 @@ Use the brief, governing spec and explicit decisions to establish expected behav
 
 Give each requirement one authoritative home. Keep shared rules in the nearest governing spec and link to them from children. Link to schemas, code or configuration for details they define; keep the promised behaviour in the spec.
 
-| To show | Prefer |
-| --- | --- |
-| Comparable rules, roles, limits or cases | A table |
-| Dependency direction, topology or flow | Mermaid |
-| A starting condition, action and observable outcome | Gherkin |
-| Purpose, an invariant or a reason that changes a decision | Short prose |
-
-Before handoff, remove prose that merely introduces or repeats a table, diagram or scenario. Delete a duplicated rule only if the surviving text preserves its scope, conditions and exceptions. An example does not replace a general rule.
+Follow [Writing](../../../docs/WRITING.md) for form selection (Mermaid, Gherkin, tables, links and short prose) and safe deduplication.
 
 Aim for about 100 lines, not as a minimum or a gate. Above 120, review scope and duplication before splitting. Split out a part when it can change independently. Link parent and child both ways. Use the [guide to splitting specs](references/splitting.md) for child specs and bulky attachments. The [ShipCAD root spec](../../../docs/specs/shipCAD/spec.md) shows how these formats can work together.
 

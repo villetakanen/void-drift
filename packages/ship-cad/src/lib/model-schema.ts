@@ -6,17 +6,26 @@ export const HEIGHT_MAX = 12;
 export const HEIGHT_STEP = 0.5;
 export const DEFAULT_HEIGHT = 0;
 
-// Shoulder width is measured from the centreline, not across the body.
-export const SHOULDER_MIN = 4;
-export const SHOULDER_MAX = 28;
+// X is a node's distance from the centreline. A mirrored node keeps at least
+// MIRROR_X_MIN from it; a centreline node stays at x = 0.
+export const X_MIN = 0;
+export const X_MAX = 28;
+export const X_STEP = 0.25;
+export const MIRROR_X_MIN = 0.25;
+export const Y_MIN = -32;
+export const Y_MAX = 32;
+export const Y_STEP = 0.25;
+
+// The seeded body's shoulder distance from the centreline and row.
 export const DEFAULT_SHOULDER_WIDTH = 14;
 export const SHOULDER_Y = 0;
 
+// A seed shoulder distance: any distance a mirrored node may take.
 export const shoulderWidthSchema = z
   .number()
   .finite()
-  .min(SHOULDER_MIN)
-  .max(SHOULDER_MAX);
+  .min(MIRROR_X_MIN)
+  .max(X_MAX);
 
 export const heightSchema = z
   .number()
@@ -62,10 +71,46 @@ export const modelNodeSchema = z.object({
   mirror: elementIdSchema.nullable(),
   x: z.number().finite(),
   y: z.number().finite(),
-  z: z.number().finite(),
+  // The node's own height; a mirror twin shares it.
+  z: heightSchema,
 });
 
-export const modelObjectSchema = z.object({ id: elementIdSchema });
+// A node's editable position. Body shaping holds every node's x, y and z.
+export const nodePositionSchema = z.object({
+  x: z.number().finite().min(-X_MAX).max(X_MAX),
+  y: z.number().finite().min(Y_MIN).max(Y_MAX),
+  z: heightSchema,
+});
+export type NodePosition = z.infer<typeof nodePositionSchema>;
+
+// The position of each body node, keyed by node id. Mirror twins share their
+// distance from the centreline, y and z on opposite sides.
+export const nodePositionsSchema = z.record(
+  elementIdSchema,
+  nodePositionSchema,
+);
+export type NodePositions = z.infer<typeof nodePositionsSchema>;
+
+// The node coordinates an edit can set. `x` is edited as a distance from the
+// centreline.
+export const nodeAxisSchema = z.enum(["x", "y", "z"]);
+export type NodeAxis = z.infer<typeof nodeAxisSchema>;
+
+export const placedCockpitSchema = z.object({
+  ship: z.enum(["fighter", "scout", "wasp"]),
+  x: z.number().finite(),
+  y: z.number().finite(),
+});
+export type PlacedCockpit = z.infer<typeof placedCockpitSchema>;
+export const cockpitObjectSchema = z.object({
+  id: elementIdSchema,
+  cockpit: placedCockpitSchema,
+});
+export type CockpitObject = z.infer<typeof cockpitObjectSchema>;
+export const modelObjectSchema = z.object({
+  id: elementIdSchema,
+  cockpit: placedCockpitSchema.optional(),
+});
 
 const faceSchema = z.object({
   id: elementIdSchema,

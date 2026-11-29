@@ -1,14 +1,14 @@
 <script lang="ts">
-import { Camera, SKY_BANK, SKY_TILE_PERIOD } from "@void-drift/core";
+import { Camera } from "@void-drift/core";
 import {
   BUILD_FLIGHT_SCALE,
   drawFlightFrame,
   type FlightFrame,
   type FlightPass,
-  SOL_SKY,
 } from "@void-drift/mode-a";
 import { devicePixelRatio } from "svelte/reactivity/window";
 import type { ModelFace } from "../lib/body";
+import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 
 let {
   faces,
@@ -22,13 +22,15 @@ let fx = $state<HTMLCanvasElement>();
 let lfx = $state<HTMLCanvasElement>();
 let image = $state<HTMLImageElement>();
 $effect(() => {
-  const tile = new Image();
-  tile.src = "/skies/sol.png";
-  tile.onload = () => {
-    image = tile;
-  };
+  let active = true;
+  loadPracticeSky().then(
+    (tile) => {
+      if (active) image = tile;
+    },
+    () => {},
+  );
   return () => {
-    tile.onload = null;
+    active = false;
   };
 });
 $effect(() => {
@@ -45,24 +47,7 @@ $effect(() => {
   const fxContext = fx.getContext("2d");
   const lfxContext = lfx.getContext("2d");
   if (!skyContext || !worldContext || !fxContext || !lfxContext) return;
-  if (image) {
-    const pattern = skyContext.createPattern(image, "repeat");
-    if (pattern) {
-      const period = SKY_TILE_PERIOD * SOL_SKY.scale;
-      const skyScale = height / 1080;
-      const matrix = new DOMMatrix()
-        .scale(sky.width / width, sky.height / height)
-        .translate(width / 2, height / 2)
-        .scale(skyScale)
-        .translate(SOL_SKY.offsetX, SOL_SKY.offsetY)
-        .rotate(SOL_SKY.heading)
-        .translate(-SKY_BANK.x * period, -SKY_BANK.y * period)
-        .scale(period / image.naturalWidth);
-      pattern.setTransform(matrix);
-      skyContext.fillStyle = pattern;
-      skyContext.fillRect(0, 0, sky.width, sky.height);
-    }
-  }
+  if (image) paintPracticeSky(skyContext, image, width, height);
   const camera = new Camera({
     viewportWidth: width,
     viewportHeight: height,

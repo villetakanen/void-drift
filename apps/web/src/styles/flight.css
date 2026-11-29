@@ -51,7 +51,7 @@
   object-fit: contain;
   touch-action: none;
 }
-/* The deck: screen-fixed DOM parts in the gutters (architecture.md). One grid
+/* The deck: screen-fixed DOM parts in the gutters (ARCHITECTURE.md). One grid
    spans the stage: the side gutters are its outer columns, so both share each
    row. Instruments sit at the top; the deck flaps and the fixed-height
    thrust pads at the bottom. Nothing here enters the active area. */

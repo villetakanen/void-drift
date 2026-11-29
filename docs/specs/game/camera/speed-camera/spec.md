@@ -40,7 +40,7 @@ the repository and is not an acceptance gate or evidence requirement.
   `apps/web/src/components/FlightDeck.svelte` selects camera behaviour from the
   live store; it does not expose a settings control.
 - `packages/design-system/src/Switch.svelte` supplies the shared binary
-  control in Options. The [design system](../../../factory/design-system/spec.md)
+  control in Options. The [design system](../../../design-system/spec.md)
   owns its appearance and interaction.
 - `packages/core/src/lib/physics/Camera.ts` owns framing and the shared camera
   transform. Speed camera consumes ship position, world velocity, elapsed

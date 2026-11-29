@@ -90,7 +90,7 @@ Shared boundaries are the files where the two streams would collide:
 - The public exports of `packages/core` and `packages/mode-a`.
 - Shared navigation: `apps/web/src/data/lab-pages.ts`, layouts and the page
   header.
-- Context documents: `AGENTS.md`, `docs/architecture.md`, the workspace spec.
+- Context documents: `AGENTS.md` and `docs/ARCHITECTURE.md`.
 
 ### Rules
 

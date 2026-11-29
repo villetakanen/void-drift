@@ -1,0 +1,83 @@
+---
+title: "Side sheet"
+purpose: "Docked, independently collapsible controls beside an interactive workspace."
+source: production
+order: 21
+defines:
+  - "packages/design-system/src/SideSheet.svelte"
+  - "packages/design-system/src/SideSheetSection.svelte"
+spec: "docs/specs/design-system/side-sheet/spec.md#architecture"
+generated:
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-29T19:00:23Z"
+verified: []
+---
+
+import ComponentFrame from "../components/ComponentFrame.svelte";
+import LabSideSheet from "../components/LabSideSheet.svelte";
+import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
+
+<DesignSystemLayout title="Side sheet" contentClass="side-sheet-guide" documentProse wide>
+
+# Side sheet
+
+A standard side sheet docks supplementary controls beside a workspace. It does not cover the workspace or interrupt its input. For a sheet over an instrument preview, use the [instrument overlay](/lab/ds/instrument-parts#parameter-side-sheet).
+
+## Live example
+
+Edit Draft width, then collapse Geometry. Restore it to continue the unfinished edit. Collapse either sheet to give the workspace more room; scroll Geometry to reach Notes. Edit workspace remains available throughout.
+
+<ComponentFrame>
+  <LabSideSheet client:load />
+</ComponentFrame>
+
+## Anatomy and placement
+
+A named sheet has a title and collapse button above a scrolling body. The host supplies titled sections in order, with optional metadata in each section header. A collapsed sheet becomes an edge strip with a restore button. Place the sheet in a flex layout beside a flexible workspace; constrain the host height for body scrolling.
+
+## Inputs and host responsibilities
+
+| Input | Purpose |
+| --- | --- |
+| `SideSheet` `title`, `label` | Visible title and accessible sheet name. Buttons derive their names from the title. |
+| `side` | Dock edge: `left` or `right` (default). The host places the sheet on that edge. |
+| `open`, `onToggle(open)` | Bindable expanded state, initially true, and optional notification of user toggles. |
+| `children` | Host-supplied ordered sections and controls. |
+| `SideSheetSection` `title`, `meta`, `children` | Section heading, optional metadata snippet and content snippet. |
+
+The host owns layout, available size, values, validation and effects. Set `--side-sheet-width` to choose the expanded width (default `296px`); the collapsed edge strip is `36px`. Give each sheet a distinct name and use controls according to their own contracts.
+
+## States, keyboard and accessibility
+
+| State | Behaviour |
+| --- | --- |
+| Expanded | The named collapse button exposes `aria-expanded="true"` and `aria-controls`; the body scrolls independently. |
+| Collapsed | The named restore button exposes `aria-expanded="false"` and `aria-controls`; mounted content is hidden and excluded from Tab navigation. |
+
+Activating collapse, or a host collapse that hides focused content, moves focus to restore. Activating restore focuses collapse; a host-driven restore does not move focus. Tab moves normally between the workspace and sheets, and Enter and Space activate the native buttons. There is no backdrop or focus trap; workspace interaction does not collapse sheets. Each control keeps its own keyboard behaviour.
+
+## Consumed tokens
+
+Values come from `packages/design-system/src/styles/tokens.css`.
+
+| Token | Value and use |
+| --- | --- |
+| `--color-elev-1` | `lch(5.5% 10 290)` — sheet surface. |
+| `--color-text`, `--color-text-muted` | `lch(99.7% 7.45 104.72)`, `lch(56.7% 0 0)` — text and secondary headings. |
+| `--color-border-subtle`, `--color-border-faint` | `lch(100% 0 0 / 0.094)`, `lch(100% 0 0 / 0.051)` — sheet and section edges. |
+| `--color-surface-hover` | `lch(100% 0 0 / 0.051)` — button hover. |
+| `--spacing-sm`, `--spacing-md` | `8px`, `16px` — sheet header and section spacing. |
+| `--font-family-ui` | `"B612 Mono", ui-monospace, SFMono-Regular, Consolas, monospace` — sheet typeface. |
+| `--font-weight-medium` | `500` — sheet title weight. |
+| `--font-size-caption`, `--font-size-label`, `--font-size-heading` | `0.75rem`, `0.875rem`, `1.5rem` — section, title and toggle type. |
+| `--tracking-eyebrow` | `0.16em` — section heading tracking. |
+| `--focus-ring-width`, `--focus-ring-offset-inset`, `--color-focus-ring` | `2px`, `-5px`, `var(--color-text)` — keyboard focus. |
+
+</DesignSystemLayout>
+
+<style>{`
+.side-sheet-guide table { width: 100%; border-collapse: collapse; font-size: var(--font-size-body); }
+.side-sheet-guide th, .side-sheet-guide td { padding: var(--spacing-sm) var(--spacing-md); text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-border-subtle); }
+.side-sheet-guide th:first-child, .side-sheet-guide td:first-child { padding-left: 0; }
+.side-sheet-guide th { color: var(--color-text-muted); font-weight: var(--font-weight-regular); }
+`}</style>

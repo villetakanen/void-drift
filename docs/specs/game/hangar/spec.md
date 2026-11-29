@@ -34,10 +34,10 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
   fitting through the [ship setup store](../../../../apps/web/src/lib/stores/ship-setup.ts), which also exposes the [Playground setting](../experimental/spec.md).
 - **Flight.** [FlightDeck](../../../../apps/web/src/components/FlightDeck.svelte) receives the active
   ship, the mode and the return to the Hangar.
-- **Interface.** The opening composes the shared [Page header](../../factory/design-system/page-header/spec.md)
+- **Interface.** The opening composes the shared [Page header](../../design-system/page-header/spec.md)
   with plain Hangar identity, `Switch` for the binary Playground setting, and
   Settings navigation. Shared `Tabs` provides ship workspaces. Plan/View uses `SegmentedControl`; controls and
-  visual tokens follow the [design system](../../factory/design-system/spec.md).
+  visual tokens follow the [design system](../../design-system/spec.md).
   Parts and flight-estimate panes use the shared `cut-surface`, which owns their edges.
   In [ShipBuilder's layout styles](../../../../apps/web/src/components/ShipBuilder.svelte),
   `.builder` and `.builder-content` own the page gutters and header gap;
@@ -46,7 +46,7 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
 
 ### Constraints
 
-- Shared controls and visual tokens follow the [choice-control contract](../../factory/design-system/choices/spec.md).
+- Shared controls and visual tokens follow the [choice-control contract](../../design-system/choices/spec.md).
 - **Opening.** One compact row sits above the ship chooser: the linked logo
   and plain Hangar identity on the left, the labeled Playground Switch followed
   by Settings as the last item on the right. Settings opens `/settings?from=hangar`

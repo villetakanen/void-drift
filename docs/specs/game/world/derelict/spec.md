@@ -23,7 +23,7 @@ derelicts arrive belongs to the mode: [Survival](../../survival/spec.md) and
   same shape, and `derelict-renderer.ts` draws it.
 - **Neighbours.** [Parts](../../parts/spec.md) own how weapons fire and spend
   energy. [Gravity](../gravity-field/spec.md) owns the pull. The
-  [effects contract](../../../factory/effects/spec.md) owns light and impact
+  [effects contract](../../render/effects/spec.md) owns light and impact
   effects, which never change an outcome.
 
 ### Rules

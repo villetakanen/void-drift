@@ -17,6 +17,8 @@
     "./Initials.svelte": "./src/Initials.svelte",
     "./SegmentedControl.svelte": "./src/SegmentedControl.svelte",
     "./Switch.svelte": "./src/Switch.svelte",
+    "./SideSheet.svelte": "./src/SideSheet.svelte",
+    "./SideSheetSection.svelte": "./src/SideSheetSection.svelte",
     "./Tabs.svelte": "./src/Tabs.svelte",
     "./Toolbar.svelte": "./src/Toolbar.svelte",
     "./ToolRail.svelte": "./src/ToolRail.svelte",

@@ -1,45 +1,58 @@
-import {
-  buildModel,
-  clampShoulderWidth,
-  clampSpineHeight,
-  DEFAULT_HEIGHT,
-  DEFAULT_SHOULDER_WIDTH,
-} from "../lib/body";
-import type { Model } from "../lib/model-schema";
+import { buildModel, PRIMARY_BODY_ID, seedPositions } from "../lib/body";
+import type {
+  CockpitObject,
+  Model,
+  NodeAxis,
+  NodePositions,
+} from "../lib/model-schema";
+import { setNodeAxis } from "../lib/node-position";
 
-// Owns the two editable body dimensions and the model derived from them, so a
-// model change has one place where it is committed. Each setter clamps, commits
-// and then calls `onChange` in the same mutation; the editor passes the
-// selection's `revalidate`. It holds the body's two editable dimensions and
-// derives the model from them.
+// The node the shoulder handle edits.
+export const SHOULDER_HANDLE_NODE = `${PRIMARY_BODY_ID}/starboard-shoulder`;
+
+// Owns the body's editable parameters (every node's position) and the model
+// derived from them, so a model change has one place where it is committed.
+// Each setter applies the closest valid value, commits and then calls
+// `onChange` in the same mutation; the editor passes the selection's
+// `revalidate`.
 export class ShipCadModelState {
-  #ridgeHeight = $state(DEFAULT_HEIGHT);
-  #shoulderWidth = $state(DEFAULT_SHOULDER_WIDTH);
+  #positions = $state<NodePositions>(seedPositions());
+  readonly #cockpits: CockpitObject[];
   readonly #onChange: () => void;
-  readonly #model = $derived(
-    buildModel(this.#ridgeHeight, this.#shoulderWidth),
-  );
+  readonly #model = $derived.by(() => {
+    const body = buildModel(this.#positions);
+    return { ...body, objects: [...body.objects, ...this.#cockpits] };
+  });
 
-  constructor(onChange: () => void) {
+  constructor(onChange: () => void, cockpits: CockpitObject[] = []) {
+    this.#cockpits = cockpits;
     this.#onChange = onChange;
   }
 
-  get ridgeHeight(): number {
-    return this.#ridgeHeight;
+  get positions(): NodePositions {
+    return this.#positions;
   }
+  // The shoulder pair's distance from the centreline.
   get shoulderWidth(): number {
-    return this.#shoulderWidth;
+    return Math.abs(this.#positions[SHOULDER_HANDLE_NODE].x);
   }
   get model(): Model {
     return this.#model;
   }
 
-  setRidgeHeight(height: number) {
-    this.#ridgeHeight = clampSpineHeight(height);
+  // Sets one axis of each named node, and its mirror twin, to one shared value:
+  // the closest valid on-step value to the request.
+  setNodeAxis(ids: readonly string[], axis: NodeAxis, value: number) {
+    this.#positions = setNodeAxis(
+      this.#model.nodes,
+      this.#positions,
+      ids,
+      axis,
+      value,
+    );
     this.#onChange();
   }
   setShoulderWidth(width: number) {
-    this.#shoulderWidth = clampShoulderWidth(width);
-    this.#onChange();
+    this.setNodeAxis([SHOULDER_HANDLE_NODE], "x", width);
   }
 }

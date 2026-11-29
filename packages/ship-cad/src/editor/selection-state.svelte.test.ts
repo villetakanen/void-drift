@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildModel, PRIMARY_BODY_ID } from "../lib/body";
+import { buildModel, PRIMARY_BODY_ID, seedPositions } from "../lib/body";
 import type { Model } from "../lib/model-schema";
 import {
   addToSelection,
@@ -17,7 +17,7 @@ import { ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection } from "./selection-state.svelte";
 
 const ref = (kind: ElementKind, id: string): ElementRef => ({ kind, id });
-const full = buildModel(0);
+const full = buildModel();
 const faceA = ref("surface", full.faces[0].id);
 const faceB = ref("surface", full.faces[1].id);
 const faceC = ref("surface", full.faces[2].id);
@@ -176,26 +176,48 @@ describe("ShipCadSelection validity", () => {
 });
 
 describe("ShipCadModelState", () => {
-  it("clamps and commits the dimensions and exposes the model", () => {
+  it("applies the closest valid value, commits and exposes the model", () => {
     const calls: number[] = [];
     const state = new ShipCadModelState(() =>
       calls.push(state.model.nodes.length),
     );
     state.setShoulderWidth(999);
-    state.setRidgeHeight(3.2);
+    state.setNodeAxis(["body/spine"], "z", 3.2);
     expect(state.shoulderWidth).toBe(28);
-    expect(state.ridgeHeight).toBe(3);
-    expect(state.model).toEqual(buildModel(3, 28));
+    const expected = seedPositions(28);
+    expected["body/spine"] = { ...expected["body/spine"], z: 3 };
+    expect(state.positions).toEqual(expected);
+    expect(state.model).toEqual(buildModel(expected));
     expect(calls).toHaveLength(2);
+  });
+
+  it("sets each node's axis with its mirror twin and keeps the rest", () => {
+    const state = new ShipCadModelState(() => {});
+    state.setNodeAxis(["body/nose"], "z", 4);
+    state.setNodeAxis(["body/port-shoulder"], "z", 1);
+    const node = (id: string) =>
+      state.model.nodes.find((n) => n.id === `body/${id}`);
+    expect(node("nose")?.z).toBe(4);
+    expect(node("starboard-shoulder")?.z).toBe(1);
+    state.setNodeAxis(["body/nose", "body/port-shoulder"], "z", 2.5);
+    expect(
+      ["nose", "port-shoulder", "starboard-shoulder"].map((id) => node(id)?.z),
+    ).toEqual([2.5, 2.5, 2.5]);
+    state.setNodeAxis(["body/port-wing-tip"], "y", 15);
+    expect(node("port-wing-tip")).toMatchObject({ x: -7, y: 15 });
+    expect(node("starboard-wing-tip")).toMatchObject({ x: 7, y: 15 });
+    expect(node("spine")).toMatchObject({ x: 0, y: 0, z: 0 });
   });
 
   it("rejects non-finite input without committing", () => {
     const calls: number[] = [];
     const state = new ShipCadModelState(() => calls.push(1));
     expect(() => state.setShoulderWidth(Number.NaN)).toThrow(RangeError);
-    expect(() => state.setRidgeHeight(Number.NaN)).toThrow(RangeError);
+    expect(() => state.setNodeAxis(["body/nose"], "z", Number.NaN)).toThrow(
+      RangeError,
+    );
     expect(state.shoulderWidth).toBe(14);
-    expect(state.ridgeHeight).toBe(0);
+    expect(state.positions).toEqual(seedPositions());
     expect(calls).toEqual([]);
   });
 
@@ -218,7 +240,7 @@ describe("ShipCadModelState", () => {
     const face = ref("surface", modelState.model.faces[3].id);
     selection.replace([face]);
     modelState.setShoulderWidth(20);
-    modelState.setRidgeHeight(4);
+    modelState.setNodeAxis(["body/spine"], "z", 4);
     expect(selection.current).toEqual([face]);
   });
 });

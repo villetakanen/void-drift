@@ -25,7 +25,7 @@ The shape coordinate runs continuously from 0 (Narrows) through 0.5 (Practice) t
 
 Practice ships a 1536² tile at a 3072-logical-pixel period. The browser decodes it at entry. To regenerate the asset from the canonical material and Sol descriptor, run `pnpm dev:ensure` and `node scripts/prepare-sol-sky.mjs`. The image carries the stars and dust together. [Sol tile](../../../../../apps/web/public/skies/sol.png) · [Preparation script](../../../../../scripts/prepare-sol-sky.mjs)
 
-The shared [game field backdrop](../../../factory/design-system/game-field-backdrop/spec.md)
+The shared [game field backdrop](../../../design-system/game-field-backdrop/spec.md)
 uses the sky selected for its separate generated system and a stationary camera
 pose on the Title Screen, Settings and Top Scores. Survival, Derelicts
 and Gauntlet take the final arrival seed and prepare one tile off the main

@@ -1,44 +1,34 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 
+// The docked workbench: left tool rail, stage, and right side sheets. Each side
+// sheet owns its width; the stage takes the rest, including width a collapsed
+// sheet releases.
 let {
   stage,
   toolrail,
-  inspector,
-  statusbar,
-  inspectorLabel = "Inspector",
+  sidesheets,
 }: {
   stage: Snippet;
   toolrail?: Snippet;
-  inspector: Snippet;
-  statusbar?: Snippet;
-  inspectorLabel?: string;
+  sidesheets?: Snippet;
 } = $props();
 </script>
 <main class="workbench">
-  <div class="row">
-    {#if toolrail}
-      {@render toolrail()}
-    {/if}
-    <div class="stage">{@render stage()}</div>
-    <aside aria-label={inspectorLabel}>{@render inspector()}</aside>
-  </div>
-  {#if statusbar}
-    {@render statusbar()}
+  {#if toolrail}
+    {@render toolrail()}
+  {/if}
+  <div class="stage">{@render stage()}</div>
+  {#if sidesheets}
+    {@render sidesheets()}
   {/if}
 </main>
 <style>
 .workbench {
   height: 100%;
   min-height: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  background: var(--color-void);
-  --control-dense-height: 28px;
-}
-.row {
   display: flex;
-  min-height: 0;
+  background: var(--color-void);
 }
 .stage {
   flex: 1;
@@ -46,14 +36,5 @@ let {
   min-height: 0;
   position: relative;
   overflow: hidden;
-}
-aside {
-  width: var(--workbench-inspector-width, 296px);
-  flex-shrink: 0;
-  background: var(--color-elev-1);
-  border-left: 1px solid var(--color-border-subtle);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
 }
 </style>

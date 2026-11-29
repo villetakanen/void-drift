@@ -24,7 +24,7 @@ uses shared game drawing and simulation where applicable.
   **Design tools**, separate from **Tools** for inspection, measurement and
   experimentation. Mount planner is a Design tool.
 - `apps/web/src/layouts/LabLayout.astro` places the full-width page header above
-  the [Tray](../../factory/design-system/tray/spec.md), main stage, and optional
+  the [Tray](../../design-system/tray/spec.md), main stage, and optional
   inspector. The Tray, stage and inspector scroll independently. Wide tools can
   omit the inspector rail. Interactive tools hydrate their controls and previews
   on the client.

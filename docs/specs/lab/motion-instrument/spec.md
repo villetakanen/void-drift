@@ -34,7 +34,7 @@ Hull, equipment and motion-rule definitions apply experiment-wide. Vehicles diff
 
 Ordinary Ship tuning starts at rest at the origin, without gravity or power limits. It compares speed, acceleration and turn acceleration without changing part mass or chassis values. Its paths answer a question about those conditions, not necessarily about resource-limited flight.
 
-The [shared screen](../../../../apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte) fits the path and burn beside stacked time graphs and their cursor. A labelled track keeps one colour across all views. Each graph derives its scale from the data, with a symmetric axis for signed measures; studies do not set competing scales. Moving the cursor, fitting all paths or dragging the fixed-scale path view changes only the reading, not the samples. The [parameter side sheet](../../factory/design-system/side-sheet/spec.md) holds adjustments and Copy JSON without permanently reducing the plot area; `/lab/ds/instrument-parts` presents the instrument components.
+The [shared screen](../../../../apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte) fits the path and burn beside stacked time graphs and their cursor. A labelled track keeps one colour across all views. Each graph derives its scale from the data, with a symmetric axis for signed measures; studies do not set competing scales. Moving the cursor, fitting all paths or dragging the fixed-scale path view changes only the reading, not the samples. The [parameter side sheet](../../design-system/side-sheet/spec.md) holds adjustments and Copy JSON without permanently reducing the plot area; `/lab/ds/instrument-parts` presents the instrument components.
 
 #### Energy comparisons
 
@@ -51,7 +51,7 @@ The [Suns charging comparison](../../../../apps/web/src/components/studies/suns/
 
 - The agent supplies the initial document. The designer adjusts exposed controls and copies the current JSON for discussion; there is no designer-facing import. Export omits empty override groups and neither approves settings nor applies them to the game.
 - Live instances follow current production laws under the configured conditions. Written findings and captures preserve historical observations; embedded experiments do not pin old simulation versions.
-- The screen follows the Lab viewport minimum of 1280px and the shared [choice controls](../../factory/design-system/choices/spec.md) for analysis, burn and scale.
+- The screen follows the Lab viewport minimum of 1280px and the shared [choice controls](../../design-system/choices/spec.md) for analysis, burn and scale.
 
 ## Scenarios
 

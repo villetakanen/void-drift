@@ -18,7 +18,7 @@ The following observations record the state before the content collection cutove
 - The epic's [mount architecture](work-package.md#how-a-package-is-mounted) calls for a content-owning package to export its Astro collection and schema for the shell to register.
 - [`apps/web/src/content.config.ts`](../../../apps/web/src/content.config.ts) registers Field Guide and Studies, but no Design System collection.
 - The former `packages/design-system-docs/src/catalog.ts` supplied the Design System overview and sidebar, while [`integration.mjs`](../../../packages/design-system-docs/src/integration.mjs) separately enumerated Astro and MDX routes. Working routes did not prove a collection-backed move; adding a page required maintaining both lists.
-- The [Design System spec](../../specs/factory/design-system/spec.md#architecture) then named a registry without requiring a collection behind it, and the [Tray spec](../../specs/factory/design-system/tray/spec.md#architecture) named the static catalog. The specs needed to state the intended architecture before implementation.
+- The [Design System spec](../../specs/design-system/spec.md#architecture) then named a registry without requiring a collection behind it, and the [Tray spec](../../specs/design-system/tray/spec.md#architecture) named the static catalog. The specs needed to state the intended architecture before implementation.
 
 ## Mitigation and exit gate
 

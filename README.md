@@ -44,25 +44,11 @@ This project is a Monorepo managed by `pnpm`:
 
 ## Ranked Challenge Names
 
-| Release line | Challenge name     |
-| ------------ | ------------------ |
-| 0.5.x        | `alpha-1`          |
-| 0.6.x        | `ion-storm`        |
-| 0.7.x        | `fires-in-the-sky` |
-
-A challenge name is changed only by a release to production; there are no development, temporary or per-feature challenge names. See [Release](./docs/development.md#release) for the process.
+See [AGENTS.md](./AGENTS.md#ranked-challenge-names) for challenge names and rules, and [Release](./docs/development.md#release) for the release process.
 
 ## Documentation
 
-The [roadmap](./docs/roadmap.md) is a short list of what we might do and what’s done for the next release.
-
-- [Documentation index](./docs/README.md)
-- [Roadmap — 0.8.0](./docs/roadmap.md)
-- [Vision](./docs/vision.md)
-- [Architecture](./docs/architecture.md)
-- [Experience Design](./docs/design.md)
-- [Development and Verification](./docs/development.md)
-- [Agent Guidelines](./AGENTS.md)
+Start with the [Documentation index](./docs/README.md), [Roadmap](./docs/roadmap.md), [Writing](./docs/WRITING.md), and [Agent Guidelines](./AGENTS.md).
 
 Run `pnpm verify` for the combined checks and a local evidence report. The rebuild
 starts with known legacy lint/type debt; see the development guide for current coverage.

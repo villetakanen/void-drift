@@ -1,4 +1,5 @@
 import { hitTestFace } from "./body";
+import { hitCockpit } from "./cockpit";
 import type { CadPoint2D, Model } from "./model-schema";
 import { createSelectionState, replaceSelection } from "./selection";
 import {
@@ -47,7 +48,7 @@ export function modelResolver(model: Model): (ref: ElementRef) => boolean {
 
 // The element a CAD point hits for a mode's kind, or null. `nodeTolerance` is
 // the node pick radius in CAD units; a tolerance that is not a positive finite
-// number picks no node. A point on a shared edge or seam hits the first face in
+// number picks no node. Overlaps, shared edges and seams hit the last drawn face in
 // model order; an Object hit is the object that owns the face hit.
 export function hitTestElement(
   model: Model,
@@ -55,23 +56,36 @@ export function hitTestElement(
   mode: ElementKind,
   nodeTolerance: number,
 ): ElementRef | null {
-  if (mode === "surface" || mode === "object") {
+  if (mode === "object") {
+    for (let i = model.objects.length - 1; i >= 0; i--) {
+      const object = model.objects[i];
+      if (
+        object.cockpit
+          ? hitCockpit(object.cockpit, point)
+          : hitTestFace(
+              model.faces.filter((face) => face.objectId === object.id),
+              point,
+            ) !== null
+      )
+        return { kind: "object", id: object.id };
+    }
+    return null;
+  }
+  if (mode === "surface") {
     const index = hitTestFace(model.faces, point);
     if (index === null) return null;
     const face = model.faces[index];
-    if (mode === "surface") return { kind: "surface", id: face.id };
-    return model.objects.some(({ id }) => id === face.objectId)
-      ? { kind: "object", id: face.objectId }
-      : null;
+    return { kind: "surface", id: face.id };
   }
   if (!(Number.isFinite(nodeTolerance) && nodeTolerance > 0)) return null;
-  let best: { id: string; distance: number } | null = null;
-  for (const node of model.nodes) {
-    const distance = Math.hypot(node.x - point.x, node.y - point.y);
-    if (distance <= nodeTolerance && (!best || distance < best.distance))
-      best = { id: node.id, distance };
+  // Nodes are drawn in model order; the last drawn hit wins, even when
+  // another node's centre is closer. Keyboard traversal still uses all nodes.
+  for (let i = model.nodes.length - 1; i >= 0; i--) {
+    const node = model.nodes[i];
+    if (Math.hypot(node.x - point.x, node.y - point.y) <= nodeTolerance)
+      return { kind: "node", id: node.id };
   }
-  return best ? { kind: "node", id: best.id } : null;
+  return null;
 }
 
 // The mirror twin of a node or face, or null when it has none or the reference

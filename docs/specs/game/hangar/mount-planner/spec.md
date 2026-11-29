@@ -24,7 +24,7 @@ changes, resizing, hull editing and flight tuning are outside its scope. The too
 is a Lab authoring surface, not a player editor.
 
 Related contracts: [Hangar](../spec.md), [Ships](../../ships/spec.md),
-[Motion instrument](../../../lab/motion-instrument/spec.md), [design system](../../../factory/design-system/spec.md).
+[Motion instrument](../../../lab/motion-instrument/spec.md), [design system](../../../design-system/spec.md).
 Structure follows ASDLC's [Spec](https://asdlc.io/patterns/the-spec/) and
 [Living Specs](https://asdlc.io/practices/living-specs/) guidance.
 
@@ -243,7 +243,7 @@ included in automatic framing. In-game and flight-scale previews omit them.
 
 ### Constraints
 
-- Shared controls and visual tokens follow the [choice-control contract](../../../factory/design-system/choices/spec.md).
+- Shared controls and visual tokens follow the [choice-control contract](../../../design-system/choices/spec.md).
 - Edits remain local drafts and exports preserve finite numeric precision.
 - Production rendering and mount identities are shared with the game.
 - The Lab supports viewports at least 1280px wide.

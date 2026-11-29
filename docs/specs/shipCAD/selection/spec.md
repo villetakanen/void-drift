@@ -1,7 +1,7 @@
 ---
 generated:
   by: claude-code/claude-fable-5-2
-  at: "2026-11-29T14:12:08Z"
+  at: "2026-11-29T19:37:37Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T14:20:50Z"
@@ -15,9 +15,9 @@ Ship designers work on one model through several tools in [ShipCAD](../spec.md),
 
 ## Blueprint
 
-ShipCAD has one selection. The stage, tool rail, inspector, Layers, status bar and any later workbench surface read it and change it through the same operations, so a change made from one surface is the selection for all.
+ShipCAD has one selection. The stage, tool rail, Tool options and any later workbench surface read it and change it through the same operations, so a change made from one surface is the selection for all.
 
-This spec defines the selection: its rules, the library that implements them and the application state that holds the live selection. A tool's spec, today [Body authoring](../body-authoring/spec.md), decides which of the designer's actions call which operation and what the tool edits and inspects once something is selected. [Selection tools](tools/spec.md) decide when a mode is activated.
+This spec defines the selection: its rules, the library that implements them and the application state that holds the live selection. The [Editor](../editor/spec.md) and its mode specs decide which of the designer's actions call which operation and what the designer edits and inspects once something is selected. [Selection tools](tools/spec.md) decide when a mode is activated.
 
 | Selection mode | Kind | Selectable elements |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Selection is built from two blocks. The library decides what a selection is and 
 
 ```mermaid
 flowchart LR
-    Surfaces["Workbench surfaces · stage, tool rail, inspector, Layers, status bar"]
+    Surfaces["Workbench surfaces · stage, tool rail, Tool options"]
     subgraph State["Application state · packages/ship-cad/src/editor/"]
         Live["The one live selection state"]
     end
@@ -156,8 +156,8 @@ Feature: Selection
 
   Scenario: Keep the selection while the body changes shape
     Given Select Surface is active with a starboard face selected
-    When the shoulder half-width or the spine height changes
-    Then the same face stays selected and its reported shading follows the new geometry
+    When the shoulder half-width or a node's Z height changes
+    Then the same face stays selected and its shading on the stage follows the new geometry
 
   Scenario: Drop a reference to a removed element
     Given two faces are selected and one of them is the hover candidate

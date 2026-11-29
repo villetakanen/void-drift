@@ -1,0 +1,59 @@
+---
+generated:
+  by: claude-code/claude-fable-5-2
+  at: "2026-11-29T20:06:00Z"
+verified:
+  - by: human:ville-takanen
+    at: "2026-11-29T14:20:50Z"
+---
+
+# Editor
+
+## Context
+
+Ship designers shape and inspect a model on the [ShipCAD](../spec.md) stage while judging the result in the [Previews](../previews/spec.md).
+
+## Blueprint
+
+Enlarge the model on an edge-to-edge bow-up stage over a centered one-CAD-unit grid with 10-unit major lines and a distinct `x = 0` centreline. [Backdrop](backdrop/spec.md) decides whether the grid shows and what else shows behind the model. The canvas has no surrounding prose captions.
+
+| Space | Convention |
+| --- | --- |
+| CAD | `x` crosses the ship with negative port, positive starboard and `x = 0` at the centreline. Negative `y` is forward (bow, up on screen) and positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
+| Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit equals one game ship unit. |
+
+The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Object selection](object-selection/spec.md) own what each mode picks and its mode-specific interactions. [Body shaping](body-shaping/spec.md) owns the seeded body and its geometry rules. [Tool options](tool-options/spec.md) owns the right-docked pane of options for the active selection tool. [Backdrop](backdrop/spec.md) owns the last section of that pane's sheet and the stage layers behind the model: the grid, the reference image and the Practice sky.
+
+| Stage input | Effect |
+| --- | --- |
+| Click a selectable element without Shift | Replace the active kind's selection with that element. |
+| Shift-click a selectable element | Toggle that element in the active kind's selection. |
+| Click without Shift where there is no hit for the active kind | Clear the current selection. |
+| Shift-click where there is no hit for the active kind | Keep the current selection. |
+| Unmodified `ArrowRight` or `ArrowLeft` with the active stage selector focused | Move to the next or previous selectable element, respectively, in the source model's element order for the active kind. Focus stays on the selector. |
+| Escape with the active stage selector focused | Clear the current selection and retain focus on the selector. |
+| Pointer moves or leaves | Set the hover candidate to the element under the pointer, or clear it over empty space or when the pointer leaves. |
+
+Stage selection clicks give focus to the stage selector. Selection gestures leave the mode and the remembered selections for the other kinds unchanged. The stage marks each selected element and distinguishes the hover candidate.
+
+## Scenarios
+
+```gherkin
+Feature: Editor
+
+  Scenario: Add and remove a face with Shift-click
+    Given Select Surface is active and one face is selected
+    When I Shift-click a different face on the stage
+    Then both faces are marked selected
+    When I Shift-click the first face
+    Then only the second face is selected
+
+  Scenario: Navigate the current selection with the keyboard
+    Given the stage selector has focus in Select Node, Select Surface or Select Object
+    And one element is selected with a successor in the source model's order for that kind
+    When I press ArrowRight without modifiers
+    Then the selection moves to that successor even if it is to the left on the stage
+    When I press ArrowLeft without modifiers
+    Then the selection returns to the original element and stage focus is retained
+    And the model geometry is unchanged
+```

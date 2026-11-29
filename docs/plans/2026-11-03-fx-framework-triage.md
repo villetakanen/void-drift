@@ -5,7 +5,7 @@ Working tree based on `b21de8e`, with extensive pre-existing changes including t
 new `FlightFx`, gravity collection and fitting artwork. Runtime and test files were
 not changed by this investigation. Measurements describe this local working tree,
 not a deployed release. The proposed replacement is specified in
-[Arcade effects layer](../specs/factory/effects/spec.md).
+[Arcade effects layer](../specs/game/render/effects/spec.md).
 
 ## Acceptance contract for this investigation
 
@@ -206,7 +206,7 @@ Applied to this feature:
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Intent, architecture, diagnostics and migration were mixed               | Restructured the active spec into Blueprint and Contract. Current code mechanics, profiling findings and proposed migration remain in this investigation.                                                         |
 | Architectural boundaries were under-specified                            | Retained gameplay/effects ownership, package dependency direction, input schemas, shared play/Lab composition and backend freedom in the spec.                                                                    |
-| The global Canvas rule conflicted with owner-approved technology freedom | Updated `docs/architecture.md` with a scoped FX exception; no replacement backend is declared adopted.                                                                                                            |
+| The global Canvas rule conflicted with owner-approved technology freedom | Updated `docs/ARCHITECTURE.md` with a scoped FX exception; no replacement backend is declared adopted.                                                                                                            |
 | Three prose scenarios combined unrelated behaviors                       | Added named/tagged Gherkin scenarios mapped to FX-01 through FX-08, including activation, starvation/release, collector activity, pause/reset, time, transforms/wrap, replay isolation, overload and performance. |
 | Appearance and automated correctness had blurred boundaries              | Human experience scenarios are tagged `@manual`; performance requires profiling. These are specifications, not newly installed executable tests.                                                                  |
 | Historical rendering prescription occupied the active spec               | Moved it verbatim into `docs/archive/sfx-canvas-legacy.md`, keeping a dated deprecation and backlink.                                                                                                             |

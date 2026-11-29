@@ -13,7 +13,7 @@ Ship designers use [ShipCAD](../spec.md) to judge how the ship they are editing 
 
 ## Blueprint
 
-A separate Zoom previews [ToolToggleRail](../../factory/design-system/toolbar/spec.md) shares the left toolbar with Selection mode. Its 1×, 2×, 4× and 8× toggles are all on when the editor opens. Each toggle independently shows or hides the pane at its zoom.
+A separate Zoom previews [ToolToggleRail](../../design-system/toolbar/spec.md) shares the left toolbar with Selection mode. Its 1×, 2×, 4× and 8× toggles are all on when the editor opens. Each toggle independently shows or hides the pane at its zoom.
 
 Visible panes overlay the editor area in a vertical column in 1×, 2×, 4×, 8× order, with equal widths and differing heights. The first visible pane starts at the top right, 16 CSS px below the editor's top edge, with 8 CSS px between adjacent visible panes.
 

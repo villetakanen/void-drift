@@ -5,6 +5,12 @@ import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 let { label = "Slider design system" }: { label?: string } = $props();
 let time = $state(7);
 let thrust = $state(38000);
+let height = $state(2.5);
+let mixed = $state(true);
+function setHeight(value: number) {
+  height = value;
+  mixed = false;
+}
 </script>
 
 <section class="catalog" aria-label={label}>
@@ -35,12 +41,35 @@ let thrust = $state(38000);
         step={500}
         bind:value={thrust}
       />
+      <RingSlider
+        label="Height, mixed until moved"
+        unit="u"
+        digits={1}
+        min={-12}
+        max={12}
+        step={0.5}
+        valueText={mixed ? "Mixed" : undefined}
+        bind:value={() => height, setHeight}
+      />
+      <RingSlider
+        label="Height, nothing selected"
+        unit="u"
+        min={-12}
+        max={12}
+        step={0.5}
+        value={0}
+        valueText=""
+        disabled
+      />
     </div>
     <p>
       <code>RingSlider</code>: <code>min</code>, <code>max</code>,
       <code>step</code>, bindable <code>value</code>, <code>label</code>,
       <code>unit</code>, <code>digits</code>; <code>compact</code> hides the
-      label line where the host shows it.
+      label line where the host shows it. <code>valueText</code> replaces the
+      shown and announced value, unit included, such as <code>Mixed</code>; an
+      empty string shows no value, fill or knob. <code>disabled</code>
+      disables the input.
     </p>
   </section>
 </section>

@@ -99,7 +99,7 @@ moves from slots to parts.
 
 ### Design system part pages
 
-- The [ship part artwork spec](../specs/factory/design-system/artwork/spec.md)
+- The [ship part artwork spec](../specs/design-system/artwork/spec.md)
   defines family pages for engines and weapons. Support parts have no page.
 - `/lab/ds/weapons` shows only the Plasma rifle. The Parts spec says every
   part's art has a design-system page, so the weapon page would list the whole

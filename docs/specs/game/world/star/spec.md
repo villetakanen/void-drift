@@ -37,7 +37,7 @@ Survival, Derelicts and Gauntlet select the same continuous deterministic
 surface radius in 36–140 u from each run seed and apply the family appearance,
 gravity, collection and damage fields described above. The selected field
 profiles remain gameplay tuning, not claims of balance. The shared
-[DS game field backdrop](../../../factory/design-system/game-field-backdrop/spec.md)
+[DS game field backdrop](../../../design-system/game-field-backdrop/spec.md)
 generates a separate system through the same
 [seeded system contract](../systems/spec.md), so its Sun uses the same radius
 and appearance rules without being the Sun or state of any active game.
@@ -70,7 +70,7 @@ display label.
 
 - `SUN_CONFIG.G` supplies the legacy radius-35 body and artwork. Practice applies
   the fixed G7 profile; Survival, Derelicts and Gauntlet apply the seed-selected
-  yellow-family profile. The shared [DS game field backdrop](../../../factory/design-system/game-field-backdrop/spec.md)
+  yellow-family profile. The shared [DS game field backdrop](../../../design-system/game-field-backdrop/spec.md)
   uses a separate system from the same seeded generator and profile rules.
 - `packages/core/src/lib/solar.ts` owns centre-distance field profiles.
   `EnergyFieldSchema` validates independent reach, shoulder, peak and outer

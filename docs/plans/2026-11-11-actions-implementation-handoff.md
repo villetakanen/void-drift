@@ -17,8 +17,8 @@ here.
   them.
 - **The scope** is section 04 of the study: five slices, seven settled
   implementation choices, checks, and what is outside the scope.
-- **Not agreed:** the two proposed changes to `docs/design.md` in section 04.
-  Do not edit `docs/design.md`.
+- **Not agreed:** the two proposed changes to `docs/DESIGN.md` in section 04.
+  Do not edit `docs/DESIGN.md`.
 - **Nothing is committed.** Everything below is uncommitted on `feat/0-5-0`,
   in a checkout shared with other sessions that also hold uncommitted work.
 
@@ -117,7 +117,7 @@ Then: complete the /lab/ds/actions page, update the button section of docs/specs
 
 Constraints:
 - The checkout is shared and holds unrelated uncommitted work on feat/0-5-0. Do not revert, reformat or stage files outside this task. Do not commit or push unless asked.
-- Do not edit docs/design.md, anything under apps/web/src/components/studies/, or any study page.
+- Do not edit docs/DESIGN.md, anything under apps/web/src/components/studies/, or any study page.
 - .btn-ghost, .btn-danger, .btn-link and bare .btn must keep looking and behaving exactly as they do now.
 - Do not start slices 2 to 5.
 - Never check the Lab below a 1280px wide viewport.

@@ -270,7 +270,7 @@ or four-piece breakup as the finished mode.
 2. **Colour treatment resolved in the artwork slice:** bake each plane's original
    hue treatment into a flat fill. Sample the mean RGB over the plane interior;
    retain the 41 source paths unchanged. No runtime hull hue overlay or gradient
-   and no exception to docs/design.md. Energy light retains its separate halo.
+   and no exception to docs/DESIGN.md. Energy light retains its separate halo.
 3. **Collision implementation resolved in slice 6:** shared source fills are
    triangulated and clipped into convex material pieces. Precomputed region
    vertices and bounded lazy mask caches feed analytic linear casts and rotating

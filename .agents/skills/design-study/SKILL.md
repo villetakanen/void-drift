@@ -9,7 +9,7 @@ The designer directs the inquiry and judges the design. The agent contributes
 reasoning, investigates relevant facts, builds tools and examples, and preserves
 what is learned. A topic or an unsatisfactory experience is enough to begin.
 
-Read the [design principles](../../../docs/design.md) and the existing study,
+Read the [design principles](../../../docs/DESIGN.md) and the existing study,
 if any. Check relevant product behaviour and specs as needed to inform the
 conversation. Distinguish current implementation, intended behaviour, proposed
 changes and assumptions.
@@ -88,6 +88,8 @@ adoption must settle whether the change is wanted and where it applies, then rec
 that intent in owning specs before changing shared implementation.
 
 ## Keep the record useful
+
+Follow [Writing](../../../docs/WRITING.md) for technical prose and information density.
 
 The study page records three things: what was studied, what was known and what
 was learned. Write each step in that order. State facts and findings without an

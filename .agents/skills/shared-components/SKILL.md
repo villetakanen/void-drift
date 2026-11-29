@@ -12,7 +12,7 @@ Use [lab-instruments](../lab-instruments/SKILL.md) when choosing or composing a 
 
 ## Establish ownership
 
-- Read the relevant feature spec, docs/design.md and current design-system rules.
+- Read the relevant feature spec, docs/DESIGN.md and current design-system rules.
 - Start from the design-system overview at `/lab/ds` (the Design system group in
   `apps/web/src/data/lab-pages.ts`): each shared part with its page, files and
   contract section. A part missing there is flagged, not built in place.

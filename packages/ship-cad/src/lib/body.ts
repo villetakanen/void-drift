@@ -2,16 +2,14 @@ import { shipColors } from "./colormaps";
 import {
   type BodyBounds,
   type CadPoint2D,
+  DEFAULT_HEIGHT,
   DEFAULT_SHOULDER_WIDTH,
-  HEIGHT_MAX,
-  HEIGHT_MIN,
-  HEIGHT_STEP,
-  heightSchema,
+  MIRROR_X_MIN,
   type Model,
   type ModelFace,
   type ModelNode,
-  SHOULDER_MAX,
-  SHOULDER_MIN,
+  type NodePositions,
+  nodePositionsSchema,
   SHOULDER_Y,
   shoulderWidthSchema,
 } from "./model-schema";
@@ -22,14 +20,21 @@ export {
   HEIGHT_MAX,
   HEIGHT_MIN,
   HEIGHT_STEP,
+  MIRROR_X_MIN,
   type Model,
   type ModelFace,
   type ModelNode,
   type ModelObject,
-  SHOULDER_MAX,
-  SHOULDER_MIN,
+  type NodeAxis,
+  type NodePositions,
   SHOULDER_Y,
   type Vertex,
+  X_MAX,
+  X_MIN,
+  X_STEP,
+  Y_MAX,
+  Y_MIN,
+  Y_STEP,
 } from "./model-schema";
 
 // Unit vector pointing port, forward and above (normalized from -2, -1, 2).
@@ -124,22 +129,6 @@ function shadeFace(
   };
 }
 
-export function clampShoulderWidth(width: number): number {
-  const finite = shoulderWidthSchema.finite().safeParse(width);
-  if (finite.success) return finite.data;
-  // Reject non-finite input rather than letting NaN enter geometry.
-  if (!Number.isFinite(width))
-    throw new RangeError("Shoulder width must be finite");
-  return Math.min(SHOULDER_MAX, Math.max(SHOULDER_MIN, width));
-}
-
-export function clampSpineHeight(height: number): number {
-  if (!Number.isFinite(height)) throw new RangeError("Height must be finite");
-  const clamped = Math.min(HEIGHT_MAX, Math.max(HEIGHT_MIN, height));
-  const snapped = Math.round(clamped / HEIGHT_STEP) * HEIGHT_STEP;
-  return heightSchema.parse(snapped === 0 ? 0 : snapped);
-}
-
 export function screenToCad(
   offsetX: number,
   offsetY: number,
@@ -160,22 +149,126 @@ export function screenToCad(
   return { x: x === 0 ? 0 : x, y: y === 0 ? 0 : y };
 }
 
-// Ordered around the perimeter; only the paired shoulders depend on width.
+// The seeded outline, ordered around the perimeter; only the paired shoulders
+// depend on the seed shoulder width.
 export function bodyOutline(shoulderWidth: number): { x: number; y: number }[] {
   const width = shoulderWidthSchema.parse(shoulderWidth);
   return PERIMETER.map((node) => node.at(width));
 }
 
-export function bodyFaces(
-  height: number,
+// The seeded body's node positions: the seeded outline and the spine abeam of
+// the shoulders, every node at the baseline.
+export function seedPositions(
   shoulderWidth = DEFAULT_SHOULDER_WIDTH,
   objectId = PRIMARY_BODY_ID,
+): NodePositions {
+  const outline = bodyOutline(shoulderWidth);
+  return Object.fromEntries([
+    ...PERIMETER.map((node, i) => [
+      scoped(objectId, node.id),
+      { ...outline[i], z: DEFAULT_HEIGHT },
+    ]),
+    [
+      scoped(objectId, SPINE_LOCAL_ID),
+      { x: 0, y: SHOULDER_Y, z: DEFAULT_HEIGHT },
+    ],
+  ]);
+}
+
+// Each node's side of the centreline: -1 port, 1 starboard, 0 on it.
+const sideOf = (node: (typeof PERIMETER)[number]) =>
+  Math.sign(node.at(DEFAULT_SHOULDER_WIDTH).x);
+
+// Why positions do not make a valid body, or null when they do. A valid body
+// has every node; centreline nodes at x = 0; each mirrored node on its own side
+// at least MIRROR_X_MIN from the centreline, sharing its distance, y and z with
+// its twin; and no face folded or collapsed to zero area in plan.
+export function shapeProblem(
+  positions: NodePositions,
+  objectId = PRIMARY_BODY_ID,
+): string | null {
+  const parsed = nodePositionsSchema.safeParse(positions);
+  if (!parsed.success) return "Positions are out of range";
+  const at = (local: string) => parsed.data[scoped(objectId, local)];
+  const spine = at(SPINE_LOCAL_ID);
+  if (!spine) return `Missing node: ${SPINE_LOCAL_ID}`;
+  if (spine.x !== 0)
+    return `Centreline node off the centreline: ${SPINE_LOCAL_ID}`;
+  const outline = [];
+  for (const node of PERIMETER) {
+    const position = at(node.id);
+    if (!position) return `Missing node: ${node.id}`;
+    const side = sideOf(node);
+    if (side === 0 && position.x !== 0)
+      return `Centreline node off the centreline: ${node.id}`;
+    if (side !== 0 && position.x * side < MIRROR_X_MIN)
+      return `Mirrored node too near the centreline or across it: ${node.id}`;
+    const twin = node.mirror && at(node.mirror);
+    if (
+      twin &&
+      (twin.x !== -position.x || twin.y !== position.y || twin.z !== position.z)
+    )
+      return `Mirror twins differ: ${node.id}`;
+    outline.push(position);
+  }
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[(i + 1) % outline.length];
+    const b = outline[i];
+    const area =
+      (a.x - spine.x) * (b.y - spine.y) - (a.y - spine.y) * (b.x - spine.x);
+    if (!(area > 0))
+      return `Face folds or collapses: ${PERIMETER[i].id}-${PERIMETER[(i + 1) % outline.length].id}`;
+  }
+  return null;
+}
+
+// Every node: the perimeter in outline order, then the spine vertex, each at
+// its position. Positions must make a valid body.
+export function bodyNodes(
+  positions?: NodePositions,
+  objectId = PRIMARY_BODY_ID,
+): ModelNode[] {
+  const parsed = nodePositionsSchema.parse(
+    positions ?? seedPositions(DEFAULT_SHOULDER_WIDTH, objectId),
+  );
+  const problem = shapeProblem(parsed, objectId);
+  if (problem) throw new RangeError(problem);
+  const node = (local: string, mirror: string | null): ModelNode => ({
+    id: scoped(objectId, local),
+    objectId,
+    mirror: mirror && scoped(objectId, mirror),
+    ...parsed[scoped(objectId, local)],
+  });
+  return [
+    ...PERIMETER.map(({ id, mirror }) => node(id, mirror)),
+    node(SPINE_LOCAL_ID, null),
+  ];
+}
+
+// The plan outline of a body's nodes, in perimeter order.
+export function outlineOf(
+  nodes: readonly ModelNode[],
+  objectId = PRIMARY_BODY_ID,
+): CadPoint2D[] {
+  return nodes
+    .filter((node) => node.objectId === objectId)
+    .slice(0, PERIMETER.length)
+    .map(({ x, y }) => ({ x, y }));
+}
+
+// One face per perimeter edge, fanned from the spine node. Each vertex is its
+// node's position, so shading follows every node.
+export function bodyFaces(
+  positions?: NodePositions,
+  objectId = PRIMARY_BODY_ID,
 ): ModelFace[] {
-  const ridge = { x: 0, y: SHOULDER_Y, z: heightSchema.parse(height) };
-  const outline = bodyOutline(shoulderWidth).map((point) => ({
-    ...point,
-    z: 0,
-  }));
+  return facesOf(bodyNodes(positions, objectId), objectId);
+}
+
+function facesOf(nodes: readonly ModelNode[], objectId: string): ModelFace[] {
+  const vertex = ({ x, y, z }: ModelNode) => ({ x, y, z });
+  const ridge = vertex(nodes[PERIMETER.length]);
+  const outline = nodes.slice(0, PERIMETER.length).map(vertex);
   // Reverse each perimeter edge to give the shared fan +z winding.
   return outline.map((point, index) => {
     const next = (index + 1) % outline.length;
@@ -194,41 +287,15 @@ export function bodyFaces(
   });
 }
 
-// Every node: the perimeter in outline order, then the spine vertex.
-export function bodyNodes(
-  height: number,
-  shoulderWidth = DEFAULT_SHOULDER_WIDTH,
-  objectId = PRIMARY_BODY_ID,
-): ModelNode[] {
-  const outline = bodyOutline(shoulderWidth);
-  return [
-    ...PERIMETER.map((node, i) => ({
-      id: scoped(objectId, node.id),
-      objectId,
-      mirror: node.mirror && scoped(objectId, node.mirror),
-      ...outline[i],
-      z: 0,
-    })),
-    {
-      id: scoped(objectId, SPINE_LOCAL_ID),
-      objectId,
-      mirror: null,
-      x: 0,
-      y: SHOULDER_Y,
-      z: heightSchema.parse(height),
-    },
-  ];
-}
-
 // The model's elements by kind, in stable order.
 export function buildModel(
-  height: number,
-  shoulderWidth = DEFAULT_SHOULDER_WIDTH,
+  positions?: NodePositions,
   objectId = PRIMARY_BODY_ID,
 ): Model {
+  const nodes = bodyNodes(positions, objectId);
   return {
-    nodes: bodyNodes(height, shoulderWidth, objectId),
-    faces: bodyFaces(height, shoulderWidth, objectId),
+    nodes,
+    faces: facesOf(nodes, objectId),
     objects: [{ id: objectId }],
   };
 }
@@ -244,7 +311,8 @@ export function hitTestFace(
 ): number | null {
   const cross = (a: CadPoint2D, b: CadPoint2D) =>
     (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
-  for (let i = 0; i < faces.length; i++) {
+  // Faces are painted in model order: the last containing face is on top.
+  for (let i = faces.length - 1; i >= 0; i--) {
     const [a, b, c] = faces[i].vertices;
     const values = [cross(a, b), cross(b, c), cross(c, a)];
     const tolerance = 1e-9;
@@ -256,21 +324,24 @@ export function hitTestFace(
   return null;
 }
 
+// Plan and relief bounds of a set of points; a point without `z` is at the
+// baseline.
 export function bodyBounds(
-  outline: readonly CadPoint2D[],
-  height: number,
+  points: readonly (CadPoint2D & { z?: number })[],
 ): BodyBounds {
-  if (!outline.length || !Number.isFinite(height))
-    throw new RangeError(
-      "Bounds require a non-empty outline and finite height",
-    );
+  const zs = points.map((p) => p.z ?? 0);
+  if (
+    !points.length ||
+    ![...points.flatMap((p) => [p.x, p.y]), ...zs].every(Number.isFinite)
+  )
+    throw new RangeError("Bounds require a non-empty set of finite points");
   const normalize = (n: number) => (n === 0 ? 0 : n);
-  const minX = normalize(Math.min(...outline.map((p) => p.x)));
-  const maxX = normalize(Math.max(...outline.map((p) => p.x)));
-  const minY = normalize(Math.min(...outline.map((p) => p.y)));
-  const maxY = normalize(Math.max(...outline.map((p) => p.y)));
-  const minZ = normalize(Math.min(0, height));
-  const maxZ = normalize(Math.max(0, height));
+  const minX = normalize(Math.min(...points.map((p) => p.x)));
+  const maxX = normalize(Math.max(...points.map((p) => p.x)));
+  const minY = normalize(Math.min(...points.map((p) => p.y)));
+  const maxY = normalize(Math.max(...points.map((p) => p.y)));
+  const minZ = normalize(Math.min(...zs));
+  const maxZ = normalize(Math.max(...zs));
   return {
     minX,
     maxX,

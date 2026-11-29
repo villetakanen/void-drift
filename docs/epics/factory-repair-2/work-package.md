@@ -37,7 +37,7 @@ of statement:
 
 Make the codebase cheaper for agents to navigate and maintain, and easier for
 people to understand, by giving every application and package a stated
-responsibility, a root spec and an enforced dependency boundary. Void Drift keeps
+responsibility, root-spec coverage and an enforced dependency boundary. Void Drift keeps
 shipping features during the repair: this is a brownfield factory repair, and
 the Ship CAD epic is the feature stream that tests it.
 
@@ -68,6 +68,11 @@ of this document it awaits a recorded human check.
 | `packages/core` (`@void-drift/core`) | zod | 8,547 lines | Physics, camera, input, renderer, effects, procedural assets; also design tokens, shared CSS, fonts and two factory schemas |
 | `packages/mode-a` (`@void-drift/mode-a`) | core, firebase, zod | 28,612 lines | Simulation, all four game modes, ships, parts, part artwork, loadouts, enemy AI, Firebase client, leaderboard schema |
 
+`apps/web` is the application shell, not owned by `mode-a`. The single-player
+game in `mode-a` consumes the shared game core in `core`. Player-facing game
+screens currently in `apps/web` are an ownership boundary to separate in this
+epic; their destination is [decision 3](#unresolved-decisions).
+
 Neither package imports Svelte or Astro. `packages/core` imports nothing from
 `mode-a` or `apps/web`. Packages are consumed as TypeScript source; there is one
 static Astro build and one deployment.
@@ -91,20 +96,18 @@ study material rather than the player-facing game.
 
 | Unit | Root spec | Human check |
 | --- | --- | --- |
-| Game | `docs/specs/game/spec.md` | 2026-11-25 |
+| Game: single-player game (`packages/mode-a`) and shared game core (`packages/core`) | `docs/specs/game/spec.md` | 2026-11-25 |
 | Lab | `docs/specs/lab/spec.md` | 2026-11-24 |
-| Design system | `docs/specs/factory/design-system/spec.md` | 2026-11-25 |
+| Design system | `docs/specs/design-system/spec.md` | 2026-11-25 |
 | ShipCAD | `docs/specs/shipCAD/spec.md` | 2026-11-27; amended 2026-11-29 (route ownership), amendment not yet checked |
 | Studies | `docs/specs/studies/spec.md` | none recorded |
-| Factory | `docs/specs/factory/spec.md` | none recorded; older format without provenance |
-| Workspace | `docs/specs/factory/monorepo/spec.md` | none recorded; describes the 2024 migration, `packages/engine`, `/gallery` and tokens in `apps/web/src/styles.css`, none of which exist |
-| Application shell, `core`, `mode-a` | none | — |
+| Application shell (`apps/web`) | Workspace/composition infrastructure governed by `docs/ARCHITECTURE.md`; no separate root spec needed | — |
 
 ### Hypotheses against evidence
 
 | Hypothesis | What the repository shows | Standing |
 | --- | --- | --- |
-| An application shell, the Astro site, hosts and connects the applications | `apps/web` is the only application and holds all of them. The ShipCAD spec names an "Astro shell" that serves a route and mounts an editor from a package. No spec defines the shell. | Supported as a direction; the shell is not yet separated from what it hosts |
+| An application shell, the Astro site, hosts and connects the applications | `apps/web` is the only application and holds all of them. The ShipCAD spec names an "Astro shell" that serves a route and mounts an editor from a package. `docs/ARCHITECTURE.md` governs the shell as workspace infrastructure. | Supported as a direction; the shell is not yet separated from what it hosts |
 | Mode A is the single-player game in development | `packages/mode-a` holds the simulation and rules. Its Svelte screens live in `apps/web/src/components`. | Supported |
 | Mode A has variants: Practice, Gauntlet, Survival and others | The verified game spec names four **modes**: Survival, Practice, Derelicts and Gauntlet. It says none is a variant or setting of another. Playground is a setting, not a mode. | Supported, with a naming collision: "Mode A" is a package, "mode" is a way to play |
 | The Lab is game development tooling | Verified Lab spec. Tools live in `pages/lab`, `components/lab` and `lib`. | Supported |
@@ -139,7 +142,7 @@ study material rather than the player-facing game.
 7. **Factory schemas sit in the game core.** `release.mjs` and
    `verification-ports.mjs` are in `packages/core/src/lib/schemas`.
 8. **Context documents have drifted.** `AGENTS.md` maps `pages/lab` as "The
-   Lab" and misspells the architecture path; `docs/architecture.md` says core owns
+   Lab" and misspells the architecture path; `docs/ARCHITECTURE.md` says core owns
    shared styles; the monorepo spec is historical.
 
 `scripts/check-contracts.mjs` already enforces two boundaries: Lab and Studies
@@ -152,17 +155,22 @@ page. Nothing checks package direction, study isolation or ShipCAD isolation.
 
 1. **Boundary map.** Confirm or correct the tables above and agree the list of
    applications and packages with the designer.
-2. **Root specs.** One root spec for each agreed unit, written with the
-   write-spec skill and modelled on the ShipCAD root spec: responsibility,
-   location, what it may depend on and what may depend on it. Replace the
-   monorepo spec with a current workspace spec that owns the dependency
-   directions.
+2. **Root-spec coverage.** Every package is governed by a root spec. Reuse
+   existing root specs and amend them where needed; one root spec can govern
+   multiple packages, such as Design system runtime and documentation. A
+   package is not necessarily a feature. Write or amend specs with the
+   write-spec skill, identifying responsibilities and ownership. Workspace and
+   harness setup is not a feature and needs no root spec. Update
+   `docs/ARCHITECTURE.md` to describe package layout and dependency directions.
 3. **Incremental reorganisation** around the agreed responsibilities, in the
    order under [Sequence for the epic](#sequence-for-the-epic).
 4. **Boundary checks.** Extend `pnpm check:repo` so each agreed dependency
    direction fails the gate when broken.
-5. **Context documents.** `AGENTS.md`, `docs/architecture.md` and the spec index
+5. **Context documents.** `AGENTS.md`, `docs/ARCHITECTURE.md` and the spec index
    agree with the result.
+6. **Workspace wiring.** Establish consistent source aliases for workspace
+   packages in the host and applicable verification configurations. Mounted
+   developer apps share the host configuration.
 
 ### Out of scope
 
@@ -214,7 +222,7 @@ plus one collection re-export where the application has content.
 
 | Unit | Holds | May import |
 | --- | --- | --- |
-| `apps/web` | Shell: player-facing routes and screens, shared navigation, build | Everything below |
+| `apps/web` | Shell: player-facing routes and currently screens, shared navigation, build; screen ownership is [decision 3](#unresolved-decisions) | Everything below |
 | `packages/studies` | Study MDX, study components, `StudyLayout`, the Studies routes, study media | lab, design-system, mode-a, core |
 | `packages/lab` | Lab tools, benches and instruments, `LabLayout`, the Lab routes | design-system, mode-a, core |
 | `packages/design-system` | Tokens, shared CSS, fonts, canvas mirrors, Svelte primitives; the `/lab/ds` pages and their demos | The library part imports nothing from the game |
@@ -254,10 +262,12 @@ exists, so it must be settled before or with the move:
 The epic is longer than the week. The designer set the week's success criteria
 on 2026-11-29:
 
-1. **Root specs exist.** Each unit in the table above has a root spec with
-   `generated` and `verified` provenance, and one workspace spec states the
-   dependency directions and replaces `docs/specs/factory/monorepo/spec.md`. A
-   spec with no human entry in `verified` exists but is reported as unverified.
+1. **Root-spec coverage exists.** Every package is governed by a root spec,
+   reusing and amending existing specs where needed; one spec may cover multiple
+   packages. Each governing spec has `generated` and `verified` provenance, and
+   `docs/ARCHITECTURE.md` describes the package layout and dependency
+   directions. A spec with no human entry in `verified` exists but is reported
+   as unverified.
 2. **A package has moved.** At least one unit that lives in `apps/web` or
    `packages/core` today is a workspace package, complete: none of its source
    remains in its old place, its consumers import it through its public entry
@@ -277,9 +287,11 @@ of the week), and nothing changes in the `fires-in-the-sky` ruleset or in
 existing route addresses. No package is left half moved on the integration
 branch.
 
-Order for the week: write the workspace spec and settle the decisions the first
-move needs; land the Ship CAD slot, which proves the mount mechanism on the
-smallest application; move the first package; write the remaining root specs.
+Order for the week: update `docs/ARCHITECTURE.md` and settle the decisions the
+first move needs; establish or amend the governing root spec before each move;
+land the Ship CAD slot, which proves the mount mechanism on the smallest
+application; move the first package; complete root-spec coverage for the
+remaining packages.
 
 ## Sequence for the epic
 
@@ -295,7 +307,8 @@ After the week, in this order. No dates are set.
    `apps/web/src/lib`.
 5. **Close.** Context documents and final measures.
 
-Each root spec precedes the code it governs. Each step lands in the integration
+Root-spec coverage precedes the code it governs, using an existing spec or an
+amendment where appropriate. Each step lands in the integration
 checkout as it is finished, in commits small enough to land the same day.
 
 ## Acceptance criteria for the epic
@@ -304,19 +317,24 @@ These describe the finished epic, not the week.
 
 ### Clearer ownership
 
-- Each directory directly under `apps/web/src/components`, `apps/web/src/lib` and
-  each package's `src` has exactly one owner named in a root spec.
-- The repository map in `AGENTS.md` matches the workspace spec.
+- Every package is governed by a root spec; a root spec may govern multiple
+  packages. Each directory directly under `apps/web/src/components`,
+  `apps/web/src/lib` and each package's `src` has exactly one owner named in a
+  root spec.
+- The repository map in `AGENTS.md` matches `docs/ARCHITECTURE.md`.
 
 ### Useful boundaries
 
+- Workspace packages resolve as source through consistent Vite aliases in the
+  host and applicable verification configurations; mounted developer apps share
+  the host configuration.
 - Lab, Studies, Design system and Ship CAD are each a workspace package, mounted
   by the shell through an integration.
 - `apps/web` holds no source file of a developer application: nothing under
   `components/lab`, `components/studies`, `components/inputs`,
   `content/lab`, `pages/lab` or `public/studies`, and no Lab instrument under
   `lib`.
-- Each package's manifest declares only the dependencies the workspace spec
+- Each package's manifest declares only the dependencies `docs/ARCHITECTURE.md`
   allows it, so a wrong-way import fails to resolve in type checking and the
   build. Each boundary is shown to fail on a deliberately introduced violation.
 - `pnpm check:repo` covers what manifests cannot: relative imports that climb
@@ -343,7 +361,7 @@ These describe the finished epic, not the week.
 - Baseline and final values are recorded for: lines per owner; imports that
   cross an owner boundary against the agreed direction; files in `apps/web/src`
   with no named owner.
-- Cross-owner violations reach zero for every boundary in the workspace spec.
+- Cross-owner violations reach zero for every boundary in `docs/ARCHITECTURE.md`.
 - A fixed set of five "where do I change X" questions is answered by a fresh
   agent before and after, starting from `AGENTS.md`. The number of files read to
   reach the right file does not rise for any question and falls for most.
@@ -366,9 +384,8 @@ These describe the finished epic, not the week.
    the `/lab/ds` pages show game artwork. Proposal: one `design-system` package
    with a library entry point that imports nothing from the game and a separate
    entry point for the pages, as `ship-cad` separates `lib` from `editor`.
-2. **Where does the Design system spec live?** It is under `docs/specs/factory/`
-   but its own text calls it a peer of the Lab. Proposal: move it to
-   `docs/specs/design-system/` when the package is created.
+2. **Design system spec location (resolved).** The spec lives at
+   `docs/specs/design-system/`, alongside its sibling tools.
 3. **Home of the game's Svelte components.** The flight-rendering components the
    Lab imports cannot stay in `apps/web`. Either they alone move, or all the
    game's screens move, into `mode-a` or a new game UI package. This makes a game

@@ -3,12 +3,14 @@ import {
   bodyFaces,
   bodyNodes,
   buildModel,
+  DEFAULT_SHOULDER_WIDTH,
   faceCentroid,
   HEIGHT_MAX,
   HEIGHT_MIN,
+  MIRROR_X_MIN,
   PRIMARY_BODY_ID,
-  SHOULDER_MAX,
-  SHOULDER_MIN,
+  seedPositions,
+  X_MAX,
 } from "./body";
 import { modelSchema } from "./model-schema";
 import {
@@ -42,6 +44,17 @@ import {
   selectionStateSchema,
 } from "./selection-schema";
 
+// Seeded positions with some nodes moved to a height.
+const shaped = (
+  heights: Record<string, number> = {},
+  width = DEFAULT_SHOULDER_WIDTH,
+  objectId = PRIMARY_BODY_ID,
+) => {
+  const positions = seedPositions(width, objectId);
+  for (const [id, z] of Object.entries(heights))
+    positions[id] = { ...positions[id], z };
+  return positions;
+};
 const ref = (kind: ElementKind, id: string): ElementRef => ({ kind, id });
 const nodes = (...ids: string[]) => ids.map((id) => ref("node", id));
 const faces = (...ids: string[]) => ids.map((id) => ref("surface", id));
@@ -53,7 +66,7 @@ const deepFreeze = <T>(value: T): T => {
   }
   return value;
 };
-const model = buildModel(0);
+const model = buildModel();
 
 describe("selection schemas", () => {
   it("parses a valid state and a reference", () => {
@@ -338,18 +351,19 @@ describe("stable identities", () => {
     );
   });
   it("keeps the same ids when width or height change", () => {
-    const base = buildModel(0, 14);
+    const base = buildModel(shaped({}, 14));
     for (const [height, width] of [
-      [HEIGHT_MAX, SHOULDER_MIN],
-      [HEIGHT_MIN, SHOULDER_MAX],
+      [HEIGHT_MAX, MIRROR_X_MIN],
+      [HEIGHT_MIN, X_MAX],
     ]) {
-      const other = buildModel(height, width);
+      const heights = { "body/spine": height };
+      const other = buildModel(shaped(heights, width));
       for (const kind of ["node", "surface", "object"] as const)
         expect(listElements(other, kind)).toEqual(listElements(base, kind));
-      expect(bodyNodes(height, width).map((n) => n.id)).toEqual(
+      expect(bodyNodes(shaped(heights, width)).map((n) => n.id)).toEqual(
         base.nodes.map((n) => n.id),
       );
-      expect(bodyFaces(height, width).map((f) => f.id)).toEqual(
+      expect(bodyFaces(shaped(heights, width)).map((f) => f.id)).toEqual(
         base.faces.map((f) => f.id),
       );
     }
@@ -357,7 +371,7 @@ describe("stable identities", () => {
   it("keeps a selected face selected and reshaded while geometry changes", () => {
     const id = "body/face:port-shoulder:port-wing-tip";
     const s = replaceSelection(createSelectionState("surface"), faces(id));
-    const next = buildModel(HEIGHT_MAX, SHOULDER_MAX);
+    const next = buildModel(shaped({ "body/spine": HEIGHT_MAX }, X_MAX));
     expect(dropUnresolved(s, modelResolver(next))).toBe(s);
     expect(next.faces.find((f) => f.id === id)).toBeDefined();
   });
@@ -397,7 +411,7 @@ describe("hit-testing", () => {
     expect(hitTestElement(model, far, "object", 1)).toBeNull();
     expect(hitTestElement(model, far, "node", 1)).toBeNull();
   });
-  it("hits the nearest node within tolerance, spine included", () => {
+  it("hits nodes within tolerance, spine included", () => {
     expect(hitTestElement(model, { x: 0.5, y: -23.5 }, "node", 1)).toEqual(
       ref("node", "body/nose"),
     );
@@ -407,17 +421,33 @@ describe("hit-testing", () => {
     expect(hitTestElement(model, { x: 0.2, y: 0.1 }, "node", 1)).toEqual(
       ref("node", "body/spine"),
     );
-    // Between nodes: outside tolerance misses, a larger one picks the nearest.
+    // Between nodes: outside tolerance misses, a larger one includes a node.
     expect(hitTestElement(model, { x: 0, y: -10 }, "node", 1)).toBeNull();
     expect(hitTestElement(model, { x: -3.9, y: 19 }, "node", 2)).toEqual(
       ref("node", "body/port-transom"),
     );
   });
+  it("picks the last drawn overlapping node rather than the nearest centre", () => {
+    const overlap = {
+      ...model,
+      nodes: [
+        { ...model.nodes[0], x: 0, y: 0 },
+        { ...model.nodes[1], x: 0.75, y: 0 },
+      ],
+    };
+    expect(hitTestElement(overlap, { x: 0.1, y: 0 }, "node", 1)).toEqual(
+      ref("node", model.nodes[1].id),
+    );
+    expect(listElements(overlap, "node").map(({ id }) => id)).toEqual([
+      model.nodes[0].id,
+      model.nodes[1].id,
+    ]);
+  });
   it("follows moved shoulders", () => {
-    const wide = buildModel(0, SHOULDER_MAX);
-    expect(
-      hitTestElement(wide, { x: SHOULDER_MAX, y: 0 }, "node", 0.5),
-    ).toEqual(ref("node", "body/starboard-shoulder"));
+    const wide = buildModel(shaped({}, X_MAX));
+    expect(hitTestElement(wide, { x: X_MAX, y: 0 }, "node", 0.5)).toEqual(
+      ref("node", "body/starboard-shoulder"),
+    );
   });
 });
 
@@ -448,7 +478,7 @@ describe("mirror pairs", () => {
 });
 
 describe("document-wide identity and ownership", () => {
-  const other = buildModel(0, 14, "second");
+  const other = buildModel(shaped({}, 14, "second"), "second");
 
   it("parses against the model schema", () => {
     expect(modelSchema.safeParse(model).success).toBe(true);
@@ -487,7 +517,7 @@ describe("document-wide identity and ownership", () => {
   it("hits the object that owns the face, not the first object", () => {
     const both = {
       nodes: [...model.nodes, ...other.nodes],
-      faces: [...other.faces, ...model.faces],
+      faces: [...model.faces, ...other.faces],
       objects: [...model.objects, ...other.objects],
     };
     expect(hitTestElement(both, { x: 0, y: 5 }, "object", 1)).toEqual(
@@ -503,8 +533,8 @@ describe("document-wide identity and ownership", () => {
 
 describe("mirror geometry", () => {
   it("pairs every node reciprocally and reflects it across x = 0", () => {
-    for (const width of [SHOULDER_MIN, 14, SHOULDER_MAX]) {
-      const h = buildModel(3, width);
+    for (const width of [MIRROR_X_MIN, 14, X_MAX]) {
+      const h = buildModel(shaped({ "body/spine": 3 }, width));
       const byId = new Map(h.nodes.map((n) => [n.id, n]));
       for (const node of h.nodes) {
         const twinRef = mirrorOf(h, ref("node", node.id));
@@ -528,12 +558,12 @@ describe("mirror geometry", () => {
 });
 
 describe("hit-testing edge cases", () => {
-  it("resolves a shared edge and the centreline seam to the first face", () => {
+  it("resolves shared edges and the centreline seam to the last drawn face", () => {
     // The ridge-to-nose seam is shared by the first and last faces.
     expect(hitTestElement(model, { x: 0, y: -10 }, "surface", 1)).toEqual(
-      ref("surface", model.faces[0].id),
+      ref("surface", model.faces[model.faces.length - 1].id),
     );
-    // The edge between two port faces belongs to the earlier one.
+    // The edge between two port faces belongs to the later drawn one.
     const [, shoulder] = model.nodes;
     const shared = hitTestElement(
       model,
@@ -541,15 +571,27 @@ describe("hit-testing edge cases", () => {
       "surface",
       1,
     );
-    expect(shared).toEqual(ref("surface", model.faces[0].id));
+    expect(shared).toEqual(ref("surface", model.faces[1].id));
   });
   it("resolves the spine point deterministically", () => {
     expect(hitTestElement(model, { x: 0, y: 0 }, "surface", 1)).toEqual(
-      ref("surface", model.faces[0].id),
+      ref("surface", model.faces[model.faces.length - 1].id),
     );
     expect(hitTestElement(model, { x: 0, y: 0 }, "node", 1)).toEqual(
       ref("node", "body/spine"),
     );
+  });
+  it("picks the topmost overlapping face without changing traversal order", () => {
+    const covered = model.faces[0];
+    const top = { ...covered, id: "overlapping-face" };
+    const overlapping = { ...model, faces: [covered, top] };
+    expect(
+      hitTestElement(overlapping, faceCentroid(covered), "surface", 1),
+    ).toEqual(ref("surface", top.id));
+    expect(listElements(overlapping, "surface")).toEqual([
+      ref("surface", covered.id),
+      ref("surface", top.id),
+    ]);
   });
   it("finds nothing without faces", () => {
     const bare = { ...model, faces: [] };
@@ -568,5 +610,30 @@ describe("hit-testing edge cases", () => {
     expect(hitTestElement(model, onNose, "node", 0.001)).toEqual(
       ref("node", "body/nose"),
     );
+  });
+});
+
+describe("placed cockpit object selection", () => {
+  const cockpit = {
+    id: "cockpit",
+    cockpit: { ship: "fighter" as const, x: 0, y: 18 },
+  };
+  const withCockpit = { ...model, objects: [...model.objects, cockpit] };
+  it("picks production silhouette above the body but misses its empty bounding corner", () => {
+    expect(modelSchema.safeParse(withCockpit).success).toBe(true);
+    // Gold trim extends 0.175 units beyond the fighter glass polygon.
+    expect(hitTestElement(withCockpit, { x: 3.1, y: 3 }, "object", 1)).toEqual(
+      ref("object", "cockpit"),
+    );
+    expect(hitTestElement(withCockpit, { x: 0, y: 0 }, "object", 1)).toEqual(
+      ref("object", "cockpit"),
+    );
+    expect(
+      hitTestElement(withCockpit, { x: 2.9, y: -7.9 }, "object", 1),
+    ).toEqual(ref("object", "body"));
+    expect(listElements(withCockpit, "object")).toEqual([
+      ref("object", "body"),
+      ref("object", "cockpit"),
+    ]);
   });
 });

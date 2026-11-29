@@ -84,7 +84,7 @@ manageable part of it with useful agent support. No control, instrument,
 interaction model or visual direction has been selected. The first experiment
 depends on what the discussion reveals.
 
-The [design principles](../design.md) provide relevant context: flight controls
+The [design principles](../DESIGN.md) provide relevant context: flight controls
 are equipment used while flying, actions should answer clearly, and keyboard
 and landscape iPad touch serve the same game. How those principles bear on this
 specific problem remains to be discussed.

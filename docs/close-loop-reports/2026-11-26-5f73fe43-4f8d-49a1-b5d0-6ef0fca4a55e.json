@@ -26,7 +26,7 @@
     },
     {
       "area": "context",
-      "observation": "I did not read docs/design.md, which the design-study skill says to read first, nor the render, FX and LFX specs that the fx-development skill names. I read the drone's light code instead.",
+      "observation": "I did not read docs/DESIGN.md, which the design-study skill says to read first, nor the render, FX and LFX specs that the fx-development skill names. I read the drone's light code instead.",
       "effect": "Unknown. The 02.3 and 02.4 examples were built without those documents.",
       "interpretation": "My omission; no memory note told me to skip them."
     },

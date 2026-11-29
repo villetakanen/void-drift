@@ -7,7 +7,7 @@ description: Implement, tune or diagnose Void Drift game effects and their share
 Read the [render model](../../../docs/specs/game/render/spec.md),
 [FX spec](../../../docs/specs/game/render/fx.md),
 [LFX spec](../../../docs/specs/game/render/lfx.md) and
-[effects spec](../../../docs/specs/factory/effects/spec.md).
+[effects spec](../../../docs/specs/game/render/effects/spec.md).
 Inspect the current layer configuration for blending, filters and persistence.
 Use [shared-components](../shared-components/SKILL.md) for ownership and composition.
 

@@ -89,22 +89,17 @@ lifecycle failure fails full verification. Test data is cleared between the suit
 `pnpm test:backend` runs this combined backend check alone; `test:rules` and
 `test:competition` remain independent focused commands.
 
-Browser tests default to ports 4322/4323. Override them for another worktree:
+Offline browser tests use the running development server on port 4321. In the
+shared Mac checkout, run `pnpm dev:ensure` before verification. Elsewhere,
+start the preview for the checkout under test; set `PLAYWRIGHT_PORT` if the
+preview listens on another port. Keep the source unchanged during verification.
 
-```sh
-PLAYWRIGHT_PORT=4342 PLAYWRIGHT_FIREBASE_PORT=4343 pnpm verify
-```
-
-Both overrides must be decimal TCP ports (1–65535) and must differ. The same
-settings work with `pnpm test:browser` and `pnpm test:competition`. Tests always
-start their own server (`reuseExistingServer: false`); occupied ports fail rather
-than silently testing another checkout. Verification reports record both resolved
-URLs under `browserUrls`, even when browser stages are skipped in quick mode.
-The harness supplies `VOID_DRIFT_VERIFY_PORT` to give each verification server
-its own ignored Vite cache and disable hot reload during its stable-candidate
-checks. Ordinary development keeps its usual cache and hot reload.
+Competition owns its server on port 4323 (`PLAYWRIGHT_FIREBASE_PORT`).
+It uses a separate Vite cache and disables hot reload. Port overrides must be
+decimal TCP ports (1–65535) and must differ. Verification reports record both
+resolved URLs under `browserUrls`.
 Emulators still use 8080/9099; these overrides do not isolate concurrent emulators. Offline browser tests
-blank live configuration and block external requests. Competition uses `demo-void-drift`,
+block external requests. Competition uses `demo-void-drift`,
 never the live project. There is no hosted CI (removed 2026-11-08); verification
 runs locally and its retained reports are the evidence. `main` rejects force-push
 and deletion.
@@ -156,7 +151,7 @@ source (production code, study-local sketch, or design record). The nav rail and
 the `/lab` index render from it, and a unit test keeps it and the routes in step.
 A new Lab page needs an entry; a kept old route is an alias of its replacement.
 
-Review developer-tool surfaces within the [Factory input and viewport policy](specs/factory/spec.md#developer-tool-input-and-viewport-support).
+Review developer-tool surfaces within the [developer-facing application guidance](DESIGN.md#developer-facing-applications).
 Do not design, test, review or fix them below that viewport minimum, or report
 narrower layouts as developer-tool gaps. For pen verification, use a physical
 iPad that meets the viewport minimum; desktop emulation is not pen evidence.

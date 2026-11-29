@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   bodyBounds,
   bodyFaces,
+  bodyNodes,
   bodyOutline,
-  clampShoulderWidth,
-  clampSpineHeight,
   DEFAULT_HEIGHT,
   DEFAULT_SHOULDER_WIDTH,
   faceCentroid,
@@ -12,22 +11,38 @@ import {
   HEIGHT_MIN,
   HEIGHT_STEP,
   hitTestFace,
-  SHOULDER_MAX,
-  SHOULDER_MIN,
+  MIRROR_X_MIN,
   SHOULDER_Y,
   screenToCad,
+  seedPositions,
+  X_MAX,
 } from "./body";
 import { shipColors } from "./colormaps";
 import { heightSchema, shoulderWidthSchema } from "./model-schema";
+import { AXIS_LIMITS, snapToStep } from "./node-position";
+
+// Heights with only the spine node raised or lowered.
+const spine = (z: number) => ({ "body/spine": z });
+
+// Seeded positions with some nodes moved to a height.
+const shaped = (
+  heights: Record<string, number> = {},
+  width = DEFAULT_SHOULDER_WIDTH,
+  objectId = "body",
+) => {
+  const positions = seedPositions(width, objectId);
+  for (const [id, z] of Object.entries(heights))
+    positions[id] = { ...positions[id], z };
+  return positions;
+};
 
 describe("authoring coordinates", () => {
-  it("clamps and snaps finite heights", () => {
-    expect(clampSpineHeight(99)).toBe(12);
-    expect(clampSpineHeight(-99)).toBe(-12);
-    expect(clampSpineHeight(1.3)).toBe(1.5);
-    expect(clampSpineHeight(-0.1)).toBe(0);
-    for (const value of [NaN, Infinity, -Infinity])
-      expect(() => clampSpineHeight(value)).toThrow(RangeError);
+  it("snaps values to a step with halves rounding up", () => {
+    const { step } = AXIS_LIMITS.z;
+    expect(snapToStep(1.3, step)).toBe(1.5);
+    expect(snapToStep(1.25, step)).toBe(1.5);
+    expect(Object.is(snapToStep(-0.1, step), 0)).toBe(true);
+    expect(snapToStep(10.4, AXIS_LIMITS.x.step)).toBe(10.5);
   });
   it("converts centered CSS pixels and rejects invalid inputs", () => {
     expect(screenToCad(480, 320, 960, 640, 8)).toEqual({ x: 0, y: 0 });
@@ -48,7 +63,7 @@ describe("authoring coordinates", () => {
 });
 
 describe("seeded model", () => {
-  it.each([SHOULDER_MIN, DEFAULT_SHOULDER_WIDTH, SHOULDER_MAX])(
+  it.each([MIRROR_X_MIN, DEFAULT_SHOULDER_WIDTH, X_MAX])(
     "tiles a mirrored silhouette with positive winding at width %s",
     (width) => {
       const outline = bodyOutline(width);
@@ -65,7 +80,7 @@ describe("seeded model", () => {
         { x: width, y: SHOULDER_Y },
       ]);
       for (const height of [HEIGHT_MIN, 0, HEIGHT_MAX]) {
-        const faces = bodyFaces(height, width);
+        const faces = bodyFaces(shaped(spine(height), width));
         expect(faces).toHaveLength(outline.length);
         faces.forEach((face, index) => {
           const [ridge, a, b] = face.vertices;
@@ -85,20 +100,20 @@ describe("seeded model", () => {
   );
 
   it("moves only the shoulders and their mirrored faces' shared vertices", () => {
-    const before = bodyOutline(SHOULDER_MIN);
-    const after = bodyOutline(SHOULDER_MAX);
+    const before = bodyOutline(MIRROR_X_MIN);
+    const after = bodyOutline(X_MAX);
     for (let i = 0; i < before.length; i++) {
       if (i === 1 || i === before.length - 1) {
         expect(after[i]).toEqual({
           ...before[i],
-          x: before[i].x * (SHOULDER_MAX / SHOULDER_MIN),
+          x: before[i].x * (X_MAX / MIRROR_X_MIN),
         });
       } else {
         expect(after[i]).toEqual(before[i]);
       }
     }
-    const beforeFaces = bodyFaces(HEIGHT_MAX, SHOULDER_MIN);
-    const afterFaces = bodyFaces(HEIGHT_MAX, SHOULDER_MAX);
+    const beforeFaces = bodyFaces(shaped(spine(HEIGHT_MAX), MIRROR_X_MIN));
+    const afterFaces = bodyFaces(shaped(spine(HEIGHT_MAX), X_MAX));
     beforeFaces.forEach((face, i) => {
       face.vertices.forEach((vertex, j) => {
         const changedShoulder =
@@ -108,29 +123,26 @@ describe("seeded model", () => {
     });
   });
 
-  it("clamps finite shoulder inputs and rejects invalid geometry inputs", () => {
-    expect(clampShoulderWidth(-100)).toBe(SHOULDER_MIN);
-    expect(clampShoulderWidth(100)).toBe(SHOULDER_MAX);
-    expect(clampShoulderWidth(10.25)).toBe(10.25);
-    for (const value of [NaN, Infinity, -Infinity]) {
-      expect(() => clampShoulderWidth(value)).toThrow();
+  it("rejects invalid seed widths and geometry inputs", () => {
+    for (const value of [NaN, Infinity, -Infinity, 0, -1, X_MAX + 0.25])
       expect(() => bodyOutline(value)).toThrow();
-    }
-    expect(() => bodyFaces(0, SHOULDER_MIN - 1)).toThrow();
-    expect(() => bodyFaces(0, SHOULDER_MAX + 1)).toThrow();
+    expect(() => bodyFaces(shaped({}, MIRROR_X_MIN - 1))).toThrow();
+    expect(() => bodyFaces(shaped({}, X_MAX + 1))).toThrow();
     expect(shoulderWidthSchema.safeParse("14").success).toBe(false);
-    expect(bodyFaces(0)).toEqual(bodyFaces(0, DEFAULT_SHOULDER_WIDTH));
+    expect(bodyFaces()).toEqual(bodyFaces(shaped({}, DEFAULT_SHOULDER_WIDTH)));
   });
 
   it("uses only ship ramp colors over the entire supported height range", () => {
     expect([HEIGHT_MIN, HEIGHT_MAX, HEIGHT_STEP]).toEqual([-12, 12, 0.5]);
-    for (const width of [SHOULDER_MIN, DEFAULT_SHOULDER_WIDTH, SHOULDER_MAX]) {
+    for (const width of [MIRROR_X_MIN, DEFAULT_SHOULDER_WIDTH, X_MAX]) {
       for (
         let height = HEIGHT_MIN;
         height <= HEIGHT_MAX;
         height += HEIGHT_STEP
       ) {
-        for (const { shade, color } of bodyFaces(height, width)) {
+        for (const { shade, color } of bodyFaces(
+          shaped(spine(height), width),
+        )) {
           expect(Number.isInteger(shade)).toBe(true);
           expect(shade).toBeGreaterThanOrEqual(0);
           expect(shade).toBeLessThanOrEqual(10);
@@ -142,7 +154,7 @@ describe("seeded model", () => {
 
   it.each([-12.5, 12.5, 0.25, Number.NaN, Number.POSITIVE_INFINITY])(
     "rejects an invalid height of %s",
-    (height) => expect(() => bodyFaces(height)).toThrow(),
+    (height) => expect(() => bodyFaces(shaped(spine(height)))).toThrow(),
   );
 
   it("does not coerce a string to a numeric height", () => {
@@ -151,15 +163,15 @@ describe("seeded model", () => {
 
   it("uses the neutral middle color at the flat default", () => {
     expect(DEFAULT_HEIGHT).toBe(0);
-    for (const face of bodyFaces(DEFAULT_HEIGHT)) {
+    for (const face of bodyFaces()) {
       expect(face.shade).toBe(5);
       expect(face.color).toBe("lch(60.5% 23.8 222.5)");
     }
   });
 
   it("reverses the brighter side between a ridge and a valley", () => {
-    const ridge = bodyFaces(HEIGHT_MAX);
-    const valley = bodyFaces(HEIGHT_MIN);
+    const ridge = bodyFaces(shaped(spine(HEIGHT_MAX)));
+    const valley = bodyFaces(shaped(spine(HEIGHT_MIN)));
     for (const i of [0, 1, 3]) {
       const mirror = ridge.length - 1 - i;
       expect(ridge[i].shade).toBeLessThan(ridge[mirror].shade);
@@ -175,10 +187,10 @@ describe("seeded model", () => {
 });
 
 describe("selection geometry", () => {
-  it.each([SHOULDER_MIN, DEFAULT_SHOULDER_WIDTH, SHOULDER_MAX])(
+  it.each([MIRROR_X_MIN, DEFAULT_SHOULDER_WIDTH, X_MAX])(
     "hits each face at its centroid for width %s",
     (width) => {
-      const faces = bodyFaces(0, width);
+      const faces = bodyFaces(shaped({}, width));
       faces.forEach((face, i) => {
         expect(hitTestFace(faces, faceCentroid(face))).toBe(i);
       });
@@ -187,7 +199,7 @@ describe("selection geometry", () => {
     },
   );
   it("calculates live plan and relief bounds", () => {
-    expect(bodyBounds(bodyOutline(14), 0)).toEqual({
+    expect(bodyBounds(bodyOutline(14))).toEqual({
       minX: -14,
       maxX: 14,
       width: 28,
@@ -198,17 +210,69 @@ describe("selection geometry", () => {
       maxZ: 0,
       relief: 0,
     });
-    expect(bodyBounds(bodyOutline(28), 12).width).toBe(56);
-    expect(bodyBounds(bodyOutline(4), -12)).toMatchObject({
+    expect(bodyBounds(bodyOutline(28)).width).toBe(56);
+    const relief = (heights: Record<string, number>, width = 14) =>
+      bodyBounds(bodyNodes(shaped(heights, width)));
+    expect(relief(spine(-12), 4)).toMatchObject({
       width: 14,
       minZ: -12,
       maxZ: 0,
       relief: 12,
     });
-    expect(bodyBounds(bodyOutline(14), 12)).toMatchObject({
-      minZ: 0,
-      maxZ: 12,
-      relief: 12,
+    expect(relief(spine(12))).toMatchObject({ minZ: 0, maxZ: 12, relief: 12 });
+    expect(relief({ "body/nose": 3, "body/spine": -1.5 })).toMatchObject({
+      minZ: -1.5,
+      maxZ: 3,
+      relief: 4.5,
     });
+    expect(() => bodyBounds([])).toThrow(RangeError);
+  });
+});
+
+describe("node heights", () => {
+  it("gives every node its own height and keeps every x and y", () => {
+    const flat = bodyNodes();
+    const raised = bodyNodes(
+      shaped({
+        "body/nose": 3,
+        "body/port-shoulder": -1.5,
+        "body/starboard-shoulder": -1.5,
+      }),
+    );
+    expect(flat.every((node) => node.z === 0)).toBe(true);
+    raised.forEach((node, i) => {
+      expect({ x: node.x, y: node.y }).toEqual({ x: flat[i].x, y: flat[i].y });
+      const expected =
+        node.id === "body/nose" ? 3 : node.id.endsWith("-shoulder") ? -1.5 : 0;
+      expect(node.z).toBe(expected);
+    });
+  });
+
+  it("puts each face vertex at its node's height and reshades the faces", () => {
+    const heights = { "body/port-shoulder": 6, "body/starboard-shoulder": 6 };
+    const nodes = bodyNodes(shaped(heights));
+    const zOf = new Map(nodes.map((node) => [`${node.x},${node.y}`, node.z]));
+    const faces = bodyFaces(shaped(heights));
+    for (const face of faces)
+      for (const vertex of face.vertices)
+        expect(vertex.z).toBe(zOf.get(`${vertex.x},${vertex.y}`));
+    const flat = bodyFaces();
+    expect(faces.map((face) => face.shade)).not.toEqual(
+      flat.map((face) => face.shade),
+    );
+    for (const face of faces) expect(face.color).toBe(shipColors[face.shade]);
+  });
+
+  it("rejects mirror twins at different heights and out-of-range heights", () => {
+    expect(() => bodyNodes(shaped({ "body/port-shoulder": 2 }))).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      bodyNodes(
+        shaped({ "body/port-shoulder": 2, "body/starboard-shoulder": 1 }),
+      ),
+    ).toThrow(RangeError);
+    expect(() => bodyNodes(shaped({ "body/nose": 12.5 }))).toThrow();
+    expect(() => bodyNodes(shaped({ "body/nose": 0.25 }))).toThrow();
   });
 });

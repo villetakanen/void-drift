@@ -58,8 +58,8 @@ with one meaning each.
   - **Modes:** [Survival](survival/spec.md), [Practice](test-flight/spec.md), [Derelicts](derelicts/spec.md), [Gauntlet](gauntlet/spec.md). See [Controls](controls/spec.md#automatic-weapons-command) for mode-specific weapons command availability.
   - **Launch and ships:** [title screen](landing-page/spec.md), [Hangar](hangar/spec.md), [active ship](active-ship/spec.md), [Playground](experimental/spec.md), [ships](ships/spec.md), [parts](parts/spec.md)
   - **World:** [star](world/star/spec.md), [gravity](world/gravity-field/spec.md), [derelict](world/derelict/spec.md)
-  - **Scores and options:** [scores](scores/spec.md), [options](options/spec.md)
-  - **Effects:** [FX](../factory/effects/spec.md)
+  - **Scores and options:** [scores](scores/spec.md), [options](options/spec.md), [browser error reporting](browser-error-reporting/spec.md)
+  - **Effects:** [FX](render/effects/spec.md)
 
 ### Constraints
 

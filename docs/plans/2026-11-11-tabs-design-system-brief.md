@@ -40,7 +40,7 @@ not dictate every component detail.
 ## Read only what is needed
 
 1. `AGENTS.md` and `.agents/skills/shared-components/SKILL.md`.
-2. `docs/design.md` and `docs/specs/factory/design-system/spec.md`, especially
+2. `docs/DESIGN.md` and `docs/specs/factory/design-system/spec.md`, especially
    inputs, tokens, type, colour roles and interaction states.
 3. `.agents/skills/design-study/SKILL.md` and
    `docs/specs/lab/design-studies/spec.md` for visual exploration and decision

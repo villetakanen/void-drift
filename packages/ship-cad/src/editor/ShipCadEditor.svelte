@@ -1,63 +1,69 @@
 <script lang="ts">
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import SideSheet from "@void-drift/design-system/SideSheet.svelte";
+import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import Toolbar from "@void-drift/design-system/Toolbar.svelte";
 import ToolRail from "@void-drift/design-system/ToolRail.svelte";
-import ToolToggle from "@void-drift/design-system/ToolToggle.svelte";
 import ToolToggleRail from "@void-drift/design-system/ToolToggleRail.svelte";
 import type { ToolRailItem } from "@void-drift/design-system/tool-rail";
+import { drawCockpitMaterial } from "@void-drift/mode-a";
 import { tick } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
 import {
   bodyBounds,
-  bodyOutline,
+  buildModel,
   faceCentroid,
-  HEIGHT_MAX,
-  HEIGHT_MIN,
-  HEIGHT_STEP,
+  MIRROR_X_MIN,
+  outlineOf,
   PRIMARY_BODY_ID,
-  SHOULDER_MAX,
-  SHOULDER_MIN,
-  SHOULDER_Y,
   screenToCad,
+  X_MAX,
+  X_MIN,
 } from "../lib/body";
+import { cockpitShapes } from "../lib/cockpit";
+import {
+  type CockpitObject,
+  cockpitObjectSchema,
+  type NodeAxis,
+} from "../lib/model-schema";
+import { AXIS_LIMITS, axisValue, readout } from "../lib/node-position";
 import {
   hitTestElement,
   listElements,
-  mirrorOf,
   openingSelection,
 } from "../lib/selection-model";
 import type { ElementRef, SelectionMode } from "../lib/selection-schema";
-import InspectorSection from "../ui/InspectorSection.svelte";
-import NumberField from "../ui/NumberField.svelte";
-import PropertyRow from "../ui/PropertyRow.svelte";
-import StatusBar from "../ui/StatusBar.svelte";
 import {
   isEditableShortcutTarget,
   matchToolRailShortcut,
 } from "../ui/tool-rail";
 import WorkbenchShell from "../ui/WorkbenchShell.svelte";
+import BackdropLayers from "./BackdropLayers.svelte";
+import BackdropSection from "./BackdropSection.svelte";
+import { BackdropState } from "./backdrop-state.svelte";
 import FlightPreview from "./FlightPreview.svelte";
-import { ShipCadModelState } from "./model-state.svelte";
+import { SHOULDER_HANDLE_NODE, ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
 
-let singleKeyShortcuts = $state(true);
-const tools: readonly ToolRailItem<SelectionMode>[] = $derived([
-  {
-    id: "node",
-    label: "Select Node",
-    shortcut: singleKeyShortcuts ? "N" : undefined,
-  },
-  {
-    id: "surface",
-    label: "Select Surface",
-    shortcut: singleKeyShortcuts ? "S" : undefined,
-  },
-  {
-    id: "object",
-    label: "Select Object",
-    shortcut: singleKeyShortcuts ? "O" : undefined,
-  },
-]);
+let { cockpits = [] }: { cockpits?: CockpitObject[] } = $props();
+function initialCockpits() {
+  const parsed = cockpits.map((cockpit) => cockpitObjectSchema.parse(cockpit));
+  const seed = buildModel();
+  const reserved = new Set(
+    [...seed.nodes, ...seed.faces, ...seed.objects].map(({ id }) => id),
+  );
+  for (const object of parsed) {
+    if (reserved.has(object.id))
+      throw new Error(`Duplicate model identity: ${object.id}`);
+    reserved.add(object.id);
+  }
+  return parsed;
+}
+const tools: readonly ToolRailItem<SelectionMode>[] = [
+  { id: "node", label: "Select Node", shortcut: "N" },
+  { id: "surface", label: "Select Surface", shortcut: "S" },
+  { id: "object", label: "Select Object", shortcut: "O" },
+];
 let shoulderHandle = $state<HTMLDivElement>();
 type PreviewId = "1x" | "2x" | "4x" | "8x";
 const previewItems: readonly ToolRailItem<PreviewId>[] = [
@@ -74,31 +80,38 @@ const toolGroups = $derived([
 let toolRail: { containsFocus(): boolean; focusSelected(): void } | undefined;
 let selector = $state<HTMLDivElement>();
 const editorScale = 8;
+// What shows behind the model; display only, for the page session.
+const backdrop = new BackdropState();
 let stageWidth = $state(960);
 let stageHeight = $state(640);
 let stageElement = $state<HTMLDivElement>();
 let editorCanvas = $state<HTMLCanvasElement>();
-let showGrid = $state(true);
-let pointerCad = $state<{ x: number; y: number } | null>(null);
+let toolOptions = $state<HTMLDivElement>();
 let dragging = $state(false);
 let pointerId: number | undefined;
 let dragOffsetCad = 0;
 // The one owner of model changes: it revalidates the selection in the same
 // mutation that commits a change. The closure runs only after both exist.
-const modelState = new ShipCadModelState(() => selection.revalidate());
+const modelState = new ShipCadModelState(
+  () => selection.revalidate(),
+  initialCockpits(),
+);
 const model = $derived(modelState.model);
-const ridgeHeight = $derived(modelState.ridgeHeight);
 const shoulderWidth = $derived(modelState.shoulderWidth);
 const faces = $derived(model.faces);
-const outline = $derived(bodyOutline(shoulderWidth));
-const bounds = $derived(bodyBounds(outline, ridgeHeight));
+const outline = $derived(outlineOf(model.nodes));
+const shoulderNode = $derived(
+  model.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE) ??
+    model.nodes[0],
+);
 // A DOM id derived from an element id by a stable, collision-free mapping:
 // every character outside letters, digits and "-" becomes _<hex>_.
 const domId = (id: string) =>
   `model-${id.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.charCodeAt(0).toString(16)}_`)}`;
 
+const nodeRef = (id: string): ElementRef => ({ kind: "node", id });
 const surfaceRef = (id: string): ElementRef => ({ kind: "surface", id });
-const bodyRef: ElementRef = { kind: "object", id: PRIMARY_BODY_ID };
+const objectRef = (id: string): ElementRef => ({ kind: "object", id });
 // Node pick radius: 8 CSS px in CAD units.
 const nodePickRadius = 8 / editorScale;
 
@@ -106,33 +119,83 @@ const nodePickRadius = 8 / editorScale;
 const selection = new ShipCadSelection(() => model, openingSelection(model));
 setSelection(selection);
 
-// The stage's keyboard position: the face most recently selected. It survives
-// clearing and is where arrow cycling continues.
+// Keyboard positions survive clearing so arrow cycling can continue.
+let lastNodeId = $state(model.nodes[0].id);
+const activeNodeId = $derived(selection.current.at(-1)?.id ?? lastNodeId);
 let lastFaceId = $state(faces[0].id);
+let lastObjectId = $state(model.objects[0].id);
+const lastActiveObjectId = $derived(
+  model.objects.some((object) => object.id === lastObjectId)
+    ? lastObjectId
+    : model.objects[0]?.id,
+);
+const objectGeometry = $derived(
+  model.objects.map((object) => {
+    const objectFaces = faces.filter((face) => face.objectId === object.id);
+    const shapes = object.cockpit
+      ? cockpitShapes(object.cockpit)
+      : object.id === PRIMARY_BODY_ID
+        ? [outline]
+        : objectFaces.map((face) => face.vertices);
+    const points = shapes.flat();
+    return {
+      ...object,
+      shapes,
+      bounds: points.length ? bodyBounds(points) : null,
+    };
+  }),
+);
 // The stored position can name a face the model no longer has; fall back to the
 // first face then, without writing state.
 const lastActiveFaceId = $derived(
   faces.some((face) => face.id === lastFaceId) ? lastFaceId : faces[0].id,
 );
-// Where the UI reports a single element it uses the most recently joined one;
-// no tool builds a multi-selection today.
+// Where the UI reports a single element, use the most recently joined one.
 const selectedFaceId = $derived(
   selection.mode === "surface" ? (selection.current.at(-1)?.id ?? null) : null,
 );
 const selectedFace = $derived(
   faces.find((face) => face.id === selectedFaceId) ?? null,
 );
-const objectSelected = $derived(selection.isSelected(bodyRef));
-const mirrorFace = $derived(
-  selectedFaceId === null
-    ? null
-    : (faces.find(
-        (face) => face.id === mirrorOf(model, surfaceRef(selectedFaceId))?.id,
-      ) ?? null),
+// Tool options: the active tool's name and, in Select Node, the X, Y and Z
+// height of the selected nodes.
+const activeTool = $derived(
+  tools.find((tool) => tool.id === selection.mode) ?? tools[0],
 );
-// Display position only: never used to address a face.
-const facePosition = (id: string | null) =>
-  faces.findIndex((face) => face.id === id) + 1;
+const selectedNodeIds = $derived(
+  selection.mode === "node"
+    ? selection.current
+        .filter((ref) => ref.kind === "node")
+        .map((ref) => ref.id)
+    : [],
+);
+const selectedNodes = $derived(
+  selectedNodeIds.flatMap(
+    (id) => model.nodes.find((node) => node.id === id) ?? [],
+  ),
+);
+const nodeOptions = $derived(
+  (
+    [
+      ["x", "X"],
+      ["y", "Y"],
+      ["z", "Z height"],
+    ] as const
+  ).map(([axis, label]) => ({
+    axis,
+    label,
+    ...AXIS_LIMITS[axis],
+    shown: readout(
+      selectedNodes.map((node) => axisValue(node, axis)),
+      AXIS_LIMITS[axis].step,
+    ),
+    // X is locked while the selection includes a centreline node.
+    locked: axis === "x" && selectedNodes.some((node) => !node.mirror),
+  })),
+);
+function setNodeOption(axis: NodeAxis, value: number) {
+  modelState.setNodeAxis(selectedNodeIds, axis, value);
+}
 function selectFace(id: string) {
   selection.replace([surfaceRef(id)]);
   if (selection.isSelected(surfaceRef(id))) lastFaceId = id;
@@ -142,6 +205,16 @@ function stepFace(delta: number) {
   const from = ids.findIndex((ref) => ref.id === lastActiveFaceId);
   selectFace(ids[(from + delta + ids.length) % ids.length].id);
 }
+function selectObject(id: string) {
+  selection.replace([objectRef(id)]);
+  lastObjectId = id;
+}
+function stepObject(delta: number) {
+  const ids = listElements(model, "object");
+  if (!ids.length) return;
+  const from = ids.findIndex((ref) => ref.id === lastActiveObjectId);
+  selectObject(ids[(from + delta + ids.length) % ids.length].id);
+}
 function cancelShoulderDrag() {
   if (pointerId !== undefined && shoulderHandle?.hasPointerCapture(pointerId))
     shoulderHandle.releasePointerCapture(pointerId);
@@ -149,21 +222,22 @@ function cancelShoulderDrag() {
   dragging = false;
 }
 async function activateMode(next: SelectionMode) {
+  const focused = document.activeElement;
   const wasInRail = toolRail?.containsFocus();
-  const wasOnStage =
-    document.activeElement === shoulderHandle ||
-    document.activeElement === selector;
+  const wasOnStage = focused === shoulderHandle || focused === selector;
+  const wasInToolOptions = !!focused && !!toolOptions?.contains(focused);
   selection.setMode(next);
   await tick();
   if (wasInRail) toolRail?.focusSelected();
-  else if (wasOnStage) (next === "node" ? shoulderHandle : selector)?.focus();
+  else if (wasOnStage || (wasInToolOptions && !focused?.isConnected))
+    selector?.focus();
 }
 // Body editing reacts to the mode: any other mode than Node cancels a drag.
 $effect(() => {
   if (selection.mode !== "node") cancelShoulderDrag();
 });
 function windowKey(event: KeyboardEvent) {
-  if (!singleKeyShortcuts || isEditableShortcutTarget(event.target)) return;
+  if (isEditableShortcutTarget(event.target)) return;
   const next = matchToolRailShortcut(tools, event.key, event);
   if (next) {
     event.preventDefault();
@@ -186,13 +260,42 @@ function stageClick(event: MouseEvent) {
   const point = stagePoint(event);
   if (!point) return;
   const hit = hitTestElement(model, point, selection.mode, nodePickRadius);
-  if (!hit) selection.clear();
-  else if (hit.kind === "surface") selectFace(hit.id);
-  else selection.replace([hit]);
+  if (hit) selection.setHover(hit);
+  else selection.clearHover();
+  if (!hit) {
+    if (!event.shiftKey) selection.clear();
+  } else {
+    if (event.shiftKey) selection.toggle([hit]);
+    else selection.replace([hit]);
+    if (hit.kind === "surface" && selection.isSelected(hit))
+      lastFaceId = hit.id;
+    if (hit.kind === "node") lastNodeId = hit.id;
+    if (hit.kind === "object" && selection.isSelected(hit))
+      lastObjectId = hit.id;
+  }
   selector?.focus();
 }
 function stageKey(event: KeyboardEvent) {
-  if (selection.mode === "surface") {
+  if (
+    event.target !== selector ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    event.shiftKey
+  )
+    return;
+  if (selection.mode === "node") {
+    if (event.key === "Escape") selection.clear();
+    else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      const nodes = listElements(model, "node");
+      if (!nodes.length) return;
+      const from = nodes.findIndex((ref) => ref.id === activeNodeId);
+      const delta = event.key === "ArrowRight" ? 1 : -1;
+      const next = nodes[(from + delta + nodes.length) % nodes.length];
+      selection.replace([next]);
+      lastNodeId = next.id;
+    } else return;
+  } else if (selection.mode === "surface") {
     if (event.key === "Escape") selection.clear();
     else if (event.key === "Enter" || event.key === " ")
       selectFace(lastActiveFaceId);
@@ -203,8 +306,14 @@ function stageKey(event: KeyboardEvent) {
     else return;
   } else {
     if (event.key === "Escape") selection.clear();
+    else if (!lastActiveObjectId) return;
     else if (event.key === "Enter" || event.key === " ")
-      selection.replace([bodyRef]);
+      selectObject(lastActiveObjectId);
+    else if (event.key === "Home") selectObject(model.objects[0].id);
+    else if (event.key === "End")
+      selectObject(model.objects[model.objects.length - 1].id);
+    else if (["ArrowRight", "ArrowDown"].includes(event.key)) stepObject(1);
+    else if (["ArrowLeft", "ArrowUp"].includes(event.key)) stepObject(-1);
     else return;
   }
   event.preventDefault();
@@ -248,6 +357,15 @@ function draw(
     ctx.fill();
     ctx.stroke();
   }
+  ctx.globalCompositeOperation = "source-over";
+  for (const object of model.objects) {
+    if (!object.cockpit) continue;
+    ctx.save();
+    ctx.translate(object.cockpit.x, object.cockpit.y);
+    ctx.transform(0, -1, 1, 0, 0, 0);
+    drawCockpitMaterial(ctx, object.cockpit.ship);
+    ctx.restore();
+  }
   ctx.restore();
 }
 function moveShoulder(event: PointerEvent) {
@@ -289,47 +407,17 @@ function endDrag(event: PointerEvent) {
 function shoulderKey(event: KeyboardEvent) {
   let next = shoulderWidth;
   switch (event.key) {
-    case "ArrowRight":
-    case "ArrowUp":
-      next += 1;
-      break;
-    case "ArrowLeft":
-    case "ArrowDown":
-      next -= 1;
-      break;
     case "Home":
-      next = SHOULDER_MIN;
+      next = X_MIN;
       break;
     case "End":
-      next = SHOULDER_MAX;
+      next = X_MAX;
       break;
     default:
       return;
   }
   event.preventDefault();
   modelState.setShoulderWidth(next);
-}
-function trackPointer(event: PointerEvent) {
-  if (!stageElement) return;
-  const rect = stageElement.getBoundingClientRect();
-  if (
-    !rect.width ||
-    !rect.height ||
-    event.clientX < rect.left ||
-    event.clientX > rect.right ||
-    event.clientY < rect.top ||
-    event.clientY > rect.bottom
-  ) {
-    pointerCad = null;
-    return;
-  }
-  pointerCad = screenToCad(
-    ((event.clientX - rect.left) * stageWidth) / rect.width,
-    ((event.clientY - rect.top) * stageHeight) / rect.height,
-    stageWidth,
-    stageHeight,
-    editorScale,
-  );
 }
 $effect(() => {
   if (!stageElement) return;
@@ -403,18 +491,13 @@ $effect(() => {
     </Toolbar>
   {/snippet}
   {#snippet stage()}
-    <!-- svelte-ignore a11y_no_static_element_interactions: pointer tracking only updates the status bar -->
-    <div
-      class="editor"
-      class:grid={showGrid}
-      style:--origin-x={`${stageWidth / 2}px`}
-      style:--origin-y={`${stageHeight / 2}px`}
-      bind:this={stageElement}
-      onpointermove={trackPointer}
-      onpointerleave={() => {
-        pointerCad = null;
-      }}
-    >
+    <div class="editor" bind:this={stageElement}>
+      <BackdropLayers
+        {backdrop}
+        width={stageWidth}
+        height={stageHeight}
+        scale={editorScale}
+      />
       <canvas bind:this={editorCanvas} aria-hidden="true"></canvas>
       <div class="flight-previews">
         {#if visiblePreviews.includes("1x")}
@@ -430,35 +513,23 @@ $effect(() => {
           <FlightPreview {faces} zoom={4} height={152} />
         {/if}
       </div>
-      <div class="centreline" aria-hidden="true"></div>
-      <div class="datum" aria-hidden="true"></div>
       <div class="bow" aria-hidden="true">BOW ↑</div>
       {#if selection.mode === "node"}
         <div
-          class="spine-marker"
-          aria-hidden="true"
-          style:top={`calc(50% + ${SHOULDER_Y * editorScale}px)`}
-        ></div>
-        <div
-          class="mirror-handle"
-          aria-hidden="true"
-          style:left={`calc(50% - ${shoulderWidth * editorScale}px)`}
-          style:top={`calc(50% + ${SHOULDER_Y * editorScale}px)`}
-        ></div>
-        <div
           class="shoulder-handle"
           bind:this={shoulderHandle}
-          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
+          aria-keyshortcuts="Home End"
           class:dragging
-          style:left={`calc(50% + ${shoulderWidth * editorScale}px)`}
-          style:top={`calc(50% + ${SHOULDER_Y * editorScale}px)`}
+          style:left={`calc(50% + ${shoulderNode.x * editorScale}px)`}
+          style:top={`calc(50% + ${shoulderNode.y * editorScale + 32}px)`}
           tabindex="0"
           role="slider"
           aria-label="Shoulder half-width"
-          aria-valuemin={SHOULDER_MIN}
-          aria-valuemax={SHOULDER_MAX}
+          aria-valuemin={MIRROR_X_MIN}
+          aria-valuemax={X_MAX}
           aria-valuenow={shoulderWidth}
-          aria-valuetext={`${shoulderWidth.toFixed(1)} CAD units from centreline`}
+          aria-valuetext={`${shoulderWidth.toFixed(2)} CAD units from centreline`}
+          onpointerenter={() => selection.clearHover()}
           onpointerdown={startDrag}
           onpointermove={moveShoulder}
           onpointerup={endDrag}
@@ -480,296 +551,220 @@ $effect(() => {
             </svg></span
           >
         </div>
-      {:else}
-        <div
-          class="selector"
-          bind:this={selector}
-          role="listbox"
-          aria-label={selection.mode === "surface"
+      {/if}
+      <div
+        class="selector"
+        bind:this={selector}
+        role="listbox"
+        aria-label={selection.mode === "node"
+          ? "Model nodes"
+          : selection.mode === "surface"
             ? "Model surfaces"
             : "Workspace objects"}
-          tabindex="0"
-          aria-activedescendant={selection.mode === "surface"
+        tabindex="0"
+        aria-multiselectable="true"
+        aria-activedescendant={selection.mode === "node"
+          ? domId(activeNodeId)
+          : selection.mode === "surface"
             ? domId(lastActiveFaceId)
-            : domId(PRIMARY_BODY_ID)}
-          aria-keyshortcuts={selection.mode === "surface"
+            : lastActiveObjectId
+              ? domId(lastActiveObjectId)
+              : undefined}
+        aria-keyshortcuts={selection.mode === "node"
+          ? "ArrowLeft ArrowRight Escape"
+          : selection.mode === "surface"
             ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space Escape"
-            : "Enter Space Escape"}
-          onclick={stageClick}
-          onkeydown={stageKey}
-          onpointermove={(event) => {
-            const point = stagePoint(event);
-            const hit = point
-              ? hitTestElement(model, point, selection.mode, nodePickRadius)
-              : null;
-            if (hit) selection.setHover(hit);
-            else selection.clearHover();
-          }}
-          onpointerleave={() => selection.clearHover()}
-        >
-          {#if selection.mode === "surface"}
-            {#each faces as face, i}
-              <div
-                class="sr-only"
-                id={domId(face.id)}
-                role="option"
-                tabindex="-1"
-                aria-selected={selection.isSelected(surfaceRef(face.id))}
-              >
-                Face {i + 1}, {face.side}, LCH step {face.shade}
-              </div>
-            {/each}
-          {:else}
+            : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space Escape"}
+        onclick={stageClick}
+        onkeydown={stageKey}
+        onpointermove={(event) => {
+          const point = stagePoint(event);
+          const hit = point
+            ? hitTestElement(model, point, selection.mode, nodePickRadius)
+            : null;
+          if (hit) selection.setHover(hit);
+          else selection.clearHover();
+        }}
+        onpointerleave={() => selection.clearHover()}
+      >
+        {#if selection.mode === "node"}
+          {#each model.nodes as node}
             <div
               class="sr-only"
-              id={domId(PRIMARY_BODY_ID)}
+              id={domId(node.id)}
               role="option"
               tabindex="-1"
-              aria-selected={objectSelected}
+              aria-selected={selection.isSelected(nodeRef(node.id))}
             >
-              Primary body, {bounds.width.toFixed(1)} by
-              {bounds.length.toFixed(1)}
-              CAD units, {faces.length} faces, Mirror X
+              {node.id}
             </div>
-          {/if}
-          <svg
-            aria-hidden="true"
-            width="100%"
-            height="100%"
-            viewBox={`${-stageWidth / editorScale / 2} ${-stageHeight / editorScale / 2} ${stageWidth / editorScale} ${stageHeight / editorScale}`}
-          >
-            <title>Model selection</title>
-            {#if selection.mode === "surface"}
-              {#each faces as face}
-                <polygon
-                  points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                  class:selected={selection.isSelected(surfaceRef(face.id))}
-                  class:active={lastActiveFaceId === face.id &&
-                    selection.current.length === 0}
-                  class:hovered={selection.isHover(surfaceRef(face.id))}
-                />
-              {/each}
-              {#if selectedFace}
-                <circle
-                  class="centroid"
-                  cx={faceCentroid(selectedFace).x}
-                  cy={faceCentroid(selectedFace).y}
-                  r="0.35"
-                />
-              {/if}
-            {:else}
-              <g>
-                <polygon
-                  class:object-selected={objectSelected}
-                  class:object-active={!objectSelected}
-                  class:hovered={selection.isHover(bodyRef)}
-                  points={outline.map((v) => `${v.x},${v.y}`).join(" ")}
-                />
-                {#if objectSelected}
+          {/each}
+        {:else if selection.mode === "surface"}
+          {#each faces as face, i}
+            <div
+              class="sr-only"
+              id={domId(face.id)}
+              role="option"
+              tabindex="-1"
+              aria-selected={selection.isSelected(surfaceRef(face.id))}
+            >
+              Face {i + 1}, {face.side}, LCH step {face.shade}
+            </div>
+          {/each}
+        {:else}
+          {#each objectGeometry as object}
+            <div
+              class="sr-only"
+              id={domId(object.id)}
+              role="option"
+              tabindex="-1"
+              aria-selected={selection.isSelected(objectRef(object.id))}
+            >
+              {object.id === PRIMARY_BODY_ID ? "Primary body" : object.id}
+            </div>
+          {/each}
+        {/if}
+        <svg
+          aria-hidden="true"
+          width="100%"
+          height="100%"
+          viewBox={`${-stageWidth / editorScale / 2} ${-stageHeight / editorScale / 2} ${stageWidth / editorScale} ${stageHeight / editorScale}`}
+        >
+          <title>Model selection</title>
+          {#if selection.mode === "node"}
+            {#each model.nodes as node}
+              <circle
+                class="node"
+                data-node-id={node.id}
+                cx={node.x}
+                cy={node.y}
+                r={4 / editorScale}
+                class:selected={selection.isSelected(nodeRef(node.id))}
+                class:hovered={selection.isHover(nodeRef(node.id))}
+              />
+            {/each}
+          {:else if selection.mode === "surface"}
+            {#each faces as face}
+              <polygon
+                data-face-id={face.id}
+                points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
+                class:selected={selection.isSelected(surfaceRef(face.id))}
+                class:active={lastActiveFaceId === face.id &&
+                  selection.current.length === 0}
+                class:hovered={selection.isHover(surfaceRef(face.id))}
+              />
+            {/each}
+            {#if selectedFace}
+              <circle
+                class="centroid"
+                cx={faceCentroid(selectedFace).x}
+                cy={faceCentroid(selectedFace).y}
+                r="0.35"
+              />
+            {/if}
+          {:else}
+            {#each objectGeometry as object}
+              <g data-object-id={object.id}>
+                {#each object.shapes as shape}
+                  <polygon
+                    points={shape.map((v) => `${v.x},${v.y}`).join(" ")}
+                    class:selected={selection.isSelected(objectRef(object.id))}
+                    class:hovered={selection.isHover(objectRef(object.id))}
+                  />
+                {/each}
+                {#if selection.isSelected(objectRef(object.id)) &&
+                  object.bounds}
                   <rect
                     class="frame"
-                    x={bounds.minX}
-                    y={bounds.minY}
-                    width={bounds.width}
-                    height={bounds.length}
+                    x={object.bounds.minX}
+                    y={object.bounds.minY}
+                    width={object.bounds.width}
+                    height={object.bounds.length}
                   />
-                  <path
-                    class="ticks"
-                    d={`M ${bounds.minX} ${bounds.minY + 1.5} v -1.5 h 1.5 M ${bounds.maxX - 1.5} ${bounds.minY} h 1.5 v 1.5 M ${bounds.minX} ${bounds.maxY - 1.5} v 1.5 h 1.5 M ${bounds.maxX - 1.5} ${bounds.maxY} h 1.5 v -1.5`}
-                  />
-                  <text x="0" y={bounds.minY - 1} text-anchor="middle">
-                    {bounds.width.toFixed(1)}u
-                  </text>
-                  <text x={bounds.maxX + 1} y="0">
-                    {bounds.length.toFixed(1)}u
-                  </text>
                 {/if}
               </g>
-            {/if}
-          </svg>
-        </div>
-      {/if}
+            {/each}
+          {/if}
+        </svg>
+      </div>
     </div>
   {/snippet}
-  {#snippet inspector()}
-    {#if selection.mode === "node"}
-      <InspectorSection title="Body">
-        {#snippet meta()}
-          <span class="meta">Mirror X</span>
-        {/snippet}
-        <NumberField
-          label="Shoulder half-width"
-          bind:value={
-            () => shoulderWidth,
-            (v) => modelState.setShoulderWidth(v)
-          }
-          min={SHOULDER_MIN}
-          max={SHOULDER_MAX}
-          step={0.5}
-          digits={1}
-          unit="u"
+  {#snippet sidesheets()}
+    <SideSheet title="Tool options" label="Tool options">
+      <div class="sheet-layout" bind:this={toolOptions}>
+        <div class="tool-pane">
+          <SideSheetSection title={activeTool.label}>
+            {#if selection.mode === "node"}
+              {#each nodeOptions as option (option.axis)}
+                <RingSlider
+                  bind:value={
+                    () =>
+                      option.shown.kind === "none" ? 0 : option.shown.value,
+                    (value) => setNodeOption(option.axis, value)
+                  }
+                  min={option.min}
+                  max={option.max}
+                  step={option.step}
+                  label={option.label}
+                  unit="u"
+                  digits={option.axis === "z" ? 1 : 2}
+                  valueText={option.shown.kind === "none"
+                    ? ""
+                    : option.shown.kind === "mixed"
+                      ? "Mixed"
+                      : undefined}
+                  disabled={option.shown.kind === "none" || option.locked}
+                />
+              {/each}
+            {:else}
+              <p class="empty">No options</p>
+            {/if}
+          </SideSheetSection>
+        </div>
+        <BackdropSection
+          {backdrop}
+          stage={() => ({
+            width: stageWidth,
+            height: stageHeight,
+            scale: editorScale,
+          })}
         />
-        <NumberField
-          label="Spine height"
-          bind:value={() => ridgeHeight, (v) => modelState.setRidgeHeight(v)}
-          min={HEIGHT_MIN}
-          max={HEIGHT_MAX}
-          step={HEIGHT_STEP}
-          digits={1}
-          snapToStep={true}
-          unit="u"
-        />
-        <RingSlider
-          bind:value={() => ridgeHeight, (v) => modelState.setRidgeHeight(v)}
-          min={HEIGHT_MIN}
-          max={HEIGHT_MAX}
-          step={HEIGHT_STEP}
-          label="Spine height scrub"
-          unit="u"
-          digits={1}
-          compact={true}
-        />
-      </InspectorSection>
-    {:else if selection.mode === "surface"}
-      <InspectorSection title="Surface">
-        {#snippet meta()}
-          <span class="meta"
-            >{selectedFace === null
-              ? `${faces.length} faces`
-              : `Face ${facePosition(selectedFace.id)} / ${faces.length}`}</span
-          >
-        {/snippet}
-        {#if selectedFace}
-          <PropertyRow
-            label="Face"
-            value={`Face ${facePosition(selectedFace.id)}`}
-          />
-          <PropertyRow
-            label="Side"
-            value={selectedFace.side === "port" ? "Port" : "Starboard"}
-          />
-          <PropertyRow
-            label="Shade step"
-            value={`Step ${selectedFace.shade} / 10`}
-          />
-          <PropertyRow label="LCH color"
-            ><span class="swatch" style:background={selectedFace.color}></span>
-            {selectedFace.color}</PropertyRow
-          >
-          {#if mirrorFace}
-            <PropertyRow
-              label="Mirror pair"
-              value={`Face ${facePosition(mirrorFace.id)} · step ${mirrorFace.shade}`}
-            />
-          {/if}
-          <PropertyRow
-            label="Spine relief"
-            value={`z ${ridgeHeight.toFixed(1)} u`}
-          />
-        {:else}
-          <p class="empty">
-            No surface selected — click a model face or press arrows on the
-            stage.
-          </p>
-        {/if}
-      </InspectorSection>
-    {:else}
-      <InspectorSection title="Object">
-        {#snippet meta()}
-          <span class="meta">{objectSelected ? "Mirror X" : "Unselected"}</span>
-        {/snippet}
-        {#if objectSelected}
-          <PropertyRow label="Object" value="Primary body" />
-          <PropertyRow label="Symmetry" value="Mirror X · x = 0" />
-          <PropertyRow
-            label="Width (X)"
-            value={`${bounds.width.toFixed(1)} u (${bounds.minX.toFixed(1)}..+${bounds.maxX.toFixed(1)} u)`}
-          />
-          <PropertyRow
-            label="Length (Y)"
-            value={`${bounds.length.toFixed(1)} u (${bounds.minY.toFixed(0)}..+${bounds.maxY.toFixed(0)} u)`}
-          />
-          <PropertyRow
-            label="Relief (Z)"
-            value={`${bounds.relief.toFixed(1)} u (${bounds.minZ.toFixed(1)}..${bounds.maxZ.toFixed(1)} u)`}
-          />
-          <PropertyRow
-            label="Faces"
-            value={`${faces.length} (5 port · 5 starboard)`}
-          />
-        {:else}
-          <p class="empty">
-            No object selected — click the body or choose it in Layers.
-          </p>
-        {/if}
-      </InspectorSection>
-      <InspectorSection title="Layers">
-        {#snippet meta()}
-          <span class="meta">1 object</span>
-        {/snippet}
-        <button
-          type="button"
-          class="layer-row"
-          aria-pressed={objectSelected}
-          onclick={() => selection.toggle([bodyRef])}
-        >
-          <span>Primary body</span><span>Mirror X · 10f</span>
-        </button>
-      </InspectorSection>
-    {/if}
-  {/snippet}
-  {#snippet statusbar()}
-    <StatusBar>
-      {#snippet leading()}
-        <span
-          >{#if pointerCad}
-            x {pointerCad.x.toFixed(1)} y {pointerCad.y.toFixed(1)} u
-          {:else}
-            x — y —
-          {/if}</span
-        ><span
-          >{#if selection.mode === "node"}
-            Node · shoulder ±{shoulderWidth.toFixed(1)}u · spine
-            {ridgeHeight.toFixed(1)}u
-          {:else if selection.mode === "surface"}
-            {selectedFace
-              ? `Surface · F${facePosition(selectedFace.id)}/${faces.length} · ${selectedFace.side} · step ${selectedFace.shade}/10 · ${selectedFace.color}`
-              : `Surface · none (${faces.length} faces)`}
-          {:else}
-            {objectSelected
-              ? `Object · Primary body · ${bounds.width.toFixed(1)}×${bounds.length.toFixed(1)}u · z ${ridgeHeight >= 0 ? "+" : ""}${ridgeHeight.toFixed(1)}u · ${faces.length}f (5P/5S) · Mirror X`
-              : "Object · none (1 object)"}
-          {/if}</span
-        ><ToolToggle
-          label="Grid"
-          pressed={showGrid}
-          onToggle={(pressed) => {
-            showGrid = pressed;
-          }}
-        /><ToolToggle
-          label="Keys: single-key mode shortcuts"
-          pressed={singleKeyShortcuts}
-          onToggle={(pressed) => {
-            singleKeyShortcuts = pressed;
-          }}
-          >Keys</ToolToggle
-        >
-      {/snippet}
-      {#snippet trailing()}
-        <span
-          >{selection.mode === "node"
-            ? "←/→ adjust · Home/End limits"
-            : selection.mode === "surface"
-              ? "Click/←→ face · Esc clear"
-              : "Enter select · Esc clear"}{singleKeyShortcuts
-            ? " · N/S/O mode"
-            : ""}</span
-        ><span>{editorScale}px/u</span><span>unsaved</span>
-      {/snippet}
-    </StatusBar>
+      </div>
+    </SideSheet>
   {/snippet}
 </WorkbenchShell>
 <style>
+/* The tool pane fills the sheet above Backdrop and scrolls on its own, so
+   Backdrop stays at the bottom of the sheet. */
+.sheet-layout {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.tool-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.node {
+  fill: var(--color-void);
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.node.selected {
+  fill: var(--color-selected);
+  stroke: var(--color-selected);
+}
+.node.hovered {
+  stroke: var(--color-text);
+  stroke-width: 3px;
+}
+.node.selected.hovered {
+  fill: var(--color-selected);
+  stroke: var(--color-text);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -805,12 +800,12 @@ $effect(() => {
   stroke: var(--color-selected);
   stroke-width: 1.5;
 }
-.selector polygon.object-selected {
-  stroke: var(--color-selected);
-  stroke-width: 1.5;
+.selector polygon.selected.hovered {
+  fill: color-mix(in lch, var(--color-selected) 28%, transparent);
+  stroke: var(--color-text);
+  stroke-width: 2px;
 }
-.selector:focus-visible polygon.active,
-.selector:focus-visible polygon.object-active {
+.selector:focus-visible polygon.active {
   stroke: var(--color-focus-ring);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
@@ -819,8 +814,7 @@ $effect(() => {
   fill: var(--color-selected);
   pointer-events: none;
 }
-.frame,
-.ticks {
+.frame {
   fill: none;
   stroke: var(--color-selected);
   stroke-width: 1;
@@ -830,39 +824,10 @@ $effect(() => {
 .frame {
   stroke-dasharray: 3 3;
 }
-.selector text {
-  fill: var(--color-selected);
-  font: 1.5px var(--font-family-ui);
-  pointer-events: none;
-}
-.swatch {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--color-border);
-}
 .empty {
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
   margin: 0;
-}
-.layer-row {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
-  background: transparent;
-  color: var(--color-text);
-  border: 1px solid var(--color-border-subtle);
-  font: var(--font-size-caption) var(--font-family-ui);
-  padding: var(--spacing-xs);
-  cursor: pointer;
-}
-.layer-row:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus-ring);
-  outline-offset: -2px;
-}
-.layer-row[aria-pressed="true"] {
-  border-color: var(--color-selected);
 }
 
 .editor {
@@ -872,42 +837,11 @@ $effect(() => {
   overflow: hidden;
   background-color: var(--color-void);
 }
-.editor.grid {
-  background-image:
-    linear-gradient(to right, var(--color-border-subtle) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px),
-    linear-gradient(to right, var(--color-border-faint) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-border-faint) 1px, transparent 1px);
-  background-size:
-    80px 80px,
-    80px 80px,
-    8px 8px,
-    8px 8px;
-  background-position: var(--origin-x) var(--origin-y);
-}
 .editor canvas {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
-}
-.centreline,
-.datum {
-  position: absolute;
-  pointer-events: none;
-}
-.centreline {
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--color-text-muted);
-}
-.datum {
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--color-border-subtle);
 }
 .bow {
   position: absolute;
@@ -918,24 +852,10 @@ $effect(() => {
   font-size: var(--font-size-caption);
   pointer-events: none;
 }
-.shoulder-handle,
-.mirror-handle,
-.spine-marker {
+.shoulder-handle {
   position: absolute;
   transform: translate(-50%, -50%);
-}
-.spine-marker,
-.mirror-handle {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--color-text-muted);
-  pointer-events: none;
-}
-.spine-marker {
-  left: 50%;
-}
-.shoulder-handle {
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 44px;
@@ -964,10 +884,6 @@ $effect(() => {
 }
 .shoulder-handle:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
-}
-.meta {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
 }
 .flight-previews {
   position: absolute;

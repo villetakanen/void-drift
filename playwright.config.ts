@@ -17,16 +17,4 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],
-  webServer: {
-    command: `pnpm --filter web dev --host 127.0.0.1 --port ${new URL(baseURL).port}`,
-    url: baseURL,
-    reuseExistingServer: false,
-    env: {
-      VOID_DRIFT_VERIFY_PORT: new URL(baseURL).port,
-      PUBLIC_FIREBASE_PROJECT_ID: "",
-      PUBLIC_FIREBASE_API_KEY: "",
-      PUBLIC_FIREBASE_APP_ID: "",
-      PUBLIC_FIREBASE_EMULATORS: "false",
-    },
-  },
 });

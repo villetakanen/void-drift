@@ -37,7 +37,7 @@ and `mode-a`. At the inspected `4c483230`, there is already a partial move:
   composes PageHeader, Tray, shared styles and shell CSS. The
   catalog (`apps/web/src/components/lab/DesignSystemCatalog.astro`) and
   tray draw from the shared [page registry](../../apps/web/src/data/lab-pages.ts).
-  The [root spec](../specs/factory/design-system/spec.md) makes these canonical
+  The [root spec](../specs/design-system/spec.md) makes these canonical
   documents with real source references and contract anchors, not merely Lab pages.
 
 ## Package split: agreed for implementation, 2026-11-29
@@ -47,8 +47,8 @@ The designer authorized the two-workspace split for implementation: the runtime
 the shell mounting docs and composing its registry outward. Core may use only
 the framework-free Canvas API; mode-a may use it directly or through core.
 Owner-supplied examples or owner public exports are both permitted, without docs
-imports back into `apps/web`. The [Design system](../specs/factory/design-system/spec.md)
-and [workspace boundary](../specs/factory/monorepo/spec.md#current-design-system-dependency-boundary)
+imports back into `apps/web`. The [Design system](../specs/design-system/spec.md)
+and [workspace boundary](../ARCHITECTURE.md#workspace-structure)
 record the rules. This record of the decision is not a human verification.
 
 ### Rationale from the earlier proposal
@@ -98,7 +98,7 @@ rejected by the package boundary and `pnpm check:repo` would show different
 things: public-export resolution versus escapes through relative paths, aliases,
 raw imports/globs or cross-owner media URLs. The registry source paths and spec
 anchors, Canvas colours/type and theme parity belong in the same evidence.
-[Factory verification](../specs/factory/spec.md#verification-matched-to-the-change)
+[verification guidance](../development.md#which-checks-to-run)
 and the [selector](../../scripts/verify-selection.mjs) explain why a green
 `pnpm verify:changed` alone isn't build proof. A completed move has distinct
 integration evidence from explicit full `pnpm verify`, with the build/browser
@@ -108,26 +108,26 @@ results and revision recorded.
 
 | Surface | Observed dependency | Open boundary |
 | --- | --- | --- |
-| Engines and Weapons | [Engines](../../packages/design-system-docs/src/content/engines.mdx) uses a deep raw SVG glob into `mode-a`; [Weapons](../../packages/design-system-docs/src/content/weapons.mdx) uses deep `?raw` imports. Both demos render the real Hangar [PartDrawing](../../apps/web/src/components/hangar/PartDrawing.svelte). [Parts](../../packages/design-system-docs/src/content/parts.mdx) is prose linking to the family pages. | Public game-owner entry for masters/drawings or a host-supplied demo? [Artwork](../specs/factory/design-system/artwork/spec.md) and [Parts](../specs/game/parts/spec.md) govern the real comparisons; game artwork stays game-owned. |
-| Instrument parts | [InstrumentPartsExample](../../apps/web/src/components/lab/InstrumentPartsExample.svelte) composes actual Lab instrument parts and starter data; the [MDX](../../packages/design-system-docs/src/content/instrument-parts.mdx) hydrates them. | A public Lab example or host supply? Coordinate with the [Lab spec](../specs/lab/spec.md) and [side sheet](../specs/factory/design-system/side-sheet/spec.md) rather than teaching a duplicate fixture. |
-| Game field backdrop | The [canonical route](../../packages/design-system-docs/src/content/game-field-backdrop.mdx) mounts the player-facing [backdrop](../../apps/web/src/components/GameFieldBackdrop.svelte), which uses shell-local GameField and game rendering; its [materials loader](../../apps/web/src/lib/assets/rock-planets/authored-materials.ts) references historical study media. | Where can the game expose that same composition, or can the host supply it while its home is open? Coordinate with the epic's game-rendering and study-media decisions and the [backdrop](../specs/factory/design-system/game-field-backdrop/spec.md) and [Game field](../specs/game/render/game-field/spec.md) specs. |
+| Engines and Weapons | [Engines](../../packages/design-system-docs/src/content/engines.mdx) uses a deep raw SVG glob into `mode-a`; [Weapons](../../packages/design-system-docs/src/content/weapons.mdx) uses deep `?raw` imports. Both demos render the real Hangar [PartDrawing](../../apps/web/src/components/hangar/PartDrawing.svelte). [Parts](../../packages/design-system-docs/src/content/parts.mdx) is prose linking to the family pages. | Public game-owner entry for masters/drawings or a host-supplied demo? [Artwork](../specs/design-system/artwork/spec.md) and [Parts](../specs/game/parts/spec.md) govern the real comparisons; game artwork stays game-owned. |
+| Instrument parts | [InstrumentPartsExample](../../apps/web/src/components/lab/InstrumentPartsExample.svelte) composes actual Lab instrument parts and starter data; the [MDX](../../packages/design-system-docs/src/content/instrument-parts.mdx) hydrates them. | A public Lab example or host supply? Coordinate with the [Lab spec](../specs/lab/spec.md) and [side sheet](../specs/design-system/side-sheet/spec.md) rather than teaching a duplicate fixture. |
+| Game field backdrop | The [canonical route](../../packages/design-system-docs/src/content/game-field-backdrop.mdx) mounts the player-facing [backdrop](../../apps/web/src/components/GameFieldBackdrop.svelte), which uses shell-local GameField and game rendering; its [materials loader](../../apps/web/src/lib/assets/rock-planets/authored-materials.ts) references historical study media. | Where can the game expose that same composition, or can the host supply it while its home is open? Coordinate with the epic's game-rendering and study-media decisions and the [backdrop](../specs/design-system/game-field-backdrop/spec.md) and [Game field](../specs/game/render/game-field/spec.md) specs. |
 
 Prefer owner exports or host-supplied live demos, not backwards imports into
 `apps/web`, duplicated fixtures in place of contracted examples, or moving game
 assets into the UI library. The canonical executable docs would move together
 with their layout, styles, catalog and demos where owned; the tray and peer
 navigation should still reflect one catalog. The docs-owned registry flows outward through shell composition.
-The Design system, [Tray](../specs/factory/design-system/tray/spec.md),
-[Page header](../specs/factory/design-system/page-header/spec.md), Lab and
+The Design system, [Tray](../specs/design-system/tray/spec.md),
+[Page header](../specs/design-system/page-header/spec.md), Lab and
 [Studies](../specs/studies/spec.md) contracts intersect there.
 
 The [epics' working arrangement](../epics/README.md) places workspace wiring,
 public exports, navigation and boundary checks in shared coordination. Ship CAD
 already consumes the package API: CSS and export changes would be synchronised
 with that consumer and observed on its mounted route, without changing editor
-behaviour. The narrow current boundary now lives alongside the
-[historical monorepo spec](../specs/factory/monorepo/spec.md); a complete workspace
-spec remains future work. Further touchpoints include feature contracts where ownership or source paths change, and
+behaviour. Current workspace boundaries are described in
+[Workspace structure](../ARCHITECTURE.md#workspace-structure). Further touchpoints
+include feature contracts where ownership or source paths change, and
 [ShipCAD](../specs/shipCAD/spec.md) where its shared imports are governed. Keep
 `docs/specs/factory/design-system/` canonical for now. The epic's proposed
 reparenting to `docs/specs/design-system/` is a separate decision about spec

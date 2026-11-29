@@ -26,7 +26,7 @@ delivers a generator.
 ## Owning specs
 
 The rules this plan implements belong in `multi-planet-system.md`, `star_mechanics.md`,
-`playable-alpha.md` and `architecture.md`. This file tracks the work, not the rules.
+`playable-alpha.md` and `ARCHITECTURE.md`. This file tracks the work, not the rules.
 
 ## Open decisions (owner)
 

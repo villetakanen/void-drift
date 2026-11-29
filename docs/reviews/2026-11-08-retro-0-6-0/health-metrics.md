@@ -117,7 +117,7 @@ git diff --shortstat v0.5.5 HEAD
 | 27      | package.json                               |
 | 24      | packages/mode-a/package.json               |
 | 24      | packages/core/package.json                 |
-| 24      | docs/design.md                             |
+| 24      | docs/DESIGN.md                             |
 | 24      | apps/web/package.json                      |
 | 23      | docs/specs/opening-screen.md               |
 
@@ -273,7 +273,7 @@ find docs -type f -name '*.md' -print0 | xargs -0 cat | wc -l
 | docs/specs/factory/cockpit-materials/spec.md | 0           | 0            |
 | docs/specs/factory/effects/spec.md           | 5           | 3            |
 | docs/specs/factory/design-system/spec.md     | 7           | 10           |
-| docs/specs/factory/monorepo/spec.md          | 7           | 0            |
+| docs/archive/specs/monorepo/spec.md          | 7           | 0            |
 | docs/specs/lab/design-studies/spec.md        | 0           | 0            |
 | docs/specs/lab/motion-instrument/spec.md     | 6           | 8            |
 | docs/specs/lab/gravity-tuning/spec.md        | 3           | 5            |

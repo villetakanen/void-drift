@@ -58,12 +58,12 @@ assert.equal(
   `${brokenLinks.length} Markdown link target(s) missing`,
 );
 
-// docs/design.md holds experience principles, art direction and brand only.
-const design = readFileSync("docs/design.md", "utf8");
+// docs/DESIGN.md holds experience principles, art direction and brand only.
+const design = readFileSync("docs/DESIGN.md", "utf8");
 const designLines = design.trimEnd().split("\n");
 if (designLines.length > 200) {
   warn(
-    `docs/design.md has ${designLines.length} lines; above 200, consider splitting brand out.`,
+    `docs/DESIGN.md has ${designLines.length} lines; above 200, consider splitting brand out.`,
   );
 }
 const designChecks = [
@@ -80,12 +80,12 @@ const designChecks = [
 designLines.forEach((line, index) => {
   for (const [pattern, reason] of designChecks) {
     if (pattern.test(line)) {
-      warn(`docs/design.md:${index + 1}: ${reason}.`);
+      warn(`docs/DESIGN.md:${index + 1}: ${reason}.`);
     }
   }
 });
 console.log(
-  `docs/design.md: ${designLines.length} lines; ${warnings.length} context warning(s).`,
+  `docs/DESIGN.md: ${designLines.length} lines; ${warnings.length} context warning(s).`,
 );
 
 // Canvas cannot read CSS custom properties; its type families mirror the tokens.

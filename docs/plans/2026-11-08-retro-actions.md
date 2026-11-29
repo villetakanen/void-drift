@@ -132,7 +132,7 @@ deferred (8 November 2026).
 | `main` fast-forwarded to `v0.5.6`, pushed, protected                                      | 8       | no commit (refs) |
 | Hosted CI removed, required check dropped                                                 | 9       | `09d57d9`        |
 | 0.6.0 scope recorded                                                                      | state   | `b3c1e51`        |
-| Human experience review out of scope: `AGENTS.md`, `design.md`, `development.md` reworded | tension | `dbe1968`        |
+| Human experience review out of scope: `AGENTS.md`, `DESIGN.md`, `development.md` reworded | tension | `dbe1968`        |
 | Retire "owner": three skills, current docs, specs and code comments                       | 6       | `1c0a4ec`        |
 | Retire "owner": fourteen Lab study and review pages                                       | 6       | `99f6317`        |
 | Shared checkout practice: `AGENTS.md`, `development.md`, commit skill, factory spec       | 13      | `387ac28`        |

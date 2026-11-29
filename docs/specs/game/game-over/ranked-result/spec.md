@@ -20,7 +20,7 @@ it with initials. This action is part of [game over](../spec.md); the
 The ranked result action receives the completed score and flown setup. It
 checks, presents and submits that result without making the game-over screen
 responsible for score storage. It uses the shared
-[Initials](../../../factory/design-system/initials/spec.md) component and the
+[Initials](../../../design-system/initials/spec.md) component and the
 score schemas and Firestore record defined by Scores. The score store remains
 the authority for the best; browser-local initials are a convenience only.
 
@@ -93,7 +93,7 @@ the authority for the best; browser-local initials are a convenience only.
   monotonic writes and board membership. Client-side checks do not replace the
   transaction or Firestore rules.
 - [Dialogs](../../dialogs/spec.md) govern focus and announcements; the
-  [Initials contract](../../../factory/design-system/initials/spec.md) governs
+  [Initials contract](../../../design-system/initials/spec.md) governs
   field interaction. Score access does not block play.
 
 ### Scenarios

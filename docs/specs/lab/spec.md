@@ -20,7 +20,7 @@ normal play.
 
 The Lab hosts game features; those features remain owned by the game.
 [Studies](../studies/spec.md) and the
-[Design system](../factory/design-system/spec.md) are separate development spaces.
+[Design system](../design-system/spec.md) are separate development spaces.
 
 ### Architecture
 
@@ -29,7 +29,7 @@ directly. A tool can run a game simulation without the player-facing game shell.
 
 The game owns the behaviour of the systems a tool hosts. The Lab owns the tool's
 workflow, interface and local state. Shared interface components come from the
-[Design system](../factory/design-system/spec.md).
+[Design system](../design-system/spec.md).
 
 ### Constraints
 
@@ -38,7 +38,7 @@ workflow, interface and local state. Shared interface components come from the
   and simulated flights remain tools, separate from player-facing game modes.
 - Scores and measurements in tools remain local; leaderboard submission belongs
   to play.
-- Lab tools follow the [Factory input and viewport policy](../factory/spec.md#developer-tool-input-and-viewport-support).
+- Lab tools follow the [developer-facing application guidance](../../DESIGN.md#developer-facing-applications).
 
 ## Contract
 

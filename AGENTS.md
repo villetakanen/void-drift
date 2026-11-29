@@ -2,7 +2,14 @@
 
 Voice-led game design, and development development of a space shooter inspired by Star Control 2: Super melee, and 1990s indie games.
 
+The project uses a pnpm workspace. Packages are consumed directly as source
+through Astro/Vite, with one web build and deployment. Read
+[architecture](docs/ARCHITECTURE.md) when changing workspace structure,
+package responsibilities or dependency directions.
+
 ## Default working practice
+
+Follow [WRITING.md](docs/WRITING.md) for all technical writing; use the relevant skill for artifact structure and workflow.
 
 Keep the [roadmap](docs/roadmap.md) to one short, player-facing bullet per item under Maybe or Done. Link to details instead of embedding them. Done feeds the release notes.
 
@@ -12,13 +19,14 @@ Work directly by default, following the relevant task skill. Load and follow [fi
 
 ```yaml
 - docs/                  # Plans, specs, all docs here
+  - WRITING.md          # Technical writing, information density and DRY rules
   - plans/               # Transient planning material, a map is not the territory, always check staleness
   - specs/               # ASLDC.io style living specs defining stable, expected intent, and expected functionality of the apps
     - game/render/       # Render model: layers, ordered passes and the demo-scene method
   - vision.md           # Our vision for the game
-  - architecture.md     # Solution architecture, vocabulary, and dev principles
-  - design.md           # Design principles, including branding
-  - development.md      # Dev principles
+  - ARCHITECTURE.md     # Workspace and solution architecture, dependency boundaries, vocabulary and dev principles
+  - DESIGN.md           # Design principles, including branding
+  - development.md      # Development workflow, setup, verification and release procedures
 - apps/web/src
   - pages/lab                     # The Lab: component and entity pages
     - studies                     # Studies routes; archive/ holds retired pages
@@ -48,7 +56,7 @@ Work directly by default, following the relevant task skill. Load and follow [fi
 ## Shared preview
 
 - In the shared Mac checkout, run `pnpm dev:ensure` and use port 4321. Inspect ownership, readiness and the log path with `pnpm dev:status`.
-- Reload the surface you changed. If saved edits still appear stale, run `pnpm dev:restart` once and inspect that surface again. Use the reported log for compilation errors. Browser verification owns its own servers.
+- Reload the surface you changed. If saved edits still appear stale, run `pnpm dev:restart` once and inspect that surface again. Use the reported log for compilation errors. Offline browser verification uses this same preview.
 
 ## Local Java
 

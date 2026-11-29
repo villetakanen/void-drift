@@ -14,7 +14,7 @@ Readers can find the study during exploration and after closure to see its
 findings and evidence.
 
 Studies at `/lab/studies`, [Lab](../lab/spec.md) at `/lab`, and the
-[Design system](../factory/design-system/spec.md) at `/lab/ds` are peers.
+[Design system](../design-system/spec.md) at `/lab/ds` are peers.
 URL nesting and shared navigation do not determine ownership.
 
 ## Blueprint
@@ -41,12 +41,12 @@ title, question and status for the entries it lists. Both listings use
 Astro's `getCollection()` without relying on query order. Lab may limit its
 count without promising a named selection or adding curation metadata.
 
-The study layout composes the shared [page header](../factory/design-system/page-header/spec.md)
+The study layout composes the shared [page header](../design-system/page-header/spec.md)
 with Design studies identity, the available study title and peer-site
 navigation. The site name links back to the index on study pages. The article
 retains its H1, phase, status and question. Prose has a bounded reading width;
 figures and examples can use the wider page. Interactive study surfaces follow
-the [Factory input and viewport policy](../factory/spec.md#developer-tool-input-and-viewport-support).
+the [developer-facing application guidance](../../DESIGN.md#developer-facing-applications).
 
 Studies owns the investigation and its record. Open and blocked MDX studies
 can embed Astro components and hydrated Svelte examples, including Lab

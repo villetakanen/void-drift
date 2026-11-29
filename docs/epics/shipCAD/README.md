@@ -33,7 +33,7 @@ Uncommitted epic draft, started 2026-11-27. Lives in `docs/epics/shipCAD/` rathe
 
 ## 2. Package & Isolation Boundary
 
-Following `docs/specs/factory/monorepo/spec.md`:
+Following `docs/ARCHITECTURE.md#workspace-structure`:
 
 ```text
 packages/ship-cad/            # "@void-drift/ship-cad" — CAD-only, never imported by game runtime

@@ -75,7 +75,7 @@ Written 17 November 2026 into the parts, design-system and ships specs.
    slot, applied on every hull, with the art drawn in its own frame. Add the
    testing-only property.
 2. **Design system, parts.** The design system alone carries the
-   testing-only marking; `docs/design.md` does not change (decided 17 November
+   testing-only marking; `docs/DESIGN.md` does not change (decided 17 November
    2026). Add the testing-only marking: diagonal lines at
    45° on a nose-up part, in the brand colour, line to gap 1:2 as on the
    Playground band, on the outer half of the body's side, never on additions or
