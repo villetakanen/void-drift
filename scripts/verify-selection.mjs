@@ -28,6 +28,8 @@ export function selectSteps(paths, allSteps) {
   if (paths.length === 0) return [];
   const selected = new Set(baseline);
   if (!paths.every(isDocument)) for (const name of code) selected.add(name);
+  if (paths.some((path) => path.startsWith("packages/design-system-docs/")))
+    selected.add("build");
   if (paths.some(touchesBrowser))
     for (const name of browser) selected.add(name);
   if (paths.some(touchesBackend))

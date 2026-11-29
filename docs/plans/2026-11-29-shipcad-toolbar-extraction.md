@@ -11,7 +11,7 @@ Open planning document, started 29 November 2026. It settles nothing unless a po
 
 ## Outcome and decisions — 29 November 2026
 
-The user authorized the spec direction, followed by architect approval and implementation. The [Toolbar](../specs/factory/design-system/toolbar/spec.md), [Factory input policy](../specs/factory/spec.md#developer-tool-input-and-viewport-support) and [Hull authoring](../specs/shipCAD/hull-authoring/spec.md) specs supersede the proposals and open alternatives below; this record is not human verification of those specs.
+The user authorized the spec direction, followed by architect approval and implementation. The [Toolbar](../specs/factory/design-system/toolbar/spec.md), [Factory input policy](../specs/factory/spec.md#developer-tool-input-and-viewport-support) and [Hull authoring](../specs/shipCAD/body-authoring/spec.md) specs supersede the proposals and open alternatives below; this record is not human verification of those specs.
 
 Agreed: a dedicated `/lab/ds/toolbar` page documents the exclusive rail and independent toggle; compact targets are 28 × 28 CSS px for the rail and at least 24 × 24 for toggles, confined to this developer-tool pattern. Supported use is mouse and keyboard at 1280 CSS px and up and pen on qualifying iPads, without relying on hover; finger touch is outside support, not actively blocked. Escape dismisses hints locally without stealing the stage or editable controls' Escape. ShipCAD migrates the rail and Grid/Keys in place, leaving Layers local and shortcuts host-owned. The linked specs define the details.
 
@@ -19,7 +19,7 @@ A formal accessibility audit and real-device verification remain open; neither i
 
 ## What exists today
 
-Source and specs inspected at `f0aea39f`; this is not a rendered baseline. The [ShipCAD spec](../specs/shipCAD/spec.md) already makes room for promoting domain-free workbench UI and places a docked left rail beside the stage. [Hull authoring](../specs/shipCAD/hull-authoring/spec.md) currently owns both rail mechanics and the selection workflow. Four cases clarify what “tool” could mean here:
+Source and specs inspected at `f0aea39f`; this is not a rendered baseline. The [ShipCAD spec](../specs/shipCAD/spec.md) already makes room for promoting domain-free workbench UI and places a docked left rail beside the stage. [Hull authoring](../specs/shipCAD/body-authoring/spec.md) currently owns both rail mechanics and the selection workflow. Four cases clarify what “tool” could mean here:
 
 | Meaning | Observed in ShipCAD |
 | --- | --- |

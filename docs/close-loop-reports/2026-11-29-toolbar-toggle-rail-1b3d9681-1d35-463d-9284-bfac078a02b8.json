@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "run_id": "1b3d9681-1d35-463d-9284-bfac078a02b8",
+  "recorded_at": "2026-11-29T15:15:41Z",
+  "loop": "First-mate loop: add ToolToggleRail (independent on/off toolbar rail) to the design system, document it on the Toolbar DS page, amend the toolbar spec, fix the Toolbar.svelte type error, add the on-state bracket mark, and drop forced colours from the toolbar family and ShipCAD with a developer-tool scope remark in design.md.",
+  "worked": [
+    "Settling the look before delegating (elevation-3 cut-corner plate, never brand lime) gave the developer a brief it could implement in one pass.",
+    "An independent reviewer caught a real forced-colours hover defect and the weak roving-tabindex semantics before the user saw the component.",
+    "Checking the page in the browser pane myself surfaced the hovered-off versus on similarity, which turned into a concrete design question the user answered.",
+    "Running the spec writer, docs developer and type-fix developer in parallel on disjoint files finished three assignments without conflicts.",
+    "A scratch tsconfig with svelte-check gave the design-system package a type check it otherwise lacks."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "The design-system package has no check script, and the repo-level type checks only reach files imported from apps/web, so a new unimported component was not type-checked by the standard commands.",
+      "effect": "The first developer reported passing checks that did not cover the new file; I had to build an ad-hoc svelte-check run, which also exposed a pre-existing Toolbar.svelte error.",
+      "interpretation": "Suspected gap in package-level check coverage; whether other design-system components are similarly unchecked is unknown."
+    },
+    {
+      "area": "context",
+      "observation": "I called the DS docs demo a 'Lab demo'; the user corrected that the Lab is for game-designer tools and the toolbar belongs on the DS MDX page.",
+      "effect": "One round of user correction; no rework, since the docs were not yet written.",
+      "interpretation": "The docs live under /lab/ds and the demo file is named LabToolbar.svelte, which likely led me to the wrong label; uncertain."
+    },
+    {
+      "area": "context",
+      "observation": "I carried forced-colours support into the new component because ToolRail had it, and recommended dropping pen support from developer-tool docs when the user only wanted keyboard and mouse named; the user wanted pen kept.",
+      "effect": "Extra review, fix and spec text for forced colours later removed; one design.md sentence written and then corrected to allow pen.",
+      "interpretation": "I mirrored existing component behaviour and read 'kb and mouse' as exclusive without checking the project's scope intent; the harness permission check stopped the further pen removals before they landed."
+    },
+    {
+      "area": "harness",
+      "observation": "Two delegations removing pen support from the factory spec and development.md were denied by the auto-mode permission classifier.",
+      "effect": "Those edits did not happen, which turned out to match the user's intent.",
+      "interpretation": "The classifier judged them beyond the user's explicit request; this was correct in hindsight."
+    },
+    {
+      "area": "harness",
+      "observation": "Browser-pane zoom coordinates used the scaled screenshot frame rather than the emulated 1280px frame, so the first two zoom crops missed the toolbar.",
+      "effect": "Two wasted calls before a correct crop.",
+      "interpretation": "Likely my misreading of which coordinate frame zoom uses under viewport emulation; uncertain."
+    }
+  ]
+}

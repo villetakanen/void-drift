@@ -1,18 +1,20 @@
 import { shipColors } from "./colormaps";
 import {
+  type BodyBounds,
   type CadPoint2D,
   DEFAULT_SHOULDER_WIDTH,
   HEIGHT_MAX,
   HEIGHT_MIN,
   HEIGHT_STEP,
-  type HullBounds,
-  type HullFace,
   heightSchema,
+  type Model,
+  type ModelFace,
+  type ModelNode,
   SHOULDER_MAX,
   SHOULDER_MIN,
   SHOULDER_Y,
   shoulderWidthSchema,
-} from "./hull-schema";
+} from "./model-schema";
 
 export {
   DEFAULT_HEIGHT,
@@ -20,20 +22,81 @@ export {
   HEIGHT_MAX,
   HEIGHT_MIN,
   HEIGHT_STEP,
-  type HullFace,
+  type Model,
+  type ModelFace,
+  type ModelNode,
+  type ModelObject,
   SHOULDER_MAX,
   SHOULDER_MIN,
   SHOULDER_Y,
   type Vertex,
-} from "./hull-schema";
+} from "./model-schema";
 
 // Unit vector pointing port, forward and above (normalized from -2, -1, 2).
 const light = { x: -2 / 3, y: -1 / 3, z: 2 / 3 };
 
+// Identity of the primary body.
+export const PRIMARY_BODY_ID = "body";
+const SPINE_LOCAL_ID = "spine";
+
+// Element ids are opaque and unique across the document: a generator's local
+// name is namespaced by its owning object. Nothing may parse the result.
+const scoped = (objectId: string, local: string) => `${objectId}/${local}`;
+
+// The perimeter nodes in outline order. Identity and mirror twin are declared
+// here with the element, so they survive any change of geometry.
+const PERIMETER = [
+  { id: "nose", mirror: null, at: () => ({ x: 0, y: -24 }) },
+  {
+    id: "port-shoulder",
+    mirror: "starboard-shoulder",
+    at: (w: number) => ({ x: -w, y: SHOULDER_Y }),
+  },
+  {
+    id: "port-wing-tip",
+    mirror: "starboard-wing-tip",
+    at: () => ({ x: -7, y: 13 }),
+  },
+  {
+    id: "port-wing-root",
+    mirror: "starboard-wing-root",
+    at: () => ({ x: -4, y: 13 }),
+  },
+  {
+    id: "port-transom",
+    mirror: "starboard-transom",
+    at: () => ({ x: -4, y: 20 }),
+  },
+  { id: "transom-centre", mirror: null, at: () => ({ x: 0, y: 20 }) },
+  {
+    id: "starboard-transom",
+    mirror: "port-transom",
+    at: () => ({ x: 4, y: 20 }),
+  },
+  {
+    id: "starboard-wing-root",
+    mirror: "port-wing-root",
+    at: () => ({ x: 4, y: 13 }),
+  },
+  {
+    id: "starboard-wing-tip",
+    mirror: "port-wing-tip",
+    at: () => ({ x: 7, y: 13 }),
+  },
+  {
+    id: "starboard-shoulder",
+    mirror: "port-shoulder",
+    at: (w: number) => ({ x: w, y: SHOULDER_Y }),
+  },
+] as const;
+
 function shadeFace(
-  side: HullFace["side"],
-  vertices: HullFace["vertices"],
-): HullFace {
+  id: string,
+  objectId: string,
+  edge: ModelFace["edge"],
+  side: ModelFace["side"],
+  vertices: ModelFace["vertices"],
+): ModelFace {
   const [a, b, c] = vertices;
   const ab = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
   const ac = { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z };
@@ -50,7 +113,15 @@ function shadeFace(
     last,
     Math.max(0, Math.round(middle - middle * (dot - light.z))),
   );
-  return { side, vertices, shade, color: shipColors[shade] };
+  return {
+    id,
+    objectId,
+    edge,
+    side,
+    vertices,
+    shade,
+    color: shipColors[shade],
+  };
 }
 
 export function clampShoulderWidth(width: number): number {
@@ -90,52 +161,85 @@ export function screenToCad(
 }
 
 // Ordered around the perimeter; only the paired shoulders depend on width.
-export function hullOutline(shoulderWidth: number): { x: number; y: number }[] {
+export function bodyOutline(shoulderWidth: number): { x: number; y: number }[] {
   const width = shoulderWidthSchema.parse(shoulderWidth);
-  return [
-    { x: 0, y: -24 },
-    { x: -width, y: SHOULDER_Y },
-    { x: -7, y: 13 },
-    { x: -4, y: 13 },
-    { x: -4, y: 20 },
-    { x: 0, y: 20 },
-    { x: 4, y: 20 },
-    { x: 4, y: 13 },
-    { x: 7, y: 13 },
-    { x: width, y: SHOULDER_Y },
-  ];
+  return PERIMETER.map((node) => node.at(width));
 }
 
-export function hullFaces(
+export function bodyFaces(
   height: number,
   shoulderWidth = DEFAULT_SHOULDER_WIDTH,
-): HullFace[] {
+  objectId = PRIMARY_BODY_ID,
+): ModelFace[] {
   const ridge = { x: 0, y: SHOULDER_Y, z: heightSchema.parse(height) };
-  const outline = hullOutline(shoulderWidth).map((point) => ({
+  const outline = bodyOutline(shoulderWidth).map((point) => ({
     ...point,
     z: 0,
   }));
   // Reverse each perimeter edge to give the shared fan +z winding.
-  return outline.map((point, index) =>
-    shadeFace(index < outline.length / 2 ? "port" : "starboard", [
-      ridge,
-      outline[(index + 1) % outline.length],
-      point,
-    ]),
-  );
+  return outline.map((point, index) => {
+    const next = (index + 1) % outline.length;
+    const [from, to] = [PERIMETER[index].id, PERIMETER[next].id];
+    const edge: ModelFace["edge"] = [
+      scoped(objectId, from),
+      scoped(objectId, to),
+    ];
+    return shadeFace(
+      scoped(objectId, `face:${from}:${to}`),
+      objectId,
+      edge,
+      index < outline.length / 2 ? "port" : "starboard",
+      [ridge, outline[next], point],
+    );
+  });
 }
 
-export function faceCentroid(face: HullFace): CadPoint2D {
+// Every node: the perimeter in outline order, then the spine vertex.
+export function bodyNodes(
+  height: number,
+  shoulderWidth = DEFAULT_SHOULDER_WIDTH,
+  objectId = PRIMARY_BODY_ID,
+): ModelNode[] {
+  const outline = bodyOutline(shoulderWidth);
+  return [
+    ...PERIMETER.map((node, i) => ({
+      id: scoped(objectId, node.id),
+      objectId,
+      mirror: node.mirror && scoped(objectId, node.mirror),
+      ...outline[i],
+      z: 0,
+    })),
+    {
+      id: scoped(objectId, SPINE_LOCAL_ID),
+      objectId,
+      mirror: null,
+      x: 0,
+      y: SHOULDER_Y,
+      z: heightSchema.parse(height),
+    },
+  ];
+}
+
+// The model's elements by kind, in stable order.
+export function buildModel(
+  height: number,
+  shoulderWidth = DEFAULT_SHOULDER_WIDTH,
+  objectId = PRIMARY_BODY_ID,
+): Model {
+  return {
+    nodes: bodyNodes(height, shoulderWidth, objectId),
+    faces: bodyFaces(height, shoulderWidth, objectId),
+    objects: [{ id: objectId }],
+  };
+}
+
+export function faceCentroid(face: ModelFace): CadPoint2D {
   const [a, b, c] = face.vertices;
   return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
 }
 
-export function mirrorFaceIndex(faceCount: number, index: number): number {
-  return faceCount - 1 - index;
-}
-
-export function hitTestHullFace(
-  faces: readonly HullFace[],
+export function hitTestFace(
+  faces: readonly ModelFace[],
   point: CadPoint2D,
 ): number | null {
   const cross = (a: CadPoint2D, b: CadPoint2D) =>
@@ -152,10 +256,10 @@ export function hitTestHullFace(
   return null;
 }
 
-export function hullBounds(
+export function bodyBounds(
   outline: readonly CadPoint2D[],
   height: number,
-): HullBounds {
+): BodyBounds {
   if (!outline.length || !Number.isFinite(height))
     throw new RangeError(
       "Bounds require a non-empty outline and finite height",

@@ -79,7 +79,7 @@ not imitate the look of old hardware. The
 ### Suggest a world
 
 Deliberately compose the image to suggest a world rather than trying to
-reproduce one. A shared art direction can give hulls, natural bodies and light
+reproduce one. A shared art direction can give ships, natural bodies and light
 distinct drawing languages; they need not share the same construction technique.
 
 Ships have constructed volume and purposeful machinery. Natural bodies need
@@ -95,7 +95,7 @@ star or plume.
 ### Ship drawing fundamentals
 
 Start with character, build a convincing object, and keep the features that
-carry its identity at flight scale. Hulls use flat planes; cockpit glass has
+carry its identity at flight scale. Chassis artwork uses flat planes; cockpit glass has
 its own approved material language. The [ship drawing guide](ship-drawing.md)
 preserves the construction method, lighting and material rules.
 
@@ -122,6 +122,12 @@ Keyboard play on laptop and desktop is primary; landscape iPad touch plays the
 same game. Clear focus, readable information and reduced-motion support belong
 to the experience. The Lab is a separate design workspace for screens 1280px
 wide and up, sharing the visual language and the systems it examines.
+
+Developer tools — the Lab, the design-system docs and ShipCAD — do not target
+any accessibility standard or assistive technology, forced colours and screen
+readers included. They are used with keyboard and mouse on screens 1280px wide
+and up; a pen on an iPad of that width works like a mouse. Finger touch and
+narrower screens are out of scope.
 
 ## Brand
 

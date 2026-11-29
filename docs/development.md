@@ -60,6 +60,7 @@ HEAD and selects the checks that fit, through the same recorded runner:
 | ------------------------------------------------------------------------------- | ----------------------------------------- | ------------ |
 | Only documents (`docs/`, agent skills and instructions, top-level Markdown)     | `check:repo`, `lint`                      | 6 s          |
 | Anything else                                                                   | adds `check:types`, `test`                | 25 s         |
+| Design System docs (`packages/design-system-docs/`)                             | adds `build`                             |              |
 | Browser tests, their helpers, `playwright.config.ts`                            | adds `build`, `test:browser`              | 2 min        |
 | Firestore rules/indexes, Firebase config or client, leaderboard schema, backend tests | adds `test:rules`, `test:competition` (Java emulators) | 1.5 min |
 

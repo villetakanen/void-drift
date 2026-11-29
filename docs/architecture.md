@@ -77,6 +77,17 @@ The flight screen has three kinds of overlay.
   - **Info rows:** the top and bottom gutters, holding information such as the
     mode label, key hints, status lines, the version and the logo.
 
+### Ship terms
+
+Decision of 2026-11-29: each of these words has one meaning.
+
+| Term | Meaning |
+| --- | --- |
+| Hull | The ship's structural health that the pilot manages in flight, as in the Deck's hull and power instruments. Nothing else. |
+| Chassis | A ship's fixed frame: its shape, mass, slots and mount layout. `ChassisSchema` in `mode-a/lib/schemas/loadout.ts` validates it. |
+| Model | In [ShipCAD](specs/shipCAD/spec.md), the whole thing being authored: the document holding nodes, surfaces and objects. |
+| Body | In ShipCAD, the main kind of object in a model, as in the [ship drawing guide](ship-drawing.md)'s body, wings and canopy. A placed production cockpit is a cockpit object, not a body. |
+
 ## Backend and trust
 
 Firebase Auth (anonymous) and Firestore replace the legacy Supabase runtime.
@@ -153,7 +164,7 @@ See [Hangar](specs/game/hangar/spec.md) for assembly and flight handoff; the
 ### Assembled propulsion
 
 `ChassisSchema.baseSpeed` and `PartSchema.speedContribution` in `loadout.ts` own
-hull bases and per-engine values. `buildStats` derives the powered cruise ceiling
+chassis bases and per-engine values. `buildStats` derives the powered cruise ceiling
 from physical installed mains; `applyBuildEngines` passes that value to every
 assembled engine family. `engineImpulse` retains its linear taper, radial/transverse
 decomposition and overspeed behavior. Validated assembled `FlightSettings.ion`
@@ -172,11 +183,11 @@ for legacy trials; `labSettings` retains the two-side-engine tuning fixture.
 ### LHI Fiddler flight integration — 2026-11-03
 
 `fiddler-form.ts` preserves the supplied sketch's planar construction;
-`fiddler.ts` owns the accepted scaled hull, Wasp-sized window, mount coordinates,
+`fiddler.ts` owns the accepted scaled body, Wasp-sized window, mount coordinates,
 and four stabilizers. Study and production drawing share these definitions. The
 right-wing crossed-edge gap is repaired in that common geometry.
 
-Fiddler uses two required matching engine pairs, five independent below-hull
+Fiddler uses two required matching engine pairs, five independent below-body
 fittings, and the shared LHI four-stabilizer control path. Linking on commands the
 two mains on the turning/braking side for forward thrust only; it leaves angular
 authority with the stabilizers. Linking off separates main drive from single-input

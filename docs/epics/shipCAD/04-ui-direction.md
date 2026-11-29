@@ -189,7 +189,7 @@ None are made here. If direction A is taken:
 - [ShipCAD root spec](../../specs/shipCAD/spec.md): the "Open the authoring
   workspace" scenario would name the tool rail, the status bar and the docked
   inspector, and say that the stage has no page title or caption text.
-- [Hull authoring spec](../../specs/shipCAD/hull-authoring/spec.md): typed
+- [Hull authoring spec](../../specs/shipCAD/body-authoring/spec.md): typed
   numeric entry for the shoulder and centreline values, and the coordinate
   readout.
 - Design system specs: the dense control variant and any new shared primitives,

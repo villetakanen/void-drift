@@ -65,34 +65,4 @@ let {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
   outline-offset: -4px;
 }
-@media (forced-colors: active) {
-  .tool-toggle {
-    color: ButtonText;
-    background: ButtonFace;
-    border-color: ButtonText;
-  }
-  .tool-toggle[aria-pressed="true"] {
-    forced-color-adjust: none;
-    color: HighlightText;
-    background: Highlight;
-    border-color: Highlight;
-  }
-  .tool-toggle:disabled {
-    opacity: 1;
-    border-color: GrayText;
-    border-style: dashed;
-  }
-  .tool-toggle:disabled:not([aria-pressed="true"]) {
-    color: GrayText;
-  }
-  .tool-toggle:hover:enabled[aria-pressed="true"] {
-    background: Highlight;
-  }
-  .tool-toggle:focus-visible {
-    outline-color: ButtonText;
-  }
-  .tool-toggle[aria-pressed="true"]:focus-visible {
-    outline-color: HighlightText;
-  }
-}
 </style>

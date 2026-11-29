@@ -269,33 +269,4 @@ kbd {
   font: inherit;
   color: var(--color-text-muted);
 }
-@media (forced-colors: active) {
-  .tool {
-    border-color: ButtonText;
-  }
-  .tool[aria-checked="true"] {
-    forced-color-adjust: none;
-    color: HighlightText;
-    border-color: Highlight;
-  }
-  .tool[aria-checked="true"]::before {
-    background: Highlight;
-  }
-  .tool:disabled {
-    opacity: 1;
-    border-color: GrayText;
-    border-style: dashed;
-  }
-  .tool:disabled:not([aria-checked="true"]) {
-    color: GrayText;
-  }
-  .tool:focus-visible {
-    outline-color: CanvasText;
-  }
-  .hint {
-    background: Canvas;
-    color: CanvasText;
-    border-color: CanvasText;
-  }
-}
 </style>

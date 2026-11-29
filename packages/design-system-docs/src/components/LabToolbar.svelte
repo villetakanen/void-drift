@@ -2,6 +2,7 @@
 import Toolbar from "@void-drift/design-system/Toolbar.svelte";
 import ToolRail from "@void-drift/design-system/ToolRail.svelte";
 import ToolToggle from "@void-drift/design-system/ToolToggle.svelte";
+import ToolToggleRail from "@void-drift/design-system/ToolToggleRail.svelte";
 
 const groups = [
   {
@@ -14,45 +15,77 @@ const groups = [
     ],
   },
   {
-    id: "zoom",
-    label: "Zoom",
+    id: "focus",
+    label: "Focus",
     items: [
       { id: "near", label: "Near" },
       { id: "far", label: "Far" },
     ],
   },
+  {
+    id: "previews",
+    label: "Zoom previews",
+    items: [
+      { id: "1x", label: "1x" },
+      { id: "2x", label: "2x" },
+      { id: "4x", label: "4x" },
+      { id: "8x", label: "8x", disabled: true },
+      { id: "16x", label: "16x" },
+    ],
+  },
 ] as const;
 let selection = $state<string>("point");
-let zoom = $state<string>("near");
+let focus = $state<string>("near");
+let previews = $state<string[]>(["1x", "4x"]);
 let guides = $state(false);
+const status = $derived(
+  `Selection: ${selection} · Focus: ${focus} · Zoom previews: ${previews.length ? previews.join(", ") : "none"} · Guides: ${guides ? "on" : "off"}`,
+);
 </script>
 
 <div class="demo">
   <Toolbar label="Example tools" {groups}>
     {#snippet group(entry)}
-      <ToolRail
-        items={entry.items}
-        label={entry.label}
-        value={entry.id === "selection" ? selection : zoom}
-        onActivate={(id) => {
-          if (entry.id === "selection") selection = id;
-          else zoom = id;
-        }}
-      >
-        {#snippet icon(item)}
-          <span aria-hidden="true"
-            >{item.id === "point"
-              ? "•"
-              : item.id === "line"
-                ? "╱"
-                : item.id === "area"
-                  ? "□"
-                  : item.id === "near"
-                    ? "+"
-                    : "−"}</span
-          >
-        {/snippet}
-      </ToolRail>
+      {#if entry.id === "previews"}
+        <ToolToggleRail
+          items={entry.items}
+          label={entry.label}
+          pressed={previews}
+          onToggle={(id, next) => {
+            previews = next
+              ? [...previews, id]
+              : previews.filter((value) => value !== id);
+          }}
+        >
+          {#snippet icon(item)}
+            <span class="glyph" aria-hidden="true">{item.label}</span>
+          {/snippet}
+        </ToolToggleRail>
+      {:else}
+        <ToolRail
+          items={entry.items}
+          label={entry.label}
+          value={entry.id === "selection" ? selection : focus}
+          onActivate={(id) => {
+            if (entry.id === "selection") selection = id;
+            else focus = id;
+          }}
+        >
+          {#snippet icon(item)}
+            <span aria-hidden="true"
+              >{item.id === "point"
+                ? "•"
+                : item.id === "line"
+                  ? "╱"
+                  : item.id === "area"
+                    ? "□"
+                    : item.id === "near"
+                      ? "+"
+                      : "−"}</span
+            >
+          {/snippet}
+        </ToolRail>
+      {/if}
     {/snippet}
   </Toolbar>
   <div class="demo-content">
@@ -62,7 +95,7 @@ let guides = $state(false);
       onToggle={(value) => (guides = value)}
     />
     <p aria-live="polite">
-      Selection: {selection} · Zoom: {zoom} · Guides: {guides ? "on" : "off"}
+      {status}
     </p>
   </div>
 </div>
@@ -78,6 +111,11 @@ let guides = $state(false);
   justify-items: start;
   gap: var(--spacing-sm);
   padding: var(--spacing-sm);
+}
+.glyph {
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 .demo-content p {
   margin: 0;

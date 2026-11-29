@@ -1,8 +1,9 @@
+<script module lang="ts">
+export type ToolbarGroup = { id: string; items: readonly unknown[] };
+</script>
+
 <script lang="ts" generics="G extends ToolbarGroup">
 import { type Snippet, setContext } from "svelte";
-
-// biome-ignore lint/correctness/noUnusedVariables: used by the Svelte generics attribute.
-type ToolbarGroup = { id: string; items: readonly unknown[] };
 
 let {
   label,
@@ -35,10 +36,5 @@ const visibleGroups = $derived(
 }
 .group + .group {
   border-block-start: 1px solid var(--color-border-subtle);
-}
-@media (forced-colors: active) {
-  .group + .group {
-    border-block-start-color: CanvasText;
-  }
 }
 </style>

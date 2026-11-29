@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.1-terra
-  at: "2026-11-29T12:48:00Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-11-29T14:58:14Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T12:47:25Z"
@@ -15,31 +15,35 @@ A view can need many tools available at once without letting the controls take o
 
 ## Blueprint
 
-A **ToolRail** selects one editing mode. A **ToolToggle** turns one tool on or off independently. The [Design system](../spec.md) shares the controls, not the workbench workflow.
+A **ToolRail** selects one editing mode. A **ToolToggleRail** holds tools that turn on or off independently, any number on at once. A **ToolToggle** turns one tool on or off outside a rail, near the work it affects. The [Design system](../spec.md) shares the controls, not the workbench workflow.
 
 ### Architecture
 
 | Part | Location | Responsibility |
 | --- | --- | --- |
-| Grouped surface | [`Toolbar.svelte`](../../../../../packages/design-system/src/Toolbar.svelte) | Labelled visual wrapper for ordered, nonempty mode rails, with decorative separators between them. |
+| Grouped surface | [`Toolbar.svelte`](../../../../../packages/design-system/src/Toolbar.svelte) | Labelled visual wrapper for ordered, nonempty rails of either kind, with decorative separators between them. |
 | Mode rail | [`ToolRail.svelte`](../../../../../packages/design-system/src/ToolRail.svelte) | Named vertical radio group, exclusive checked state, local focus and keyboard navigation, and tool hints. |
+| Toggle rail | [`ToolToggleRail.svelte`](../../../../../packages/design-system/src/ToolToggleRail.svelte) | Named vertical group of native `aria-pressed` buttons, local focus movement and tool hints. Takes the mode rail's item shape and icon snippet, the on IDs as `pressed`, and reports `onToggle(id, nextPressed)`. Exposes `containsFocus()` to the host. |
 | Pressed tool | [`ToolToggle.svelte`](../../../../../packages/design-system/src/ToolToggle.svelte) | Standalone native button with a stable accessible name and host-supplied `aria-pressed` state. |
-| Workbench | For example, [ShipCAD hull authoring](../../../shipCAD/hull-authoring/spec.md) | Supplies names, icons, availability and state. Owns placement, tool effects, focus handoff outside the controls and shortcut bindings. A shortcut on a tool advertises the key; it does not bind it. |
+| Workbench | For example, [ShipCAD body authoring](../../../shipCAD/body-authoring/spec.md) | Supplies names, icons, availability and state. Owns placement, tool effects, focus handoff outside the controls and shortcut bindings. A shortcut on a tool advertises the key; it does not bind it. |
 | Canonical reference | [`toolbar.mdx`](../../../../../packages/design-system-docs/src/content/toolbar.mdx), served at `/lab/ds/toolbar` | Demonstrates the real controls in the shared documentation layout and explains how to compose them. The overview entry follows the [Design system](../spec.md) source-file and contract reference rule. |
 
-The docs package consumes the runtime controls. Neither control depends on docs, the Astro shell, ShipCAD or the game. Docs and their live examples stay out of the player entry under the [workspace boundary](../../monorepo/spec.md#current-design-system-dependency-boundary).
+The docs package consumes the runtime controls. No control depends on docs, the Astro shell, ShipCAD or the game. Docs and their live examples stay out of the player entry under the [workspace boundary](../../monorepo/spec.md#current-design-system-dependency-boundary).
 
 ### Constraints
 
 | Boundary | Rule |
 | --- | --- |
 | Density | Rail targets are 28 × 28 CSS px. Pressed tools are at least 24 CSS px on both axes. This pattern is for dense workbenches and their demonstrations under the [Factory input policy](../../spec.md#developer-tool-input-and-viewport-support). It does not change the [Actions](../actions/spec.md) minimum, replace [Choices](../choices/spec.md), or extend compact targets to player controls. |
-| Composition | A rail contains only named mode radios: no independent toggles, commands or nested groups. A toolbar may place separate named rails on one surface, separated only between nonempty rails; it does not create an ARIA toolbar or combine their selections or keyboard navigation. A toggle has its own native Tab stop when enabled and never joins rail navigation. |
+| Composition | A mode rail contains only named mode radios and a toggle rail only named toggles: neither holds the other's items, commands or nested groups. A toolbar may place separate named rails of either kind on one surface, separated only between nonempty rails; it does not create an ARIA toolbar or combine their state or keyboard navigation. A standalone toggle has its own native Tab stop when enabled and never joins rail navigation. |
 | Mode state | The host supplies a non-null mode. Only a matching item is checked, even when disabled. An absent ID checks nothing without changing the host value; this fallback is not a neutral mode. A host update alone neither activates a tool nor moves focus. |
-| Rail navigation | On entry, Tab reaches the checked enabled tool, or the first enabled tool without assigning a mode. While an enabled tool has focus, it is the sole Tab stop. Down/Right and Up/Left move focus and request the next or previous enabled mode, wrapping in rail order. Home/End go to the first/last enabled mode and request it. Focus entry alone does not activate. |
-| Activation | Pointer, Enter and Space request the enabled mode even if already checked, or the opposite pressed state for an enabled toggle. Disabled controls stay named and visible but do not activate. |
-| Feedback | The active mode uses the selected colour role. Checked, pressed, disabled and keyboard focus states remain distinguishable, including in forced colours. Names, state and shortcut metadata do not depend on hints. This does not declare formal accessibility conformance. |
-| Hints | Hover or focus shows the tool name and any advertised shortcut. The hint stays open when entered by pointer; a focused hint takes priority within its rail. Escape dismisses visible hints without uncovering another hint in the same rail or reopening a dismissed hint until fresh focus or hover entry there. Only the rail with the visible focused hint may consume Escape, locally. No shared exclusive window capture; hover alone never takes Escape from the focused control. |
+| Toggle state | The host supplies the on IDs: none, some or all. An item is on only when its ID is listed, even when disabled; a listed ID without an item turns nothing on. Being on is not a selection. A host update alone neither requests a change nor moves focus. |
+| Mode rail navigation | On entry, Tab reaches the checked enabled tool, or the first enabled tool without assigning a mode. While an enabled tool has focus, it is the sole Tab stop. Down/Right and Up/Left move focus and request the next or previous enabled mode, wrapping in rail order. Home/End go to the first/last enabled mode and request it. Focus entry alone does not activate. |
+| Toggle rail navigation | Every enabled toggle is its own Tab stop in rail order. Down/Right and Up/Left also move focus to the next or previous enabled toggle, wrapping; Home/End go to the first/last. Moving focus never toggles. |
+| Activation | Pointer, Enter and Space request the enabled mode even if already checked, or the opposite pressed state for an enabled toggle, standalone or in a rail, leaving other toggles unchanged. Disabled controls stay named and visible but do not activate. |
+| Feedback | The active mode uses the selected colour role, which marks the one selection in a rail; an on toggle never uses it. Checked, pressed, hovered, disabled and keyboard focus states remain distinguishable. Names, state and shortcut metadata do not depend on hints. Roles, names and keyboard operation are behaviour of the controls; they target no accessibility standard or assistive technology, forced colours included, under the [developer-tool scope](../../../../design.md#interface). |
+| Toggle rail appearance | Off matches an unchecked mode tool, hover included: a muted icon, then the hover tint plate and a `--color-text` icon. On uses the checked mode tool's plate shape, `--cut-size-sm` cuts top-left and bottom-right, filled with the highest elevation `--color-elev-3` under a `--color-text` icon; hover layers the hover tint over it. Because that plate alone sits too close to a hovered off toggle, on also carries an edge mark: bracket marks `--bracket-width` thick at the plate's two square corners, top-right and bottom-left. The mark, not luminance alone, tells on from a hovered off toggle: an off toggle never shows it, hovered or not, and it never uses the selected colour role. A disabled on toggle keeps its plate and mark at the disabled opacity. Rail width and appearance inside a toolbar match the mode rail. |
+| Hints | In either rail kind, hover or focus shows the tool name and any advertised shortcut. The hint stays open when entered by pointer; a focused hint takes priority within its rail. Escape dismisses visible hints without uncovering another hint in the same rail or reopening a dismissed hint until fresh focus or hover entry there. Only the rail with the visible focused hint may consume Escape, locally. No shared exclusive window capture; hover alone never takes Escape from the focused control. |
 
 ## Scenarios
 
@@ -54,12 +58,32 @@ Feature: Toolbar
     And the reference explains anatomy, states, keyboard operation, inputs, host responsibilities and consumed tokens with their source values
     And it distinguishes Toolbar from Actions, Choices and Instrument parts
 
-  Scenario: Use separate mode groups on one surface
-    Given Selection and Zoom are named rails on one toolbar
+  Scenario: Use separate rails on one surface
+    Given Selection is a mode rail and Zoom previews is a toggle rail on one toolbar
     Then a decorative line separates them without taking focus
-    When I use arrows in either rail
+    When I use arrows in the Selection rail
     Then only that rail's selection changes
+    When I use arrows in the Zoom previews rail
+    Then only focus moves, within that rail
     And Tab moves normally between the rails
+
+  Scenario: Turn on several tools in a toggle rail
+    Given a toggle rail offers 1x, 2x, 4x, 8x and 16x with only 2x on
+    When I activate 8x
+    Then the host receives a request to turn 8x on and nothing else changes
+    And once the host agrees, 2x and 8x are both on without the selected colour
+    When I activate 2x
+    Then the host receives a request to turn 2x off
+
+  Scenario: Move through a toggle rail by keyboard
+    Given 1x has focus, 2x is disabled and on, and 16x is the last toggle
+    When I press Tab
+    Then focus skips 2x and reaches 4x
+    When I press Up twice
+    Then focus reaches 1x and then wraps to 16x without toggling anything
+    When I press Home and then Space
+    Then focus reaches 1x and the host receives a request for its opposite state
+    And 2x stays on, named and visible, and cannot be activated
 
   Scenario: Use the rail and pressed tool independently
     Given the first enabled mode is focused, a disabled mode separates it from the last enabled mode, and the standalone tool is pressed

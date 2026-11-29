@@ -319,6 +319,16 @@ test("changed paths select the checks that fit them", () => {
     assert(!selection.includes("check:commits"));
 });
 
+test("Design System docs select a production build without browser or backend suites", () => {
+  assert.deepEqual(
+    selectSteps(
+      ["packages/design-system-docs/src/content/toolbar.mdx"],
+      stages,
+    ),
+    ["check:repo", "lint", "check:types", "test", "build"],
+  );
+});
+
 test("changed mode records its paths and stays partial", (t) => {
   const { result, report } = trial(t, ["--changed"]);
   assert.equal(result.status, 0, result.stderr);

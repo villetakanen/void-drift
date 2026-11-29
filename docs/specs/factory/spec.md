@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-11-29T09:49:12Z"
+  at: "2026-11-29T13:47:36Z"
 verified: []
 ---
 
@@ -91,6 +91,7 @@ shared tree, so the selection reads every changed path, whichever session wrote 
 | ------------------------------------------------------------------------------------------ | --------------------------------------- |
 | Only documents: `docs/`, agent skills and instructions, top-level Markdown                 | repository checks and lint              |
 | Anything else                                                                              | adds strict types and unit tests        |
+| Any path under `packages/design-system-docs/`                                              | adds only the production build; browser and Firebase triggers are unchanged |
 | Browser tests, their helpers or `playwright.config.ts`                                     | adds the production build and browser suite |
 | Firestore rules or indexes, Firebase configuration, the Firebase client, the leaderboard schema, or the rules and competition tests | adds the emulator-backed rules and competition suites |
 
