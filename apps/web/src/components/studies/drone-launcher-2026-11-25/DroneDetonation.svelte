@@ -1,6 +1,6 @@
 <script lang="ts">
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import { onMount } from "svelte";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 import FlightSceneInstrument from "../../lab/flight-scene/FlightSceneInstrument.svelte";
 import {
   CHARGE_SCENE,

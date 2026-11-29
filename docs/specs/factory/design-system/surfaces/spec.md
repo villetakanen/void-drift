@@ -15,8 +15,8 @@ Shared cut surfaces, panels and scrims give game and Lab interfaces consistent c
 
 ### Architecture
 
-**Source of truth:** `packages/core/src/lib/styles/tokens.css`,
-`packages/core/src/lib/styles/surfaces.css`, `apps/web/src/components/Dialog.svelte`.
+**Source of truth:** `packages/design-system/src/styles/tokens.css`,
+`packages/design-system/src/styles/surfaces.css`, `packages/design-system/src/Dialog.svelte`.
 **Reference:** `/lab/surfaces`. Dialog behaviour: [dialog behavior](../../../game/dialogs/spec.md).
 
 #### Corner cuts

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { loadCanvasFonts } from "@void-drift/core";
+import { loadCanvasFonts } from "@void-drift/design-system/canvas/load-fonts";
 
 let {
   width,

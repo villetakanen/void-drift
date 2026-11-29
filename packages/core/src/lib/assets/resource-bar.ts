@@ -1,5 +1,4 @@
-import { COLOR } from "../ui/colors";
-import { canvasFont } from "../ui/typography";
+import { COLOR, canvasFont } from "@void-drift/design-system/canvas";
 
 export interface ResourceBarProps {
   value: number; // 0-100

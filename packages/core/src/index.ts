@@ -1,3 +1,5 @@
+// UI Utilities
+export * from "@void-drift/design-system/canvas";
 export * from "./lib/assets/atmosphere-body";
 export * from "./lib/assets/cloud-body";
 export * from "./lib/assets/death-icons";
@@ -42,6 +44,3 @@ export * from "./lib/schemas/flight-sky";
 export * from "./lib/schemas/rock-body-lighting";
 export * from "./lib/schemas/sun";
 export * from "./lib/solar";
-// UI Utilities
-export * from "./lib/ui/colors";
-export * from "./lib/ui/typography";

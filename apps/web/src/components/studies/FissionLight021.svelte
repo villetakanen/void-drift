@@ -1,6 +1,6 @@
 <script lang="ts">
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
-import Switch from "../inputs/Switch.svelte";
+import Switch from "@void-drift/design-system/Switch.svelte";
 import FlightSceneInstrument from "../lab/flight-scene/FlightSceneInstrument.svelte";
 import {
   FISSION_PERIOD_021,

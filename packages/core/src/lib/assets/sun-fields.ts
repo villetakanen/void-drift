@@ -1,7 +1,6 @@
+import { COLOR, canvasFont } from "@void-drift/design-system/canvas";
 import type { Star } from "../physics/Physics";
 import { STANDARD_SUN } from "../solar";
-import { COLOR } from "../ui/colors";
-import { canvasFont } from "../ui/typography";
 import { worldHudUserUnitsPerCssPixel } from "./world-hud";
 
 /** World-anchored geometry, with CSS-pixel stroke/dash/offset dimensions. */

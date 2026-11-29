@@ -1,4 +1,6 @@
 <script lang="ts">
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
+import Switch from "@void-drift/design-system/Switch.svelte";
 import {
   clearFlightLayer,
   FLIGHT_LAYERS,
@@ -11,8 +13,6 @@ import {
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import FlightLayers from "../FlightLayers.svelte";
-import SegmentedControl from "../inputs/SegmentedControl.svelte";
-import Switch from "../inputs/Switch.svelte";
 
 let { label = "Arcade FX instrument" }: { label?: string } = $props();
 const WIDTH = 1920;

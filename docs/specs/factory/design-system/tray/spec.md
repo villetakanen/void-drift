@@ -19,21 +19,21 @@ article destinations and title-screen return link.
 
 ### Architecture
 
-- `apps/web/src/components/Tray.svelte` renders a labelled navigation landmark
+- `packages/design-system/src/Tray.svelte` renders a labelled navigation landmark
   from typed destination links (labels and hrefs) and groups (labels and ordered
   links). The host supplies an accessible label and `activeHref`; a matching
   link exposes `aria-current="page"`, including Overview when current.
 - The host owns routing and active-destination resolution, sizing and scrolling.
-  `apps/web/src/layouts/DesignSystemLayout.astro` supplies Overview, a Components
-  group from the Design system registry in `apps/web/src/data/lab-pages.ts`
+  `packages/design-system-docs/src/layouts/DesignSystemLayout.astro` supplies Overview, a Components
+  group from the Design system registry in `packages/design-system-docs/src/catalog.ts`
   (excluding Overview), then the footer links: Lab (`/lab`), Design studies
   (`/lab/studies`) and Back to Game (`/`). It selects the deepest registered
   Design system destination covering the current path. The [Lab](../../../lab/spec.md)
   supplies its own destinations and selection.
-- `apps/web/src/pages/lab/ds/tray.mdx` owns the canonical page at `/lab/ds/tray`.
+- `packages/design-system-docs/src/pages/ds/tray.mdx` owns the canonical page at `/lab/ds/tray`.
   It uses the same Tray in a [Component frame](../component-frame/spec.md).
   Its Structure and Controls groups illustrate anatomy, not live taxonomy.
-- Presentation uses shared tokens from `packages/core/src/lib/styles/tokens.css`;
+- Presentation uses shared tokens from `packages/design-system/src/styles/tokens.css`;
   [Colour roles](../colour/spec.md) owns the scoped neutral-link exception.
 
 ### Constraints

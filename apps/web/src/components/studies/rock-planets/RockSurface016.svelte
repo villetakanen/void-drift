@@ -23,7 +23,7 @@ import {
 import { quiltMineralMaterial } from "./quilted-material";
 import { SphericalSurface } from "./spherical-surface";
 import { makeStructuredMaterial } from "./structured-material";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 
 let {
   label = "Fixed face versus a surface turning on a sphere",

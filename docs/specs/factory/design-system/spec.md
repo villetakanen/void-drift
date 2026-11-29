@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-11-29T07:27:15Z"
+  by: "openai-codex/gpt-6.1-terra"
+  at: "2026-11-29T07:50:50Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-25T09:16:37+02:00"
@@ -26,30 +26,30 @@ canonical examples; its peers consume them without acquiring ownership.
 
 ### Architecture
 
-- `packages/core/src/lib/styles/tokens.css` is the single source of tokens.
-  `packages/core/src/lib/ui/colors.ts` mirrors the colours canvas needs;
-  `scripts/check-contracts.mjs` keeps them equal.
-- Shared CSS lives beside the tokens: `buttons.css`, `surfaces.css` and
-  `flight.css`. RingSlider lives in `packages/design-system` and is imported as
-  `@void-drift/design-system/RingSlider.svelte`. Other shared input components
-  live in `apps/web/src/components/inputs/`.
-- `packages/design-system/src/Logo.svelte` draws the logomark from SVG outlines;
-  fonts are self-hosted.
+- `@void-drift/design-system` owns and exports shared UI primitives, stylesheets,
+  tokens and self-hosted fonts. Its framework-free Canvas entry provides the
+  role and typography API; Canvas mirrors stay in parity with CSS tokens.
+- The private `@void-drift/design-system-docs` workspace owns the executable
+  documentation and its registry. The shell mounts it and composes its registry
+  outward into shared navigation. The library and game do not depend on docs;
+  the [workspace boundary](../monorepo/spec.md#current-design-system-dependency-boundary)
+  governs dependencies.
+- Live game- and Lab-owned examples retain their owners. The shell can supply
+  them at composition, or docs can consume owner public exports; docs do not
+  import back into `apps/web`. The canonical specs remain in this tree.
 - The design system has one canonical home, `/lab/ds`. Each app-wide shared
   part has one canonical page at `/lab/ds/<name>`. Instrument-scoped parts are
   grouped on one Instrument parts page because their contracts make sense in
   the context of an instrument. The overview at `/lab/ds` lists
   every page with the files that define the part and the section of this
-  contract that describes it. The list is the Design system group in
-  `apps/web/src/data/lab-pages.ts`.
+  contract that describes it. The docs-owned registry supplies this list.
 - A part that is not on the overview does not exist. Work that needs one
   says so; it does not build the part in place.
-- `scripts/check-contracts.mjs` keeps the home true: a design-system page is
-  at `/lab/ds/<name>`, names its files and its section, and every shared
-  input and stylesheet is named by a page. Pages at an earlier address
-  (`/lab/tokens`, `/lab/typography`, `/lab/surfaces`, `/lab/logomark`) are listed in that
-  check and retain their addresses. These pages belong to the Design system
-  and use its own layout; their historical URLs do not imply Lab ownership.
+- Each shared input and stylesheet is named by a canonical page with its files
+  and contract section. The earlier addresses `/lab/tokens`, `/lab/typography`,
+  `/lab/surfaces` and `/lab/logomark` remain unchanged. These pages belong to
+  the Design system and use its layout; their URLs do not imply Lab ownership.
+  Documentation and examples are not reachable from the player entry.
 - Feature specs consume the system. Changing a definition is design work,
   recorded here and demonstrated on its design-system page in the same change.
 
@@ -120,8 +120,15 @@ Scenario: Discover Tray as a shared component
   Given the Design system overview at /lab/ds
   When I inspect the component catalog
   Then it lists Tray from the Design system registry with /lab/ds/tray as its canonical page
-  And the entry names apps/web/src/components/Tray.svelte and links the Tray contract
+  And the entry names the current Tray source file and links the Tray contract
   And Tray appears as a component rather than as a separate design reference
+
+Scenario: Mount documentation without changing ownership
+  Given the shell mounts Design system documentation
+  When a reader opens a historical address such as /lab/tokens
+  Then the Design system page appears at the same address
+  And shared navigation includes the docs-owned registry
+  And game- and Lab-owned live examples retain their owners
 
 Scenario: Cover a new shared primitive
   Given a shared input is added to the repository

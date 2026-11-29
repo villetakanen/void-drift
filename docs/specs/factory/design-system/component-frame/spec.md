@@ -18,7 +18,7 @@ dashed line and the visible component belongs to the component.
 
 ### Architecture
 
-`apps/web/src/components/lab/ComponentFrame.svelte` owns the frame and its styles.
+`packages/design-system-docs/src/components/ComponentFrame.svelte` owns the frame and its styles.
 It renders a Svelte `children` snippet; Astro and MDX supply nested content.
 Its boolean `fit` input, false by default, selects the width behaviour.
 The canonical MDX reference page at `/lab/ds/component-frame` demonstrates both

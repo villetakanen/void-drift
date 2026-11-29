@@ -1,10 +1,10 @@
 <script lang="ts">
+import Switch from "@void-drift/design-system/Switch.svelte";
 import {
   FISSION_CONTACT_TICK,
   FISSION_REST_TICKS,
   FISSION_SCENES,
 } from "../../../lib/flight-scene/fission-fixture";
-import Switch from "../../inputs/Switch.svelte";
 import FissionFlightSpecimen from "./FissionFlightSpecimen.svelte";
 
 let { onBack }: { onBack: () => void } = $props();

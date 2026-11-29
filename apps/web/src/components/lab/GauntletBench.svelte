@@ -18,7 +18,7 @@ import {
   systemBackground,
 } from "../../lib/game-field";
 import GameField from "../GameField.svelte";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 
 const WIDTH = 1728;
 const HEIGHT = 1080;

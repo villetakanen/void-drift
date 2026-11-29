@@ -1,7 +1,7 @@
 <script lang="ts">
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
-import Switch from "../../inputs/Switch.svelte";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
+import Switch from "@void-drift/design-system/Switch.svelte";
 import FlightSceneInstrument from "../../lab/flight-scene/FlightSceneInstrument.svelte";
 import { DEFAULT_PILOT, EncounterSchema } from "./drone-pilot";
 import { AI_SCENE, pilotExperiment } from "./launch";

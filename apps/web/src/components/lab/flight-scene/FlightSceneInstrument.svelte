@@ -1,5 +1,6 @@
 <script lang="ts">
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import type {
   FlightLayerCanvases,
   FlightLayerContexts,
@@ -33,10 +34,9 @@ import {
 } from "../../../lib/instrument";
 import { settings } from "../../../lib/stores/settings";
 import GameField from "../../GameField.svelte";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 import BurnRow from "../instrument/BurnRow.svelte";
 import SideSheet from "../instrument/SideSheet.svelte";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 
 // Flight scene instrument (study flight-scene-instrument-2026-11-10): one ship
 // flying the Motion instrument's burns through the production simulation and

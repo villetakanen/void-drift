@@ -3,7 +3,7 @@
 let _props: { slot?: string; "client:only"?: string; "client:load"?: boolean } =
   $props();
 
-import { canvasFont, FONT_FAMILY_UI } from "@void-drift/core";
+import { canvasFont, FONT_FAMILY_UI } from "@void-drift/design-system/canvas";
 import { onMount } from "svelte";
 import Canvas from "../Canvas.svelte";
 

@@ -7,7 +7,18 @@
     "./RingSlider.svelte": "./src/RingSlider.svelte",
     "./PageHeader.svelte": "./src/PageHeader.svelte",
     "./Logo.svelte": "./src/Logo.svelte",
-    "./development-sites": "./src/development-sites.ts"
+    "./development-sites": "./src/development-sites.ts",
+    "./canvas": "./src/canvas/index.ts",
+    "./canvas/load-fonts": "./src/canvas/load-fonts.ts",
+    "./styles/*.css": "./src/styles/*.css",
+    "./ActionGroup.svelte": "./src/ActionGroup.svelte",
+    "./DeckFlap.svelte": "./src/DeckFlap.svelte",
+    "./Dialog.svelte": "./src/Dialog.svelte",
+    "./Initials.svelte": "./src/Initials.svelte",
+    "./SegmentedControl.svelte": "./src/SegmentedControl.svelte",
+    "./Switch.svelte": "./src/Switch.svelte",
+    "./Tabs.svelte": "./src/Tabs.svelte",
+    "./Tray.svelte": "./src/Tray.svelte"
   },
   "peerDependencies": {
     "svelte": "^5.0.0"

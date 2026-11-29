@@ -1,6 +1,6 @@
 <script lang="ts">
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import FlightSceneInstrument from "../../lab/flight-scene/FlightSceneInstrument.svelte";
 import { EncounterSettings, HullResponse } from "./armed-encounter";
 import { AI_FLIGHT, DEFAULT_PILOT } from "./drone-pilot";

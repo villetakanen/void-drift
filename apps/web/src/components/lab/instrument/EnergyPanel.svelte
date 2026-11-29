@@ -1,6 +1,6 @@
 <script lang="ts">
+import Switch from "@void-drift/design-system/Switch.svelte";
 import { EnergyAnalysis } from "../../../lib/instrument/energy";
-import Switch from "../../inputs/Switch.svelte";
 
 let { energy = $bindable() }: { energy: EnergyAnalysis | undefined } = $props();
 let error = $state("");

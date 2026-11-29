@@ -1,3 +1,4 @@
+import "./check-design-system-boundaries.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -83,9 +84,12 @@ console.log(
 );
 
 // Canvas cannot read CSS custom properties; its type families mirror the tokens.
-const tokens = readFileSync("packages/core/src/lib/styles/tokens.css", "utf8");
+const tokens = readFileSync(
+  "packages/design-system/src/styles/tokens.css",
+  "utf8",
+);
 const canvasTypes = readFileSync(
-  "packages/core/src/lib/ui/typography.ts",
+  "packages/design-system/src/canvas/typography.ts",
   "utf8",
 );
 for (const [role, constant] of [
@@ -105,7 +109,10 @@ for (const [role, constant] of [
 console.log("Canvas type families match the CSS role tokens.");
 
 // Canvas colours mirror the CSS colour roles; aliases resolve through var().
-const canvasColors = readFileSync("packages/core/src/lib/ui/colors.ts", "utf8");
+const canvasColors = readFileSync(
+  "packages/design-system/src/canvas/colors.ts",
+  "utf8",
+);
 const resolveToken = (name, seen = []) => {
   assert(!seen.includes(name), `Circular colour token ${name}`);
   const value = tokens
@@ -150,6 +157,9 @@ const labFiles = [
     [
       "ls-files",
       "-z",
+      "--others",
+      "--cached",
+      "--exclude-standard",
       "--",
       "apps/web/src/pages/lab",
       "apps/web/src/components/lab",
@@ -195,7 +205,10 @@ const earlierDesignSystemAddresses = [
 // Shared stylesheets that are page plumbing, not parts to demonstrate.
 const stylesWithoutPage = ["reset.css", "flight.css"];
 
-const labPageList = readFileSync("apps/web/src/data/lab-pages.ts", "utf8");
+const labPageList = readFileSync(
+  "packages/design-system-docs/src/catalog.ts",
+  "utf8",
+);
 const designSystemPages = [
   ...labPageList.matchAll(/\n {2}\{\n([\s\S]*?)\n {2}\},/g),
 ]
@@ -270,9 +283,8 @@ const sharedParts = execFileSync(
     "--cached",
     "--exclude-standard",
     "--",
-    "apps/web/src/components/inputs/*.svelte",
     "packages/design-system/src/*.svelte",
-    "packages/core/src/lib/styles/*.css",
+    "packages/design-system/src/styles/*.css",
   ],
   { encoding: "utf8" },
 )

@@ -18,6 +18,7 @@
     "@sentry/bundler-plugins": "11.20.0",
     "@void-drift/core": "workspace:*",
     "@void-drift/design-system": "workspace:*",
+    "@void-drift/design-system-docs": "workspace:*",
     "@void-drift/mode-a": "workspace:*",
     "@void-drift/ship-cad": "workspace:*",
     "astro": "^7.4.13",

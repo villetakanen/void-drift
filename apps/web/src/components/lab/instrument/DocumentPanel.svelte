@@ -1,6 +1,6 @@
 <script lang="ts">
 import EnergyPanel from "../instrument/EnergyPanel.svelte";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 import {
   type Family,
   familiesIn,

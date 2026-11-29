@@ -11,6 +11,8 @@ import {
   Renderer,
   type ThrustPad,
 } from "@void-drift/core";
+import DeckFlap from "@void-drift/design-system/DeckFlap.svelte";
+import Dialog from "@void-drift/design-system/Dialog.svelte";
 import {
   buildStats,
   CHALLENGE,
@@ -54,11 +56,9 @@ import { settings } from "../lib/stores/settings";
 import { initializeShipSetup, shipSetup } from "../lib/stores/ship-setup";
 import ThrustPads from "./controls/ThrustPads.svelte";
 import { PAD_ASSEMBLY_HEIGHT_PX } from "./controls/thrust-pads";
-import Dialog from "./Dialog.svelte";
 import FlightContacts from "./FlightContacts.svelte";
 import GameFieldBackdrop from "./GameFieldBackdrop.svelte";
 import GameOver, { type GameOverOutcome } from "./GameOver.svelte";
-import DeckFlap from "./inputs/DeckFlap.svelte";
 import PreviewMarker from "./PreviewMarker.svelte";
 import RankedResult from "./RankedResult.svelte";
 import TitleScreen from "./TitleScreen.svelte";

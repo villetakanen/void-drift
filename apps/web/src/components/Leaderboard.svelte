@@ -4,6 +4,7 @@ let _props: { slot?: string; "client:only"?: string; "client:load"?: boolean } =
   $props();
 
 import Logo from "@void-drift/design-system/Logo.svelte";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import {
   type HighScore,
   loadHighScores,
@@ -12,7 +13,6 @@ import {
 import { onMount } from "svelte";
 import { version } from "../../package.json";
 import GameFieldBackdrop from "./GameFieldBackdrop.svelte";
-import SegmentedControl from "./inputs/SegmentedControl.svelte";
 
 let rows = $state<HighScore[]>([]);
 let order = $state<"score" | "time">("score");

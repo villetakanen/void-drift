@@ -1,4 +1,5 @@
 <script lang="ts">
+import Switch from "@void-drift/design-system/Switch.svelte";
 import { type Snippet, untrack } from "svelte";
 import {
   calculate,
@@ -15,7 +16,6 @@ import {
   PAID_IGNITION_MEASURES,
   REFERENCE_SUPPLY,
 } from "../../../lib/instrument/paid-ignition";
-import Switch from "../../inputs/Switch.svelte";
 import DocumentPanel from "./DocumentPanel.svelte";
 import MotionInstrumentScreen from "./MotionInstrumentScreen.svelte";
 

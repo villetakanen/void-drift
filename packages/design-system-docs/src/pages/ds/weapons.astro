@@ -1,0 +1,10 @@
+---
+import DesignSystemLayout from "@ds-docs/layout";
+import { launcher, master } from "@ds-host/artwork";
+import LabWeaponArtwork from "@ds-host/LabWeaponArtwork";
+---
+
+<DesignSystemLayout title="Weapons" wide>
+  <LabWeaponArtwork id="plasma-rifle" master={master} client:load />
+  <LabWeaponArtwork id="drone-launcher" master={launcher} client:load />
+</DesignSystemLayout>

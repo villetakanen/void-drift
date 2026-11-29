@@ -39,7 +39,7 @@ the repository and is not an acceptance gate or evidence requirement.
   preference in Options.
   `apps/web/src/components/FlightDeck.svelte` selects camera behaviour from the
   live store; it does not expose a settings control.
-- `apps/web/src/components/inputs/Switch.svelte` supplies the shared binary
+- `packages/design-system/src/Switch.svelte` supplies the shared binary
   control in Options. The [design system](../../../factory/design-system/spec.md)
   owns its appearance and interaction.
 - `packages/core/src/lib/physics/Camera.ts` owns framing and the shared camera

@@ -6,7 +6,7 @@ Read for changes to structure, simulation, or data flow. Product intent belongs 
 ## Current implementation
 
 - pnpm workspace; strict TypeScript, Astro routes, Svelte 5 and Vite.
-- Core owns physics, camera, input, procedural drawing and shared styles.
+- Core owns physics, camera, input and procedural drawing. The design-system package owns shared UI, styles, fonts and Canvas roles; design-system-docs owns executable documentation.
 - Mode A owns the fixed 60 Hz `Simulation`, seeded trials, ship profiles and Firebase boundary.
 - `FlightDeck.svelte` composes the same systems for every game mode; the Lab never mounts it.
 - The FX correction accumulates new stamps on a shared persistent Canvas surface
@@ -135,7 +135,7 @@ ownership, rather than demanding a public token for every value. Existing global
 `--button-*` names remain compatibility aliases. Shared buttons now own private
 composition properties; shared button groups own `--_group-spacing` and
 `--_stack-max`. The canonical `/lab/ds/actions` and application consume these same
-definitions from core styles/buttons.css.
+definitions from `packages/design-system/src/styles/buttons.css`.
 
 ## Ship builder alpha — 0.4.0
 

@@ -24,16 +24,16 @@ Tabs is `/lab/ds/tabs`.
 
 ### Architecture
 
-- [SegmentedControl](../../../../../apps/web/src/components/inputs/SegmentedControl.svelte)
+- [SegmentedControl](../../../../../packages/design-system/src/SegmentedControl.svelte)
   renders native radios in a named group. It takes `options`, bindable string
   `value`, group `label`, optional `stretch`, `details`, `disabledOptions` and
   an `optionSuffix` snippet receiving the option label.
-- [Switch](../../../../../apps/web/src/components/inputs/Switch.svelte) wraps a
+- [Switch](../../../../../packages/design-system/src/Switch.svelte) wraps a
   native checkbox. It takes bindable boolean `checked`, optional `id`,
   `disabled` and `aria-describedby`. A containing or associated label names it.
-- [Tabs](../../../../../apps/web/src/components/inputs/Tabs.svelte) owns panels
+- [Tabs](../../../../../packages/design-system/src/Tabs.svelte) owns panels
   under the [Tabs contract](../inputs/spec.md#tabs).
-- Styling uses the shared [tokens](../../../../../packages/core/src/lib/styles/tokens.css).
+- Styling uses the shared [tokens](../../../../../packages/design-system/src/styles/tokens.css).
   Consumers own layout and setting side effects, including fitting changes and
   configuration creation. Functional bindings preserve those side effects.
 

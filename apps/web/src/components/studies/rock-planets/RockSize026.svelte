@@ -26,7 +26,7 @@ import FlightLayers from "../../FlightLayers.svelte";
 import { loadAuthoredRockMaterials } from "./authored-materials";
 import { quiltMineralMaterial } from "./quilted-material";
 import { SphericalSurface } from "./spherical-surface";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 
 let {
   label = "Mercury size and safe orbital placement",

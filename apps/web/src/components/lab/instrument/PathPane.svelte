@@ -1,11 +1,11 @@
 <script lang="ts">
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import {
   bodyAt,
   type FieldBody,
   niceCeil,
   type Track,
 } from "../../../lib/instrument";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 
 // The path tool (lab-instrument study, 02.8–02.9): a square display of every
 // vehicle's path with a marker at the current time, the scale selector in its

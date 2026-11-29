@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-astra
-  at: "2026-11-29T07:27:15Z"
+  by: openai-codex/gpt-6.1-terra
+  at: "2026-11-29T08:01:17Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-27T20:14:53Z"
@@ -63,8 +63,10 @@ Feature: ShipCAD
     Given a viewport at least 1280 CSS px wide
     When I open /lab/ship-cad
     Then the shared Page header spans the workspace with plain ShipCAD identity
-    And the bow-up editing stage sits beside a distinct inspector for hull controls and scale previews
-    And there is no Lab navigation tray
+    And below it a full-viewport docked workbench frames an edge-to-edge bow-up editing stage beside a hairline-docked right inspector for hull geometry controls and side-by-side scale previews
+    And a single-line status bar runs along the bottom of the workbench
+    And there is no page-level prose heading, explanatory paragraph or Lab navigation tray
+    And the workbench has no fake menu bar or nonfunctional placeholder tool icons
 
   Scenario: Author a hull from a sketch
     Given I have a reference sketch behind the bow-up grid

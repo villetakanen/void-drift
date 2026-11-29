@@ -1,11 +1,10 @@
+import { COLOR } from "@void-drift/design-system/canvas";
 import { drawPlanet } from "../assets/planet";
 import { drawShip } from "../assets/ship";
 import { drawStar } from "../assets/star";
-
 import { getParticleAlpha, type Particle } from "../effects/particles";
 import type { Camera } from "../physics/Camera";
 import type { GameObject, Planet, Star } from "../physics/Physics";
-import { COLOR } from "../ui/colors";
 import { forEachStar, type WorldRect } from "./starfield";
 
 export class Renderer {

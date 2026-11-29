@@ -6,6 +6,8 @@ import {
   RockBodyLightingSchema,
 } from "@void-drift/core";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
+import Switch from "@void-drift/design-system/Switch.svelte";
 import {
   type FlightLayerId,
   HABITABLE_RADIUS,
@@ -23,10 +25,8 @@ import {
   PlanetInspectorScene,
 } from "../../../lib/planet-inspector";
 import GameField from "../../GameField.svelte";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
-import Switch from "../../inputs/Switch.svelte";
 import SideSheet from "../instrument/SideSheet.svelte";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 
 type PlanetName = PlanetInspectorDocument["planet"]["name"];
 const PLANET_LABELS: Record<PlanetName, string> = {

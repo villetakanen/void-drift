@@ -1,6 +1,7 @@
 <script lang="ts">
 import { COLOR } from "@void-drift/core";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import {
   BUILD_FLIGHT_SCALE,
   type BuildMount,
@@ -11,7 +12,6 @@ import {
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import launcherSvg from "../../../../public/studies/drone-launcher-2026-11-25/02-1-launcher-master.svg?raw";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 import {
   FittingSchema,
   initialSizing,

@@ -1,6 +1,7 @@
 // death-icons.ts
+
+import { COLOR } from "@void-drift/design-system/canvas";
 import type { DeathCause } from "../schemas/common";
-import { COLOR } from "../ui/colors";
 
 /**
  * Draw death cause icon (for leaderboard/Game Over screen)

@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type FxPass, FxSurface } from "@void-drift/core";
+import Switch from "@void-drift/design-system/Switch.svelte";
 import {
   FLIGHT_LAYERS,
   type FlightLayerCanvases,
@@ -15,7 +16,6 @@ import {
   type FxGlowTreatment,
   fxGlowTreatment,
 } from "../fx-glow";
-import Switch from "../inputs/Switch.svelte";
 import { TURBULENT_BLOOM_DEFAULTS } from "../turbulent-bloom";
 import {
   advanceRenderModelHeading,

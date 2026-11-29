@@ -17,8 +17,8 @@ Commands, navigation links and fitting cards share recognizable action and avail
 
 ### Architecture
 
-Shared definitions live in `packages/core/src/lib/styles/buttons.css`,
-`tokens.css` and `apps/web/src/components/inputs/ActionGroup.svelte`;
+Shared definitions live in `packages/design-system/src/styles/buttons.css`,
+`tokens.css` and `packages/design-system/src/ActionGroup.svelte`;
 `/lab/ds/actions` demonstrates action states and live group navigation. The
 accepted reference is `/lab/studies/buttons-2026-11-11#whole`.
 

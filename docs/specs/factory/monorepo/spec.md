@@ -1,4 +1,28 @@
+---
+generated:
+  by: "openai-codex/gpt-6.1-terra"
+  at: "2026-11-29T07:50:50Z"
+verified: []
+---
+
 # Specification: Monorepo Migration & Architecture
+
+## Current design-system dependency boundary
+
+The [Design system](../design-system/spec.md) runtime library
+`@void-drift/design-system` exports UI, stylesheets and fonts, and a separate
+framework-free Canvas API. `@void-drift/core` may import only that Canvas API;
+`@void-drift/mode-a` may use it directly or through core. The private workspace
+`@void-drift/design-system-docs` owns executable documentation and its registry;
+the shell mounts docs and composes the registry outward. Docs may consume the
+library and owner public exports, or receive owner-supplied examples from the shell,
+but never import `apps/web`. Neither the library nor game depends on docs, and
+docs and examples are not reachable from the player entry. These directions
+apply to workspace dependencies as well as source imports.
+
+The remainder records the earlier migration and its historical plans. Its package
+inventory, dependency lists, paths and build claims are not current authority for
+this boundary; other workspace decisions remain outside this amendment.
 
 **Status:** ✅ COMPLETED (2024), 📝 UPDATED for v0.2.0 package split  
 **Outcome:** SUCCESSFUL - Clean monorepo structure operational

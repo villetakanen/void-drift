@@ -1,12 +1,13 @@
 <script lang="ts">
 import EnergyPanel from "../instrument/EnergyPanel.svelte";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 import {
   MASS_WELL_G,
   MASS_WELL_G_2D,
   massWellPull,
   massWellReach,
 } from "@void-drift/core";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import {
   DEFAULT_DOCUMENT,
   editGravityTuning,
@@ -16,7 +17,6 @@ import {
   setSetting,
   settingValue,
 } from "../../../lib/gravity-tuning";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 
 // Gravity tuning's pane (docs/specs/gravity-tuning.md, "Views"): the
 // settings as value rows like the instrument's, the default shown once a value

@@ -17,9 +17,9 @@ Tabs, bounded numeric inputs and flight thrust pads share input foundations whil
 
 ### Architecture
 
-**Source of truth:** `packages/core/src/lib/styles/tokens.css`,
-`apps/web/src/components/inputs/SegmentedControl.svelte`, `packages/design-system/src/RingSlider.svelte`,
-`apps/web/src/components/inputs/Switch.svelte`.
+**Source of truth:** `packages/design-system/src/styles/tokens.css`,
+`packages/design-system/src/SegmentedControl.svelte`, `packages/design-system/src/RingSlider.svelte`,
+`packages/design-system/src/Switch.svelte`.
 **References:** `/lab/surfaces`, `/lab/ds/choices`, `/lab/ds/slider`.
 
 | Token               | Value                                              | Use                       |
@@ -48,7 +48,7 @@ Tabs, bounded numeric inputs and flight thrust pads share input foundations whil
 
 #### Tabs
 
-**Source of truth:** `apps/web/src/components/inputs/Tabs.svelte`.
+**Source of truth:** `packages/design-system/src/Tabs.svelte`.
 **Reference:** `/lab/ds/tabs`. Behaviour follows the WAI-ARIA Authoring
 Practices tabs pattern.
 
@@ -137,7 +137,7 @@ The operable Weapons control pairs an upward Shift arrow (`⇧`) with `SHIFT`.
 Only operable flaps show focus, hover and press feedback; readouts do not.
 The [canonical example](/lab/ds/flight-controls) shows the production variants
 and keyboard focus without a flight simulation or editor.
-[`DeckFlap.svelte`](../../../../../apps/web/src/components/inputs/DeckFlap.svelte)
+[`DeckFlap.svelte`](../../../../../packages/design-system/src/DeckFlap.svelte)
 owns exact geometry, token mixes and stripe spacing.
 
 ### Constraints

@@ -1,6 +1,9 @@
 import { shipColors } from "./colormaps";
 import {
   DEFAULT_SHOULDER_WIDTH,
+  HEIGHT_MAX,
+  HEIGHT_MIN,
+  HEIGHT_STEP,
   type HullFace,
   heightSchema,
   SHOULDER_MAX,
@@ -55,6 +58,33 @@ export function clampShoulderWidth(width: number): number {
   if (!Number.isFinite(width))
     throw new RangeError("Shoulder width must be finite");
   return Math.min(SHOULDER_MAX, Math.max(SHOULDER_MIN, width));
+}
+
+export function clampSpineHeight(height: number): number {
+  if (!Number.isFinite(height)) throw new RangeError("Height must be finite");
+  const clamped = Math.min(HEIGHT_MAX, Math.max(HEIGHT_MIN, height));
+  const snapped = Math.round(clamped / HEIGHT_STEP) * HEIGHT_STEP;
+  return heightSchema.parse(snapped === 0 ? 0 : snapped);
+}
+
+export function screenToCad(
+  offsetX: number,
+  offsetY: number,
+  width: number,
+  height: number,
+  scale: number,
+): { x: number; y: number } {
+  if (
+    ![offsetX, offsetY, width, height, scale].every(Number.isFinite) ||
+    scale <= 0
+  ) {
+    throw new RangeError(
+      "Coordinates and scale must be finite and scale positive",
+    );
+  }
+  const x = (offsetX - width / 2) / scale;
+  const y = (offsetY - height / 2) / scale;
+  return { x: x === 0 ? 0 : x, y: y === 0 ? 0 : y };
 }
 
 // Ordered around the perimeter; only the paired shoulders depend on width.

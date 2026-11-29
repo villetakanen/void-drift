@@ -5,6 +5,7 @@ import mdx from "@astrojs/mdx";
 import svelte from "@astrojs/svelte";
 import sentry from "@sentry/astro/integration";
 import { sentryVitePlugin } from "@sentry/bundler-plugins/vite";
+import designSystemDocs from "@void-drift/design-system-docs/astro";
 import shipCad from "@void-drift/ship-cad/astro";
 import { defineConfig } from "astro/config";
 import { generatedWrapperMap } from "./src/lib/generated-wrapper-map.mjs";
@@ -105,7 +106,27 @@ export default defineConfig({
   // Preserve the existing MDX parser and rendered content during the upgrade.
   markdown: { processor: unified() },
   envDir: "../../",
-  integrations: [svelte(), mdx(), shipCad(), browserReporting],
+  integrations: [
+    svelte(),
+    mdx(),
+    shipCad(),
+    designSystemDocs({
+      examples: Object.fromEntries(
+        Object.entries({
+          Controls: "src/components/Controls.svelte",
+          GameFieldBackdrop: "src/components/GameFieldBackdrop.svelte",
+          LabEngines: "src/components/lab/LabEngines.svelte",
+          LabWeaponArtwork: "src/components/lab/LabWeaponArtwork.svelte",
+          LabTypographyMain: "src/components/lab/LabTypographyMain.svelte",
+          InstrumentPartsExample:
+            "src/components/lab/InstrumentPartsExample.svelte",
+          artwork: "src/components/lab/design-system-artwork.ts",
+          styles: "src/styles.css",
+        }).map(([name, file]) => [name, path.resolve(file)]),
+      ),
+    }),
+    browserReporting,
+  ],
   redirects: {
     "/lab/entities/ship": { destination: "/lab/mount-planner", status: 302 },
   },
@@ -128,9 +149,6 @@ export default defineConfig({
     },
     resolve: {
       alias: {
-        "@void-drift/core/styles": path.resolve(
-          "../../packages/core/src/lib/styles",
-        ),
         "@void-drift/core": path.resolve("../../packages/core/src"),
         "@void-drift/mode-a": path.resolve("../../packages/mode-a/src"),
       },

@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-23T14:50:01+02:00"
+  by: "openai-codex/gpt-6.1-terra"
+  at: "2026-11-29T07:50:50Z"
 verified: []
 ---
 
@@ -15,8 +15,8 @@ Colour roles distinguish identity, action, selection and information across CSS 
 
 ### Architecture
 
-**Source of truth:** `packages/core/src/lib/styles/tokens.css` and
-`packages/core/src/lib/ui/colors.ts`. **Lab:** `/lab/tokens`.
+**Owner:** `@void-drift/design-system` tokens and Canvas role mirror.
+**Documentation:** `/lab/tokens`. See the [Design system](../spec.md) for its package boundary.
 
 Every colour value is written in `lch()`. Components, layouts and canvas name a role, never a
 literal and never the palette name behind it.
@@ -84,9 +84,11 @@ Measured in the browser on `/lab/tokens` (WCAG 2.1; glass over the void):
 
 #### Canvas
 
-Canvas cannot read custom properties. Renderers import `COLOR` from `@void-drift/core`, whose values
-mirror the resolved tokens; `pnpm check:contracts` resolves each token through its aliases and fails
-on drift. The builder passes `COLOR.selected`, `COLOR.void` and `COLOR.text` as its slot palette.
+Canvas cannot read custom properties. Renderers use `COLOR` from the Design system's
+framework-free Canvas API, directly or through core where allowed by the
+[workspace boundary](../../monorepo/spec.md#current-design-system-dependency-boundary).
+Its values mirror resolved tokens; contract checks detect drift. The builder passes
+`COLOR.selected`, `COLOR.void` and `COLOR.text` as its slot palette.
 
 #### Game and status colours
 

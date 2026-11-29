@@ -1,11 +1,10 @@
+import { COLOR, canvasFont } from "@void-drift/design-system/canvas";
 import type { Camera } from "../physics/Camera";
 import {
   getPlanetInfluenceRadius,
   type Planet,
   type Star,
 } from "../physics/Physics";
-import { COLOR } from "../ui/colors";
-import { canvasFont } from "../ui/typography";
 
 /** User-space units per CSS pixel for a uniformly displayed canvas transform. */
 export function worldHudUserUnitsPerCssPixel(

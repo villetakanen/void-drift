@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { shipColors } from "./colormaps";
 import {
   clampShoulderWidth,
+  clampSpineHeight,
   DEFAULT_HEIGHT,
   DEFAULT_SHOULDER_WIDTH,
   HEIGHT_MAX,
@@ -12,8 +13,36 @@ import {
   SHOULDER_MAX,
   SHOULDER_MIN,
   SHOULDER_Y,
+  screenToCad,
 } from "./hull";
 import { heightSchema, shoulderWidthSchema } from "./hull-schema";
+
+describe("authoring coordinates", () => {
+  it("clamps and snaps finite heights", () => {
+    expect(clampSpineHeight(99)).toBe(12);
+    expect(clampSpineHeight(-99)).toBe(-12);
+    expect(clampSpineHeight(1.3)).toBe(1.5);
+    expect(clampSpineHeight(-0.1)).toBe(0);
+    for (const value of [NaN, Infinity, -Infinity])
+      expect(() => clampSpineHeight(value)).toThrow(RangeError);
+  });
+  it("converts centered CSS pixels and rejects invalid inputs", () => {
+    expect(screenToCad(480, 320, 960, 640, 8)).toEqual({ x: 0, y: 0 });
+    expect(screenToCad(464, 344, 960, 640, 8)).toEqual({ x: -2, y: 3 });
+    for (const args of [
+      [NaN, 0, 1, 1, 1],
+      [0, Infinity, 1, 1, 1],
+      [0, 0, Infinity, 1, 1],
+      [0, 0, 1, NaN, 1],
+      [0, 0, 1, 1, 0],
+      [0, 0, 1, 1, -1],
+    ]) {
+      expect(() =>
+        screenToCad(args[0], args[1], args[2], args[3], args[4]),
+      ).toThrow(RangeError);
+    }
+  });
+});
 
 describe("seeded hull", () => {
   it.each([SHOULDER_MIN, DEFAULT_SHOULDER_WIDTH, SHOULDER_MAX])(

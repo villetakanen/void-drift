@@ -19,8 +19,8 @@ records that in its own contract.
 
 ### Architecture
 
-- `apps/web/src/components/inputs/Initials.svelte` owns the component, its
-  key handling and its styles. `apps/web/src/pages/lab/ds/initials.mdx` owns
+- `packages/design-system/src/Initials.svelte` owns the component, its
+  key handling and its styles. `packages/design-system-docs/src/pages/ds/initials.mdx` owns
   the canonical page at `/lab/ds/initials`, and the Design system registry
   names both the source and this contract.
 - The component is one native text field inside one `label` element. Three
@@ -40,7 +40,7 @@ records that in its own contract.
   last selectable slot is the first empty slot, or the third slot when all
   three hold letters.
 - Presentation uses shared tokens from
-  `packages/core/src/lib/styles/tokens.css`. The slot's bracket is drawn as
+  `packages/design-system/src/styles/tokens.css`. The slot's bracket is drawn as
   the focused call to action in [Actions](../actions/spec.md) draws its own.
 
 ### Constraints

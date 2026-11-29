@@ -44,7 +44,7 @@ to the separate Options page; it does not reveal settings inside the dialog.
 
 ### Architecture
 
-`apps/web/src/components/Dialog.svelte` and `packages/core/src/lib/styles/surfaces.css`
+`packages/design-system/src/Dialog.svelte` and `packages/design-system/src/styles/surfaces.css`
 implement the shared [dialog appearance](../../factory/design-system/spec.md#surfaces-and-layers),
 shown at `/lab/surfaces`.
 

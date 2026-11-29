@@ -16,7 +16,7 @@ Work directly by default, following the relevant task skill. Load and follow [fi
   - specs/               # ASLDC.io style living specs defining stable, expected intent, and expected functionality of the apps
     - game/render/       # Render model: layers, ordered passes and the demo-scene method
   - vision.md           # Our vision for the game
-  - architrcture.md     # Solution architecture, vocabulary, and dev principles
+  - architecture.md     # Solution architecture, vocabulary, and dev principles
   - design.md           # Design principles, including branding
   - development.md      # Dev principles
 - apps/web/src
@@ -29,8 +29,10 @@ Work directly by default, following the relevant task skill. Load and follow [fi
 - packages
   - core                          # Shared engine: physics, input, renderer, asset generators
     - src/lib/schemas             # Shared Zod schemas
-    - src/lib/styles/tokens.css   # Visual token source of truth
-    - src/lib/ui/colors.ts        # Canvas mirror of tokens; parity checked by scripts/check-contracts.mjs
+  - design-system                 # Shared UI, styles, fonts and Canvas roles
+    - src/styles/tokens.css       # Visual token source of truth
+    - src/canvas/colors.ts        # Canvas mirror of tokens; parity checked by scripts/check-contracts.mjs
+  - design-system-docs            # Executable design-system documentation and registry
   - mode-a                        # Game rules, ships, simulation, Firebase client
     - src/lib/game-loop.ts        # Death checks and loop rules
     - src/lib/flight-frame.ts     # The in-flight frame: its layers and ordered passes

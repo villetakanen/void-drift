@@ -17,8 +17,8 @@ its host's available width.
 
 ### Architecture
 
-`packages/core/src/lib/styles/documents-grid.css` owns the shared CSS component.
-`apps/web/src/layouts/DesignSystemLayout.astro` applies it once to the main
+`packages/design-system/src/styles/documents-grid.css` owns the shared CSS component.
+`packages/design-system-docs/src/layouts/DesignSystemLayout.astro` applies it once to the main
 content, on `main` or its content wrapper. Pages supply content through the
 layout. A separate inline-size query wrapper can supply the width query when
 needed. The [Typography contract](../typography/spec.md) owns the layout's
@@ -93,6 +93,6 @@ Scenario: Use the shared layout and find its reference
   Given the Design system overview at /lab/ds
   When I open Documents grid from the component catalog
   Then its canonical MDX page is /lab/ds/documents-grid
-  And the catalog names packages/core/src/lib/styles/documents-grid.css and links this contract
+  And the catalog names packages/design-system/src/styles/documents-grid.css and links this contract
   And the overview and reference both get the grid from DesignSystemLayout's main content area
 ```

@@ -1,0 +1,54 @@
+---
+generated:
+  by: "claude-code/claude-fable-5-2"
+  at: "2026-11-23T07:50:16+02:00"
+verified: []
+---
+
+import ComponentFrame from "@ds-docs/ComponentFrame";
+import DesignSystemLayout from "@ds-docs/layout";
+
+<DesignSystemLayout title="Component frame" contentClass="frame-guide" documentProse wide>
+
+# Component frame
+
+Shows a component's own box and spacing, isolated from the page around it.
+
+## Default
+
+The frame fills its parent's width. The grey block has a margin, so the gap between it and the dashed line is the block's own.
+
+<ComponentFrame>
+  <div className="frame-sample">Margin 16px · padding 8px 16px</div>
+</ComponentFrame>
+
+## Fit
+
+With `fit`, the frame takes the width of its content.
+
+<ComponentFrame fit>
+  <div className="frame-sample">Margin 16px · padding 8px 16px</div>
+</ComponentFrame>
+
+## Usage
+
+- Use the default for a component that adapts to the width it is given. It is the named `component-frame` inline-size container.
+- Use `fit` for a component with a width of its own, so the line shows that width. A `fit` frame is not a size container.
+- The frame adds no padding, margin or background. The page owns the space around it.
+- The frame is not a stage for host surfaces and not a separator between examples and text.
+
+## Consumed tokens
+
+| Token | Use |
+| --- | --- |
+| `--color-border` | Dashed line colour. |
+
+</DesignSystemLayout>
+
+<style>{`
+.frame-guide table { width: 100%; border-collapse: collapse; font-size: var(--font-size-body); }
+.frame-guide th, .frame-guide td { padding: var(--spacing-sm) var(--spacing-md); text-align: left; border-bottom: 1px solid var(--color-border-subtle); }
+.frame-guide th:first-child, .frame-guide td:first-child { padding-left: 0; }
+.frame-guide th { color: var(--color-text-muted); font-weight: var(--font-weight-regular); }
+.frame-sample { margin: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-md); background: var(--color-elev-1); font-size: var(--font-size-body); }
+`}</style>

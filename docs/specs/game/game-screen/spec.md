@@ -28,7 +28,7 @@ never the run.
   canvas passes and their draw order; the screen draws the frame through it.
   [Render](../render/spec.md) owns that model.
 - `apps/web/src/pages/index.astro`, `apps/web/src/layouts/Layout.astro` and
-  `packages/core/src/lib/styles/flight.css` provide viewport containment.
+  `apps/web/src/styles/flight.css` provide viewport containment.
 - The [flight contact overlay](../render/flight-contacts/spec.md) uses the active CSS rectangle and sits between the field and deck.
 - This contract owns screen geometry, layer placement, browser interaction
   containment, the aspect gate and access to navigation during flight, in every

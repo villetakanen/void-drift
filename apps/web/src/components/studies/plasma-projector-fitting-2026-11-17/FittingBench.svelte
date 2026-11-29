@@ -1,5 +1,6 @@
 <script lang="ts">
 import { COLOR } from "@void-drift/core";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import {
   BUILD_FLIGHT_SCALE,
   buildMounts,
@@ -9,7 +10,6 @@ import {
   starterLoadout,
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 import { drawForm, drawInspection, fittingPainter, REFERENCE } from "./form";
 
 let { label = "Rail-shrouded plasma fitting" }: { label?: string } = $props();

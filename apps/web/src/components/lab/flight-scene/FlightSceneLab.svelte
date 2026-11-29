@@ -1,4 +1,6 @@
 <script lang="ts">
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
+import Switch from "@void-drift/design-system/Switch.svelte";
 import {
   PRACTICE_VENUS_ORBIT,
   PRACTICE_VENUS_TRAVEL_SPEED,
@@ -15,8 +17,6 @@ import {
   type TargetMode,
   targetModes,
 } from "../../../lib/flight-scene";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
-import Switch from "../../inputs/Switch.svelte";
 import FissionFlightComparison from "./FissionFlightComparison.svelte";
 import FlightSceneInstrument from "./FlightSceneInstrument.svelte";
 

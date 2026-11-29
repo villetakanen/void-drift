@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-24T15:56:39+00:00"
+  by: "openai-codex/gpt-6.1-terra"
+  at: "2026-11-29T07:50:50Z"
 verified: []
 ---
 
@@ -15,8 +15,8 @@ Typography keeps game interfaces, Lab instruments and prose readable in distinct
 
 ### Architecture
 
-**Source of truth:** `packages/core/src/lib/styles/{fonts,tokens,typography}.css` and
-`packages/core/src/lib/ui/typography.ts`. **Lab:** `/lab/typography`.
+**Owner:** `@void-drift/design-system` styles, fonts and Canvas typography API.
+**Documentation:** `/lab/typography`. See the [Design system](../spec.md) for its package boundary.
 
 #### Typefaces
 
@@ -27,8 +27,8 @@ Typography keeps game interfaces, Lab instruments and prose readable in distinct
 | `display` | Noto Sans at weight 800             | Headlines                                                                                         | Same file as `prose`                               |
 | Logotype  | Noto Sans Math                      | ∅·Δ only; see [Identity](../identity/spec.md)                                                     | SVG outlines; the font is never served             |
 
-"Monospace" in this project means B612 Mono. Fonts live in
-`packages/core/src/lib/styles/fonts/` with their SIL OFL 1.1 licences; there is no CDN and no npm
+"Monospace" in this project means B612 Mono. The Design system ships fonts
+with their SIL OFL 1.1 licences; there is no CDN and no npm
 font package. Each family falls back to the OS face (`ui-monospace`, `system-ui`) while loading
 (`font-display: swap`) or for characters outside the subset.
 
@@ -63,8 +63,11 @@ there. Deprecated aliases remain until their last consumer migrates: `--font-fli
 - `.prose` is global: family, line height, measure on section paragraphs, heading rhythm and link
   colour. Its descendant rules have zero specificity, so local component styles win.
 - Components name role tokens. Literal families are not allowed in shared CSS, layouts or canvas.
-- Canvas uses `canvasFont(size, weight)` from `@void-drift/core`, which mirrors `--font-family-ui`
-  (`pnpm check:contracts` keeps them equal). One-shot canvas drawings redraw after `loadCanvasFonts()`.
+- Canvas uses `canvasFont(size, weight)` from the Design system's framework-free Canvas API,
+  directly or through core where the [workspace boundary](../../monorepo/spec.md#current-design-system-dependency-boundary)
+  allows. It mirrors `--font-family-ui`; contract checks keep them equal. Browser font loading
+  is distinct from pure role values and font strings. One-shot canvas drawings redraw after
+  `loadCanvasFonts()`.
 - Preserved study components keep their local values.
 
 ### Constraints
