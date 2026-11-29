@@ -1,8 +1,8 @@
 ---
 
 generated:
-  by: "openai-codex/gpt-6"
-  at: "2026-11-24T15:54:03.685383+00:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-11-29T09:49:12Z"
 verified: []
 
 ---
@@ -24,7 +24,9 @@ accepted reference is `/lab/studies/buttons-2026-11-11#whole`.
 
 - Actions include commands and navigation. Commands use native buttons; navigation uses native links. Use a single filled call to
   action alongside normal actions. Buttons have cut corners, a minimum 44px
-  target, and 8px vertical and 16px horizontal padding.
+  target, and 8px vertical and 16px horizontal padding. Compact editing modes
+  and standalone pressed tools follow the separate developer-only
+  [Toolbar contract](../toolbar/spec.md).
 - `.btn.btn-normal` has a regular label and a pane at elevation 2 on the
   void or elevation 3 on a panel, supplied by `--button-ground`. Its 1px
   brackets leave the middle 40% open across top and bottom. Brackets use

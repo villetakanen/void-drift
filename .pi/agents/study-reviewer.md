@@ -1,6 +1,7 @@
 ---
 name: study-reviewer
 description: Independently review a Void Drift design study's question against repository evidence.
+model: openai-codex/gpt-6.2-sol
 tools: read, grep, find, ls
 ---
 

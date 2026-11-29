@@ -16,7 +16,7 @@ Colour roles distinguish identity, action, selection and information across CSS 
 ### Architecture
 
 **Owner:** `@void-drift/design-system` tokens and Canvas role mirror.
-**Documentation:** `/lab/tokens`. See the [Design system](../spec.md) for its package boundary.
+**Documentation:** `/lab/ds/tokens`. See the [Design system](../spec.md) for its package boundary.
 
 Every colour value is written in `lch()`. Components, layouts and canvas name a role, never a
 literal and never the palette name behind it.

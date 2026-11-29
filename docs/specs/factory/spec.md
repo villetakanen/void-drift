@@ -1,3 +1,10 @@
+---
+generated:
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-29T09:49:12Z"
+verified: []
+---
+
 # Voice-led development factory
 
 Status: implemented alpha gates; human experience review remains open. Created 2026-10-28.
@@ -41,6 +48,15 @@ Existing schema anchors:
 - `packages/mode-a/src/schemas/highscore.ts`
 
 New simulation/replay/network contracts require Zod schemas before game logic. Firebase data lives under `artifacts/{appId}/...`; incoming network data is parsed before use. Access rules must be tested, including rejected writes. Client validation alone does not establish score authenticity.
+
+#### Developer-tool input and viewport support
+
+Developer-tool interactions support mouse and keyboard at viewport widths of
+1280 CSS px and up. They also support pen on an iPad that meets the same
+viewport minimum, without depending on pen hover. Finger touch is outside the
+support boundary, not an input to reject. This policy applies to Lab tools,
+ShipCAD, interactive Studies surfaces and developer-tool examples in the Design
+system. It does not narrow player input or change shared player controls.
 
 ## Contract
 

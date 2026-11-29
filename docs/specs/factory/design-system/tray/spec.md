@@ -1,38 +1,40 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-24T15:56:39+00:00"
-verified: []
+  at: "2026-11-29T13:01:44Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-11-29T13:04:55Z"
 ---
 
 # Tray
 
-## Blueprint
+## Context
 
-### Context
-
-Tray is a quiet navigation column beneath the page header. It uses the base
-surface and neutral resting links selected in the original `/lab/ds/tray`
+Tray is a quiet navigation column beneath the [page header](../page-header/spec.md).
+It uses the base surface and neutral resting links selected in the original `/lab/ds/tray`
 design reference. The Design system and Lab layouts use it; Design studies
 retain their own navigation. Field Guide also uses Tray for its index,
 article destinations and title-screen return link.
 
+## Blueprint
+
+Tray renders only host-supplied navigation; the host owns routing, current-page
+resolution, sizing and scrolling.
+
 ### Architecture
 
-- `packages/design-system/src/Tray.svelte` renders a labelled navigation landmark
-  from typed destination links (labels and hrefs) and groups (labels and ordered
-  links). The host supplies an accessible label and `activeHref`; a matching
-  link exposes `aria-current="page"`, including Overview when current.
-- The host owns routing and active-destination resolution, sizing and scrolling.
-  `packages/design-system-docs/src/layouts/DesignSystemLayout.astro` supplies Overview, a Components
-  group from the Design system registry in `packages/design-system-docs/src/catalog.ts`
-  (excluding Overview), then the footer links: Lab (`/lab`), Design studies
-  (`/lab/studies`) and Back to Game (`/`). It selects the deepest registered
-  Design system destination covering the current path. The [Lab](../../../lab/spec.md)
-  supplies its own destinations and selection.
-- `packages/design-system-docs/src/pages/ds/tray.mdx` owns the canonical page at `/lab/ds/tray`.
-  It uses the same Tray in a [Component frame](../component-frame/spec.md).
-  Its Structure and Controls groups illustrate anatomy, not live taxonomy.
+- `packages/design-system/src/Tray.svelte` renders a navigation landmark with the
+  supplied accessible `label`. Its typed inputs provide leading `links`, labelled
+  `groups` with their own links, and optional trailing `footerLinks`. Links have
+  a label and href. Tray preserves the supplied order of links and groups and
+  sets `aria-current="page"` only on links whose href equals `activeHref`.
+- The [Design system](../spec.md#documentation-navigation), [Lab](../../../lab/spec.md)
+  and [Field Guide](../../../game/field-guide/spec.md) each supply their own
+  destinations and current selection.
+- The canonical page at `/lab/ds/tray` uses Tray in a
+  [Component frame](../component-frame/spec.md). The demo host supplies the
+  Structure and Controls groups to illustrate anatomy.
 - Presentation uses shared tokens from `packages/design-system/src/styles/tokens.css`;
   [Colour roles](../colour/spec.md) owns the scoped neutral-link exception.
 
@@ -46,34 +48,18 @@ article destinations and title-screen return link.
 - Keyboard focus is independent of selection and uses `--color-focus-ring`,
   `--focus-ring-width` and `--focus-ring-offset-inset`. Links follow native
   tab order and Enter activation; group headings are noninteractive.
-- The [Page header](../page-header/spec.md) and logo retain their geometry above
-  the tray. Live rails stay 250px wide and scroll independently of the main
-  stage; the demo remains 256px wide within the available frame width.
 
-## Contract
-
-### Definition of Done
-
-- The live Design system and Lab rails and the framed demo render the same Tray component.
-- The canonical page explains anatomy, states, accessibility, consumed tokens
-  and their source values, and the component's inputs and host responsibilities.
-
-### Regression guardrails
-
-- The Components group retains its existing entries and relative registry order
-  when Tray is added; the existing footer destinations and order are preserved.
-
-### Scenarios
+## Scenarios
 
 ```gherkin
-Scenario: Browse the live Design system tray
-  Given the Design system overview at /lab/ds
-  When I inspect its labelled tray navigation
-  Then Overview is the first native link and has aria-current="page"
-  And the Components heading introduces the existing registry destinations in their original order plus Tray
-  And the last links are Lab to /lab, Design studies to /lab/studies, and Back to Game to /
-  When I open Tray or a component at an earlier address such as /lab/tokens
-  Then only the link for that component has aria-current="page"
+Feature: Tray
+
+Scenario: Render host-supplied navigation
+  Given the host supplies the label Library, a leading Browse link, a Topics group with Maps then Charts, and a trailing Help link
+  And the host supplies the Charts href as activeHref
+  When Tray renders
+  Then the Library navigation shows Browse, the Topics heading, Maps, Charts, and Help in that order
+  And only Charts has aria-current="page"
 
 Scenario: Read and operate Tray
   Given a live rail or the framed Tray demo at a viewport of at least 1280px
@@ -92,16 +78,16 @@ Scenario: Preserve layout and adoption boundaries
   Given a Design system or Lab page at a viewport of at least 1280px with overflowing rail and main content
   When I scroll the rail and then scroll the main content
   Then each scrolls independently and the rail remains 250px wide
-  And the full-width header and logo stay above both with unchanged geometry
-  When I open Design studies or the game
+  And the full-width Page header and logo stay above both with unchanged geometry
+  When I open Design studies or the playable game
   Then those layouts retain their own navigation without adopting Tray
 
 Scenario: Inspect the canonical example
   Given the canonical Tray page at /lab/ds/tray
   When I inspect the framed demo and its documentation
-  Then one example uses the live rail's Tray component with Overview first and Tray marked current
+  Then one example uses the same Tray component as the live Design system and Lab rails
   And the host sizes the demo to 256px within the available frame width
-  And the page documents the typed links and groups, activeHref and accessible label
-  And it explains the states, keyboard behavior and shared token names and values
+  And the page documents the anatomy, typed links and groups, activeHref and accessible label
+  And it explains the states, accessibility, keyboard behavior and consumed shared tokens with their source values
   And routing, sizing and scrolling are host responsibilities
 ```

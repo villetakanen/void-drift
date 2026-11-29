@@ -1,5 +1,8 @@
 <script lang="ts">
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import ToolRail from "@void-drift/design-system/ToolRail.svelte";
+import ToolToggle from "@void-drift/design-system/ToolToggle.svelte";
+import type { ToolRailItem } from "@void-drift/design-system/tool-rail";
 import { BUILD_FLIGHT_SCALE } from "@void-drift/mode-a";
 import { tick } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
@@ -26,11 +29,9 @@ import InspectorSection from "../ui/InspectorSection.svelte";
 import NumberField from "../ui/NumberField.svelte";
 import PropertyRow from "../ui/PropertyRow.svelte";
 import StatusBar from "../ui/StatusBar.svelte";
-import ToolRail from "../ui/ToolRail.svelte";
 import {
   isEditableShortcutTarget,
   matchToolRailShortcut,
-  type ToolRailItem,
 } from "../ui/tool-rail";
 import WorkbenchShell from "../ui/WorkbenchShell.svelte";
 
@@ -304,7 +305,9 @@ $effect(() => {
     <ToolRail
       bind:this={toolRail}
       items={tools}
-      bind:value={() => mode, setMode}
+      value={mode}
+      label="Selection mode"
+      onActivate={setMode}
     >
       {#snippet icon(item)}
         <svg
@@ -662,26 +665,20 @@ $effect(() => {
               ? `Object · Primary hull · ${bounds.width.toFixed(1)}×${bounds.length.toFixed(1)}u · z ${ridgeHeight >= 0 ? "+" : ""}${ridgeHeight.toFixed(1)}u · ${faces.length}f (5P/5S) · Mirror X`
               : "Object · none (1 object)"}
           {/if}</span
-        ><button
-          class="grid-toggle"
-          type="button"
-          aria-pressed={showGrid}
-          onclick={() => {
-            showGrid = !showGrid;
+        ><ToolToggle
+          label="Grid"
+          pressed={showGrid}
+          onToggle={(pressed) => {
+            showGrid = pressed;
           }}
-        >
-          Grid
-        </button><button
-          class="status-toggle"
-          type="button"
-          aria-pressed={singleKeyShortcuts}
-          aria-label="Keys: single-key mode shortcuts"
-          onclick={() => {
-            singleKeyShortcuts = !singleKeyShortcuts;
+        /><ToolToggle
+          label="Keys: single-key mode shortcuts"
+          pressed={singleKeyShortcuts}
+          onToggle={(pressed) => {
+            singleKeyShortcuts = pressed;
           }}
+          >Keys</ToolToggle
         >
-          Keys
-        </button>
       {/snippet}
       {#snippet trailing()}
         <span
@@ -921,28 +918,6 @@ figure {
 figcaption {
   white-space: nowrap;
 }
-.grid-toggle,
-.status-toggle {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 var(--spacing-sm);
-  color: var(--color-text-muted);
-  background: var(--color-void);
-  border: 1px solid var(--color-border-subtle);
-  font: inherit;
-  cursor: pointer;
-}
-.grid-toggle:focus-visible,
-.status-toggle:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus-ring);
-  outline-offset: -2px;
-}
-.grid-toggle[aria-pressed="true"],
-.status-toggle[aria-pressed="true"] {
-  color: var(--color-selected);
-  border-color: var(--color-selected);
-}
 @media (forced-colors: active) {
   .shoulder-handle {
     color: Highlight;
@@ -989,9 +964,7 @@ figcaption {
   .selector text {
     fill: Highlight;
   }
-  .layer-row[aria-pressed="true"],
-  .grid-toggle[aria-pressed="true"],
-  .status-toggle[aria-pressed="true"] {
+  .layer-row[aria-pressed="true"] {
     forced-color-adjust: none;
     color: HighlightText;
     background: Highlight;

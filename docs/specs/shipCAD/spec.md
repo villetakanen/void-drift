@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.1-terra
-  at: "2026-11-29T09:03:58Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-29T09:49:12Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-27T20:14:53Z"
@@ -37,7 +37,7 @@ flowchart LR
 | --- | --- | --- |
 | Astro shell | `apps/web/astro.config.mjs` | Lists the ShipCAD integration and builds the site. Holds no ShipCAD page, component or logic. |
 | Route | `packages/ship-cad/src/route/` | An Astro integration that injects `/lab/ship-cad`, and the page that mounts the browser editor. The `/lab/` prefix is shared by sibling apps; ShipCAD does not use the Game Dev Lab layout or the game shell. |
-| Svelte editor | `packages/ship-cad/src/editor/` | Owns editing and browser-local workspace state at widths of 1280 CSS px and up. |
+| Svelte editor | `packages/ship-cad/src/editor/` | Owns editing and browser-local workspace state. |
 | CAD logic | `packages/ship-cad/src/lib/` | Owns hull geometry, artwork colormaps, validation and file exchange. Does not import Svelte or Astro. |
 | Workbench UI | `packages/ship-cad/src/ui/` | May hold domain-free primitives built strictly with Svelte 5 Runes and `@void-drift/design-system` CSS tokens, with no ShipCAD domain imports, so they can be promoted cleanly to `@void-drift/design-system`. |
 | [Design system](../factory/design-system/spec.md) | Shared UI boundary, independent of the game engine and Astro host | Owns the tokens, surfaces and controls ShipCAD composes. |
@@ -53,7 +53,8 @@ flowchart LR
 | Portability | The SVG master carries the editable hull and its rendered artwork. The reference sketch and its calibration stay in the local workspace. |
 | Runtime isolation | Game routes and packages do not import ShipCAD code or colormap tables, and player-facing bundles do not ship either. Game integration is a reviewed source change, not a runtime import. |
 | Shell boundary | `apps/web` holds no ShipCAD source file; removing the integration entry and the dependency removes ShipCAD from the site. |
-| UI dependencies | ShipCAD does not import from `apps/web`. Compose the [Page header](../factory/design-system/page-header/spec.md) and other Design System primitives through a shared UI boundary; do not copy them into ShipCAD or add Design System code to `packages/core`. |
+| Developer-tool support | ShipCAD follows the [Factory input and viewport policy](../factory/spec.md#developer-tool-input-and-viewport-support). |
+| UI dependencies | ShipCAD does not import from `apps/web`. Compose the [Page header](../factory/design-system/page-header/spec.md), [Toolbar controls](../factory/design-system/toolbar/spec.md) and other Design System primitives through a shared UI boundary; do not copy them into ShipCAD or add Design System code to `packages/core`. |
 
 ## Scenarios
 
@@ -61,7 +62,7 @@ flowchart LR
 Feature: ShipCAD
 
   Scenario: Open the authoring workspace
-    Given a viewport at least 1280 CSS px wide
+    Given a viewport at the Factory minimum width
     When I open /lab/ship-cad
     Then the shared Page header spans the workspace with plain ShipCAD identity
     And below it a full-viewport docked workbench frames an edge-to-edge bow-up editing stage between a hairline-docked left tool rail and right inspector for hull controls and side-by-side scale previews

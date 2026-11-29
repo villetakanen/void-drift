@@ -46,7 +46,7 @@ to the separate Options page; it does not reveal settings inside the dialog.
 
 `packages/design-system/src/Dialog.svelte` and `packages/design-system/src/styles/surfaces.css`
 implement the shared [dialog appearance](../../factory/design-system/spec.md#surfaces-and-layers),
-shown at `/lab/surfaces`.
+shown at `/lab/ds/surfaces`.
 
 `Dialog.svelte` is the only dialog implementation. Props: `label` (accessible name),
 `onclose` (Escape calls it; omit it where closing is not allowed), `returnFocus` (default true),
@@ -95,7 +95,7 @@ In FlightDeck the stage is `.flight-stage-layer`: the canvas and the deck.
 - Focus moves into a dialog on open and returns to the opener on close (pause, Lab demo).
 - Escape resumes from pause; it does nothing on run complete.
 - Pause contains no settings controls. Its Settings action navigates to Options.
-- `/lab/surfaces` has a live dialog demo on the real component, usable from the keyboard.
+- `/lab/ds/surfaces` has a live dialog demo on the real component, usable from the keyboard.
 - Browser tests cover dialog isolation and focus return (`tests/browser/dialogs.spec.ts`).
 
 ### Regression guardrails

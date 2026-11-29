@@ -18,6 +18,7 @@ export default function designSystemDocs({ examples }) {
     "parts.astro",
     "slider.astro",
     "tabs.astro",
+    "toolbar.mdx",
     "tray.mdx",
     "weapons.astro",
   ];
@@ -73,6 +74,7 @@ export default function designSystemDocs({ examples }) {
                   "LabActions",
                   "LabChoices",
                   "LabTabs",
+                  "LabToolbar",
                   "LabSurfaces",
                 ].map((name) => ({
                   find: `@ds-docs/${name}`,

@@ -3,11 +3,9 @@
 title: "Spec: Choice controls"
 status: draft
 generated:
-  by: "openai-codex/gpt-6.1-sol"
-  at: "2026-11-19T12:32:56+02:00"
-verified:
-- by: "openai-codex/gpt-6.1-sol"
-  at: "2026-11-19T12:33:38+02:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-11-29T09:49:12Z"
+verified: []
 
 ---
 
@@ -44,7 +42,7 @@ Tabs is `/lab/ds/tabs`.
 - Sibling workspaces use `Tabs`; drawing parameters in one preview remain value choices.
 - Commands use buttons; selection/engagement buttons retain their appropriate pressed state.
 - Checkboxes represent item inclusion or form selection when that is the actual task.
-- “Toggle” describes a state-changing action or an explicit toggle button, rather than a radio primitive.
+- “Toggle” describes a state-changing action or an explicit toggle button, rather than a radio primitive. The compact developer-only [Toolbar](../toolbar/spec.md) pattern does not replace these choice controls.
 - Shared-component consumers in studies use the current API; study-local experiments and historical terminology remain study-owned.
 - Switch exposes native checkbox semantics, Space behavior and boolean checked state.
 - Inspection choices preserve game definitions, saved values and authored data unless the user deliberately edits them.

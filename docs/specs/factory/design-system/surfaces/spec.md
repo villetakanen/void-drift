@@ -17,7 +17,7 @@ Shared cut surfaces, panels and scrims give game and Lab interfaces consistent c
 
 **Source of truth:** `packages/design-system/src/styles/tokens.css`,
 `packages/design-system/src/styles/surfaces.css`, `packages/design-system/src/Dialog.svelte`.
-**Reference:** `/lab/surfaces`. Dialog behaviour: [dialog behavior](../../../game/dialogs/spec.md).
+**Reference:** `/lab/ds/surfaces`. Dialog behaviour: [dialog behavior](../../../game/dialogs/spec.md).
 
 #### Corner cuts
 
@@ -116,7 +116,7 @@ The only `z-index` values in shared UI. Gaps leave room for a later layer.
 - Cut fills, edges and shadows follow one geometry.
 - Game panels and flat status messages use the specified shared treatments.
 - Dialog and stage scrims compose independently of modality.
-- `/lab/surfaces` demonstrates cut surfaces and layer order, and includes a direct
+- `/lab/ds/surfaces` demonstrates cut surfaces and layer order, and includes a direct
   authored `<aside>` showing the automatic standard panel treatment.
 
 ### Regression guardrails
@@ -140,7 +140,7 @@ Scenario: Cover the stage without changing modality
   And the screen's interaction owner determines modality
 
 Scenario: Render the canonical authored aside as a panel
-  Given /lab/surfaces has a plain aside authored directly in DesignSystemLayout's main content
+  Given /lab/ds/surfaces has a plain aside authored directly in DesignSystemLayout's main content
   When the document has room for three columns
   Then the aside sits in the gutter with the standard panel fill, cut edge, shadow and padding
   When the content container switches to the narrow stack at a supported Lab viewport width

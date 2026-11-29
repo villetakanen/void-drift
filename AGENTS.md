@@ -42,7 +42,8 @@ Work directly by default, following the relevant task skill. Load and follow [fi
 
 ## ASDLC.io
 
-- Use the [write-spec skill](.agents/skills/write-spec/SKILL.md) for ASDLC living specs in `docs/specs/`. Folder nesting expresses parentage. Run `pnpm check:specs` on a spec directory to check its format.
+- Route new ASDLC living specs and substantive revisions in `docs/specs/` to the Sol-pinned [`spec-writer`](.pi/agents/spec-writer.md), directly or through First Mate when that mode is active. An assigned spec writer works directly and follows the [write-spec skill](.agents/skills/write-spec/SKILL.md). If the role or a Sol-level model is unavailable, report the blocker rather than dropping to a lower tier. Formatting and link repairs can be done directly.
+- Folder nesting expresses parentage. Run `pnpm check:specs` on a spec directory to check its format.
 
 ## Shared preview
 

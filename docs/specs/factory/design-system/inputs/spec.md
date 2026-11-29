@@ -20,7 +20,7 @@ Tabs, bounded numeric inputs and flight thrust pads share input foundations whil
 **Source of truth:** `packages/design-system/src/styles/tokens.css`,
 `packages/design-system/src/SegmentedControl.svelte`, `packages/design-system/src/RingSlider.svelte`,
 `packages/design-system/src/Switch.svelte`.
-**References:** `/lab/surfaces`, `/lab/ds/choices`, `/lab/ds/slider`.
+**References:** `/lab/ds/surfaces`, `/lab/ds/choices`, `/lab/ds/slider`.
 
 | Token               | Value                                              | Use                       |
 | ------------------- | -------------------------------------------------- | ------------------------- |

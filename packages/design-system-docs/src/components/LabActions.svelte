@@ -39,6 +39,8 @@ let message = $state("Interactive examples only; nothing is changed.");
 <section class="catalog" aria-label={label}>
   <p>
     One lit call among normal buttons, and links for words inside a sentence.
+    For compact developer tool modes and pressed tools, see
+    <a href="/lab/ds/toolbar">Toolbar</a>.
     <a class="text-link" href="/lab/studies/buttons-2026-11-11#whole"
       >Accepted study and its reference sheet</a
     >.

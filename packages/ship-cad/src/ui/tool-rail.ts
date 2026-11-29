@@ -1,46 +1,4 @@
-export interface ToolRailItem<T extends string = string> {
-  id: T;
-  label: string;
-  shortcut?: string;
-  disabled?: boolean;
-}
-
-export function resolveToolRailTabStop<T extends string>(
-  items: readonly ToolRailItem<T>[],
-  value: T,
-): T | null {
-  return (
-    items.find((item) => item.id === value && !item.disabled)?.id ??
-    items.find((item) => !item.disabled)?.id ??
-    null
-  );
-}
-
-export function stepToolRailValue<T extends string>(
-  items: readonly ToolRailItem<T>[],
-  currentId: T,
-  key: string,
-): T | null {
-  const enabled = items.filter((item) => !item.disabled);
-  if (!enabled.length) return null;
-  if (key === "Home") return enabled[0].id;
-  if (key === "End") return enabled[enabled.length - 1].id;
-  const delta =
-    key === "ArrowDown" || key === "ArrowRight"
-      ? 1
-      : key === "ArrowUp" || key === "ArrowLeft"
-        ? -1
-        : 0;
-  if (!delta) return null;
-  const index = enabled.findIndex((item) => item.id === currentId);
-  return enabled[
-    index < 0
-      ? delta > 0
-        ? 0
-        : enabled.length - 1
-      : (index + delta + enabled.length) % enabled.length
-  ].id;
-}
+import type { ToolRailItem } from "@void-drift/design-system/tool-rail";
 
 export function isEditableShortcutTarget(target: EventTarget | null): boolean {
   let element = target as

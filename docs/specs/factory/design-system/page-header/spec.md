@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-11-29T07:27:15Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-11-29T12:54:22Z"
 verified: []
 ---
 
@@ -13,7 +13,7 @@ verified: []
 
 The shared page header combines the brand mark, sub-site name, optional page name, controls
 and navigation. Its current consumers are the Design system at `/lab/ds`, including
-its component pages at earlier URLs, Hangar at `/hangar`, Lab at `/lab`,
+its component pages, Hangar at `/hangar`, Lab at `/lab`,
 Design Studies at `/lab/studies`, and ShipCAD at `/lab/ship-cad`. Other game screens retain their existing headers. Design system, Lab, Studies and ShipCAD are peer sites; URL
 nesting does not define ownership. Field Guide also composes this header with Field Guide identity linked to
 `/field-guide` on articles and the article title as its page name. Its host uses
@@ -91,7 +91,7 @@ The controls example keeps its state local without changing game settings.
 
 - Title and flight retain their existing composition.
 - Example controls preserve saved game settings.
-- Design-system pages retain their existing addresses and dedicated navigation.
+- Design-system pages retain their dedicated navigation.
 
 ### Scenarios
 
@@ -170,11 +170,10 @@ Scenario: Open Hangar with the shared header
   And Playground retains its persisted game setting
   And Settings follows it and links to /settings?from=hangar
 
-Scenario: Visit a component at an earlier address
-  Given a design-system component at /lab/tokens or another listed earlier address
-  When I open that address
+Scenario: Open a component page directly
+  Given the Choices component page at /lab/ds/choices
+  When I open that address directly
   Then its content uses the Design system layout and navigation
-  And its address is unchanged
 
 Scenario: Preserve the single-row layout
   Given the Page header component page at a viewport of at least 1280px

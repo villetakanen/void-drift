@@ -29,7 +29,8 @@ let { label = "Choices design system" }: { label?: string } = $props();
       pointer. Native radios select one named value; arrow keys move the
       selection. Use Switch for an independent on/off setting and Tabs for
       sibling panels. Two named values, such as Plan/View, are still a segmented
-      choice.
+      choice. For compact developer tool modes and pressed tools, see
+      <a href="/lab/ds/toolbar">Toolbar</a>.
       <a href="/lab/studies/lab-instrument-2026-11-01#toggle">Study →</a>
     </p>
     <div class="example">

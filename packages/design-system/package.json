@@ -18,6 +18,10 @@
     "./SegmentedControl.svelte": "./src/SegmentedControl.svelte",
     "./Switch.svelte": "./src/Switch.svelte",
     "./Tabs.svelte": "./src/Tabs.svelte",
+    "./Toolbar.svelte": "./src/Toolbar.svelte",
+    "./ToolRail.svelte": "./src/ToolRail.svelte",
+    "./ToolToggle.svelte": "./src/ToolToggle.svelte",
+    "./tool-rail": "./src/tool-rail.ts",
     "./Tray.svelte": "./src/Tray.svelte"
   },
   "peerDependencies": {

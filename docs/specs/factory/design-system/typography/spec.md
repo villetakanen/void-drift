@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.1-terra"
-  at: "2026-11-29T07:50:50Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-11-29T12:57:20Z"
 verified: []
 ---
 
@@ -16,7 +16,7 @@ Typography keeps game interfaces, Lab instruments and prose readable in distinct
 ### Architecture
 
 **Owner:** `@void-drift/design-system` styles, fonts and Canvas typography API.
-**Documentation:** `/lab/typography`. See the [Design system](../spec.md) for its package boundary.
+**Documentation:** `/lab/ds/typography`. See the [Design system](../spec.md) for its package boundary.
 
 #### Typefaces
 
@@ -54,8 +54,8 @@ there. Deprecated aliases remain until their last consumer migrates: `--font-fli
   `StudyLayout` puts `.prose` on its `main`.
 - `DesignSystemLayout` opts authored MDX documentation prose in its main content into the shared
   prose styles. Headings, paragraphs, lists, blockquotes and other authored prose, including inline
-  links, use the shared reading treatment. Live examples and nested component UI keep their own
-  typography. The shell and Astro-authored Design system pages retain their existing typography.
+  links, use the shared reading treatment. Live examples and nested component UI, including
+  embedded `.astro` components, keep their own typography, as does the shell.
 - Ordinary anchors, including visited links outside prose, use `--color-action`
   through a zero-specificity default in `typography.css`. Keyboard focus uses
   the shared ring tokens. Component definitions override this default for their
@@ -120,10 +120,11 @@ Scenario: Keep examples and shell separate from document prose
   Then example content and nested component UI keep their own typography, including their text and links
   And the page header, navigation and inspector keep their shell typography
 
-Scenario: Keep Astro page typography
-  Given an Astro-authored Design system page
-  When it renders through DesignSystemLayout
-  Then its main content retains its existing typography
+Scenario: Keep embedded Astro component typography
+  Given a Design system MDX entry with authored reading prose and an embedded .astro component in its main content
+  When the page renders through DesignSystemLayout
+  Then the authored prose uses the shared reading typography
+  And the embedded component and the shell retain their own typography
 
 Scenario: Match Canvas and CSS text
   Given an instrument with Canvas labels

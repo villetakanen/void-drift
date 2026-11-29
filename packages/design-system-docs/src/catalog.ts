@@ -159,6 +159,20 @@ export const designSystemPages: {
     spec: "docs/specs/factory/design-system/actions/spec.md#architecture",
   },
   {
+    href: "/lab/ds/toolbar",
+    title: "Toolbar",
+    purpose:
+      "Compact exclusive tool modes and independent pressed tools for developer workbenches.",
+    group: "design-system",
+    source: "production",
+    defines: [
+      "packages/design-system/src/Toolbar.svelte",
+      "packages/design-system/src/ToolRail.svelte",
+      "packages/design-system/src/ToolToggle.svelte",
+    ],
+    spec: "docs/specs/factory/design-system/toolbar/spec.md#architecture",
+  },
+  {
     href: "/lab/ds/tabs",
     title: "Tabs",
     purpose:

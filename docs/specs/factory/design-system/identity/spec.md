@@ -16,7 +16,7 @@ The linked SVG logomark identifies Void Drift consistently without a served logo
 ### Architecture
 
 **Source of truth:** `packages/design-system/src/Logo.svelte`, `packages/design-system/src/logomark.ts`
-and the `--logomark-height-*` tokens. **Lab:** `/lab/logomark`.
+and the `--logomark-height-*` tokens. **Lab:** `/lab/ds/logomark`.
 
 #### Logomark
 

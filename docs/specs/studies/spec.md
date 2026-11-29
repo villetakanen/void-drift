@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-27T18:59:40Z"
+  at: "2026-11-29T09:49:12Z"
 verified: []
 ---
 
@@ -45,8 +45,8 @@ The study layout composes the shared [page header](../factory/design-system/page
 with Design studies identity, the available study title and peer-site
 navigation. The site name links back to the index on study pages. The article
 retains its H1, phase, status and question. Prose has a bounded reading width;
-figures and examples can use the wider page. Pages support keyboard navigation
-at viewport widths of 1280 CSS pixels and up.
+figures and examples can use the wider page. Interactive study surfaces follow
+the [Factory input and viewport policy](../factory/spec.md#developer-tool-input-and-viewport-support).
 
 Studies owns the investigation and its record. Open and blocked MDX studies
 can embed Astro components and hydrated Svelte examples, including Lab
