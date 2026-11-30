@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-29T15:26:08Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-11-30T11:33:54Z"
 verified: []
 ---
 
@@ -43,7 +43,7 @@ Feature: Previews
     Given all four zoom previews are visible in Select Node
     When I change the model's geometry
     Then all four previews show the model and its updated shading live at their respective scales
-    When I switch to Select Surface and then Select Object
+    When I switch to Select Surface and then Select Mesh
     Then all four previews remain visible without selection or hover marks
 
   Scenario: Hide and restore one zoom preview

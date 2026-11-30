@@ -1,29 +1,32 @@
 ---
 generated:
   by: claude-code/claude-fable-5-2
-  at: "2026-11-29T20:15:12Z"
-verified: []
+  at: "2026-11-30T11:33:54Z"
+verified:
+  - by: human:ville-takanen
+    at: "2026-11-30T11:18:08Z"
 ---
 
 # Body shaping
 
 ## Context
 
-Ship designers need to shape a body by moving its nodes in the [Editor](../spec.md) while judging the result in the [Previews](../../previews/spec.md).
+Ship designers need to shape a mesh by moving its nodes in the [Editor](../spec.md) while judging the result in the [Previews](../../previews/spec.md).
 
 ## Blueprint
 
-With no saved workspace, the editor opens with one mirrored body made of triangular faces. Its outline has a recognisable nose, paired shoulders and tail.
+With no saved workspace, the editor opens with one mirrored mesh made of triangular faces. Its outline has a recognisable nose, paired shoulders and tail.
 
 Select Node exposes a draggable starboard shoulder slider handle, a mirrored port shoulder marker and a spine marker. With the handle focused, `Home` and `End` ask for the smallest and largest distance from the centreline, respectively. Leaving Node mode cancels a shoulder drag. The handle is a dedicated geometry control. Its drag changes the shoulder pair's distance from the centreline, independently of which nodes are selected. The X, Y and Z height sliders in [Node options](../node-selection/tool-options/spec.md) edit the position of the selected nodes.
 
 | Control or rule | Behaviour |
 | --- | --- |
-| Node position | Every node has its own `x`, `y` and `z`. The model holds all three; workspace autosave and the SVG master restore them. An edit to one coordinate of a node preserves its other coordinates and every other node except its mirror twin. |
-| Symmetry | A mirrored node and its twin always share one distance from the centreline, one `y` and one `z`, on opposite sides of `x = 0`: setting any of them on either node sets both. A mirrored node stays on its own side, at least `0.25` CAD units from the centreline. The centreline nodes (nose, spine and transom centre) have no twin and stay at `x = 0`. The spine node is the centreline vertex every face shares; the seeded body places it abeam of the shoulders. |
-| Ranges | X, the distance from the centreline, ranges from `0` to `28` CAD units and `y` from `-32` to `32`, both in `0.25`-unit steps. `z` defaults to `0` and ranges from `-12` to `12` in `0.5`-unit steps. All limits are inclusive. |
-| Valid shape | No face folds or collapses to zero area in plan. An edit that asks for a value breaking this, or one outside the ranges and symmetry limits, applies the closest valid on-step value to the request. Nodes edited together all take the closest on-step value that is valid as their shared value, whatever values they started from. |
-| Shoulder drag | Move the shoulder pair horizontally in or out, keeping `y` and `z` fixed, live on both sides. The handle follows the starboard shoulder's `x` and `y`, offset from the node so the node stays selectable, and edits the same distance the X slider shows for a shoulder, snapped to `0.25`-unit steps while dragging and under the same symmetry, range and valid-shape limits. It has no limits of its own. |
+| Node position | Every node has its own `x`, `y` and `z`. The model holds all three; workspace autosave restores them. An edit to one coordinate of a node preserves its other coordinates and every other node except its mirror twin and the heights a panel adjusts. |
+| Panels | Linked faces stay in one plane. [Panels](panels/spec.md) owns linking and unlinking and how a panel is drawn and saved. [Panel flatness](panels/flatness/spec.md) owns which heights move to keep a panel flat. |
+| Symmetry | A mirrored node and its twin always share one distance from the centreline, one `y` and one `z`, on opposite sides of `x = 0`: setting any of them on either node sets both. A mirrored node stays on its own side, at least `0.25` CAD units from the centreline. The centreline nodes (nose, spine and transom centre) have no twin and stay at `x = 0`. The spine node is the centreline vertex every face shares; the seeded mesh places it abeam of the shoulders. |
+| Ranges | X, the distance from the centreline, ranges from `0` to `28` CAD units and `y` from `-32` to `32`, both in `0.25`-unit steps. `z` defaults to `0` and ranges from `-12` to `12` in `0.5`-unit steps. All limits are inclusive. A height a panel gives a node is within the range and free of the step. |
+| Valid shape | No face folds or collapses to zero area in plan, and every panel is flat with its nodes inside the ranges. An edit that asks for a value breaking this, or one outside the ranges and symmetry limits, applies the closest valid on-step value to the request. Nodes edited together all take the closest on-step value that is valid as their shared value, whatever values they started from. |
+| Shoulder drag | Move the shoulder pair horizontally in or out, keeping `y` fixed, and `z` fixed unless a panel sets it, live on both sides. The handle follows the starboard shoulder's `x` and `y`, offset from the node so the node stays selectable, and edits the same distance the X slider shows for a shoulder, snapped to `0.25`-unit steps while dragging and under the same symmetry, range and valid-shape limits. It has no limits of its own. |
 | Mirrored faces | Every edit preserves symmetry, a gap-free shared seam at `x = 0`, and outward `+z` winding and normals on every face. Recalculate normals and palette steps from the edited geometry. |
 | Shading | Shade each mirrored face from its surface normal against a fixed directional upper-left (port-forward-above) light using the 11-step `ship` LCH ramp, `0` brightest to `10` darkest. A flat face at `z = 0` uses step `5`; no intermediate colors, manual per-face overrides, light rotation or complex multi-term scoring constants. |
 
@@ -77,7 +80,5 @@ Feature: Body shaping
   Scenario: Restore node positions
     Given the nose is at `y = -28`, `z = 3` and both shoulders are 10 from the centreline at `z = -1.5`
     When I reload ShipCAD in the same browser after autosave
-    Then every node returns at its saved `x`, `y` and `z`
-    When I export the SVG master and import it into a fresh ShipCAD workspace
     Then every node returns at its saved `x`, `y` and `z` with the same face shading
 ```

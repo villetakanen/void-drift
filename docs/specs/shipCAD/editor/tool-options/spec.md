@@ -1,8 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T05:40:18Z"
-verified: []
+  by: claude-code/claude-fable-5-2
+  at: "2026-11-30T11:33:54Z"
+verified:
+  - by: human:ville-takanen
+    at: "2026-11-30T11:18:08Z"
 ---
 
 # Tool options
@@ -18,7 +20,8 @@ The `Tool options` sheet occupies the [right-hand Standard dock](../../../design
 | Active tool | Pane content |
 | --- | --- |
 | Select Node | [Node options](../node-selection/tool-options/spec.md). |
-| Select Surface, Select Object | The text `No options`. |
+| Select Surface | [Surface options](../surface-selection/tool-options/spec.md). |
+| Select Mesh | The text `No options`. |
 
 ### Constraints
 
@@ -41,10 +44,10 @@ Feature: Tool options
     Given Select Node is active with two nodes selected
     Then the pane is titled Select Node, holds the Node options and fills the sheet above Backdrop
     When I choose Select Surface on the rail
-    Then the pane is titled Select Surface and shows No options without a control
+    Then the pane is titled Select Surface and holds the Surface options
+    When I choose Select Mesh on the rail
+    Then the pane is titled Select Mesh and shows No options without a control
     And the pane still fills the sheet above Backdrop, which stays at the bottom
-    When I choose Select Object on the rail
-    Then the pane is titled Select Object and shows No options
     When I choose Select Node on the rail
     Then the same two nodes are selected and the Node options show their values
 

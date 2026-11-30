@@ -1,10 +1,10 @@
 ---
 generated:
   by: claude-code/claude-fable-5-2
-  at: "2026-11-29T20:06:00Z"
+  at: "2026-11-30T11:33:54Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-29T14:20:50Z"
+    at: "2026-11-30T11:18:08Z"
 ---
 
 # Editor
@@ -22,7 +22,7 @@ Enlarge the model on an edge-to-edge bow-up stage over a centered one-CAD-unit g
 | CAD | `x` crosses the ship with negative port, positive starboard and `x = 0` at the centreline. Negative `y` is forward (bow, up on screen) and positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
 | Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit equals one game ship unit. |
 
-The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Object selection](object-selection/spec.md) own what each mode picks and its mode-specific interactions. [Body shaping](body-shaping/spec.md) owns the seeded body and its geometry rules. [Tool options](tool-options/spec.md) owns the right-docked pane of options for the active selection tool. [Backdrop](backdrop/spec.md) owns the last section of that pane's sheet and the stage layers behind the model: the grid, the reference image and the Practice sky.
+The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Mesh selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Tool options](tool-options/spec.md) owns the right-docked pane of options for the active selection tool. [Backdrop](backdrop/spec.md) owns the last section of that pane's sheet and the stage layers behind the model: the grid, the reference image and the Practice sky.
 
 | Stage input | Effect |
 | --- | --- |
@@ -34,7 +34,7 @@ The editor binds its surfaces to the shared [Selection](../selection/spec.md). [
 | Escape with the active stage selector focused | Clear the current selection and retain focus on the selector. |
 | Pointer moves or leaves | Set the hover candidate to the element under the pointer, or clear it over empty space or when the pointer leaves. |
 
-Stage selection clicks give focus to the stage selector. Selection gestures leave the mode and the remembered selections for the other kinds unchanged. The stage marks each selected element and distinguishes the hover candidate.
+Stage selection clicks give focus to the stage selector. In Select Surface these inputs treat the faces of a panel as one element, as [Surface selection](surface-selection/spec.md) defines. Selection gestures leave the mode and the remembered selections for the other kinds unchanged. The stage marks each selected element and distinguishes the hover candidate.
 
 ## Scenarios
 
@@ -49,7 +49,7 @@ Feature: Editor
     Then only the second face is selected
 
   Scenario: Navigate the current selection with the keyboard
-    Given the stage selector has focus in Select Node, Select Surface or Select Object
+    Given the stage selector has focus in Select Node, Select Surface or Select Mesh
     And one element is selected with a successor in the source model's order for that kind
     When I press ArrowRight without modifiers
     Then the selection moves to that successor even if it is to the left on the stage

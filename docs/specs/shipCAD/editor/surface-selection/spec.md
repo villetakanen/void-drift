@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-29T16:40:50Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-11-30T11:13:11Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-29T16:42:03Z"
+    at: "2026-11-30T11:18:08Z"
 ---
 
 # Surface selection
@@ -31,6 +31,16 @@ The stage keeps a keyboard position independently of the selected set. A stage c
 | `Enter`, `Space` | Face at the keyboard position. |
 
 Keyboard selection moves the position to the face selected.
+
+The faces of a [panel](../body-shaping/panels/spec.md) are selected together. A unit is a face that belongs to no panel, or all the faces of one panel. Wherever this spec or the Editor stage input rules select, toggle, traverse or hover a face, they act on that face's unit. [Surface options](tool-options/spec.md) holds the Link and Unlink commands for the selected faces.
+
+| Panel rule | Behaviour |
+| --- | --- |
+| Selection | The shared Selection still holds faces. Selecting a panel adds a reference to each of its faces, in model face order; deselecting it removes them all. A face inside a panel cannot be selected on its own; Unlink is the way back to its single faces. |
+| Twin panel | Selecting a panel leaves its twin panel unselected. A panel that is its own twin is one unit holding the faces of both sides. |
+| Hover | The hover candidate stays the one face under the pointer. The stage shows every face of that face's panel as hovered. |
+| Keyboard | A panel is one stop in the traversal order, at the place of its first face in model face order; its other faces are skipped. The keyboard position rests on that stop. |
+| Inner edges | The stage draws each edge shared by two faces of one panel dashed, whichever of the unselected, selected and hovered states the panel is in. Every other face edge stays solid. |
 
 ## Scenarios
 
@@ -77,4 +87,30 @@ Feature: Surface selection
     Given Select Surface is active with two faces selected and an text-entry control focused
     When I press Escape in that control
     Then both faces remain selected
+
+  Scenario: Select a panel as one unit
+    Given Select Surface is active with one unlinked port face selected
+    And two other port faces sharing an edge are a panel
+    Then the panel's shared edge is dashed and every other face edge is solid
+    When I move the pointer over one face of the panel
+    Then both of its faces are shown as hovered
+    When I Shift-click that face
+    Then the first face and both faces of the panel are selected
+    And no face of the twin panel is selected and the shared edge is still dashed
+    When I Shift-click the other face of the panel
+    Then only the first face is selected
+    When I click a face of the panel without Shift and the panel is then unlinked
+    Then the same two faces are selected and their shared edge is solid
+    When I click one of them without Shift
+    Then only that face is selected
+
+  Scenario: Traverse a panel as one stop
+    Given the second and fourth faces in model face order are a panel
+    And the first face is selected and the stage selector has focus
+    When I press ArrowRight
+    Then both faces of the panel are selected
+    When I press ArrowRight twice
+    Then the third face and then the fifth face is selected alone
+    When I press ArrowLeft twice
+    Then both faces of the panel are selected again
 ```

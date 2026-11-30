@@ -1,8 +1,10 @@
 ---
 generated:
   by: claude-code/claude-fable-5-2
-  at: "2026-11-29T20:02:22Z"
-verified: []
+  at: "2026-11-30T11:15:22Z"
+verified:
+  - by: human:ville-takanen
+    at: "2026-11-30T11:18:08Z"
 ---
 
 # Node options
@@ -29,6 +31,7 @@ Tool options owns how an option shows shared, `Mixed` and missing values, applie
 | --- | --- |
 | Mirror twins | A node and its mirror twin share all three values, so a selected pair never reads `Mixed`. An edit moves the twin with its node, whether or not the twin is selected. |
 | Centreline lock | While the selection includes a centreline node, X is disabled for the whole selection and still shows its value or `Mixed`. Y and Z height stay enabled. |
+| Panel heights | [Panel flatness](../../body-shaping/panels/flatness/spec.md) can give a node a height off the `0.5` step. When every selected node shares one such height, Z height shows the exact height to two decimals, with its knob there. The first arrow key or drag step moves to the next `0.5` step in that direction; later steps are `0.5`. |
 | Closest valid | When Body shaping applies the closest valid value instead of the requested one, the slider shows the value applied. |
 
 ## Scenarios
@@ -61,6 +64,19 @@ Feature: Node options
     Then Z height shows Mixed with its knob at 2.5
     When I focus Z height and press ArrowUp
     Then the nose and both shoulders are at `z = 3` and Z height shows 3
+
+  Scenario: Step from a height a panel set
+    Given Select Node is active with only the spine selected, at the height `z = 3.12` a panel gave it
+    Then Z height shows 3.12
+    When I focus Z height and press ArrowUp
+    Then the spine is at `z = 3.5` and Z height shows 3.5
+    When I press ArrowUp again
+    Then the spine is at `z = 4`
+
+  Scenario: Step down from a height a panel set
+    Given Select Node is active with only the spine selected, at the height `z = 3.12` a panel gave it
+    When I focus Z height and press ArrowDown
+    Then the spine is at `z = 3`
 
   Scenario: Select no node
     Given Select Node is active with no node selected
