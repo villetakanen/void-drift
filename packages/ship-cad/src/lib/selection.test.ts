@@ -2,15 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SHOULDER_WIDTH,
   faceCentroid,
+  PRIMARY_BODY_ID,
+  seedModel,
+} from "./body";
+import { resolveFaces } from "./model";
+import {
   HEIGHT_MAX,
   HEIGHT_MIN,
   MIRROR_X_MIN,
-  PRIMARY_BODY_ID,
-  seedModel,
+  type Model,
+  modelSchema,
   X_MAX,
-} from "./body";
-import { resolveFaces } from "./model";
-import { type Model, modelSchema } from "./model-schema";
+} from "./model-schema";
 import { validateModel } from "./model-validity";
 import {
   addToSelection,

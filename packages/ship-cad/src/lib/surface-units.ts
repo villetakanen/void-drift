@@ -40,13 +40,18 @@ export function stepStop(model: Model, faceId: string, delta: number): string {
 // them, with the faces that share it in model face order.
 export type FaceEdge = { from: string; to: string; faces: string[] };
 
+// An undirected edge's key. Identities are any non-empty strings, so the key
+// is their JSON pair, never a join on a separator they may hold.
+const edgeKey = (from: string, to: string) =>
+  JSON.stringify(from < to ? [from, to] : [to, from]);
+
 function edgesOf(model: Model): Map<string, FaceEdge> {
   const edges = new Map<string, FaceEdge>();
   for (const face of model.faces)
     for (let i = 0; i < 3; i++) {
       const from = face.nodes[i];
       const to = face.nodes[(i + 1) % 3];
-      const key = from < to ? `${from}\n${to}` : `${to}\n${from}`;
+      const key = edgeKey(from, to);
       const edge = edges.get(key);
       if (edge) edge.faces.push(face.id);
       else edges.set(key, { from, to, faces: [face.id] });
@@ -83,7 +88,7 @@ export function outerEdgesOfPanelFaces(
     for (let i = 0; i < 3; i++) {
       const from = face.nodes[i];
       const to = face.nodes[(i + 1) % 3];
-      const key = from < to ? `${from}\n${to}` : `${to}\n${from}`;
+      const key = edgeKey(from, to);
       const edge = edges.get(key);
       if (edge && !inner.has(edge)) outer.push({ from, to });
     }

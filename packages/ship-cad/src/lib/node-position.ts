@@ -17,6 +17,7 @@ import { modelProblem } from "./model-validity";
 import {
   adjustHeights,
   chooseAdjustment,
+  type FlatnessChoice,
   type FlatnessEdit,
   planeHeightAt,
 } from "./panel-flatness";
@@ -75,12 +76,32 @@ export function readout(values: readonly number[], step: number): Readout {
 // Mixed knob) wins. The model is unchanged when no value is valid. Every node
 // keeps its identity and its place in the model's order. X cannot be set on a
 // centreline node; unknown node ids and non-finite requests are rejected.
+//
+// A drag passes the choice its first step made as `held`, so Panel flatness
+// moves the same nodes throughout the drag: no value then falls back to
+// another choice. Without it, each edit chooses for itself.
 export function setNodeAxis(
   model: Model,
   ids: readonly string[],
   axis: NodeAxis,
   request: number,
+  held?: FlatnessChoice,
 ): Model {
+  return editNodeAxis(model, ids, axis, request, held).model;
+}
+
+// `setNodeAxis` with the choice of nodes Panel flatness made, for a drag to
+// hold: `held` when given, else the one made at the closest on-step value.
+// Null when no choice keeps the panels flat there, or when that value is the
+// nodes' shared current one: an edit that asks for no change has no choice to
+// hold.
+export function editNodeAxis(
+  model: Model,
+  ids: readonly string[],
+  axis: NodeAxis,
+  request: number,
+  held?: FlatnessChoice,
+): { model: Model; choice: FlatnessChoice | null } {
   if (!Number.isFinite(request))
     throw new RangeError("Requested value must be finite");
   const byId = new Map(model.nodes.map((node) => [node.id, node]));
@@ -91,7 +112,7 @@ export function setNodeAxis(
       throw new RangeError(`X is locked for a centreline node: ${id}`);
     return node;
   });
-  if (!targets.length) return model;
+  if (!targets.length) return { model, choice: held ?? null };
   const { min, max, step } = AXIS_LIMITS[axis];
   const current = readout(
     targets.map((node) => axisValue(node, axis)),
@@ -139,14 +160,21 @@ export function setNodeAxis(
     };
     return { model: next, edit: { free } };
   };
-  const target = editAt(candidates[0]);
-  const choice = chooseAdjustment(target.model, target.edit);
+  let choice: FlatnessChoice | null = held ?? null;
+  if (!held) {
+    const target = editAt(candidates[0]);
+    choice = chooseAdjustment(target.model, target.edit);
+  }
+  const unchanged = current.kind === "value" && candidates[0] === current.value;
+  const made = held ?? (unchanged ? null : choice);
   for (const value of candidates) {
     const { model: planned, edit } = editAt(value);
-    const next =
-      (choice && adjustHeights(planned, edit, choice)) ??
-      adjustHeights(planned, edit);
-    if (next && modelProblem(next) === null) return next;
+    const next = held
+      ? adjustHeights(planned, edit, held)
+      : ((choice && adjustHeights(planned, edit, choice)) ??
+        adjustHeights(planned, edit));
+    if (next && modelProblem(next) === null)
+      return { model: next, choice: made };
   }
-  return model;
+  return { model, choice: made };
 }

@@ -13,18 +13,18 @@ import { devicePixelRatio } from "svelte/reactivity/window";
 import {
   bodyBounds,
   faceCentroid,
-  MIRROR_X_MIN,
   PRIMARY_BODY_ID,
   screenToCad,
-  X_MAX,
-  X_MIN,
 } from "../lib/body";
 import { cockpitShapes } from "../lib/cockpit";
 import { fillGroups, meshOutlines, resolveFaces } from "../lib/model";
 import {
   type CockpitPart,
   cockpitPartSchema,
+  MIRROR_X_MIN,
   type NodeAxis,
+  X_MAX,
+  X_MIN,
 } from "../lib/model-schema";
 import { AXIS_LIMITS, axisValue, readout } from "../lib/node-position";
 import { canUnlink, linkState } from "../lib/panels";
@@ -52,7 +52,11 @@ import BackdropLayers from "./BackdropLayers.svelte";
 import BackdropSection from "./BackdropSection.svelte";
 import { BackdropState } from "./backdrop-state.svelte";
 import FlightPreview from "./FlightPreview.svelte";
-import { SHOULDER_HANDLE_NODE, ShipCadModelState } from "./model-state.svelte";
+import {
+  type NodeDrag,
+  SHOULDER_HANDLE_NODE,
+  ShipCadModelState,
+} from "./model-state.svelte";
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
 
 let { cockpits = [] }: { cockpits?: CockpitPart[] } = $props();
@@ -90,6 +94,8 @@ let toolOptions = $state<HTMLDivElement>();
 let dragging = $state(false);
 let pointerId: number | undefined;
 let dragOffsetCad = 0;
+// The shoulder drag's edit session, from press to release.
+let shoulderDrag: NodeDrag | undefined;
 // The one owner of model changes: it revalidates the selection in the same
 // mutation that commits a change. The closure runs only after both exist.
 const modelState = new ShipCadModelState(
@@ -226,25 +232,31 @@ const nodeOptions = $derived(
     locked: axis === "x" && selectedNodes.some((node) => !node.mirror),
   })),
 );
-// A pointer drag on an option's slider that began at a shared value: the first
-// drag step from an off-step value goes to the next step in its direction.
+// A pointer drag on an option's slider, armed only by a press on the slider's
+// range input, never on its label or value text. From a shared value (`start`)
+// the first drag step from an off-step value goes to the next step in its
+// direction; Mixed has no start. The drag holds one edit session.
 let optionDrag: {
   axis: NodeAxis;
-  start: number;
+  start: number | null;
   x: number;
   moved: number;
+  session: NodeDrag;
 } | null = null;
 function startOptionDrag(
   event: PointerEvent,
   option: (typeof nodeOptions)[number],
 ) {
+  const onSlider =
+    event.target instanceof HTMLInputElement && event.target.type === "range";
   optionDrag =
-    option.shown.kind === "value" && !option.locked
+    onSlider && option.shown.kind !== "none" && !option.locked
       ? {
           axis: option.axis,
-          start: option.shown.value,
+          start: option.shown.kind === "value" ? option.shown.value : null,
           x: event.clientX,
           moved: 0,
+          session: {},
         }
       : null;
 }
@@ -254,11 +266,12 @@ function startOptionDrag(
 function moveOptionDrag(event: PointerEvent) {
   if (!optionDrag) return;
   optionDrag.moved = event.clientX - optionDrag.x;
-  const { axis, start, moved } = optionDrag;
+  const { axis, start, moved, session } = optionDrag;
   const { step, min, max } = AXIS_LIMITS[axis];
   const shown = nodeOptions.find((option) => option.axis === axis)?.shown;
   if (
     !moved ||
+    start === null ||
     !isOffStep(start, step) ||
     shown?.kind !== "value" ||
     shown.value !== start
@@ -269,19 +282,17 @@ function moveOptionDrag(event: PointerEvent) {
     selectedNodeIds,
     axis,
     Math.min(max, Math.max(min, next)),
+    session,
   );
 }
 function setNodeOption(axis: NodeAxis, value: number) {
-  let applied: number | null = value;
-  if (optionDrag?.axis === axis)
-    applied = dragFrom(
-      optionDrag.start,
-      AXIS_LIMITS[axis].step,
-      value,
-      optionDrag.moved,
-    );
+  const drag = optionDrag?.axis === axis ? optionDrag : null;
+  const applied =
+    drag && drag.start !== null
+      ? dragFrom(drag.start, AXIS_LIMITS[axis].step, value, drag.moved)
+      : value;
   if (applied === null) return;
-  modelState.setNodeAxis(selectedNodeIds, axis, applied);
+  modelState.setNodeAxis(selectedNodeIds, axis, applied, drag?.session);
 }
 // A shared value off its step (a height a panel set) is shown exactly. The
 // native range input snaps it to the step, so the first arrow key steps to the
@@ -320,13 +331,21 @@ function toggleFace(id: string) {
   if (selection.isSelected(surfaceRef(id))) lastFaceId = unitStop(model, id);
 }
 // Surface options: Link and Unlink for the selected faces, in selection order.
-const selectedFaceIds = $derived(
-  selection.mode === "surface"
-    ? selection.current
-        .filter((ref) => ref.kind === "surface")
-        .map((ref) => ref.id)
-    : [],
-);
+// Read from the surface selection itself, which a hover change leaves as it
+// was, and kept while its faces are the same, so Link's plan reruns only when
+// the selection or the model changes.
+let lastSelectedFaceIds: string[] = [];
+const selectedFaceIds = $derived.by(() => {
+  const ids =
+    selection.mode === "surface"
+      ? selection.of("surface").map((ref) => ref.id)
+      : [];
+  const same =
+    ids.length === lastSelectedFaceIds.length &&
+    ids.every((id, i) => id === lastSelectedFaceIds[i]);
+  if (!same) lastSelectedFaceIds = ids;
+  return lastSelectedFaceIds;
+});
 const linkStatus = $derived(
   selection.mode === "surface"
     ? linkState(model, selectedFaceIds)
@@ -356,6 +375,7 @@ function cancelShoulderDrag() {
     shoulderHandle.releasePointerCapture(pointerId);
   pointerId = undefined;
   dragging = false;
+  shoulderDrag = undefined;
 }
 async function activateMode(next: SelectionMode) {
   const focused = document.activeElement;
@@ -370,7 +390,10 @@ async function activateMode(next: SelectionMode) {
 }
 // Body editing reacts to the mode: any other mode than Node cancels a drag.
 $effect(() => {
-  if (selection.mode !== "node") cancelShoulderDrag();
+  if (selection.mode !== "node") {
+    cancelShoulderDrag();
+    optionDrag = null;
+  }
 });
 function windowKey(event: KeyboardEvent) {
   if (isEditableShortcutTarget(event.target)) return;
@@ -395,7 +418,13 @@ function stagePoint(event: MouseEvent) {
 function stageClick(event: MouseEvent) {
   const point = stagePoint(event);
   if (!point) return;
-  const hit = hitTestElement(model, point, selection.mode, nodePickRadius);
+  const hit = hitTestElement(
+    model,
+    point,
+    selection.mode,
+    nodePickRadius,
+    faces,
+  );
   if (hit) selection.setHover(hit);
   else selection.clearHover();
   if (!hit) {
@@ -525,7 +554,7 @@ function moveShoulder(event: PointerEvent) {
     stageHeight,
     editorScale,
   ).x;
-  modelState.setShoulderWidth(pointerX + dragOffsetCad);
+  modelState.setShoulderWidth(pointerX + dragOffsetCad, shoulderDrag);
 }
 function startDrag(event: PointerEvent & { currentTarget: HTMLDivElement }) {
   if (event.button !== 0 || pointerId !== undefined || !stageElement) return;
@@ -540,6 +569,7 @@ function startDrag(event: PointerEvent & { currentTarget: HTMLDivElement }) {
     editorScale,
   ).x;
   pointerId = event.pointerId;
+  shoulderDrag = {};
   dragOffsetCad = shoulderWidth - pointerX;
   dragging = true;
   event.currentTarget.setPointerCapture(event.pointerId);
@@ -549,6 +579,7 @@ function endDrag(event: PointerEvent) {
   if (event.pointerId !== pointerId) return;
   pointerId = undefined;
   dragging = false;
+  shoulderDrag = undefined;
 }
 function shoulderKey(event: KeyboardEvent) {
   let next = shoulderWidth;
@@ -731,7 +762,13 @@ $effect(() => {
         onpointermove={(event) => {
           const point = stagePoint(event);
           const hit = point
-            ? hitTestElement(model, point, selection.mode, nodePickRadius)
+            ? hitTestElement(
+                model,
+                point,
+                selection.mode,
+                nodePickRadius,
+                faces,
+              )
             : null;
           if (hit) selection.setHover(hit);
           else selection.clearHover();
@@ -1048,11 +1085,13 @@ $effect(() => {
   stroke: var(--color-text);
   stroke-width: 2px;
 }
+/* The keyboard position's unit, shown while nothing is selected: a heavier
+   focus-ring stroke. Its outer edges stay solid and its inner edges keep
+   their dash, so only inner edges are ever dashed. */
 .selector:focus-visible
   :is(polygon:not(.in-panel), .edges, .inner-edge).active {
   stroke: var(--color-focus-ring);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 3;
+  stroke-width: var(--focus-ring-width);
 }
 .centroid {
   fill: var(--color-selected);

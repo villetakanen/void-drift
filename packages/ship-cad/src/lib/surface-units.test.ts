@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
-import { fillGroups, resolveFaces } from "./model";
+import { fillGroups, panelPlane, resolveFaces, shadeOf } from "./model";
 import type { Model } from "./model-schema";
 import { link } from "./panels";
 import {
@@ -95,23 +95,40 @@ describe("inner edges", () => {
 });
 
 describe("panel shading", () => {
+  // A tilted plane whose heights carry rounding noise that differs from node
+  // to node, well inside the flatness tolerance.
+  const plane = (x: number, y: number) => 0.1 * x - 0.3 * y + 0.7;
+  const noisy = (panels: Model["panels"]): Model => ({
+    ...seed,
+    nodes: seed.nodes.map((node, i) => ({
+      ...node,
+      z: plane(node.x, node.y) + (i % 2 ? 1e-9 : -2e-9),
+    })),
+    panels,
+  });
+
   it("gives a panel's faces one normal and shade step despite float noise", () => {
-    // A plane whose heights carry rounding noise at each node.
-    const plane = (x: number, y: number) => 0.1 * x - 0.3 * y + 0.7;
-    const tilted: Model = {
-      ...seed,
-      nodes: seed.nodes.map((node) => ({
-        ...node,
-        z: plane(node.x, node.y) + (node.x > 0 ? 1e-9 : -1e-9),
-      })),
-      panels: [{ faces: [NOSE, TIP] }],
-    };
+    const tilted = noisy([{ faces: [NOSE, TIP] }]);
     const faces = resolveFaces(tilted);
     const [nose, tip] = [NOSE, TIP].map((f) =>
       faces.find((resolved) => resolved.id === f),
     );
-    expect(tip?.normal).toEqual(nose?.normal);
-    expect(tip?.shade).toBe(nose?.shade);
+    if (!nose || !tip) throw new Error("faces not resolved");
+    // The faces' own triangles disagree; the panel's plane overrides them.
+    expect(shadeOf(tip.vertices).normal).not.toEqual(
+      shadeOf(nose.vertices).normal,
+    );
+    expect(tip.normal).toEqual(nose.normal);
+    expect(tip.shade).toBe(nose.shade);
+  });
+
+  it("does not depend on the order a panel lists its faces in", () => {
+    const forward = noisy([{ faces: [NOSE, TIP] }]);
+    const backward = noisy([{ faces: [TIP, NOSE] }]);
+    expect(panelPlane(backward, backward.panels[0])).toEqual(
+      panelPlane(forward, forward.panels[0]),
+    );
+    expect(resolveFaces(backward)).toEqual(resolveFaces(forward));
   });
 });
 

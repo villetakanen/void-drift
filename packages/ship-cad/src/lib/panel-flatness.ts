@@ -75,13 +75,12 @@ function equationsOf(model: Model, classes: Classes): Equation[] {
   const faces = new Map(model.faces.map((face) => [face.id, face]));
   const equations: Equation[] = [];
   for (const panel of model.panels) {
-    const ids = [
-      ...new Set(panel.faces.flatMap((id) => faces.get(id)?.nodes ?? [])),
-    ];
-    const points = ids
-      .map((id) => nodes.get(id))
-      .filter((node): node is ModelNode => !!node);
-    const base = basisOf(panel, faces, nodes);
+    // The panel's nodes in model node order, whatever its faces' order.
+    const ids = new Set(
+      panel.faces.flatMap((id) => faces.get(id)?.nodes ?? []),
+    );
+    const points = model.nodes.filter((node) => ids.has(node.id));
+    const base = basisOf(model, panel, nodes);
     if (!base) continue;
     const [p, q, r] = base;
     const det = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
@@ -106,15 +105,18 @@ function equationsOf(model: Model, classes: Classes): Equation[] {
   return equations;
 }
 
-// The first face of the panel, in its own order, that spans an area in plan.
+// The first face of the panel, in model face order, that spans an area in
+// plan. The order the panel lists its faces in never changes it.
 function basisOf(
+  model: Model,
   panel: Panel,
-  faces: ReadonlyMap<string, Model["faces"][number]>,
   nodes: ReadonlyMap<string, ModelNode>,
 ): [ModelNode, ModelNode, ModelNode] | null {
-  for (const id of panel.faces) {
-    const points = faces.get(id)?.nodes.map((node) => nodes.get(node));
-    if (!points || points.some((point) => !point)) continue;
+  const members = new Set(panel.faces);
+  for (const face of model.faces) {
+    if (!members.has(face.id)) continue;
+    const points = face.nodes.map((node) => nodes.get(node));
+    if (points.some((point) => !point)) continue;
     const [p, q, r] = points as ModelNode[];
     const det = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
     if (Math.abs(det) > EPSILON) return [p, q, r];

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { shipColors } from "./colormaps";
 
 export const HEIGHT_MIN = -12;
 export const HEIGHT_MAX = 12;
@@ -16,38 +15,9 @@ export const Y_MIN = -32;
 export const Y_MAX = 32;
 export const Y_STEP = 0.25;
 
-// The seeded body's shoulder distance from the centreline and row.
-export const DEFAULT_SHOULDER_WIDTH = 14;
-export const SHOULDER_Y = 0;
-
-// A seed shoulder distance: any distance a mirrored node may take.
-export const shoulderWidthSchema = z
-  .number()
-  .finite()
-  .min(MIRROR_X_MIN)
-  .max(X_MAX);
-
 // A node's height: any finite z inside the range. The 0.5 step is a rule for
 // the values an edit sets, not for what the model can hold.
 export const heightSchema = z.number().finite().min(HEIGHT_MIN).max(HEIGHT_MAX);
-
-export const cadPoint2DSchema = z.object({
-  x: z.number().finite(),
-  y: z.number().finite(),
-});
-export const bodyBoundsSchema = z.object({
-  minX: z.number().finite(),
-  maxX: z.number().finite(),
-  width: z.number().finite(),
-  minY: z.number().finite(),
-  maxY: z.number().finite(),
-  length: z.number().finite(),
-  minZ: z.number().finite(),
-  maxZ: z.number().finite(),
-  relief: z.number().finite(),
-});
-export type CadPoint2D = z.infer<typeof cadPoint2DSchema>;
-export type BodyBounds = z.infer<typeof bodyBoundsSchema>;
 
 const vertexSchema = z.object({
   x: z.number().finite(),
@@ -138,18 +108,3 @@ export const modelSchema = z.object({
   panels: z.array(panelSchema),
 });
 export type Model = z.infer<typeof modelSchema>;
-
-// A face with its derived facts, for drawing, previews and hit-testing.
-export type ResolvedFace = {
-  id: string;
-  mesh: string;
-  nodes: ModelFace["nodes"];
-  vertices: [Vertex, Vertex, Vertex];
-  // Unit surface normal; outward faces have z > 0.
-  normal: Vertex;
-  // The side of the centreline the face's centroid is on.
-  side: "port" | "starboard" | "centre";
-  // The facet class under ShipCAD's fixed light: 0 brightest to 10 darkest.
-  shade: number;
-  color: (typeof shipColors)[number];
-};

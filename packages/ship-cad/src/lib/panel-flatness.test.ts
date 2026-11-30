@@ -178,6 +178,52 @@ describe("Panel flatness", () => {
   });
 });
 
+describe("Panel order", () => {
+  it("gives the same heights whatever order a panel lists its faces in", () => {
+    const reversed = FRONT.map((p) => panel(...[...p.faces].reverse()));
+    const model = withHeights({ ...seed, panels: FRONT }, { nose: 1e-7 });
+    const other = { ...model, panels: reversed };
+    const ids = [id("port-shoulder")];
+    expect(setNodeAxis(other, ids, "z", 2).nodes).toEqual(
+      setNodeAxis(model, ids, "z", 2).nodes,
+    );
+    expect(setNodeAxis(other, ids, "x", 10).nodes).toEqual(
+      setNodeAxis(model, ids, "x", 10).nodes,
+    );
+  });
+});
+
+describe("Held choice", () => {
+  it("moves the same nodes at every value of a drag", () => {
+    // Pinning the nose and spine would move the wing tips; a drag that holds
+    // the shoulders keeps moving them instead.
+    const model = { ...seed, panels: FRONT };
+    const ids = [id("nose"), id("spine")];
+    const held = [id("port-shoulder")];
+    expect(
+      chooseAdjustment(model, { pinned: new Map([[ids[0], 2]]) }),
+    ).not.toEqual(held);
+    let next = model;
+    for (const [value, shoulder] of [
+      [2, -2],
+      [3, -3],
+      [4, -4],
+    ]) {
+      next = setNodeAxis(next, ids, "z", value, held);
+      expect(z(next, "nose")).toBe(value);
+      expect(z(next, "spine")).toBe(value);
+      expect(z(next, "port-shoulder")).toBe(shoulder);
+      expect(z(next, "starboard-shoulder")).toBe(shoulder);
+      expect(z(next, "port-wing-tip")).toBe(0);
+      valid(next);
+    }
+    // Without a held choice each edit chooses for itself: the wing tips.
+    const free = setNodeAxis(model, ids, "z", 4);
+    expect(z(free, "port-shoulder")).toBe(0);
+    expect(z(free, "port-wing-tip")).toBe(2);
+  });
+});
+
 describe("Constraints order", () => {
   it("prefers the smallest largest change among equally few nodes", () => {
     // Pinning the nose and spine leaves the shoulders (to -6) or the wing

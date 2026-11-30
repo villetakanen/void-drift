@@ -70,7 +70,7 @@ test("Surface options link and unlink the selection and follow it", async ({
   await expect(s.innerEdges).toHaveCount(0);
 
   // Link keeps both faces selected; the panel and its twin each get a dashed
-  // inner edge and one shade step.
+  // inner edge.
   await s.link.click();
   await expect(s.selected).toHaveCount(2);
   await expect(s.link).toBeDisabled();
@@ -78,6 +78,15 @@ test("Surface options link and unlink the selection and follow it", async ({
   await expect(s.innerEdges).toHaveCount(2);
   await expect(s.innerEdges.first()).not.toHaveCSS("stroke-dasharray", "none");
   await expect(s.rail("Select Surface")).toBeChecked();
+
+  // Only Select Surface draws inner edges.
+  await s.rail("Select Node").click();
+  await expect(s.innerEdges).toHaveCount(0);
+  await s.rail("Select Mesh").click();
+  await expect(s.innerEdges).toHaveCount(0);
+  await s.rail("Select Surface").click();
+  await expect(s.innerEdges).toHaveCount(2);
+  await expect(s.selected).toHaveCount(2);
 
   // Clicking one face selects the panel; another unit makes both available.
   await s.pick(0);
@@ -202,6 +211,16 @@ test("Z height steps from a height a panel set", async ({ page }) => {
   // The native input rounds a press on the knob to the nearest step; the
   // first drag step goes to the next step in the drag's direction instead.
   await spineAtPanelHeight(await setup(page));
+  // A press on the option's label, not its slider, arms no drag step.
+  const label = await page
+    .locator("label", { hasText: /^Z height$/ })
+    .boundingBox();
+  if (!label) throw new Error("Z height label not laid out");
+  await page.mouse.move(label.x + 4, label.y + label.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(label.x + 5, label.y + label.height / 2);
+  await page.mouse.up();
+  await expect(s.zHeight).toHaveAttribute("aria-valuetext", "3.12 u");
   const box = await s.zHeight.boundingBox();
   if (!box) throw new Error("Z height not laid out");
   const knob = {

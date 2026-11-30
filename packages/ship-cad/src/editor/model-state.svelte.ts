@@ -1,11 +1,19 @@
 import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
 import type { CockpitPart, Model, NodeAxis } from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
-import { setNodeAxis } from "../lib/node-position";
+import { editNodeAxis } from "../lib/node-position";
+import type { FlatnessChoice } from "../lib/panel-flatness";
 import { link, unlink } from "../lib/panels";
 
 // The node the shoulder handle edits.
 export const SHOULDER_HANDLE_NODE = `${PRIMARY_BODY_ID}/starboard-shoulder`;
+
+// One pointer drag of a node edit, such as the shoulder handle or a Node
+// options slider. It holds the choice of nodes Panel flatness made at the
+// drag's first step that asked for a change, so every later step moves the
+// same nodes. The editor starts one on press and drops it on release, cancel
+// or mode change; keyboard steps and single changes pass none.
+export type NodeDrag = { choice?: FlatnessChoice };
 
 // Owns the model, the one source of every node's position, so a model change
 // has one place where it is committed. Each setter applies the closest valid
@@ -38,13 +46,27 @@ export class ShipCadModelState {
   }
 
   // Sets one axis of each named node, and its mirror twin, to one shared value:
-  // the closest valid on-step value to the request.
-  setNodeAxis(ids: readonly string[], axis: NodeAxis, value: number) {
-    this.#model = setNodeAxis(this.#model, ids, axis, value);
+  // the closest valid on-step value to the request. A drag keeps the choice
+  // of nodes its first step made.
+  setNodeAxis(
+    ids: readonly string[],
+    axis: NodeAxis,
+    value: number,
+    drag?: NodeDrag,
+  ) {
+    const { model, choice } = editNodeAxis(
+      this.#model,
+      ids,
+      axis,
+      value,
+      drag?.choice,
+    );
+    if (drag && !drag.choice && choice) drag.choice = choice;
+    this.#model = model;
     this.#onChange();
   }
-  setShoulderWidth(width: number) {
-    this.setNodeAxis([SHOULDER_HANDLE_NODE], "x", width);
+  setShoulderWidth(width: number, drag?: NodeDrag) {
+    this.setNodeAxis([SHOULDER_HANDLE_NODE], "x", width, drag);
   }
 
   // Links the selected faces, given in selection order, into one panel and

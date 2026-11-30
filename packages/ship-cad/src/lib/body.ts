@@ -1,38 +1,24 @@
+import { z } from "zod";
+import type { BodyBounds, CadPoint2D, ResolvedFace } from "./model";
 import {
-  type BodyBounds,
-  type CadPoint2D,
   DEFAULT_HEIGHT,
-  DEFAULT_SHOULDER_WIDTH,
-  type Model,
-  type ModelFace,
-  type ModelNode,
-  type ResolvedFace,
-  SHOULDER_Y,
-  shoulderWidthSchema,
-} from "./model-schema";
-
-export {
-  DEFAULT_HEIGHT,
-  DEFAULT_SHOULDER_WIDTH,
-  HEIGHT_MAX,
-  HEIGHT_MIN,
-  HEIGHT_STEP,
   MIRROR_X_MIN,
   type Model,
   type ModelFace,
   type ModelNode,
-  type ModelPart,
-  type NodeAxis,
-  type ResolvedFace,
-  SHOULDER_Y,
-  type Vertex,
   X_MAX,
-  X_MIN,
-  X_STEP,
-  Y_MAX,
-  Y_MIN,
-  Y_STEP,
 } from "./model-schema";
+
+// The seeded body's shoulder distance from the centreline and row.
+export const DEFAULT_SHOULDER_WIDTH = 14;
+export const SHOULDER_Y = 0;
+
+// A seed shoulder distance: any distance a mirrored node may take.
+export const shoulderWidthSchema = z
+  .number()
+  .finite()
+  .min(MIRROR_X_MIN)
+  .max(X_MAX);
 
 // Identity of the seeded mesh.
 export const PRIMARY_BODY_ID = "body";

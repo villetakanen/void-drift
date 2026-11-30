@@ -1,7 +1,12 @@
 import { hitTestFace } from "./body";
 import { hitCockpit } from "./cockpit";
-import { faceTwin, resolveFaces } from "./model";
-import type { CadPoint2D, Model } from "./model-schema";
+import {
+  type CadPoint2D,
+  faceTwin,
+  type ResolvedFace,
+  resolveFaces,
+} from "./model";
+import type { Model } from "./model-schema";
 import { createSelectionState, replaceSelection } from "./selection";
 import {
   ELEMENT_KINDS,
@@ -52,29 +57,37 @@ export function modelResolver(model: Model): (ref: ElementRef) => boolean {
 // The element a CAD point hits for a mode's kind, or null. `nodeTolerance` is
 // the node pick radius in CAD units; a tolerance that is not a positive finite
 // number picks no node. Overlaps, shared edges and seams hit the last drawn face in
-// model order; a Mesh hit is the mesh that owns the face hit.
+// model order; a Mesh hit is the mesh that owns the face hit. `faces` are the
+// model's resolved faces in model order; a caller that already holds them
+// passes them so a pointer move resolves nothing again.
 export function hitTestElement(
   model: Model,
   point: CadPoint2D,
   mode: ElementKind,
   nodeTolerance: number,
+  faces?: readonly ResolvedFace[],
 ): ElementRef | null {
   if (mode === "mesh") {
+    const resolved = faces ?? resolveFaces(model);
     for (let i = model.parts.length - 1; i >= 0; i--) {
       const part = model.parts[i];
       if (
         part.kind === "cockpit"
           ? hitCockpit(part, point)
-          : hitTestFace(resolveFaces(model, part.id), point) !== null
+          : hitTestFace(
+              resolved.filter((face) => face.mesh === part.id),
+              point,
+            ) !== null
       )
         return { kind: "mesh", id: part.id };
     }
     return null;
   }
   if (mode === "surface") {
-    const index = hitTestFace(resolveFaces(model), point);
+    const resolved = faces ?? resolveFaces(model);
+    const index = hitTestFace(resolved, point);
     if (index === null) return null;
-    return { kind: "surface", id: model.faces[index].id };
+    return { kind: "surface", id: resolved[index].id };
   }
   if (!(Number.isFinite(nodeTolerance) && nodeTolerance > 0)) return null;
   // Nodes are drawn in model order; the last drawn hit wins, even when

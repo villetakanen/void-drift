@@ -2,26 +2,26 @@ import { describe, expect, it } from "vitest";
 import {
   bodyBounds,
   bodyOutline,
-  DEFAULT_HEIGHT,
   DEFAULT_SHOULDER_WIDTH,
   faceCentroid,
-  HEIGHT_MAX,
-  HEIGHT_MIN,
-  HEIGHT_STEP,
   hitTestFace,
-  MIRROR_X_MIN,
   SHOULDER_Y,
   screenToCad,
   seedModel,
-  X_MAX,
+  shoulderWidthSchema,
 } from "./body";
 import { shipColors } from "./colormaps";
 import { meshOutlines, resolveFaces } from "./model";
 import {
+  DEFAULT_HEIGHT,
+  HEIGHT_MAX,
+  HEIGHT_MIN,
+  HEIGHT_STEP,
   heightSchema,
+  MIRROR_X_MIN,
   type Model,
   modelSchema,
-  shoulderWidthSchema,
+  X_MAX,
 } from "./model-schema";
 import { modelProblem } from "./model-validity";
 import { AXIS_LIMITS, snapToStep } from "./node-position";

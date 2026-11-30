@@ -1,5 +1,6 @@
 import { FIGHTER, SCOUT, WASP } from "@void-drift/mode-a";
-import type { CadPoint2D, PlacedCockpit } from "./model-schema";
+import type { CadPoint2D } from "./model";
+import type { PlacedCockpit } from "./model-schema";
 
 // The production polygon renderer paints a 0.35-unit mitered outline.
 // Offset its perimeter by half that width so picks and frames include the trim.

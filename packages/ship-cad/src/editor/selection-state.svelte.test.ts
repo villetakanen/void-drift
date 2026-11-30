@@ -13,7 +13,7 @@ import {
   toggleSelection,
 } from "../lib/selection";
 import type { ElementKind, ElementRef } from "../lib/selection-schema";
-import { ShipCadModelState } from "./model-state.svelte";
+import { type NodeDrag, ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection } from "./selection-state.svelte";
 
 const ref = (kind: ElementKind, id: string): ElementRef => ({ kind, id });
@@ -250,6 +250,43 @@ describe("ShipCadModelState", () => {
     expect(
       () => new ShipCadModelState(() => {}, [{ ...cockpit, id: "body/nose" }]),
     ).toThrow(/Duplicate identity/);
+  });
+
+  it("keeps the selection when faces are linked and unlinked", () => {
+    const modelState = new ShipCadModelState(() => selection.revalidate());
+    const selection = new ShipCadSelection(
+      () => modelState.model,
+      createSelectionState("surface"),
+    );
+    selection.replace([faceA, faceB]);
+    selection.setHover(faceC);
+    const ids = selection.of("surface").map((face) => face.id);
+    selection.replace(modelState.link(ids).map((id) => ref("surface", id)));
+    expect(modelState.model.panels).toHaveLength(2);
+    expect(selection.current).toEqual([faceA, faceB]);
+    expect(selection.hover).toEqual(faceC);
+    modelState.unlink(ids);
+    expect(modelState.model.panels).toEqual([]);
+    expect(selection.current).toEqual([faceA, faceB]);
+  });
+
+  it("holds a drag's first choice of nodes until the drag ends", () => {
+    const modelState = new ShipCadModelState(() => {});
+    modelState.link([full.faces[0].id, full.faces[1].id]);
+    const ids = ["body/nose", "body/spine"];
+    const drag: NodeDrag = {};
+    // A step to the current value asks for no change and holds nothing.
+    modelState.setNodeAxis(ids, "z", 0, drag);
+    expect(drag.choice).toBeUndefined();
+    modelState.setNodeAxis(ids, "z", 2, drag);
+    expect(drag.choice).toEqual(["body/port-wing-tip"]);
+    const held = drag.choice;
+    modelState.setNodeAxis(ids, "z", 4, drag);
+    expect(drag.choice).toBe(held);
+    const tip = modelState.model.nodes.find(
+      (n) => n.id === "body/port-wing-tip",
+    );
+    expect(tip?.z).toBe(2);
   });
 
   it("keeps a selected face selected while the shape changes", () => {

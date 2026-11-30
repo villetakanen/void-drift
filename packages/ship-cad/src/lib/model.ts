@@ -1,18 +1,50 @@
+import { z } from "zod";
 import { shipColors } from "./colormaps";
 import type {
-  CadPoint2D,
   CockpitPart,
   MeshPart,
   Model,
   ModelFace,
   ModelNode,
   Panel,
-  ResolvedFace,
   Vertex,
 } from "./model-schema";
 
 // Facts derived from the stored model. Nothing here is stored or saved; each is
 // recomputed from the model's nodes, faces, panels and parts.
+
+export const cadPoint2DSchema = z.object({
+  x: z.number().finite(),
+  y: z.number().finite(),
+});
+export const bodyBoundsSchema = z.object({
+  minX: z.number().finite(),
+  maxX: z.number().finite(),
+  width: z.number().finite(),
+  minY: z.number().finite(),
+  maxY: z.number().finite(),
+  length: z.number().finite(),
+  minZ: z.number().finite(),
+  maxZ: z.number().finite(),
+  relief: z.number().finite(),
+});
+export type CadPoint2D = z.infer<typeof cadPoint2DSchema>;
+export type BodyBounds = z.infer<typeof bodyBoundsSchema>;
+
+// A face with its derived facts, for drawing, previews and hit-testing.
+export type ResolvedFace = {
+  id: string;
+  mesh: string;
+  nodes: ModelFace["nodes"];
+  vertices: [Vertex, Vertex, Vertex];
+  // Unit surface normal; outward faces have z > 0.
+  normal: Vertex;
+  // The side of the centreline the face's centroid is on.
+  side: "port" | "starboard" | "centre";
+  // The facet class under ShipCAD's fixed light: 0 brightest to 10 darkest.
+  shade: number;
+  color: (typeof shipColors)[number];
+};
 
 // Unit vector pointing port, forward and above (normalized from -2, -1, 2).
 const light = { x: -2 / 3, y: -1 / 3, z: 2 / 3 };
@@ -104,7 +136,7 @@ export function resolveFaces(model: Model, mesh?: string): ResolvedFace[] {
   const nodes = nodeIndex(model);
   const planes = new Map<string, { a: number; b: number }>();
   for (const panel of model.panels) {
-    const plane = isPanelFlat(model, panel) ? panelPlane(model, panel) : null;
+    const plane = flatPlane(model, panel, nodes);
     if (plane) for (const id of panel.faces) planes.set(id, plane);
   }
   return model.faces
@@ -121,9 +153,12 @@ export function fillGroups(
   faces: readonly ResolvedFace[],
 ): ResolvedFace[][] {
   const groups: ResolvedFace[][] = [];
+  const panelOf = new Map<string, Panel>();
+  for (const panel of model.panels)
+    for (const id of panel.faces) if (!panelOf.has(id)) panelOf.set(id, panel);
   const ofPanel = new Map<Panel, ResolvedFace[]>();
   for (const face of faces) {
-    const panel = panelOfFace(model, face.id);
+    const panel = panelOf.get(face.id);
     if (!panel) {
       groups.push([face]);
       continue;
@@ -145,6 +180,21 @@ function acrossOf(model: Model): (id: string) => string {
   return (id) => nodes.get(id)?.mirror ?? id;
 }
 
+// A face's twin with the node mirror map already built.
+function twinOf(
+  model: Model,
+  faceId: string,
+  across: (id: string) => string,
+): string | null {
+  const face = model.faces.find((f) => f.id === faceId);
+  if (!face) return null;
+  const twinNodes = face.nodes.map(across);
+  return (
+    model.faces.find((f) => f.mesh === face.mesh && sameSet(f.nodes, twinNodes))
+      ?.id ?? null
+  );
+}
+
 const sameSet = (a: readonly string[], b: readonly string[]) => {
   const set = new Set(a);
   return set.size === new Set(b).size && b.every((id) => set.has(id));
@@ -153,14 +203,7 @@ const sameSet = (a: readonly string[], b: readonly string[]) => {
 // A face's mirror twin: the face of the same mesh whose nodes are the twins of
 // its nodes. A face may be its own twin; null when it has none or is unknown.
 export function faceTwin(model: Model, faceId: string): string | null {
-  const face = model.faces.find((f) => f.id === faceId);
-  if (!face) return null;
-  const across = acrossOf(model);
-  const twinNodes = face.nodes.map(across);
-  return (
-    model.faces.find((f) => f.mesh === face.mesh && sameSet(f.nodes, twinNodes))
-      ?.id ?? null
-  );
+  return twinOf(model, faceId, acrossOf(model));
 }
 
 // The panel holding a face, or null.
@@ -182,7 +225,8 @@ export function panelsOfNode(model: Model, nodeId: string): Panel[] {
 // is the panel itself when the panel holds each of its faces' twins. Null when
 // a face has no twin or no panel holds exactly the twins.
 export function twinPanel(model: Model, panel: Panel): Panel | null {
-  const twins = panel.faces.map((id) => faceTwin(model, id));
+  const across = acrossOf(model);
+  const twins = panel.faces.map((id) => twinOf(model, id, across));
   if (twins.some((id) => id === null)) return null;
   return (
     model.panels.find((other) => sameSet(other.faces, twins as string[])) ??
@@ -199,15 +243,17 @@ export function panelNodes(model: Model, panel: Panel): ModelNode[] {
   return model.nodes.filter((node) => ids.has(node.id));
 }
 
-// A panel's plane `z = ax + by + c`, through its first face's nodes. Null when
-// that face is unknown or degenerate in plan.
+// A panel's plane `z = ax + by + c`, through the nodes of its first face in
+// model face order, so the order a panel lists its faces in never changes it.
+// Null when the panel has no known face or that face is degenerate in plan.
 export function panelPlane(
   model: Model,
   panel: Panel,
+  nodes: ReadonlyMap<string, ModelNode> = nodeIndex(model),
 ): { a: number; b: number; c: number } | null {
-  const face = model.faces.find((f) => f.id === panel.faces[0]);
+  const members = new Set(panel.faces);
+  const face = model.faces.find((f) => members.has(f.id));
   if (!face) return null;
-  const nodes = nodeIndex(model);
   const points = face.nodes.map((id) => nodes.get(id));
   if (points.some((p) => !p)) return null;
   const [p, q, r] = points as ModelNode[];
@@ -222,15 +268,25 @@ export function panelPlane(
 // The height tolerance within which a node counts as on its panel's plane.
 export const PLANE_TOLERANCE = 1e-6;
 
-// True when every node of the panel lies in its plane.
-export function isPanelFlat(model: Model, panel: Panel): boolean {
-  const plane = panelPlane(model, panel);
-  if (!plane) return false;
-  return panelNodes(model, panel).every(
+// The panel's plane when every node of the panel lies in it, else null.
+function flatPlane(
+  model: Model,
+  panel: Panel,
+  nodes: ReadonlyMap<string, ModelNode>,
+): { a: number; b: number; c: number } | null {
+  const plane = panelPlane(model, panel, nodes);
+  if (!plane) return null;
+  const flat = panelNodes(model, panel).every(
     (node) =>
       Math.abs(plane.a * node.x + plane.b * node.y + plane.c - node.z) <=
       PLANE_TOLERANCE,
   );
+  return flat ? plane : null;
+}
+
+// True when every node of the panel lies in its plane.
+export function isPanelFlat(model: Model, panel: Panel): boolean {
+  return flatPlane(model, panel, nodeIndex(model)) !== null;
 }
 
 // A mesh's plan outlines: the loops of its boundary edges, an edge used by one

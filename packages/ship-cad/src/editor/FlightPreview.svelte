@@ -7,7 +7,7 @@ import {
   type FlightPass,
 } from "@void-drift/mode-a";
 import { devicePixelRatio } from "svelte/reactivity/window";
-import type { ResolvedFace } from "../lib/model-schema";
+import type { ResolvedFace } from "../lib/model";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 
 // Faces in fill groups: a panel's faces fill as one shape, so no inner edge
