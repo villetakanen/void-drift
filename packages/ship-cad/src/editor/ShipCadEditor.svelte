@@ -32,6 +32,7 @@ import {
   openingSelection,
 } from "../lib/selection-model";
 import type { ElementRef, SelectionMode } from "../lib/selection-schema";
+import { digitsFor, isOffStep, stepFrom } from "../lib/step-from";
 import {
   isEditableShortcutTarget,
   matchToolRailShortcut,
@@ -183,6 +184,26 @@ const nodeOptions = $derived(
 );
 function setNodeOption(axis: NodeAxis, value: number) {
   modelState.setNodeAxis(selectedNodeIds, axis, value);
+}
+// A shared value off its step (a height a panel set) is shown exactly. The
+// native range input snaps it to the step, so the first arrow key steps to the
+// next step in its direction here instead; later keys step natively.
+function stepOffStep(
+  event: KeyboardEvent,
+  option: (typeof nodeOptions)[number],
+) {
+  if (option.shown.kind !== "value" || option.locked) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const direction =
+    event.key === "ArrowUp" || event.key === "ArrowRight"
+      ? 1
+      : event.key === "ArrowDown" || event.key === "ArrowLeft"
+        ? -1
+        : 0;
+  if (!direction || !isOffStep(option.shown.value, option.step)) return;
+  event.preventDefault();
+  const next = stepFrom(option.shown.value, option.step, direction);
+  setNodeOption(option.axis, Math.min(option.max, Math.max(option.min, next)));
 }
 function selectFace(id: string) {
   selection.replace([surfaceRef(id)]);
@@ -692,25 +713,36 @@ $effect(() => {
           <SideSheetSection title={activeTool.label}>
             {#if selection.mode === "node"}
               {#each nodeOptions as option (option.axis)}
-                <RingSlider
-                  bind:value={
-                    () =>
+                <!-- Keys bubble from the slider's native input. -->
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div
+                  class="option"
+                  onkeydowncapture={(event) => stepOffStep(event, option)}
+                >
+                  <RingSlider
+                    bind:value={
+                      () =>
+                        option.shown.kind === "none" ? 0 : option.shown.value,
+                      (value) => setNodeOption(option.axis, value)
+                    }
+                    min={option.min}
+                    max={option.max}
+                    step={option.step}
+                    label={option.label}
+                    unit="u"
+                    digits={digitsFor(
                       option.shown.kind === "none" ? 0 : option.shown.value,
-                    (value) => setNodeOption(option.axis, value)
-                  }
-                  min={option.min}
-                  max={option.max}
-                  step={option.step}
-                  label={option.label}
-                  unit="u"
-                  digits={option.axis === "z" ? 1 : 2}
-                  valueText={option.shown.kind === "none"
-                    ? ""
-                    : option.shown.kind === "mixed"
-                      ? "Mixed"
-                      : undefined}
-                  disabled={option.shown.kind === "none" || option.locked}
-                />
+                      option.step,
+                      option.axis === "z" ? 1 : 2,
+                    )}
+                    valueText={option.shown.kind === "none"
+                      ? ""
+                      : option.shown.kind === "mixed"
+                        ? "Mixed"
+                        : undefined}
+                    disabled={option.shown.kind === "none" || option.locked}
+                  />
+                </div>
               {/each}
             {:else}
               <p class="empty">No options</p>
@@ -829,6 +861,9 @@ $effect(() => {
 }
 .frame {
   stroke-dasharray: 3 3;
+}
+.option {
+  display: contents;
 }
 .empty {
   color: var(--color-text-muted);
