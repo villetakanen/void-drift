@@ -223,14 +223,17 @@ export class Simulation {
     return this.playerWeaponsChoice;
   }
   get weaponsEnergyEmergency(): boolean {
+    const mounts = this.salvage
+      ? this.salvage.weapons.filter((weapon) => weapon.kind !== "rail")
+      : this.playerWeaponKinds.map((kind) => ({ kind, plasma: undefined }));
     return (
-      this.playerWeaponKinds.length > 0 &&
-      this.playerWeaponKinds.every(
-        (kind) =>
+      mounts.length > 0 &&
+      mounts.every(
+        (weapon) =>
           !clearsWeaponReserve(
-            kind,
+            weapon.kind,
             this.state.resources.power,
-            this.playerCapacity,
+            weapon.plasma?.phase === "charging" ? weapon.plasma.charge : 0,
           ),
       )
     );

@@ -110,7 +110,7 @@ describe("Light Ion Cannon", () => {
     f.energy.capacity = 50;
     f.target();
     // The first shot crosses the 10-power firing floor.
-    f.resources.power = 10 + ION_CANNON.energy / 2;
+    f.resources.power = 10 + ION_CANNON.energy;
     f.step();
     expect(f.system.ionDischarges).toBe(1);
     expect(f.system.weapons[0].readyAt).toBeGreaterThan(0);

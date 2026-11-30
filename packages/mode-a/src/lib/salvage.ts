@@ -294,30 +294,31 @@ export function fittedWeaponKinds(loadout: Loadout) {
   return fittedParts(loadout).filter(isFunctionalWeapon);
 }
 
-function plasmaReserve(capacity: number) {
-  return Math.max(10, capacity * WEAPONS.energyFloor);
-}
-
-function clearsIonReserve(power: number, capacity: number) {
-  return power > 10 && power + 1e-9 >= capacity * WEAPONS.energyFloor;
+// Allow only accumulated floating-point roundoff at the debit boundary.
+function canDebit(power: number, cost: number): boolean {
+  const required = WEAPONS.energyFloor + cost;
+  return power >= required || required - power <= 8 * Number.EPSILON * required;
 }
 
 export function clearsWeaponReserve(
   kind: WeaponState["kind"],
   power: number,
-  capacity: number,
+  charge = 0,
 ): boolean {
-  return kind === "plasma-rifle"
-    ? power > plasmaReserve(capacity)
-    : clearsIonReserve(power, capacity);
+  if (kind === "plasma-rifle" && charge < 1) return power > WEAPONS.energyFloor;
+  const cost =
+    kind === "plasma-rifle"
+      ? PLASMA_RIFLE.releasePower
+      : kind === "light-ion-cannon"
+        ? ION_CANNON.energy
+        : kind === "ion-point-defence"
+          ? POINT_DEFENCE.energy
+          : WEAPONS[kind].energy;
+  return canDebit(power, cost);
 }
 
-/** Reserve and shot affordability are separate gates. */
-function canFire(resources: Resources, capacity: number, cost: number) {
-  return (
-    clearsIonReserve(resources.power, capacity) &&
-    resources.power + 1e-9 >= cost
-  );
+function canFire(resources: Resources, cost: number) {
+  return canDebit(resources.power, cost);
 }
 /** Bounded, deterministic gameplay. No Canvas, wall clock, or cosmetic randomness. */
 export class SalvageSystem {
@@ -848,10 +849,9 @@ export class SalvageSystem {
     ship: GameObject,
     star: Star,
     resources: Resources,
-    capacity: number,
     planets: readonly Planet[],
   ) {
-    if (!canFire(resources, capacity, ION_CANNON.energy)) return false;
+    if (!canFire(resources, ION_CANNON.energy)) return false;
     const pose = weaponPose(ship, weapon.mount);
     const contactStarted = this.targetingMetrics ? performance.now() : 0;
     const { distance, hit } = this.ionContact(
@@ -863,7 +863,10 @@ export class SalvageSystem {
     );
     if (this.targetingMetrics)
       this.targetingMetrics.contactMs += performance.now() - contactStarted;
-    resources.power = Math.max(0, resources.power - ION_CANNON.energy);
+    resources.power = Math.max(
+      WEAPONS.energyFloor,
+      resources.power - ION_CANNON.energy,
+    );
     this.energySpent += ION_CANNON.energy;
     weapon.readyAt = this.time + ION_CANNON.cooldown;
     this.ionDischarges++;
@@ -1018,7 +1021,6 @@ export class SalvageSystem {
     ship: GameObject,
     star: Star,
     resources: Resources,
-    capacity: number,
     planets: readonly Planet[],
     acquisition: WeaponAcquisition,
     allowFire: boolean,
@@ -1062,8 +1064,11 @@ export class SalvageSystem {
       this.targetingMetrics.contactMs += performance.now() - contactStarted;
     // World geometry first, or nothing within reach: no discharge, cost or cooldown.
     if (!hit || distance > POINT_DEFENCE.reach) return funded;
-    if (!canFire(resources, capacity, POINT_DEFENCE.energy)) return false;
-    resources.power = Math.max(0, resources.power - POINT_DEFENCE.energy);
+    if (!canFire(resources, POINT_DEFENCE.energy)) return false;
+    resources.power = Math.max(
+      WEAPONS.energyFloor,
+      resources.power - POINT_DEFENCE.energy,
+    );
     this.energySpent += POINT_DEFENCE.energy;
     weapon.readyAt = this.time + POINT_DEFENCE.cooldown;
     this.pointDefenceDischarges++;
@@ -1098,7 +1103,6 @@ export class SalvageSystem {
     weapon: WeaponState,
     dt: number,
     resources: Resources,
-    capacity: number,
     ship: GameObject,
     previousShip: { x: number; y: number; rotation: number } | undefined,
     vents: PendingPlasmaVent[],
@@ -1108,7 +1112,7 @@ export class SalvageSystem {
     const state = weapon.plasma;
     if (!state) return;
     let left = dt;
-    const reserve = plasmaReserve(capacity);
+    const reserve = WEAPONS.energyFloor;
     const target = allowFire ? weapon.target : null;
     while (true) {
       if (state.phase === "charging" && state.targetId !== target) {
@@ -1118,7 +1122,7 @@ export class SalvageSystem {
         if (
           target === null ||
           left <= 0 ||
-          !clearsWeaponReserve(weapon.kind, resources.power, capacity)
+          !clearsWeaponReserve(weapon.kind, resources.power)
         )
           break;
         state.phase = "charging";
@@ -1142,7 +1146,7 @@ export class SalvageSystem {
         }
         if (state.charge >= 1 - 1e-9) {
           state.charge = 1;
-          if (resources.power + 1e-9 >= reserve + PLASMA_RIFLE.releasePower) {
+          if (canDebit(resources.power, PLASMA_RIFLE.releasePower)) {
             resources.power = Math.max(
               reserve,
               resources.power - PLASMA_RIFLE.releasePower,
@@ -1382,7 +1386,6 @@ export class SalvageSystem {
     ship: GameObject,
     star: Star,
     resources: Resources,
-    capacity: number,
     planets: readonly Planet[],
     acquisition: WeaponAcquisition,
     previousShip: { x: number; y: number; rotation: number } | undefined,
@@ -1402,7 +1405,6 @@ export class SalvageSystem {
           ship,
           star,
           resources,
-          capacity,
           planets,
           acquisition,
           allowFire,
@@ -1414,7 +1416,6 @@ export class SalvageSystem {
           ship,
           star,
           resources,
-          capacity,
           planets,
           acquisition,
           allowFire,
@@ -1435,7 +1436,6 @@ export class SalvageSystem {
             ship,
             star,
             resources,
-            capacity,
             planets,
           );
       } else if (weapon.kind === "plasma-rifle") {
@@ -1443,7 +1443,6 @@ export class SalvageSystem {
           weapon,
           dt,
           resources,
-          capacity,
           ship,
           previousShip,
           vents,
@@ -1457,7 +1456,6 @@ export class SalvageSystem {
           ship,
           star,
           resources,
-          capacity,
           planets,
           acquisition,
           allowFire,
@@ -1472,7 +1470,6 @@ export class SalvageSystem {
     ship: GameObject,
     star: Star,
     resources: Resources,
-    capacity: number,
     planets: readonly Planet[],
     acquisition: WeaponAcquisition,
     allowFire: boolean,
@@ -1504,7 +1501,7 @@ export class SalvageSystem {
     if (
       !allowFire ||
       this.time + 1e-9 < weapon.readyAt ||
-      !canFire(resources, capacity, config.energy)
+      !canFire(resources, config.energy)
     )
       return;
     const pose = weaponPose(ship, weapon.mount, weapon.angle);
@@ -1649,7 +1646,10 @@ export class SalvageSystem {
       this.damage(hit, config.damage, this.time - dt);
     }
     weapon.readyAt = this.time + config.cooldown;
-    resources.power -= config.energy;
+    resources.power = Math.max(
+      WEAPONS.energyFloor,
+      resources.power - config.energy,
+    );
     this.energySpent += config.energy;
   }
 
@@ -2033,7 +2033,7 @@ export class SalvageSystem {
     ship: GameObject,
     star: Star,
     resources: Resources,
-    capacity: number,
+    _capacity: number,
     planets: readonly Planet[],
     targets: SalvageBody | readonly SalvageBody[],
     aimTargets?: readonly SalvageBody[],
@@ -2079,7 +2079,6 @@ export class SalvageSystem {
         ship,
         star,
         resources,
-        capacity,
         planets,
         selected,
         previousShip,
@@ -2245,7 +2244,6 @@ export class SalvageSystem {
       ship,
       star,
       resources,
-      capacity,
       planets,
       acquisition,
       {

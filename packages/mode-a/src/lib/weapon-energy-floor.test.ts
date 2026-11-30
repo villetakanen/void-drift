@@ -2,16 +2,17 @@ import { Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { createStar } from "./game-loop";
 import { type SalvageBody, SalvageSystem } from "./salvage";
-import { buildStats, defaultLoadout, LoadoutSchema } from "./schemas/loadout";
-import { WEAPONS } from "./schemas/salvage";
-import { Simulation, STEP, stockSettings } from "./simulation";
+import { defaultLoadout, LoadoutSchema } from "./schemas/loadout";
+import { ION_CANNON, POINT_DEFENCE, WEAPONS } from "./schemas/salvage";
+import { STEP } from "./simulation";
 
 type Kind = "light-ion-cannon" | "ion-point-defence" | "laser";
 const KINDS: Kind[] = ["light-ion-cannon", "ion-point-defence", "laser"];
 
-function fixture(kind: Kind, capacity: number) {
+function fixture(kind: Kind, capacity: number, cannon = false) {
   const loadout = defaultLoadout("fighter");
   loadout.hull[0] = kind;
+  if (cannon) loadout.hull[1] = "light-ion-cannon";
   const system = new SalvageSystem(LoadoutSchema.parse(loadout), 2026);
   system.nextPass = Infinity;
   const ship = {
@@ -62,74 +63,39 @@ function fixture(kind: Kind, capacity: number) {
 const WINDOW = 40;
 
 describe("Weapon energy floor", () => {
-  it.each(KINDS)(
-    "%s stays silent just under the floor and at exactly 10 power",
-    (kind) => {
-      const capacity = 100;
-      const floor = capacity * WEAPONS.energyFloor;
-      const under = fixture(kind, capacity);
-      under.resources.power = floor - 0.01;
-      under.step(WINDOW);
-      expect(under.system.energySpent).toBe(0);
-      expect(under.resources.power).toBe(floor - 0.01);
-      expect(under.weapon.readyAt).toBe(0);
-      const at = fixture(kind, capacity);
-      at.resources.power = floor;
-      at.step(WINDOW);
-      expect(at.system.energySpent).toBe(0);
-    },
-  );
-  it("is a fraction of capacity, so a larger ship has a proportionally larger floor", () => {
-    const small = fixture("light-ion-cannon", 50);
-    const large = fixture("light-ion-cannon", 400);
-    // Enough for the small ship, under the large ship's floor.
-    const power = 11;
-    small.resources.power = power;
-    large.resources.power = power;
-    small.step(WINDOW);
-    large.step(WINDOW);
-    expect(small.system.energySpent).toBeGreaterThan(0);
-    expect(large.system.energySpent).toBe(0);
+  it("funds defence before a cannon from the same reserve", () => {
+    const f = fixture("ion-point-defence", 100, true);
+    f.resources.power = 10 + POINT_DEFENCE.energy;
+    f.step(WINDOW);
+    expect(f.system.pointDefenceDischarges).toBe(1);
+    expect(f.system.ionDischarges).toBe(0);
+    expect(f.resources.power).toBe(10);
   });
-  it("reads the real build capacity through the simulation", () => {
-    const loadout = defaultLoadout("fighter");
-    loadout.hull[0] = "light-ion-cannon";
-    loadout.hull[1] = "battery";
-    const capacity = buildStats(loadout).capacity;
-    expect(capacity).not.toBe(100);
-    const floor = capacity * WEAPONS.energyFloor;
-    const run = (power: number) => {
-      const sim = new Simulation({
-        ...stockSettings(),
-        loadout,
-        mode: "derelicts",
-      });
-      const salvage = sim.salvage;
-      if (!salvage) throw new Error("Missing salvage system");
-      salvage.nextPass = Infinity;
-      sim.start();
-      const { pos, rotation } = sim.ship;
-      salvage.bodies.push({
-        id: 1,
-        group: 1,
-        kind: "wreck",
-        x: pos.x + Math.cos(rotation) * 100,
-        y: pos.y + Math.sin(rotation) * 100,
-        previousX: pos.x,
-        previousY: pos.y,
-        vx: 0,
-        vy: 0,
-        radius: 18,
-        hull: 100000,
-        life: 1000,
-        rotation: 0,
-      });
-      // Engines and life support still draw below the floor, so keep clear margins.
-      sim.state.resources.power = power;
-      sim.step({ leftThruster: false, rightThruster: false, fire: false });
-      return salvage;
-    };
-    expect(run(floor - 0.5).energySpent).toBe(0);
-    expect(run(floor + 0.5).energySpent).toBeGreaterThan(0);
+
+  const costs = {
+    "light-ion-cannon": ION_CANNON.energy,
+    "ion-point-defence": POINT_DEFENCE.energy,
+    laser: WEAPONS.laser.energy,
+  };
+  it.each(
+    KINDS.flatMap((kind) =>
+      [50, 100, 400].map((capacity) => ({ kind, capacity })),
+    ),
+  )("$kind keeps 10 at capacity $capacity", ({ kind, capacity }) => {
+    const boundary = 10 + costs[kind];
+    for (const delta of [-0.001, 0, 0.001]) {
+      const f = fixture(kind, capacity);
+      f.resources.power = boundary + delta;
+      f.step(WINDOW);
+      if (delta < 0) {
+        expect(f.system.energySpent).toBe(0);
+        expect(f.resources.power).toBe(boundary + delta);
+        expect(f.weapon.readyAt).toBe(0);
+      } else {
+        expect(f.system.energySpent).toBeCloseTo(costs[kind]);
+        expect(f.resources.power).toBeGreaterThanOrEqual(10);
+        expect(f.resources.power).toBeCloseTo(10 + delta);
+      }
+    }
   });
 });
