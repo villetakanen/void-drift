@@ -5,6 +5,9 @@ source: production
 order: 21
 defines:
   - "packages/design-system/src/SideSheet.svelte"
+  - "packages/design-system/src/SideSheetDock.svelte"
+  - "packages/design-system/src/SideSheetPanel.svelte"
+  - "packages/design-system/src/SideSheetRestore.svelte"
   - "packages/design-system/src/SideSheetSection.svelte"
 spec: "docs/specs/design-system/side-sheet/spec.md#architecture"
 generated:
@@ -25,7 +28,7 @@ A standard side sheet docks supplementary controls beside a workspace. It does n
 
 ## Live example
 
-Edit Draft width, then collapse Geometry. Restore it to continue the unfinished edit. Collapse either sheet to give the workspace more room; scroll Geometry to reach Notes. Edit workspace remains available throughout.
+Edit Draft width, then collapse Geometry. Restore it to continue the unfinished edit. Collapse all three in any order: the restore column reads Tool options, Layers, Geometry from top to bottom. Scroll Geometry to reach Notes; Edit workspace remains available throughout.
 
 <ComponentFrame>
   <LabSideSheet client:load />
@@ -33,16 +36,26 @@ Edit Draft width, then collapse Geometry. Restore it to continue the unfinished 
 
 ## Anatomy and placement
 
-A named sheet has a title and collapse button above a scrolling body. The host supplies titled sections in order, with optional metadata in each section header. A collapsed sheet becomes an edge strip with a restore button. Place the sheet in a flex layout beside a flexible workspace; constrain the host height for body scrolling.
+Place a `SideSheetDock` beside a flexible workspace. Supply sheets in inner-to-outer order with stable, unique IDs and content snippets. The dock owns their expanded state and reserves one scrollable restore column only when needed. Restore controls follow the reverse dock order, outermost first. A single right sheet also works standalone. Constrain the host height for scrolling. See the standard sheet contract in `docs/specs/design-system/side-sheet/spec.md`.
+
+```svelte
+{#snippet geometry()}…{/snippet}
+{#snippet layers()}…{/snippet}
+<SideSheetDock sheets={[
+  { id: "geometry", title: "Geometry", label: "Geometry settings", content: geometry },
+  { id: "layers", title: "Layers", label: "Layer settings", content: layers },
+]} />
+```
 
 ## Inputs and host responsibilities
 
 | Input | Purpose |
 | --- | --- |
 | `SideSheet` `title`, `label` | Visible title and accessible sheet name. Buttons derive their names from the title. |
-| `side` | Dock edge: `left` or `right` (default). The host places the sheet on that edge. |
-| `open`, `onToggle(open)` | Bindable expanded state, initially true, and optional notification of user toggles. |
-| `children` | Host-supplied ordered sections and controls. |
+| `SideSheetDock` `sheets` | Ordered descriptors: stable `id`, `title`, `label`, `content` snippet and optional `initialOpen` (default true). |
+| `SideSheet` `side` | Standalone edge: `right` (default); `left` is deprecated and retained for existing compositions. |
+| `SideSheet` `open`, `onToggle(open)` | Bindable expanded state, initially true, and optional notification of user toggles. |
+| `SideSheet` `children` | Host-supplied ordered sections and controls. |
 | `SideSheetSection` `title`, `meta`, `children` | Section heading, optional metadata snippet and content snippet. |
 
 The host owns layout, available size, values, validation and effects. Set `--side-sheet-width` to choose the expanded width (default `296px`); the collapsed edge strip is `36px`. Give each sheet a distinct name and use controls according to their own contracts.
@@ -54,7 +67,7 @@ The host owns layout, available size, values, validation and effects. Set `--sid
 | Expanded | The named collapse button exposes `aria-expanded="true"` and `aria-controls`; the body scrolls independently. |
 | Collapsed | The named restore button exposes `aria-expanded="false"` and `aria-controls`; mounted content is hidden and excluded from Tab navigation. |
 
-Activating collapse, or a host collapse that hides focused content, moves focus to restore. Activating restore focuses collapse; a host-driven restore does not move focus. Tab moves normally between the workspace and sheets, and Enter and Space activate the native buttons. There is no backdrop or focus trap; workspace interaction does not collapse sheets. Each control keeps its own keyboard behaviour.
+Activating collapse moves focus to restore; activating restore focuses collapse. For standalone `SideSheet`, a host collapse that hides focused content also moves focus to restore, while a host-driven restore does not move focus. `SideSheetDock` owns its state; `initialOpen` sets only the initial state for each ID. Tab moves normally between the workspace and sheets, and Enter and Space activate the native buttons. There is no backdrop or focus trap; workspace interaction does not collapse sheets. Each control keeps its own keyboard behaviour.
 
 ## Consumed tokens
 

@@ -39,7 +39,7 @@ Read for changes to structure, simulation, or data flow. Product intent belongs 
 
 ## Workspace structure
 
-`apps/web` is the application shell, not part of `mode-a`. It owns site
+The [Web spec](specs/web/spec.md) governs `apps/web`, the application shell, not part of `mode-a`. It owns site
 composition, Vite configuration and the single static Astro build and deployment,
 and mounts the game and developer applications. Package manifests own dependency
 versions; pnpm manages dependencies. Vite aliases wire workspace packages into the
@@ -49,11 +49,13 @@ Package responsibilities and dependency directions govern the workspace. One
 root spec may govern several packages; package layout does not determine feature
 boundaries. These directions apply to package manifests and source imports:
 
-- `packages/mode-a` (`@void-drift/mode-a`) is the single-player game; it owns
-  game rules and simulation and consumes `packages/core` (`@void-drift/core`).
+- Game packages, including `packages/mode-a` (`@void-drift/mode-a`) and future
+  game packages, own their simulation, rules and game screens. Mode A is the
+  single-player game and consumes `packages/core` (`@void-drift/core`).
   The shared game core owns physics, camera, input and rendering foundations and
   is independent of `mode-a` and `apps/web`. The [game spec](specs/game/spec.md)
-  governs both packages.
+  governs both packages and owns the shared flight viewport, which game packages
+  and the Lab compose without importing `apps/web`.
 - The Design system owns shared UI, styles, fonts and a framework-free Canvas
   API. Core consumes only that API from the Design system.
 - Design system documentation consumes the runtime and public exports of the
@@ -181,7 +183,7 @@ definitions from `packages/design-system/src/styles/buttons.css`.
 `build-flight.ts` owns assembled propulsion and energy calculations; Simulation
 branches on an optional validated loadout while preserving legacy stock trials.
 `build-renderer.ts` draws the same procedural fittings in the builder and flight.
-`/hangar` composes the ShipBuilder and FlightDeck components; `/builder` redirects to it.
+`/hangar` composes the ShipBuilder and FlightDeck components.
 Resource power is absolute nonnegative energy; runtime clamps it to build capacity.
 Custom runs are unranked and cannot use the stock score submission path.
 See [Hangar](specs/game/hangar/spec.md) for assembly and flight handoff; the

@@ -38,13 +38,6 @@ function fixture(t) {
       hosting: {
         public: "apps/web/dist",
         cleanUrls: true,
-        redirects: [
-          {
-            source: "/credits",
-            destination: "/field-guide/credits",
-            type: 301,
-          },
-        ],
       },
     }),
     "firestore.rules": "original rules",
@@ -312,16 +305,10 @@ test("publication consumes the saved bundle without rebuilding or taking changed
       ]);
       const staged = dirname(args.at(-1));
       assert(staged.startsWith(join(directory, "publication-")));
-      assert.deepEqual(
+      assert.equal(
         JSON.parse(readFileSync(join(staged, "firebase.json"), "utf8")).hosting
           .redirects,
-        [
-          {
-            source: "/credits",
-            destination: "/field-guide/credits",
-            type: 301,
-          },
-        ],
+        undefined,
       );
       assert.equal(
         readFileSync(join(staged, "firestore.rules"), "utf8"),

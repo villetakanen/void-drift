@@ -1,7 +1,7 @@
 <script lang="ts">
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
-import SideSheet from "@void-drift/design-system/SideSheet.svelte";
+import SideSheetDock from "@void-drift/design-system/SideSheetDock.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
 import ToolToggle from "@void-drift/design-system/ToolToggle.svelte";
@@ -15,7 +15,12 @@ let draft = $state("12.");
 let edits = $state(0);
 </script>
 <div class="workbench">
-  <SideSheet title="Geometry" label="Geometry settings" side="left">
+  <div class="workspace">
+    <strong>Workspace</strong>
+    <p>View: {view} · Scale: {scale} · Edits: {edits}</p>
+    <button type="button" onclick={() => edits++}>Edit workspace</button>
+  </div>
+  {#snippet geometry()}
     <SideSheetSection title="Geometry">
       {#snippet meta()}
         <span class="meta">Shape</span>
@@ -45,13 +50,8 @@ let edits = $state(0);
         >Notes <input type="text" placeholder="Last control"></label
       >
     </SideSheetSection>
-  </SideSheet>
-  <div class="workspace">
-    <strong>Workspace</strong>
-    <p>View: {view} · Scale: {scale} · Edits: {edits}</p>
-    <button type="button" onclick={() => edits++}>Edit workspace</button>
-  </div>
-  <SideSheet title="Layers" label="Layer settings">
+  {/snippet}
+  {#snippet layers()}
     <SideSheetSection title="Visibility">
       <div class="row">
         <label for={`${uid}-layer`}>Grid layer</label>
@@ -61,7 +61,34 @@ let edits = $state(0);
     <SideSheetSection title="Order"
       ><p>Geometry above background</p></SideSheetSection
     >
-  </SideSheet>
+  {/snippet}
+  {#snippet tools()}
+    <SideSheetSection title="Tool">
+      <p>Adjust the active tool.</p>
+    </SideSheetSection>
+  {/snippet}
+  <SideSheetDock
+    sheets={[
+      {
+        id: "geometry",
+        title: "Geometry",
+        label: "Geometry settings",
+        content: geometry,
+      },
+      {
+        id: "layers",
+        title: "Layers",
+        label: "Layer settings",
+        content: layers,
+      },
+      {
+        id: "tools",
+        title: "Tool options",
+        label: "Tool options",
+        content: tools,
+      },
+    ]}
+  />
 </div>
 <style>
 .workbench {

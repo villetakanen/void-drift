@@ -1,18 +1,25 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-29T20:15:12Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-30T05:53:05Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-29T19:02:21Z"
+    at: "2026-11-30T05:53:05Z"
 ---
 
 # Side sheet
 
 ## Context
 
-Tool makers need to put settings and readouts beside an editable workspace or
-over an instrument preview. This component belongs to the [Design system](../spec.md).
+A side sheet keeps related controls and readouts at the edge of the workspace or
+preview they affect. In an editor, settings such as Geometry and Layers are
+useful while you work, not just before or after. A docked sheet keeps them beside
+the workspace so you can adjust a setting and see its effect without leaving the
+work. Collapse it when you need the width back.
+
+An instrument preview has a different trade-off: a permanent column would shrink
+the preview even when no one is adjusting it. The overlay gives those controls
+a place to open on demand and gives the full preview back when it closes.
 
 ## Blueprint
 
@@ -20,108 +27,88 @@ A side sheet holds supplementary controls and readouts at the edge of its host.
 
 ### Architecture
 
-Hosts provide a visible title, an accessible name and the sheet content. They
-own the content's values, validation and effects. Each contained control
-retains its own interaction contract.
+Hosts own placement, available size, content and its values, validation and effects. They supply the visible title and accessible sheet name; each contained control keeps its own interaction contract.
 
-| Variant | Placement | Design system reference |
+| Variant | Current source and responsibility | Live example |
 | --- | --- | --- |
-| [Standard](https://m3.material.io/components/side-sheets/overview) | Beside the workspace in the host layout. The workspace stays visible and interactive. | `/lab/ds/side-sheet` demonstrates multiple sections and independently collapsible sheets. |
-| Instrument overlay | Over an instrument preview, with a backdrop. Closing reveals the full preview. | `/lab/ds/instrument-parts` demonstrates the shared instrument component, including opening, dismissal, sizing and scrolling. |
+| [Standard](https://m3.material.io/components/side-sheets/overview) | The [Design system](../spec.md) provides [`SideSheetDock`](../../../../packages/design-system/src/SideSheetDock.svelte), which owns each docked sheet's expanded state and renders one toolbar per dock when needed. [`SideSheet`](../../../../packages/design-system/src/SideSheet.svelte) works standalone with its own restore control. | [Side sheet](/lab/ds/side-sheet) |
+| Instrument overlay | The Lab's [parameter sheet](../../../../apps/web/src/components/lab/instrument/SideSheet.svelte) owns open state, the trigger, the named pane and its scrolling, the backdrop and focus return. The shell supplies the [live example component](../../../../apps/web/src/components/lab/InstrumentPartsExample.svelte) to the docs. | [Instrument parts](/lab/ds/instrument-parts#parameter-side-sheet) |
 
 ### Constraints
 
 #### Standard
 
-- A sheet groups controls into one or more titled sections in host-supplied order.
-  Its content scrolls when needed to reach all controls. The content area
-  fills the sheet's height below its header, so host content can size to it.
-- A host can place more than one named standard sheet in its layout. The host
-  owns placement and available size.
-- Each sheet can collapse independently to a narrow strip at its docked edge.
-  The workspace uses the width released by the sheet. The sheet's content is
-  hidden and out of the keyboard tab order. The collapse and restore buttons
-  are named for the sheet. If collapsing removes the focused element, focus
-  moves to the restore button. Restoring from that button focuses the collapse
-  button and preserves the sheet's input state.
-- The sheet stays alongside the workspace without a backdrop or a focus trap.
-  Working in the workspace leaves the sheet's expanded state unchanged.
+| Area | Rule |
+| --- | --- |
+| Placement | Hosts can dock multiple named sheets beside a workspace. New compositions dock only on the right; deprecated `side="left"` remains available to existing compositions without requiring migration. |
+| Expanded sheets | Keep their relative dock order and show their supplied titles in their headers. The body fills the height below the header and scrolls as needed to reach all controls in one or more titled sections, in host-supplied order. |
+| Workspace | Remains visible and interactive without a backdrop or focus trap. Working in it does not change any sheet's expanded state. |
+| Collapse and restore | Each sheet toggles independently. Collapsed content is hidden and skipped by Tab without losing content or input state. The collapse and restore buttons are named for the sheet. If collapsing hides or removes the focused element, focus moves to that sheet's restore button; restoring from that button focuses the collapse button. |
+
+All collapsed right-docked sheets in a workspace share one narrow restore toolbar at the right edge of the layout, beyond any expanded sheets. The toolbar takes no space when empty and has the same width for any nonzero number of controls. The workspace gains the width released by collapse, minus any space the toolbar needs. Restore chevrons stack top to bottom from the outermost dock position to the innermost, regardless of collapse order. Each title appears vertically, unchanged, directly below its chevron.
 
 #### Instrument overlay
 
-- [SideSheet.svelte](../../../../apps/web/src/components/lab/instrument/SideSheet.svelte)
-  owns its open state, trigger, backdrop, named pane, scrolling and focus return.
-  Lab and study hosts use it in a positioned container with a defined height,
-  outside any scaled drawing.
-- The sheet starts closed. Its side defaults to right. A host may choose left.
-  The menu and close button share the upper corner on that side and use names
-  derived from the host-supplied title.
-- The open sheet overlays the chosen edge at full height. Its width including
-  padding is the smaller golden-ratio share of the host
-  (`1 / φ² ≈ 38.1966%`). A backdrop covers the host behind the sheet and
-  overflow scrolls inside the pane.
-- The sheet uses the elevation-3 fill, Lab backdrop and raised layer from the
-  [surface contract](../surfaces/spec.md).
+Lab and study hosts place the sheet in a positioned container with a defined height, outside any scaled drawing. The pane fits the host at full height and `1 / φ²` (about 38.1966%) of its width, including padding. Overflow scrolls inside the pane. The pane uses the elevation-3 fill and raised layer above the Lab backdrop that covers the host, per [Surfaces and layers](../surfaces/spec.md).
+
+The sheet starts closed. It defaults to the right edge; the host can choose left. The menu and close buttons share the upper corner on that edge, with names derived from the supplied title.
 
 ## Scenarios
 
 ```gherkin
 Feature: Side sheet
 
-  Scenario: Use tool options alongside the workspace
-    Given a standard sheet with separate Geometry and View sections
-    When I edit the workspace
-    Then the sheet remains open beside it
-    And its controls remain grouped under Geometry and View in the supplied order
-
-  Scenario: Collapse and restore one sheet independently
-    Given Geometry and Layers sheets are both open and Geometry has an edited input
-    When I activate the focused Geometry collapse button
-    Then Geometry becomes a narrow edge strip with a named restore button
-    And focus moves to that restore button
-    And the workspace gains the width released by Geometry
-    And its content is hidden and skipped in keyboard navigation
-    And Layers remains open and usable
-    When I activate the named Geometry restore control using the keyboard
-    Then Geometry reopens with the edited input value
-    And focus moves to its collapse button
-    And Layers remains open
-
-  Scenario: Choose the left edge
-    Given a study hosts an instrument overlay sheet with side set to left
-    When I open its upper-left menu button
-    Then the sheet overlays the left edge and leaves the right side visible
-    And closing returns focus to the upper-left menu button
-    And hosts without an explicit side retain the right-hand sheet
-
-  Scenario: Open and close the parameter pane
-    Given an instrument with its parameter sheet closed
-    When I activate its upper-right menu button
-    Then the named pane overlays the host and its close button receives focus
-    And the menu reports the sheet as expanded
-    When I activate the close button
-    Then the pane and backdrop are hidden and focus returns to the menu
-    And the menu reports the sheet as collapsed
-
-  Scenario: Dismiss from inside the sheet
-    Given an open instrument overlay sheet with focus on one of its controls
-    When I press Escape
-    Then the sheet closes and focus returns to the menu
-
-  Scenario: Retain host keyboard handling
-    Given an open instrument overlay sheet with focus outside it
-    When I press Escape
-    Then the sheet remains open
-
-  Scenario: Follow the host and reach overflowing controls
-    Given an overlay sheet beside a scaled instrument drawing with overflowing controls and an edited input
-    When I resize its positioned host
-    Then the unscaled sheet follows the host's full height and 38.1966% width
-    And I can scroll within the pane to reach its last control
+  Scenario: Collapse and restore a Standard sheet by keyboard
+    Given the expanded Geometry sheet has an edited input and its collapse button has focus
+    When I press Enter
+    Then focus moves to the Geometry restore button
+    When I press Enter again
+    Then focus returns to the Geometry collapse button
     And the input retains its edited value
 
-  Scenario: Preserve an unfinished edit
-    Given an open instrument overlay sheet containing an edited, unsubmitted input
-    When I close the sheet and open it again
-    Then that input retains its edited value
+  Scenario Outline: Share toolbar width across collapse orders
+    Given Geometry, Layers and Tool options are expanded in that order from the workspace outward
+    When I collapse <first>
+    Then the workspace gains the collapsed sheet's width minus one toolbar width
+    When I collapse <second>
+    Then the same toolbar stays the same width, with Tool options above Layers
+    And the workspace gains the full width of the second collapsed sheet
+    When I restore Tool options
+    Then its header shows "Tool options" to the right of Geometry and Layers stays collapsed
+    And the toolbar stays to the right of Tool options
+    When I restore Layers
+    Then Layers returns between Geometry and Tool options and the toolbar takes no space
+
+    Examples:
+      | first        | second       |
+      | Tool options | Layers       |
+      | Layers       | Tool options |
+
+  Scenario Outline: Open, close and resume an overlay edit on either edge
+    Given a closed instrument overlay with <side>
+    When I activate its menu button
+    Then the named pane opens on the <edge> edge and the opposite side of the preview remains visible
+    And the close button receives focus and the menu reports expanded
+    When I edit an input without submitting and activate the close button
+    Then the pane and backdrop hide and focus returns to the menu, which reports collapsed
+    When I reopen the pane
+    Then the input retains its edited value
+
+    Examples:
+      | side                  | edge  |
+      | no explicit side      | right |
+      | its side set to left  | left  |
+
+  Scenario: Dismiss with Escape only from inside the overlay
+    Given an open instrument overlay with focus outside the pane
+    When I press Escape
+    Then the sheet stays open
+    When I focus a control inside the pane and press Escape
+    Then the sheet closes and focus returns to the menu
+
+  Scenario: Keep the overlay fitted and preserve edits on resize
+    Given an open overlay outside a scaled drawing, with overflowing controls and an edited input
+    When I resize the positioned host
+    Then the unscaled pane follows the host's full height and proportional width
+    And I can scroll to the last control inside the pane without losing the edited value
 ```

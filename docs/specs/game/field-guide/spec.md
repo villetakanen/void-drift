@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-24T15:56:39+00:00"
+  at: "2026-11-30T05:10:24Z"
 verified: []
 ---
 
@@ -41,9 +41,7 @@ are separate editorial work; Credits is the one known migration.
 - The index and article pages each have a descriptive document title, a meta
   description, and an absolute canonical URL on the public site. The public
   sitemap includes the index and published article URLs.
-- Credits lives at `/field-guide/credits` and carries forward the attribution
-  and licensing information at the existing `/credits` page. `/credits`
-  permanently redirects to the new address so old links still work.
+- Credits at `/field-guide/credits` carries the font attributions and license information.
 
 #### Presentation
 
@@ -75,8 +73,7 @@ are separate editorial work; Credits is the one known migration.
 ### Definition of Done
 
 - A production build publishes the index and a page for each valid MDX entry.
-- The public HTML, links, metadata, sitemap, and Credits redirect satisfy the
-  scenarios below.
+- The public HTML, links, metadata, and sitemap satisfy the scenarios below.
 
 ### Regression guardrails
 
@@ -142,10 +139,9 @@ Scenario: Discover the Field Guide from a search engine
   And both canonical URLs are listed in the public sitemap
   And neither page is marked noindex or blocked from crawling
 
-Scenario: Follow an existing Credits link
-  Given a bookmark to /credits
-  When a reader opens it
-  Then a permanent redirect leads to /field-guide/credits
-  And the article retains the existing font attributions and license information
-  And the article is reachable from the Field Guide index
+Scenario: Read the Credits article
+  Given a reader is on the Field Guide index
+  When the reader follows the Credits link
+  Then the article opens at /field-guide/credits
+  And it retains the font attributions and license information
 ```

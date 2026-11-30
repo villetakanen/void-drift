@@ -3,8 +3,8 @@
 title: "Spec: Hangar"
 status: draft
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-11-27T06:27:00Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-11-30T05:10:24Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-27T06:36:11Z"
@@ -24,8 +24,8 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
 ### Architecture
 
 - **Route.** [The Hangar route](../../../../apps/web/src/pages/hangar.astro) mounts
-  [the workbench](../../../../apps/web/src/components/ShipBuilder.svelte) at `/hangar`. `/builder`
-  redirects there. Every player-facing Hangar link targets `/hangar`.
+  [the workbench](../../../../apps/web/src/components/ShipBuilder.svelte) at `/hangar`.
+  Every player-facing Hangar link targets `/hangar`.
 - **Shared definitions.** The Hangar keeps no ship, part, slot or figure of its
   own. Ships and parts come from the [catalogs](../../../../packages/mode-a/src/lib/schemas/loadout.ts). The chooser uses the same `slotAccepts` compatibility rule as `LoadoutSchema`, and each edit is validated before saving. The workbench takes
   slots and drawing from `buildMounts` and `drawBuild`, and figures from

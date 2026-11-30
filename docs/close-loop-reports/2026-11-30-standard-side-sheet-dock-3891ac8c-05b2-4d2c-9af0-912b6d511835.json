@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "3891ac8c-05b2-4d2c-9af0-912b6d511835",
+  "recorded_at": "2026-11-30T05:50:43Z",
+  "loop": "First-mate coordination of the Standard SideSheet shared restore toolbar, design-system follow-up fixes, and ShipCAD migration.",
+  "worked": [
+    "I routed behavior changes to the pinned spec writer and used the amended specs to brief implementation. The separate instrument overlay stayed out of scope.",
+    "Independent review identified mixed-state Tab order, short-dock overflow, and a landmark risk in the first dock implementation. The revised dock used a real scrollable restore column; browser checks then covered Tab, focus and retained inputs.",
+    "The ShipCAD migration retained the behavior guard for editing and restoring Tool options. All 20 targeted browser tests passed with the original seam viewport after the width fix."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially implemented separate collapsed strips with a vertical offset. The user then specified one shared toolbar, deprecated left docking, and later said the rightmost expanded sheet should be highest.",
+      "effect": "The spec and implementation had to be revised, first for the shared toolbar and then for restore order.",
+      "interpretation": "The first wording did not establish the shared layout. A concrete diagram of the collapsed state could have exposed the layout assumption earlier. The later ordering instruction differed from the earlier outermost-lower instruction."
+    },
+    {
+      "area": "project",
+      "observation": "The user noticed generic panel borders on the docked sheets. The dock wrapper used the global .panel class, which applied cut-surface chrome and padding.",
+      "effect": "A follow-up renamed the wrapper and checked in the preview that the unwanted chrome was gone and the intended divider remained.",
+      "interpretation": "The selector collision was identified directly; earlier verification covered behavior and layout but did not catch the unintended surface styling."
+    },
+    {
+      "area": "project",
+      "observation": "The ShipCAD seam-picking test failed at its original viewport after migration. The dock measured 297px instead of the configured 296px because the separator sat outside the width.",
+      "effect": "The first attempt adjusted the test viewport. I had that adjustment reverted after the dock included its separator in the configured width; the original test passed.",
+      "interpretation": "The failure revealed a real one-pixel stage shift, not a reason to change the test fixture."
+    }
+  ]
+}

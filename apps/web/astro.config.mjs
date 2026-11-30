@@ -127,9 +127,6 @@ export default defineConfig({
     }),
     browserReporting,
   ],
-  redirects: {
-    "/lab/entities/ship": { destination: "/lab/mount-planner", status: 302 },
-  },
   vite: {
     // Release preparation uploads the maps and removes them before hosting.
     build: {

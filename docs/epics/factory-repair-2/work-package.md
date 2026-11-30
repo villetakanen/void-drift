@@ -15,8 +15,9 @@ continues after it. Runs beside the
 
 **Collateral blocker resolved (2026-11-29):** The Design System content
 collection cutover met the [collateral task's exit gate](design-system-content-collection-blocker.md#cutover-and-exit-evidence).
-Its correction for the four historical Design System URLs is the sole exception
-to this package's route-preservation wording. This does not complete the epic or
+The four historical Design System URLs and the legacy redirects `/builder`,
+`/lab/entities/ship` and `/credits` are retired under the [Web spec](../../specs/web/spec.md);
+all canonical routes remain preserved. This does not complete the epic or
 establish a green release gate.
 
 ## Verification state
@@ -71,7 +72,7 @@ of this document it awaits a recorded human check.
 `apps/web` is the application shell, not owned by `mode-a`. The single-player
 game in `mode-a` consumes the shared game core in `core`. Player-facing game
 screens currently in `apps/web` are an ownership boundary to separate in this
-epic; their destination is [decision 3](#unresolved-decisions).
+epic; their ownership and remaining entry-point choice are in [decision 3](#unresolved-decisions).
 
 Neither package imports Svelte or Astro. `packages/core` imports nothing from
 `mode-a` or `apps/web`. Packages are consumed as TypeScript source; there is one
@@ -101,7 +102,7 @@ study material rather than the player-facing game.
 | Design system | `docs/specs/design-system/spec.md` | 2026-11-25 |
 | ShipCAD | `docs/specs/shipCAD/spec.md` | 2026-11-27; amended 2026-11-29 (route ownership), amendment not yet checked |
 | Studies | `docs/specs/studies/spec.md` | none recorded |
-| Application shell (`apps/web`) | Workspace/composition infrastructure governed by `docs/ARCHITECTURE.md`; no separate root spec needed | — |
+| Application shell (`apps/web`) | `docs/specs/web/spec.md` | none recorded |
 
 ### Hypotheses against evidence
 
@@ -222,7 +223,7 @@ plus one collection re-export where the application has content.
 
 | Unit | Holds | May import |
 | --- | --- | --- |
-| `apps/web` | Shell: player-facing routes and currently screens, shared navigation, build; screen ownership is [decision 3](#unresolved-decisions) | Everything below |
+| `apps/web` | Shell: player-facing routes, shared navigation and build; game screens currently remain here pending their move | Everything below |
 | `packages/studies` | Study MDX, study components, `StudyLayout`, the Studies routes, study media | lab, design-system, mode-a, core |
 | `packages/lab` | Lab tools, benches and instruments, `LabLayout`, the Lab routes | design-system, mode-a, core |
 | `packages/design-system` | Tokens, shared CSS, fonts, canvas mirrors, Svelte primitives; the `/lab/ds` pages and their demos | The library part imports nothing from the game |
@@ -284,7 +285,7 @@ released to production (designer, 2026-11-29).
 The week holds two conditions while meeting these: the checks pass for what
 landed (`pnpm verify:changed` before each commit, full `pnpm verify` at the end
 of the week), and nothing changes in the `fires-in-the-sky` ruleset or in
-existing route addresses. No package is left half moved on the integration
+canonical route addresses, with the retired URLs noted [above](#epic-factory-repair-part-two). No package is left half moved on the integration
 branch.
 
 Order for the week: update `docs/ARCHITECTURE.md` and settle the decisions the
@@ -351,8 +352,10 @@ These describe the finished epic, not the week.
   full `pnpm verify` passes when a package move completes.
 - `CHALLENGE`, `firestore.rules`, `tuning.json` and the replay tests are
   unchanged. No existing test is weakened or deleted to make a move pass.
-- The list of built routes is the same before and after, apart from
-  `/lab/ship-cad`.
+- All canonical routes remain preserved; `/lab/ship-cad` is added. The four
+  retired Design System URLs and the legacy redirects `/builder`,
+  `/lab/entities/ship` and `/credits` are not published, per the
+  [Web spec](../../specs/web/spec.md).
 - The built JavaScript for `/` contains no ShipCAD, Lab or Studies code that it
   did not contain at the start.
 
@@ -386,12 +389,16 @@ These describe the finished epic, not the week.
    entry point for the pages, as `ship-cad` separates `lib` from `editor`.
 2. **Design system spec location (resolved).** The spec lives at
    `docs/specs/design-system/`, alongside its sibling tools.
-3. **Home of the game's Svelte components.** The flight-rendering components the
-   Lab imports cannot stay in `apps/web`. Either they alone move, or all the
-   game's screens move, into `mode-a` or a new game UI package. This makes a game
-   package depend on Svelte, which the stale monorepo spec forbade and the
-   ShipCAD spec allows for `ship-cad`. Proposal: a Svelte entry point in
-   `mode-a` for the flight-rendering components now; the screens later.
+3. **Home of the game's Svelte components.** Settled in the [Web](../../specs/web/spec.md)
+   and [game](../../specs/game/spec.md) specs: each game package (`@void-drift/mode-a`
+   and future game packages) owns its mode-specific Svelte screens. The shared
+   game boundary, not `apps/web`, owns the flight viewport: `GameField`,
+   `FlightLayers`, `FlightSky`, `Canvas`, `Controls`, `FlightContacts` and
+   `TurbulentBloomFilter`.
+
+   The remaining implementation choice when moving the viewport is which public
+   game package entry point exports it: `@void-drift/mode-a` initially, or
+   `@void-drift/core` once Mode-A-specific sky and layer couplings are inverted.
 4. **Study media.** Serve and copy from the package, keeping `/studies/...`
    URLs, or import media from MDX and rewrite 398 references. Proposal: serve
    and copy.

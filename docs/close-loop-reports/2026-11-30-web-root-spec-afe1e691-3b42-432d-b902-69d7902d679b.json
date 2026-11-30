@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "run_id": "afe1e691-3b42-432d-b902-69d7902d679b",
+  "recorded_at": "2026-11-30T05:21:26.147Z",
+  "loop": "First-mate mode: craft the docs/specs/web/spec.md root spec for the apps/web application shell, align neighboring specs and architecture/epic docs, and retire legacy redirects.",
+  "worked": [
+    "Settling the two architectural decisions with the designer up front (spec path docs/specs/web/spec.md and Option A game-package screen ownership vs shared flight viewport boundary) gave spec-writer a clear, bounded target before drafting.",
+    "Chaining spec-writer -> architect -> docs-editor-neon -> spec-writer surfaced concrete boundary and DRY improvements early: strengthening player isolation to cover runtime media requests (/studies/...), clarifying source consumption through public package entry points rather than raw directory aliases, and removing redundant prose.",
+    "Replacing the leaf-style user story in ## Context with a direct two-paragraph architectural explanation of what apps/web is and why its host/router boundary exists made the root spec clearer and better matched to a system boundary.",
+    "Retiring the legacy redirects (/builder, /lab/entities/ship, /credits) across specs, code, and config in one coordinated pass kept docs/specs/web/spec.md, neighboring specs, and the implementation consistent."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The write-spec skill and template (template.md and SKILL.md) steer authors toward a one-sentence user-need format (\"explain who needs the feature and what they are trying to do\"), which produced an awkward \"Players need... Developers need...\" opening for a root application-shell spec until the designer asked for a 1-2 paragraph explanation of what the app is and why the boundary exists.",
+      "effect": "Required an extra revision cycle on ## Context after the initial draft and review pass.",
+      "interpretation": "Suspected explanation: the write-spec template was written primarily around leaf feature specs rather than root application or package boundary specs; whether root-spec Context guidance should be updated in .agents/skills/write-spec/SKILL.md is a project decision."
+    },
+    {
+      "area": "context",
+      "observation": "Before this loop, docs/epics/factory-repair-2/work-package.md stated that apps/web needed no separate root spec, and three neighboring specs (hangar/spec.md, lab/workbench/spec.md, field-guide/spec.md) plus code still mandated legacy redirects that the designer considered drift.",
+      "effect": "Retiring legacy link support in docs/specs/web/spec.md initially created spec-to-spec and spec-to-code contradictions flagged by docs-editor-neon and reviewer, which were then resolved by updating the neighboring specs, epic doc, and redirect implementations.",
+      "interpretation": "Suspected explanation: older migration rules accumulated across leaf specs over prior releases and only surfaced when writing a single root spec for the web shell."
+    }
+  ]
+}

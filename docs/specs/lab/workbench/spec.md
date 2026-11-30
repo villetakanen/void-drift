@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai/gpt-6.2-sol"
-  at: "2026-11-24T11:06:10Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-11-30T05:10:24Z"
 verified: []
 ---
 
@@ -28,11 +28,8 @@ uses shared game drawing and simulation where applicable.
   inspector. The Tray, stage and inspector scroll independently. Wide tools can
   omit the inspector rail. Interactive tools hydrate their controls and previews
   on the client.
-- The former Ships workbench address, `/lab/entities/ship`, redirects to
-  [Mount Planner](../../game/hangar/mount-planner/spec.md) for inspecting hulls
-  and fitted parts. It has no separate entry in the Lab index or Tray.
-  [Ship Tuning](../motion-instrument/spec.md) remains the tool for comparing
-  fitted motion under controlled burns.
+- [Ship Tuning](../motion-instrument/spec.md) compares fitted motion under
+  controlled burns.
 
 ### Constraints
 
@@ -44,7 +41,6 @@ uses shared game drawing and simulation where applicable.
 ### Definition of Done
 
 - Visiting `/lab` loads the Lab index with links to the registered tools.
-- The old Ships address reaches Mount Planner without loading a second ship inspector.
 
 ### Regression guardrails
 
@@ -58,12 +54,6 @@ Scenario: Find Mount planner in the Lab
   Given I open the Lab index
   Then Mount planner appears under Design tools in the index and the Tray
   And it does not appear under Tools
-
-Scenario: Follow a bookmark to the former Ships workbench
-  Given a bookmark to /lab/entities/ship
-  When I open it
-  Then I arrive at /lab/mount-planner
-  And the Lab Tray marks Mount planner current without listing a separate Ships destination
 
 Scenario: Inspect an asset outside the game
   Given a Lab asset tool with an interactive inspector

@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-29T20:06:00Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-30T05:40:18Z"
 verified: []
 ---
 
@@ -13,7 +13,7 @@ Tool options is the pane of the [Editor](../spec.md)'s right-docked side sheet. 
 
 ## Blueprint
 
-The pane sits in a right-docked Standard [Side sheet](../../../design-system/side-sheet/spec.md) named `Tool options` for it. It grows to fill the space above [Backdrop](../backdrop/spec.md), the sheet's last section. When its options overflow, the pane scrolls on its own and Backdrop stays at the bottom. The pane is titled with the active [selection tool](../../selection/tools/spec.md) and holds that tool's options.
+The `Tool options` sheet occupies the [right-hand Standard dock](../../../design-system/side-sheet/spec.md#standard) and collapses to the dock's shared restore toolbar. The options pane fills the space above [Backdrop](../backdrop/spec.md), the sheet's last section. When its options overflow, the pane scrolls on its own and Backdrop stays at the bottom. The pane is titled with the active [selection tool](../../selection/tools/spec.md) and holds that tool's options.
 
 | Active tool | Pane content |
 | --- | --- |
@@ -53,8 +53,12 @@ Feature: Tool options
     When I scroll the pane to its last option
     Then only the pane scrolls and Backdrop stays at the bottom of the sheet
 
-  Scenario: Follow the selection while the sheet is collapsed
-    Given Select Node is active with the nose selected and the side sheet collapsed
-    When I click the spine node on the stage and then restore the sheet
+  Scenario: Follow the selection while Tool options is collapsed
+    Given Tool options is open and Select Node is active with the nose selected
+    When I collapse Tool options
+    Then its restore control appears in the shared toolbar and the nose remains selected on the stage
+    When I click the spine node on the stage
+    Then the spine node is selected and Tool options stays collapsed
+    When I restore Tool options from the toolbar
     Then the pane shows the Node options with the spine node's values
 ```

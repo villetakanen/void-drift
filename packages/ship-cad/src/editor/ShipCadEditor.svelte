@@ -1,6 +1,6 @@
 <script lang="ts">
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
-import SideSheet from "@void-drift/design-system/SideSheet.svelte";
+import SideSheetDock from "@void-drift/design-system/SideSheetDock.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import Toolbar from "@void-drift/design-system/Toolbar.svelte";
 import ToolRail from "@void-drift/design-system/ToolRail.svelte";
@@ -690,7 +690,7 @@ $effect(() => {
     </div>
   {/snippet}
   {#snippet sidesheets()}
-    <SideSheet title="Tool options" label="Tool options">
+    {#snippet toolOptionsContent()}
       <div class="sheet-layout" bind:this={toolOptions}>
         <div class="tool-pane">
           <SideSheetSection title={activeTool.label}>
@@ -730,7 +730,17 @@ $effect(() => {
           })}
         />
       </div>
-    </SideSheet>
+    {/snippet}
+    <SideSheetDock
+      sheets={[
+        {
+          id: "tool-options",
+          title: "Tool options",
+          label: "Tool options",
+          content: toolOptionsContent,
+        },
+      ]}
+    />
   {/snippet}
 </WorkbenchShell>
 <style>
