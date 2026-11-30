@@ -1,4 +1,6 @@
 <script lang="ts">
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import type {
   FlightLayerCanvases,
   FlightLayerContexts,
@@ -30,12 +32,11 @@ import {
   TICK_RATE,
   TOTAL_TICKS,
 } from "../../../lib/instrument";
+import { settings } from "../../../lib/stores/settings";
 import GameField from "../../GameField.svelte";
-import RingSlider from "../../inputs/RingSlider.svelte";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 import BurnRow from "../instrument/BurnRow.svelte";
 import SideSheet from "../instrument/SideSheet.svelte";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 
 // Flight scene instrument (study flight-scene-instrument-2026-11-10): one ship
 // flying the Motion instrument's burns through the production simulation and
@@ -61,6 +62,7 @@ let {
   wreckSpin,
   backgroundMode = "production",
   onTargetHull,
+  onFission,
   fixedBurn = false,
   screenReadout,
 }: {
@@ -101,6 +103,7 @@ let {
   wreckSpin?: unknown;
   backgroundMode?: "production" | "historical";
   onTargetHull?: (hull: { current: number; maximum: number } | null) => void;
+  onFission?: (events: FlightScene["fission"] | null) => void;
   fixedBurn?: boolean;
   screenReadout?: Snippet;
 } = $props();
@@ -125,7 +128,10 @@ const activeParsed = $derived(
 );
 const activeDoc = $derived(activeParsed?.success ? activeParsed.data : null);
 $effect(() => {
-  if (!activeDoc) onTargetHull?.(null);
+  if (!activeDoc) {
+    onTargetHull?.(null);
+    onFission?.(null);
+  }
 });
 const stagingKey = $derived(
   JSON.stringify({
@@ -151,16 +157,18 @@ const sceneSummary = $derived(
 const RENDER_WIDTH = 1728;
 
 const VIEW_LABELS: Record<FlightView, string> = {
-  game: "Game",
-  follow: "Follow",
-  "follow-far": `Follow ${doc?.follow.far ?? 4}×`,
+  auto: "AUTO",
+  "1x": "1×",
+  "2x": "2×",
+  "4x": "4×",
+  "8x": "8×",
 };
 const viewOptions = Object.values(VIEW_LABELS);
 
 let burn = $state<BurnId>(doc?.opening.burn ?? "course");
 let tick = $state(doc?.opening.tick ?? 0);
 let playing = $state(false);
-let view = $state<FlightView>(doc?.opening.view ?? "follow");
+let view = $state<FlightView>(doc?.opening.view ?? "auto");
 const staged = $derived<TargetMode>(
   targets ?? (doc ? defaultTargets(doc) : "none"),
 );
@@ -179,12 +187,13 @@ let skyX = $state(960),
     ),
   );
 let canvases = $state<FlightLayerCanvases>({});
+let screen = $state<HTMLDivElement>();
 
 onMount(() => {
   const world = canvases.world?.getContext("2d");
   const fx = canvases.fx?.getContext("2d");
   const lfx = canvases.lfx?.getContext("2d");
-  if (!doc || !world || !fx || !lfx) return;
+  if (!doc || !world || !fx || !lfx || !screen) return;
   const scene = new FlightScene(
     { world, fx, lfx, fxGlow: canvases.fxGlow } satisfies FlightLayerContexts,
     untrack(() => activeDoc) ?? doc,
@@ -195,6 +204,11 @@ onMount(() => {
     untrack(() => planetAppearance),
     untrack(() => experiment),
   );
+  let cssWidth = screen.getBoundingClientRect().width;
+  const resize = new ResizeObserver(([entry]) => {
+    cssWidth = entry.contentRect.width;
+  });
+  resize.observe(screen);
   scene.backgroundMode = backgroundMode;
   background = scene.background;
   // The constructor already flew the opening burn in the opening view and the
@@ -228,6 +242,8 @@ onMount(() => {
       if (tick === TOTAL_TICKS) playing = false;
     } else accumulator = 0;
     previous = now;
+    if (scene.configureViewport(cssWidth, $settings.speedCamera))
+      drawn.tick = -1;
     const shownLight = light;
     const tuned = JSON.stringify(tuning ?? {});
     const targets = staged;
@@ -258,6 +274,7 @@ onMount(() => {
       if (drawn.view !== view) scene.restart(burn, view);
       scene.seek(burn, tick, Infinity);
       onTargetHull?.(scene.targetHull(0));
+      onFission?.(scene.fission);
       const centre = scene.skyCamera;
       skyX = centre.x;
       skyY = centre.y;
@@ -285,9 +302,15 @@ onMount(() => {
   raf = requestAnimationFrame(frame);
   return () => {
     cancelAnimationFrame(raf);
+    resize.disconnect();
     releaseMaterials?.();
   };
 });
+/** Pause on a particular simulation tick for a study comparison. */
+export function inspectTick(at: number) {
+  playing = false;
+  tick = Math.max(0, Math.min(TOTAL_TICKS, Math.round(at)));
+}
 </script>
 
 {#if doc}
@@ -306,7 +329,7 @@ onMount(() => {
     data-study-light={light ? "true" : undefined}
     aria-label={label}
   >
-    <div class="screen">
+    <div class="screen" bind:this={screen}>
       <div class="slot scene">
         <GameField
           {background}

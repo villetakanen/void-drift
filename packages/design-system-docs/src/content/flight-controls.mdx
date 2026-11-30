@@ -1,0 +1,57 @@
+---
+title: "Flight controls"
+purpose: "Paired deck flaps: Pause, Weapons choices and low-energy status."
+source: "production"
+order: 12
+defines:
+  - "packages/design-system/src/DeckFlap.svelte"
+spec: "docs/specs/design-system/inputs/spec.md#deck-flaps"
+---
+
+import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
+import DeckFlap from "@void-drift/design-system/DeckFlap.svelte";
+
+
+export const specimen = () => {};
+
+<DesignSystemLayout title="Flight controls" wide>
+  <p>Tab through the operable specimens to see keyboard focus. These examples do not issue flight commands.</p>
+  <div class="specimens">
+    <figure>
+      <DeckFlap kind="pause" onactivate={specimen} />
+      <figcaption>Pause</figcaption>
+    </figure>
+    <figure>
+      <DeckFlap kind="auto" onactivate={specimen} />
+      <figcaption>Operable Auto</figcaption>
+    </figure>
+    <figure>
+      <DeckFlap kind="off" onactivate={specimen} />
+      <figcaption>Operable Off</figcaption>
+    </figure>
+    <figure>
+      <DeckFlap kind="auto" />
+      <figcaption>Passive Auto</figcaption>
+    </figure>
+    <figure>
+      <DeckFlap kind="emergency" />
+      <figcaption>Energy emergency</figcaption>
+    </figure>
+  </div>
+</DesignSystemLayout>
+
+<style>{`
+.specimens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+.specimens figure {
+  margin: 0;
+  background: var(--color-void);
+  text-align: center;
+}
+.specimens figcaption {
+  padding: var(--spacing-sm);
+}
+`}</style>

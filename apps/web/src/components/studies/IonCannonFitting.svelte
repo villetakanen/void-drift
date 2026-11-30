@@ -13,7 +13,7 @@ import {
 let { label = "Production cannon fitting" }: { label?: string } = $props();
 
 import { onMount } from "svelte";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 
 const ships: ShipProfileId[] = [
   "scout",

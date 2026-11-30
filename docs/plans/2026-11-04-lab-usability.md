@@ -180,7 +180,7 @@ Each task can land on its own.
   all the time in parallel worktrees. The release bumps the rules version once, when
   the tuning differs from the previous release (owner decision, 2026-11-04).
 - Update `gravity-field.md`'s tuning handoff section (or the spec that owns ship
-  tuning) and `docs/architecture.md` with where ship tuning lives.
+  tuning) and `docs/ARCHITECTURE.md` with where ship tuning lives.
 
 ### 5. Study sandbox and data snapshots
 

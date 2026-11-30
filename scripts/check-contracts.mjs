@@ -1,7 +1,13 @@
+import "./check-design-system-boundaries.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, relative, resolve } from "node:path";
+import {
+  designSystemEntrySchema,
+  designSystemHref,
+} from "../packages/design-system-docs/src/schema.mjs";
 
 // Scope and size limits on context documents warn; they never fail the gate.
 const warnings = [];
@@ -52,12 +58,12 @@ assert.equal(
   `${brokenLinks.length} Markdown link target(s) missing`,
 );
 
-// docs/design.md holds experience principles, art direction and brand only.
-const design = readFileSync("docs/design.md", "utf8");
+// docs/DESIGN.md holds experience principles, art direction and brand only.
+const design = readFileSync("docs/DESIGN.md", "utf8");
 const designLines = design.trimEnd().split("\n");
 if (designLines.length > 200) {
   warn(
-    `docs/design.md has ${designLines.length} lines; above 200, consider splitting brand out.`,
+    `docs/DESIGN.md has ${designLines.length} lines; above 200, consider splitting brand out.`,
   );
 }
 const designChecks = [
@@ -74,18 +80,21 @@ const designChecks = [
 designLines.forEach((line, index) => {
   for (const [pattern, reason] of designChecks) {
     if (pattern.test(line)) {
-      warn(`docs/design.md:${index + 1}: ${reason}.`);
+      warn(`docs/DESIGN.md:${index + 1}: ${reason}.`);
     }
   }
 });
 console.log(
-  `docs/design.md: ${designLines.length} lines; ${warnings.length} context warning(s).`,
+  `docs/DESIGN.md: ${designLines.length} lines; ${warnings.length} context warning(s).`,
 );
 
 // Canvas cannot read CSS custom properties; its type families mirror the tokens.
-const tokens = readFileSync("packages/core/src/lib/styles/tokens.css", "utf8");
+const tokens = readFileSync(
+  "packages/design-system/src/styles/tokens.css",
+  "utf8",
+);
 const canvasTypes = readFileSync(
-  "packages/core/src/lib/ui/typography.ts",
+  "packages/design-system/src/canvas/typography.ts",
   "utf8",
 );
 for (const [role, constant] of [
@@ -105,7 +114,10 @@ for (const [role, constant] of [
 console.log("Canvas type families match the CSS role tokens.");
 
 // Canvas colours mirror the CSS colour roles; aliases resolve through var().
-const canvasColors = readFileSync("packages/core/src/lib/ui/colors.ts", "utf8");
+const canvasColors = readFileSync(
+  "packages/design-system/src/canvas/colors.ts",
+  "utf8",
+);
 const resolveToken = (name, seen = []) => {
   assert(!seen.includes(name), `Circular colour token ${name}`);
   const value = tokens
@@ -144,20 +156,36 @@ console.log("theme-color matches --color-void.");
 
 // The Lab has no game modes: nothing in it imports the flight shell, the
 // Hangar, the title screen or score submission.
-const labFiles = execFileSync(
-  "git",
-  [
-    "ls-files",
-    "-z",
-    "--",
-    "apps/web/src/pages/lab",
-    "apps/web/src/components/lab",
-    "apps/web/src/components/studies",
-  ],
-  { encoding: "utf8" },
-)
-  .split("\0")
-  .filter((file) => file && existsSync(file));
+const labFiles = [
+  ...execFileSync(
+    "git",
+    [
+      "ls-files",
+      "-z",
+      "--others",
+      "--cached",
+      "--exclude-standard",
+      "--",
+      "apps/web/src/pages/lab",
+      "apps/web/src/components/lab",
+      "apps/web/src/components/studies",
+    ],
+    { encoding: "utf8" },
+  ).split("\0"),
+  ...execFileSync(
+    "git",
+    [
+      "ls-files",
+      "-z",
+      "--others",
+      "--cached",
+      "--exclude-standard",
+      "--",
+      "apps/web/src/content/lab/studies",
+    ],
+    { encoding: "utf8" },
+  ).split("\0"),
+].filter((file) => file && existsSync(file));
 const gameModeImport =
   /^import\b[^;]*\b(?:FlightDeck|ShipBuilder|TitleScreen|GameWrapper|submitHighScore)\b[^;]*;/m;
 const labGameModes = labFiles.filter((file) =>
@@ -168,39 +196,68 @@ for (const file of labGameModes)
 assert.equal(labGameModes.length, 0, "Lab files must not import a game mode");
 console.log(`Lab: ${labFiles.length} files; none imports a game mode.`);
 
-// The design system has one home in the Lab. Its pages live at /lab/ds/<name>;
-// each names the shared files it demonstrates and the section of its spec;
-// and every shared input and stylesheet is demonstrated by one of them.
-// Pages still at an earlier address are listed here. The list only shrinks:
-// a page moves when it is next changed, and its line goes with it.
-const earlierDesignSystemAddresses = [
-  "/lab/tokens",
-  "/lab/typography",
-  "/lab/surfaces",
-  "/lab/logomark",
-];
-// Shared stylesheets that are page plumbing, not parts to demonstrate.
-const stylesWithoutPage = ["reset.css", "flight.css"];
-
-const labPageList = readFileSync("apps/web/src/data/lab-pages.ts", "utf8");
-const designSystemPages = [
-  ...labPageList.matchAll(/\n {2}\{\n([\s\S]*?)\n {2}\},/g),
-]
-  .map(([, body]) => ({
-    href: body.match(/href: "([^"]+)"/)?.[1],
-    group: body.match(/group: "([^"]+)"/)?.[1],
-    defines: [
-      ...(body.match(/defines: \[([\s\S]*?)\]/)?.[1] ?? "").matchAll(
-        /"([^"]+)"/g,
-      ),
-    ].map((match) => match[1]),
-    spec: body.match(/spec: "([^"]+)"/)?.[1],
-  }))
-  .filter((page) => page.group === "design-system");
-assert(
-  designSystemPages.length > 0,
-  "No design-system pages found in lab-pages.ts",
+// Inspect the same frontmatter and schema as the collection, not a second catalog.
+const contentDir = "packages/design-system-docs/src/content";
+const requireFromWeb = createRequire(
+  new URL("../apps/web/package.json", import.meta.url),
 );
+const { parseFrontmatter } = await import(
+  requireFromWeb.resolve("@astrojs/markdown-remark")
+);
+const designSystemFailures = [];
+const designSystemPages = [];
+for (const entry of readdirSync(contentDir, { withFileTypes: true })) {
+  if (!entry.isFile() || !entry.name.endsWith(".mdx")) {
+    designSystemFailures.push(
+      `${contentDir}/${entry.name}: expected a flat MDX entry`,
+    );
+    continue;
+  }
+  const id = entry.name.slice(0, -4);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
+    designSystemFailures.push(`${entry.name}: invalid routable id`);
+    continue;
+  }
+  try {
+    const { frontmatter } = parseFrontmatter(
+      readFileSync(`${contentDir}/${entry.name}`, "utf8"),
+    );
+    const data = designSystemEntrySchema.parse(frontmatter);
+    designSystemPages.push({
+      ...data,
+      id,
+      href: designSystemHref(id),
+      defines: data.defines ?? [],
+    });
+  } catch (error) {
+    designSystemFailures.push(
+      `${entry.name}: invalid frontmatter: ${error.message}`,
+    );
+  }
+}
+for (const id of ["index", "tokens", "typography", "surfaces", "logomark"]) {
+  if (!designSystemPages.some((page) => page.id === id))
+    designSystemFailures.push(
+      `Missing canonical design-system entry ${id}.mdx`,
+    );
+}
+const ids = new Set();
+const hrefs = new Set();
+const orders = new Set();
+for (const page of designSystemPages) {
+  if (ids.has(page.id) || hrefs.has(page.href))
+    designSystemFailures.push(
+      `${page.id}: duplicate id or destination ${page.href}`,
+    );
+  if (orders.has(page.order))
+    designSystemFailures.push(`${page.id}: duplicate order ${page.order}`);
+  ids.add(page.id);
+  hrefs.add(page.href);
+  orders.add(page.order);
+  const expected = page.id === "index" ? "/lab/ds" : `/lab/ds/${page.id}`;
+  if (page.href !== expected)
+    designSystemFailures.push(`${page.id}: expected destination ${expected}`);
+}
 
 const headingSlug = (heading) =>
   heading
@@ -208,15 +265,9 @@ const headingSlug = (heading) =>
     .replace(/[^a-z0-9 -]/g, "")
     .trim()
     .replace(/ +/g, "-");
-const designSystemFailures = [];
 for (const page of designSystemPages) {
-  const atHome = page.href === "/lab/ds" || page.href.startsWith("/lab/ds/");
-  if (!atHome && !earlierDesignSystemAddresses.includes(page.href))
-    designSystemFailures.push(
-      `${page.href}: a design-system page lives at /lab/ds/<name>`,
-    );
-  if (page.href === "/lab/ds") continue;
-  if (page.defines.length === 0)
+  if (page.id === "index" && !page.defines.length && !page.spec) continue;
+  if (page.id !== "index" && page.defines.length === 0)
     designSystemFailures.push(
       `${page.href}: name the shared files it demonstrates in "defines"`,
     );
@@ -225,6 +276,7 @@ for (const page of designSystemPages) {
       designSystemFailures.push(
         `${page.href}: defines ${file}, which is missing`,
       );
+  if (page.id === "index" && !page.spec) continue;
   const [specFile, section] = (page.spec ?? "").split("#");
   if (!specFile || !existsSync(specFile)) {
     designSystemFailures.push(`${page.href}: "spec" must name its spec`);
@@ -242,11 +294,6 @@ for (const page of designSystemPages) {
     );
   }
 }
-for (const href of earlierDesignSystemAddresses)
-  if (!designSystemPages.some((page) => page.href === href))
-    designSystemFailures.push(
-      `${href} has moved: remove it from earlierDesignSystemAddresses`,
-    );
 const demonstrated = new Set(designSystemPages.flatMap((page) => page.defines));
 const sharedParts = execFileSync(
   "git",
@@ -257,18 +304,13 @@ const sharedParts = execFileSync(
     "--cached",
     "--exclude-standard",
     "--",
-    "apps/web/src/components/inputs/*.svelte",
-    "packages/core/src/lib/styles/*.css",
+    "packages/design-system/src/*.svelte",
+    "packages/design-system/src/styles/*.css",
   ],
   { encoding: "utf8" },
 )
   .split("\0")
-  .filter(
-    (file) =>
-      file &&
-      existsSync(file) &&
-      !stylesWithoutPage.some((name) => file.endsWith(`/${name}`)),
-  );
+  .filter((file) => file && existsSync(file));
 for (const file of sharedParts)
   if (!demonstrated.has(file))
     designSystemFailures.push(
@@ -281,5 +323,5 @@ assert.equal(
   "The design system's Lab pages do not match its shared parts",
 );
 console.log(
-  `Design system: ${designSystemPages.length} Lab pages cover ${sharedParts.length} shared parts; ${earlierDesignSystemAddresses.length} still at an earlier address.`,
+  `Design system: ${designSystemPages.length} collection entries cover ${sharedParts.length} shared parts.`,
 );

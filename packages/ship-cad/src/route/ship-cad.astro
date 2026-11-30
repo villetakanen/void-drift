@@ -1,0 +1,56 @@
+---
+import "@void-drift/design-system/styles/reset.css";
+import "@void-drift/design-system/styles/tokens.css";
+import "@void-drift/design-system/styles/surfaces.css";
+import "@void-drift/design-system/styles/typography.css";
+import "@void-drift/design-system/styles/buttons.css";
+import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
+import PageHeader from "@void-drift/design-system/PageHeader.svelte";
+import ShipCadEditor from "@void-drift/ship-cad/ShipCadEditor.svelte";
+
+const cockpits = Astro.url.pathname.endsWith("ship-cad-selection-fixture")
+  ? [{ id: "cockpit", cockpit: { ship: "fighter" as const, x: 0, y: 18 } }]
+  : [];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <title>ShipCAD | Void Drift</title>
+  </head>
+  <body>
+    <div class="site-header">
+      <PageHeader
+        title="ShipCAD"
+        navigationLabel="Development sites"
+        links={developmentSiteLinks("/lab/ship-cad")}
+      />
+    </div>
+    <ShipCadEditor client:only="svelte" {cockpits} />
+  </body>
+</html>
+
+<style>
+:global(html),
+:global(body) {
+  height: 100%;
+  margin: 0;
+}
+.site-header {
+  padding: var(--spacing-xs) var(--spacing-md);
+  background: var(--color-elev-1);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+:global(body) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-void);
+  color: var(--color-text);
+  font-family: var(--font-family-ui);
+}
+</style>

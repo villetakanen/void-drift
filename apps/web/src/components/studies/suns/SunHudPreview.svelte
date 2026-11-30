@@ -1,8 +1,8 @@
 <script lang="ts">
 import { drawStar, SUN_CONFIG } from "@void-drift/core";
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import { BUILD_FLIGHT_SCALE, drawBuild } from "@void-drift/mode-a";
 import { onMount } from "svelte";
-import RingSlider from "../../inputs/RingSlider.svelte";
 import { loadout, reach } from "./charging";
 
 let { label = "Standard Sun HUD state preview" }: { label?: string } = $props();

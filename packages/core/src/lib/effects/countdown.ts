@@ -1,4 +1,4 @@
-import { COLOR } from "../ui/colors";
+import { COLOR } from "@void-drift/design-system/canvas";
 import type { FxPass } from "./arcade-fx";
 import { countdownGlyphs } from "./countdown-glyphs";
 

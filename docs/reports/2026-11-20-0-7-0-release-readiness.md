@@ -93,7 +93,7 @@ None of this is visible to a player today. It is where the next feature will be 
 - **The title backdrop keeps a second simulation, renderer and set of planet materials alive during flight** ([GameFieldBackdrop.svelte](../../apps/web/src/components/GameFieldBackdrop.svelte)). Likely double memory on an iPad.
 - **`game-loop.ts` is mostly dead.** Only `createStar` has a caller. The repository map still describes the file as the home of death checks, which now live in the simulation.
 - **`FlightDeck.svelte` writes about 35 `data-` attributes for tests in production**, several of them every frame.
-- **Document drift**: architecture.md says a board uses seed 2026 while every launch takes a fresh seed; the repository map lists `architrcture.md`; the README still describes a multiplayer brawler in a shared tab; the dialogs spec says "builder test flight".
+- **Document drift**: ARCHITECTURE.md says a board uses seed 2026 while every launch takes a fresh seed; the repository map lists `architrcture.md`; the README still describes a multiplayer brawler in a shared tab; the dialogs spec says "builder test flight".
 - **Tracked files that look local**: `output/` (37 image tryouts), `outgoing/`, root `public/ion-weapons.svg`, `netlify.toml`.
 - **About twenty plans in `docs/plans` describe work this release ships.** They are due a staleness review by a person.
 

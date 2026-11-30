@@ -1,4 +1,5 @@
 <script lang="ts">
+import Initials from "@void-drift/design-system/Initials.svelte";
 import {
   InitialsSchema,
   isNewPersonalBest,
@@ -10,7 +11,6 @@ import {
 import { onMount, tick } from "svelte";
 import { reportFlightEvent } from "../lib/flight-reporting";
 import { readInitials, rememberInitials } from "../lib/stores/initials";
-import Initials from "./inputs/Initials.svelte";
 
 /* The ranked result action of game over: checks the player's stored best for
    the run's challenge and ship, and offers to save a new one. It lives only

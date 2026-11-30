@@ -11,6 +11,8 @@ import {
   Renderer,
   type ThrustPad,
 } from "@void-drift/core";
+import DeckFlap from "@void-drift/design-system/DeckFlap.svelte";
+import Dialog from "@void-drift/design-system/Dialog.svelte";
 import {
   buildStats,
   CHALLENGE,
@@ -38,7 +40,6 @@ import { HabitableMaterials } from "../lib/assets/habitable-materials";
 import { planetAppearances } from "../lib/assets/planet-appearances";
 import { createPracticeVenus } from "../lib/assets/practice-venus";
 import { createOuterMercurialMaterial } from "../lib/assets/rock-planets/authored-materials";
-import { NO_SCORE_NOTICE } from "../lib/experimental";
 import { projectFlightContact } from "../lib/flight-contact-projection";
 import {
   type FlightContactCue,
@@ -55,11 +56,9 @@ import { settings } from "../lib/stores/settings";
 import { initializeShipSetup, shipSetup } from "../lib/stores/ship-setup";
 import ThrustPads from "./controls/ThrustPads.svelte";
 import { PAD_ASSEMBLY_HEIGHT_PX } from "./controls/thrust-pads";
-import Dialog from "./Dialog.svelte";
 import FlightContacts from "./FlightContacts.svelte";
 import GameFieldBackdrop from "./GameFieldBackdrop.svelte";
 import GameOver, { type GameOverOutcome } from "./GameOver.svelte";
-import DeckFlap from "./inputs/DeckFlap.svelte";
 import PreviewMarker from "./PreviewMarker.svelte";
 import RankedResult from "./RankedResult.svelte";
 import TitleScreen from "./TitleScreen.svelte";
@@ -472,6 +471,7 @@ function toggleWeapons() {
 function advance(state: FlightTickInput) {
   const before = simulation.wraps;
   simulation.step(state);
+  flightFx.captureFission(simulation);
   if (pendingWeaponsShift && !simulation.canToggleWeapons)
     pendingWeaponsShift = undefined;
   frameCamera(before !== simulation.wraps);
@@ -837,7 +837,6 @@ onMount(() => {
     <section
       bind:this={stage}
       class="flight-stage"
-      class:landing={Boolean(landing)}
       class:adaptive
       style:width={adaptive ? `${screen.width}px` : undefined}
       style:height={adaptive ? `${screen.height}px` : undefined}
@@ -912,7 +911,7 @@ onMount(() => {
               {#if experimentalRun}
                 <div class="score experimental-score">
                   <PreviewMarker />
-                  <small>{NO_SCORE_NOTICE}</small>
+                  <small>No score for this run.</small>
                 </div>
               {:else}
                 <div class="score">
@@ -1106,9 +1105,5 @@ onMount(() => {
 }
 .title-active [data-deck] {
   display: none;
-}
-
-.flight-stage.landing > .flight-stage-layer :global(canvas) {
-  object-fit: fill;
 }
 </style>

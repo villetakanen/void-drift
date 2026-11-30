@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "e88841cb-695c-4bfb-b67a-388558588397",
+  "recorded_at": "2026-11-29T09:33:08Z",
+  "loop": "ShipCAD left-docked ToolRail and Node/Surface/Object selection modes (first-mate loop)",
+  "worked": [
+    "Amending docs/specs/shipCAD/spec.md and docs/specs/shipCAD/hull-authoring/spec.md first and checking with pnpm check:specs established a clear contract before delegating implementation.",
+    "Keeping packages/ship-cad/src/ui/ free of ShipCAD domain imports and restricted to Svelte 5 Runes plus @void-drift/design-system tokens allowed ToolRail and PropertyRow to compose cleanly inside WorkbenchShell.",
+    "Running parallel reviewer and architect subagent passes alongside 1280x800 headless Chromium screenshots caught mid-drag mode-switch pointer capture, WCAG 2.1.4 character-key shortcut toggling, WCAG 1.4.13 tooltip hover bridging and Escape routing, narrow-shoulder X-bounds wording, and forced-colors toggle parity before handoff."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The read-only reviewer subagent has read, grep, find, and ls tools only, so it could not run git status or git diff to verify the changed-file boundary or baseline diff itself.",
+      "effect": "Each reviewer pass marked the two-directory working boundary and diff attribution as unverified from inside its own session, requiring the coordinator to supply scope context and track modified paths.",
+      "interpretation": "Suspected explanation: .pi/agents/reviewer.md intentionally omits bash to guarantee read-only execution; whether read-only git inspection should be exposed or left to the coordinator is uncertain."
+    },
+    {
+      "area": "context",
+      "observation": "On the second review pass, reviewer flagged unimplemented app-level scenarios in docs/specs/shipCAD/spec.md (sketch tracing, cockpits, autosave, SVG round-trip, Markdown brief) against this incremental selection-mode slice.",
+      "effect": "Required an explicit scope note in the final review brief so pre-existing human-verified root vision scenarios were preserved while reviewing the hull-authoring slice.",
+      "interpretation": "Suspected explanation: docs/specs/shipCAD/spec.md captures the broader ShipCAD target workflows ahead of incremental child slices, so review prompts must state which root scenarios remain out of slice."
+    },
+    {
+      "area": "project",
+      "observation": "Dense 28px CAD controls in packages/ship-cad/src/ui/ rely on a local --control-dense-height custom property on WorkbenchShell rather than a shared @void-drift/design-system token (where --control-min-height is 44px).",
+      "effect": "Did not block ShipCAD implementation or domain-import isolation, but back-porting ToolRail and NumberField into @void-drift/design-system will require a design-system decision on desktop-dense sizing.",
+      "interpretation": "Suspected explanation: matches the open control-density question noted in docs/epics/shipCAD/04-ui-direction.md; whether dense sizing becomes a shared design-system variant remains undecided."
+    }
+  ]
+}

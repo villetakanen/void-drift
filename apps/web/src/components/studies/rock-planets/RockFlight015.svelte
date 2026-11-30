@@ -27,7 +27,7 @@ import { onMount } from "svelte";
 import ThrustPads from "../../controls/ThrustPads.svelte";
 import FlightLayers from "../../FlightLayers.svelte";
 import { loadAuthoredRockMaterials } from "./authored-materials";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 
 let { label = "Rock worlds: playable candidate" }: { label?: string } =
   $props();

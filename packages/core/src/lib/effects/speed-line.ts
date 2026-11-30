@@ -1,4 +1,4 @@
-import { COLOR } from "../ui/colors";
+import { COLOR } from "@void-drift/design-system/canvas";
 import type { FxPass } from "./arcade-fx";
 
 /** Arrival cue: fresh light behind a moving source; the surface owns its history. */

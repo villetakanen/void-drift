@@ -1,5 +1,5 @@
 <script lang="ts">
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 import { PARTS, type PartId, partFigures } from "@void-drift/mode-a";
 import { FIGURE_GLYPH } from "./figure-glyphs";
 import PartDrawing from "./PartDrawing.svelte";

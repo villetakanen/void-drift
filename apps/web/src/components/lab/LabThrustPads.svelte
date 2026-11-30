@@ -7,11 +7,11 @@ import {
   resolveAction,
   type ThrustPad,
 } from "@void-drift/core";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import { PRACTICE_BACKGROUND } from "../../lib/game-field";
 import { GAME_GUTTER_PX } from "../../lib/game-screen";
 import ThrustPads from "../controls/ThrustPads.svelte";
 import GameField from "../GameField.svelte";
-import SegmentedControl from "../inputs/SegmentedControl.svelte";
 
 // Both gutters' pads over the Practice sky: a selector shows each lit
 // state, and live presses resolve through the real input rules.

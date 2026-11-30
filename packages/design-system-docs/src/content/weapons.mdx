@@ -1,0 +1,18 @@
+---
+title: "Weapons"
+purpose: "Unlit SVG master, shared catalog and Canvas artwork, and production fittings."
+source: "production"
+order: 17
+defines:
+  - "packages/mode-a/src/lib/plasma-rifle-art.ts"
+spec: "docs/specs/design-system/artwork/spec.md#architecture"
+---
+
+import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
+import { launcher, master } from "@ds-host/artwork";
+import LabWeaponArtwork from "@ds-host/LabWeaponArtwork";
+
+<DesignSystemLayout title="Weapons" wide>
+  <LabWeaponArtwork id="plasma-rifle" master={master} client:load />
+  <LabWeaponArtwork id="drone-launcher" master={launcher} client:load />
+</DesignSystemLayout>

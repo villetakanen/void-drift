@@ -1,197 +1,93 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T06:48:19Z"
+  at: "2026-11-30T08:23:30Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-25T09:16:37+02:00"
+    at: "2026-11-27T06:26:42Z"
 ---
 
 # Parts
 
+## Context
+
+A part is an engine, weapon or piece of support equipment that a pilot fits to a ship’s slot. By choosing parts, the pilot trades mass and energy for propulsion, firepower, storage or collection.
+
 ## Blueprint
 
-### Context
-
-Parts give ships their capabilities. Engines, weapons and support equipment
-contribute mass, use or supply energy, and determine what a ship can do.
+A slot accepts a part by category. Every fitted part adds its mass and the capabilities defined for that part.
 
 ### Architecture
 
-- **Catalog.** `PARTS` in [`loadout.ts`](../../../../packages/mode-a/src/lib/schemas/loadout.ts) holds
-  every part, validated by `PartSchema`: its name, description, short fluff, category, mass,
-  sanctioning (`releaseClass`) and the values of its kind. The catalog owns these
-  values; this contract does not repeat individual entries. The Hangar shows the catalog's name and approved fluff, falling back to
-  the technical description for unsanctioned parts. `partFigures` computes its
-  figures from the same catalog and firing/collection rules used in flight.
-- **Compatibility.** `slotAccepts` in `loadout.ts` is the one rule for which
-  category fits which slot type. The Hangar and `LoadoutSchema` both use it, so
-  what can be fitted and what can be loaded agree.
-- **Weapons in flight.** `packages/mode-a/src/lib/salvage.ts` owns targeting,
-  firing, energy and damage, with tuning in `schemas/salvage.ts`.
-- **Engine art.** `packages/mode-a/src/lib/engine-art.ts` holds each engine's
-  faces in four poses: catalog, two side lightings and aft. The Hangar card,
-  the ship drawing in `build-renderer.ts` and the nozzle and plume geometry
-  read the same entry.
-- **Ion beams.** `packages/core/src/lib/effects/ion-beam.ts` draws the ion
-  engines' plume from a cached stamp per plume style; the style's length,
-  width and ink come from the catalog.
-- **Neighbours.** [Ships](../ships/spec.md) own slots, the energy model and
-  the derived figures. [Playground](../experimental/spec.md) defines what
-  sanctioning means and how it gates play; the catalog owns each part's status.
-  The [Hangar](../hangar/spec.md) owns fitting on screen.
+| Source | What it defines |
+| --- | --- |
+| [Parts catalog and loadout schema](../../../../packages/mode-a/src/lib/schemas/loadout.ts) | `PARTS` is the single catalog for flight, screens, specs and tests. `PartSchema` validates names, descriptions, fluff, category, mass, release class and kind-specific values. Stable IDs keep compatible saved fittings loadable, including `fusion` for the [Fission engine](../fission-engine/spec.md). |
+| `slotAccepts` in the loadout schema | One slot type and one part category determine compatibility for both [Hangar](../hangar/spec.md) choices and saved-fitting validation. |
+| [Ships](../ships/spec.md) and [Playground](../experimental/spec.md) | Ships defines slots, energy and fitted ship figures; Playground defines sanctioning. |
+| [Part figures](../../../../packages/mode-a/src/lib/part-figures.ts) | Card figures derive from the same part data and rules as flight. |
 
 ### Constraints
 
-- **Category and slot.** Every part has one category: engine, weapon or
-  support. Every slot has one slot type, and a part can be fitted only where
-  the slot type accepts its category.
-- **Mass.** Every part has mass, and a fitted part's mass is part of the ship.
-- **Engines.** An engine gives thrust, adds to the ship's cruise ceiling and
-  draws energy while it fires. Engines differ in how they respond: steadily, in
-  pulses or after a charge. A charged engine gives no thrust or steering until
-  its input has been held for the part's charge length; releasing the input or
-  losing power resets the charge.
-- **Ion engines.** The ion engines are one family in the catalog. They share
-  one form and one beam and the steady response, and differ by ion strength,
-  form proportions, and plume length, width and ink. A part's ion strength is
-  its thrust as a multiple of the light ion's; its draw is its own catalog
-  value. Flight thrust, plume style, energy draw and
-  every list of engines read the family and its values from the catalog; no
-  code decides by part id whether an engine is an ion engine.
-- **Mount point.** Each part's art is drawn in its own frame. The part's mount
-  point says where that frame sits along its slot's axis, so a part can sit
-  forward or aft in the slot. The mount point belongs to the part and applies
-  on every hull; hull-specific adjustments add to it. The Hangar card draws the
-  part in its own frame, without the mount point.
-- **Part art.** A part's art has three things: an SVG master, the technical
-  artefacts the game draws from (faces per pose, stamps, nozzle and mount
-  geometry), converted from the master, and a design-system page, or part of
-  one, showing the master beside renderings of those artefacts. A new part
-  has all three when it is added. An existing part gets them when its art
-  changes; until then it keeps its current art without a master.
-- **Plasma rifle.** The white-blue receiver is centred
-  on the slot, using the supplied unlit SVG at its accepted scale. Its full
-  silhouette contributes to the ship collision envelope. Each fitted muzzle observes its own target. The
-  [rifle cycle](../plasma-rifle/spec.md) charges from ship power and either releases
-  on a held target or vents when the target escapes. Its card
-  shows mass alone. The master lives at `packages/mode-a/src/lib/art/weapons/plasma-rifle.svg`;
-  derived paths serve both the card and fitted World drawing.
-- **Weapon order.** Defence weapons take energy before guns; slot order
-  settles the rest. Each debit uses the energy left by earlier loads.
-- **Support.** A support part works on the ship's resources, for example by
-  adding energy storage or energy collection. Storage adds to the ship's
-  capacity. Collection adds energy under the part's own condition, up to
-  capacity.
-- **Sanctioned or unsanctioned.** Each part is one or the other, as
-  [Playground](../experimental/spec.md) defines.
+Storage increases the capacity available at the start of a full-energy run. Collectors add energy only under their collection conditions and never above capacity.
+
+**Part cards.** A card shows the catalog name and approved fluff, falling back to the technical description for unsanctioned parts. Sanctioned fluff uses practical, affectionate pilot humour, omits numeric specifications and fits two lines on a 300-pixel card. Existing unsanctioned prose stays as written.
+
+Mass comes first. The card shows at most three further figures; their glyphs are provisional.
+
+| Part | Figures after mass |
+| --- | --- |
+| Engine with continuous draw | Thrust, energy per second while operating and cruise contribution. |
+| Fission | Impulse and energy cost per ignition per nozzle, and cruise contribution. |
+| Weapon other than the plasma rifle | Damage range per second, sustained draw and reach. |
+| Plasma rifle | None. |
+| Storage | Capacity. |
+| Collector | Rate and condition, from catalog solar multipliers or the shared gravity collection rule. |
+
+**Engines.** Engines contribute propulsion and cruise speed and consume power when operating. A charged engine supplies neither thrust nor steering until input has been held for its charge length. Release or power loss resets the charge. [Fission](../fission-engine/spec.md) applies impulse and spends energy only on paid ignition. Its recovery is measured in fixed simulation ticks, not as a pulse duration or continuous draw.
+
+Ion engines share one form, beam and steady response. At equal ship mass, acceleration from rest scales with catalog ion strength relative to the light ion. Each entry supplies its own draw, form proportions and plume length, width and ink. Missing ion values fail type checking. Adding a family member requires only catalog data and art. Flight, plume drawing and engine lists read the family from the catalog without part-ID checks. [Ion beam drawing](../../../../packages/core/src/lib/effects/ion-beam.ts) builds one cached stamp per style and renders its specified dimensions and ink.
+
+**Artwork.** Each new part ships with an SVG master, drawing artefacts derived from it (pose faces, stamps, nozzle and mount geometry), and a design-system page showing master and renderings together. Existing art gains a master and those artefacts and renderings when it changes. The [engine art converter](../../../../scripts/engine-art-from-svg.mjs) reads [engine masters](../../../../packages/mode-a/src/lib/art/engines/) by part ID; the [master parity test](../../../../packages/mode-a/src/lib/engine-masters.test.ts) checks the result. The card, [ship drawing](../../../../packages/mode-a/src/lib/build-renderer.ts) and plume geometry use the same [engine art](../../../../packages/mode-a/src/lib/engine-art.ts), with catalog, two side-lit and aft poses.
+
+The card centres the art in its own frame. On any hull the part’s mount point offsets that frame along the slot axis, plus any hull adjustment. Plumes start at the drawn nozzle.
+
+The plasma rifle’s white-blue receiver is centred on its slot at the accepted scale. Paths derived from its [unlit master](../../../../packages/mode-a/src/lib/art/weapons/plasma-rifle.svg) draw the card and fitted World view. Its full silhouette contributes to the collision envelope. Each muzzle tracks its own target, charges from ship power and releases on a held target or vents on escape under the [rifle cycle](../plasma-rifle/spec.md).
 
 #### Weapon operation
 
-- Auto permits normal automatic operation; it does not command a shot. The
-  [controls contract](../controls/spec.md#automatic-weapons-command) owns who
-  can change this choice and when. Off gives every fitted player weapon,
-  including point defence, the operational equivalent of no targets. It
-  prevents new shots without clearing or disabling the
-  [targeting system](../targeting/spec.md). Already-funded effects and weapon
-  recovery keep advancing, including
-  [plasma vents and releases](../plasma-rifle/spec.md#automatic-charge-cycle).
-  The player's choice does not affect enemy weapon operation.
-- Every weapon debit must leave at least 10 energy on the firing ship,
-  regardless of capacity, for players and opponents alike. Exactly 10 is
-  allowed. An unfunded shot spends nothing and starts no shot cooldown.
-  This reserve applies only to weapons; other loads, including life support,
-  engines, ignition and stabilizers, keep their own energy rules.
-- The player's energy emergency is active if at least one functional weapon
-  is fitted and none can fund its next weapon debit while keeping the reserve.
-  An empty fitting or disabled rail guns alone do not trigger it. The check
-  uses the full shot cost for a light ion cannon, ion point defence turret or
-  laser; any positive affordable charge for an incomplete plasma rifle; and
-  the full [release cost](../plasma-rifle/spec.md#automatic-charge-cycle) for a
-  fully charged rifle. It checks each mount against the ship's current energy
-  without spending it, ignoring targets, cooldown and other readiness,
-  Auto/Off and the entry lock.
+[Flight rules](../../../../packages/mode-a/src/lib/salvage.ts) own targeting, firing, energy and damage, with [shared tuning](../../../../packages/mode-a/src/lib/schemas/salvage.ts). Weapon presentation cannot spend energy or apply damage.
 
-## Contract
+[Controls](../controls/spec.md#automatic-weapons-command) govern who can select Auto or Off and when. Auto permits automatic fire. Off treats every player weapon, including point defence, as having no targets. It prevents new shots, debits for those shots and shot cooldowns. [Target acquisition and retention](../targeting/spec.md), funded effects, [rifle venting and release](../plasma-rifle/spec.md#automatic-charge-cycle), recovery and enemy operation continue under their own rules.
 
-### Definition of Done
+Defence weapons draw before guns, then slot order decides. Each weapon debit uses the energy left by earlier loads and must leave at least 10 energy on the firing ship, regardless of capacity, for players and opponents alike. Exactly 10 is allowed. An unfunded shot or launch spends nothing and starts no cooldown or reload. Life support, engines (including Fission ignition) and stabilizers keep their own energy rules.
 
-- Every catalog entry passes `PartSchema`.
-- `slotAccepts` decides compatibility for the Hangar and for
-  `LoadoutSchema`; a part in a slot that does not accept it is rejected on
-  load.
-- A fitted part's mass counts toward the ship's mass.
-- A storage part raises the ship's energy capacity, and a run starts with
-  the whole capacity full.
-- For both player and opponents, a weapon debit at the funding boundary
-  leaves exactly 10 energy; no weapon can spend below it.
-- The player's energy emergency clears as soon as any functional mount can
-  fund its next debit, even when other conditions prevent it from acting.
-- A held charged engine first thrusts once its charge length has elapsed;
-  releasing the input or losing power resets the charge.
-- From rest and at equal ship mass, an ion engine accelerates at its ion
-  strength's share of the light ion's acceleration.
-- Every ion engine in the catalog flies with ion thrust and draws its
-  catalog plume style; a catalog entry missing an ion value fails the type
-  check rather than falling back.
-- An ion plume with a smaller length and width than another is drawn shorter
-  and narrower in its own ink; each style's stamp is built once.
-- On every hull, an engine's plume starts at its drawn nozzle, including the
-  part's mount point.
-- The Hangar card and the ship draw the same faces for a part.
-- A part added to the catalog has an SVG master, technical artefacts
-  converted from it, and a design-system page showing both. Engine masters
-  live in `packages/mode-a/src/lib/art/engines/<id>.svg`;
-  `scripts/engine-art-from-svg.mjs` converts one into its art module, and
-  `engine-masters.test.ts` keeps every engine's art equal to its master.
-- Sanctioned part cards use approved short prose in the catalog's `fluff`
-  field: practical, affectionate pilot humour, without numeric specifications.
-  It fits two lines on a 300-pixel card. Unsanctioned prose is not rewritten
-  as part of this work.
-- Each part shows mass first and up to three further figures computed by
-  `partFigures`: engine thrust, draw and cruise contribution; weapon damage
-  range per second, sustained energy draw and reach; storage capacity; or
-  collection rate with its condition. Solar multipliers come from the catalog
-  and gravity collection from the shared collection rule. Glyphs are provisional.
+The player’s energy emergency is active only if at least one functional mount is fitted and none can fund its next debit while keeping the reserve. Check each mount against the same current balance without spending energy. Use the full shot cost for a light ion cannon, ion point defence turret or laser, and the full launch cost for a [Drone Launcher](../drone-launcher/spec.md). For a [plasma rifle](../plasma-rifle/spec.md#automatic-charge-cycle), check the full release cost only while it is in the charging phase at full charge; otherwise any positive energy above the reserve can fund charge. Disabled rail guns do not count. Targets, cooldown and other readiness, Auto/Off and entry lock do not affect the funding check.
 
-### Regression guardrails
-
-- The catalog is the only list of parts; no contract, screen or test keeps its
-  own.
-- Part ids stay stable so stored fittings keep loading.
-- A part's Hangar text and its behaviour in flight come from the same catalog
-  entry.
-- Weapon presentation never applies damage or spends energy.
-- Adding an ion engine changes catalog data and its art, not flight, plume or
-  fitting code.
-- Changing a part's art without a master adds the master in the same change.
-
-### Scenarios
+## Scenarios
 
 ```gherkin
 Feature: Parts
 
-  Scenario: A part fits only where its category is accepted
-    Given a slot selected in the Hangar
-    When I look at the parts I can fit
-    Then only parts whose category the slot accepts are available
+  Scenario: An incompatible saved part
+    Given a saved fitting places a part in a slot that does not accept its category
+    When the fitting is validated
+    Then the fitting is rejected
 
-  Scenario: Storage raises capacity
-    Given a ship with a storage part fitted
-    When a run starts
-    Then the ship's energy capacity includes the part's storage
-    And the ship starts with its energy full
+  Scenario: Releasing a charged engine before it is ready
+    Given the pilot has held a charged engine’s input for less than its charge length
+    When the pilot releases the input and presses it again
+    Then the engine supplies neither thrust nor steering until the full charge length has elapsed again
 
-  Scenario: Off withholds automatic fire without clearing targets
-    Given ready player guns and point defence with valid targets and enough power
-    When the accepted choice changes to Off
-    Then no new shots, shot debits or shot cooldowns begin
-    And the targeting system still acquires and retains targets under its own rules
+  Scenario: The first mount changes what the next can afford
+    Given a ready defence weapon and a ready gun each need 0.2 for a shot
+    And both have targets in Auto with 10.3 energy available
+    When the defence weapon fires
+    Then the gun holds fire with 10.1 energy left and starts no cooldown
 
-  Scenario Outline: A discrete shot keeps the same reserve on every ship
+  Scenario Outline: A shot keeps the same reserve on every ship
     Given a <ship> ship with capacity <capacity> and an otherwise valid 0.2-energy shot
     When the mount evaluates the shot at 10.19 energy
-    Then it starts no shot or shot cooldown and spends no energy
+    Then it spends nothing and starts no shot or cooldown
     When the mount evaluates the shot at 10.2 energy
     Then it fires and leaves exactly 10 energy
 
@@ -200,35 +96,27 @@ Feature: Parts
       | player   | 300      |
       | opponent | 100      |
 
-  Scenario: Earlier loads leave too little for the next mount
-    Given ready defence and guns with valid targets
-    And after life support and engines there is just enough energy for defence to fire and leave 10
-    When weapons execute in their usual order
-    Then defence fires and the guns spend nothing and start no shot cooldown
-
-  Scenario: Other loads can use the reserve
+  Scenario: Life support can use the reserve
     Given a ranked Survival ship holding 10 energy with no incoming charge
     When life support draws its normal energy
-    Then the ship's energy falls below 10
+    Then the ship’s energy falls below 10
 
-  Scenario: One affordable mount clears the emergency regardless of readiness
-    Given a player ship with a 0.2-energy cannon and a fully charged plasma rifle
-    And the rifle still holds its charging target and the cannon is cooling down
-    When the ship holds 10.19 energy
-    Then the energy emergency is active
-    When its energy reaches 10.2
-    Then the energy emergency clears without spending energy
+  Scenario: One affordable weapon clears the emergency even in Off
+    Given two functional mounts with next costs of 0.1 and 0.2 in Off
+    When the ship has 10.15 energy
+    Then the cheaper mount clears its energy check and the alert stays inactive
 
-  Scenario Outline: Targets, weapon command and entry lock do not affect the energy check
+  Scenario Outline: Funding can clear the emergency without allowing a shot
     Given a player ship with only a 0.2-energy cannon and <condition>
     When its energy is 10.19
     Then the energy emergency is active
     When its energy reaches 10.2
-    Then the energy emergency clears without allowing a shot
+    Then the energy emergency clears and the cannon does not fire
 
     Examples:
       | condition               |
       | no valid target         |
+      | the cannon cooling down |
       | weapons Off in Practice |
       | the arena entry lock    |
 
@@ -238,20 +126,7 @@ Feature: Parts
     Then there is no weapon energy emergency
 
     Examples:
-      | fitting                 |
-      | no fitted weapons       |
+      | fitting                  |
+      | no fitted weapons        |
       | only a disabled rail gun |
-
-  Scenario: A weaker ion engine accelerates less
-    Given two identical ships at rest, one with a light ion and one with an ion engine of lower strength
-    When both burn for the same time
-    Then the weaker engine's ship is slower
-    And its plume is shorter and narrower than the light ion's
-
-  Scenario: A part sits where its mount point says
-    Given an engine whose mount point lies aft of its slot's middle
-    When it is fitted on any hull
-    Then it is drawn aft of the slot's middle by that distance
-    And its plume starts at its drawn nozzle
-    And its Hangar card draws it centred in its own frame
 ```

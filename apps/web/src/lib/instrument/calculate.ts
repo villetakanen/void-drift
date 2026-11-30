@@ -3,8 +3,12 @@ import {
   ASSEMBLED_ION_DEFAULTS,
   AssembledIonSettingsSchema,
   applyBuildEngines,
+  buildStats,
+  buyFissionIgnition,
   type EngineTimers,
+  type FissionTick,
   PARTS,
+  PaidIgnitionPartSchema,
   PartSchema,
 } from "@void-drift/mode-a";
 import { type BurnId, DT, inputAt, TOTAL_TICKS } from "./burns";
@@ -17,6 +21,7 @@ export type Sample = {
   vx: number;
   vy: number;
   spin: number;
+  ignitionEnergy?: number;
 };
 
 /**
@@ -46,7 +51,10 @@ export function calculate(
   const { loadout } = vehicle;
   const parts = {
     ...PARTS,
-    fusion: PartSchema.parse({ ...PARTS.fusion, ...properties.fusion }),
+    fusion: PaidIgnitionPartSchema.parse({
+      ...PARTS.fusion,
+      ...properties.fusion,
+    }),
     plasma: PartSchema.parse({ ...PARTS.plasma, ...properties.plasma }),
   };
   const ion = AssembledIonSettingsSchema.parse({
@@ -60,6 +68,10 @@ export function calculate(
     rotation: 0,
     radius: 16,
   };
+  const stats = buildStats(loadout, parts);
+  const frame: FissionTick = { carrierId: 0, tick: 0, readyAt: {}, events: [] };
+  const resources = { power: Infinity };
+  let ignitionEnergy = 0;
   const timers: EngineTimers = {};
   const motion = { velocity: 0 };
   const samples: Sample[] = [];
@@ -70,10 +82,12 @@ export function calculate(
       vx: ship.vel.x,
       vy: ship.vel.y,
       spin: (motion.velocity * 180) / Math.PI,
+      ignitionEnergy,
     });
   record();
   for (let tick = 0; tick < TOTAL_TICKS; tick++) {
     const input = inputAt(burn, tick);
+    ignitionEnergy = 0;
     for (let sub = 0; sub < 4; sub++) {
       applyBuildEngines(
         ship,
@@ -86,7 +100,24 @@ export function calculate(
         motion,
         ion,
         parts,
+        stats,
       );
+      if (sub === 0) {
+        frame.tick = tick;
+        frame.events.length = 0;
+        buyFissionIgnition(
+          ship,
+          loadout,
+          { leftThruster: input.left, rightThruster: input.right, fire: false },
+          resources,
+          motion,
+          ion,
+          parts,
+          stats,
+          frame,
+        );
+        ignitionEnergy = frame.events.length * parts.fusion.energyPerIgnition;
+      }
       if (flight.pull) {
         const g = flight.pull(ship.pos.x, ship.pos.y);
         ship.vel.x += (g.x * DT) / 4;
@@ -110,12 +141,14 @@ export type Measure =
   | "collection"
   | "consumption"
   | "netPower"
+  | "battery"
   | "batteryChange";
 /** signed: the measure can go negative, so its axis is symmetric about zero. */
 export const MEASURES: Record<
   Measure,
   { label: string; unit: string; signed: boolean }
 > = {
+  battery: { label: "Battery", unit: "E", signed: false },
   batteryChange: { label: "Battery change", unit: "E", signed: true },
   collection: { label: "Collection", unit: "E/s", signed: false },
   consumption: { label: "Consumption", unit: "E/s", signed: false },
@@ -170,6 +203,8 @@ export type Track = {
   unaffected?: Sample[];
   /** Sample indices of contacts with a body, marked on the path. */
   contacts?: number[];
+  /** Sample indices of discrete events on each measured trace. */
+  marks?: Partial<Record<Measure, number[]>>;
   /** A reference value per measure, drawn as a dashed line in the track's colour. */
   references?: Partial<Record<Measure, number>>;
 };

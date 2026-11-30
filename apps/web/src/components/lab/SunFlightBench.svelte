@@ -1,5 +1,5 @@
 <script lang="ts">
-import Switch from "../inputs/Switch.svelte";
+import Switch from "@void-drift/design-system/Switch.svelte";
 
 let _props: { "client:load"?: boolean } = $props();
 
@@ -14,8 +14,8 @@ import {
   STEP,
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
-import "@void-drift/core/styles/buttons.css";
-import RingSlider from "../inputs/RingSlider.svelte";
+import "@void-drift/design-system/styles/buttons.css";
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 
 const loadout = defaultLoadout("wasp");
 let sim = new Simulation({

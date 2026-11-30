@@ -38,7 +38,7 @@ Authoritative contracts:
 - [Practice](../specs/game/test-flight/spec.md)
 - [Derelicts](../specs/game/derelicts/spec.md)
 - [Hangar](../specs/game/hangar/spec.md)
-- [Accepted visual study](../../apps/web/src/pages/lab/studies/derelict-three-2026-11-06.astro), especially 03 and 04
+- [Accepted visual study](../../apps/web/src/content/lab/studies/derelict-three-2026-11-06.mdx), especially 03 and 04
 - [Study closure and owner decisions](https://github.com/villetakanen/void-drift/blob/fdc1772fbefef0394a386086ffd0f4eeb2f71b3d/docs/loop-evidence/2026-11-06-derelict-three-closure.md)
 
 The study accepts the supplied hull/material direction, working 110-unit extent,
@@ -270,7 +270,7 @@ or four-piece breakup as the finished mode.
 2. **Colour treatment resolved in the artwork slice:** bake each plane's original
    hue treatment into a flat fill. Sample the mean RGB over the plane interior;
    retain the 41 source paths unchanged. No runtime hull hue overlay or gradient
-   and no exception to docs/design.md. Energy light retains its separate halo.
+   and no exception to docs/DESIGN.md. Energy light retains its separate halo.
 3. **Collision implementation resolved in slice 6:** shared source fills are
    triangulated and clipped into convex material pieces. Precomputed region
    vertices and bounded lazy mask caches feed analytic linear casts and rotating

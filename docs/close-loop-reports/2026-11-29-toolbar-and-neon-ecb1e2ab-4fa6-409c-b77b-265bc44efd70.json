@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "ecb1e2ab-4fa6-409c-b77b-265bc44efd70",
+  "recorded_at": "2026-11-29T13:01:32Z",
+  "loop": "Plan, specify, implement and refine the reusable ShipCAD Toolbar; exercise the Neon documentation editor.",
+  "worked": [
+    "The architect rejected two ambiguous behaviors before implementation and approved the clarified multi-rail Escape and empty-rail contracts. Keeping tool semantics in the Design System and shortcut dispatch in ShipCAD preserved a useful boundary.",
+    "The two-group live example made it possible to check independent selection, scoped arrows, Tab between groups and the forced-colors divider in Chromium at 1280 and 1600 CSS px. Build, types, lint, repository checks and 518 unit tests passed during the loop; physical pen use and formal accessibility conformance were not verified.",
+    "Neon found concrete MDX/API and token mismatches and worked with a read-only tool set. Asking it to cite the surviving source for omissions made its proposed edits easier to assess."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "The Design System overview and sidebar use a static catalog, while an independent integration list registers routes; the Astro shell registers no Design System collection. Direct MDX injection returned 404 with the present integration.",
+      "effect": "Toolbar needed a content-free route shim. The collection migration was recorded as a separate Factory Repair epic blocker.",
+      "interpretation": "The package extraction moved the docs without realizing the collection architecture; the living specs described the registry but did not say it must be collection-backed."
+    },
+    {
+      "area": "context",
+      "observation": "Early proposed Toolbar Context inferred purpose from ShipCAD and the initial editorial discussion conflated technical readability with simpler terminology.",
+      "effect": "The designer had to correct the framing before we settled on the view-level density rationale and updated Neon’s instructions.",
+      "interpretation": "The first consumer was useful evidence about implementation, not authority for the component’s purpose. Checking where a rule belongs is more useful than polishing duplicate prose."
+    },
+    {
+      "area": "harness",
+      "observation": "The project-local worker role disappeared mid-loop and the new Neon role initially had a mismatched registered name.",
+      "effect": "A dispatch failed until I switched to the available developer role; Neon needed to be invoked by the registered name until it was corrected.",
+      "interpretation": null
+    }
+  ]
+}

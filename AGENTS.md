@@ -2,7 +2,14 @@
 
 Voice-led game design, and development development of a space shooter inspired by Star Control 2: Super melee, and 1990s indie games.
 
+The project uses a pnpm workspace. Packages are consumed directly as source
+through Astro/Vite, with one web build and deployment. Read
+[architecture](docs/ARCHITECTURE.md) when changing workspace structure,
+package responsibilities or dependency directions.
+
 ## Default working practice
+
+Follow [WRITING.md](docs/WRITING.md) for all technical writing; use the relevant skill for artifact structure and workflow.
 
 Keep the [roadmap](docs/roadmap.md) to one short, player-facing bullet per item under Maybe or Done. Link to details instead of embedding them. Done feeds the release notes.
 
@@ -12,25 +19,28 @@ Work directly by default, following the relevant task skill. Load and follow [fi
 
 ```yaml
 - docs/                  # Plans, specs, all docs here
+  - WRITING.md          # Technical writing, information density and DRY rules
   - plans/               # Transient planning material, a map is not the territory, always check staleness
   - specs/               # ASLDC.io style living specs defining stable, expected intent, and expected functionality of the apps
     - game/render/       # Render model: layers, ordered passes and the demo-scene method
   - vision.md           # Our vision for the game
-  - architrcture.md     # Solution architecture, vocabulary, and dev principles
-  - design.md           # Design principles, including branding
-  - development.md      # Dev principles
+  - ARCHITECTURE.md     # Workspace and solution architecture, dependency boundaries, vocabulary and dev principles
+  - DESIGN.md           # Design principles, including branding
+  - development.md      # Development workflow, setup, verification and release procedures
 - apps/web/src
   - pages/lab                     # The Lab: component and entity pages
-    - studies                     # Design studies, dated; archive/ holds retired ones
+    - studies                     # Studies routes; archive/ holds retired pages
     - reviews                     # Design reviews
-  - data/studies.ts               # Study registry
+  - content/lab/studies           # Indexed MDX studies and their metadata
   - components/studies            # Study components and benches
   - components/FlightDeck.svelte  # A game loop, keyboard and touch input wiring
 - packages
   - core                          # Shared engine: physics, input, renderer, asset generators
     - src/lib/schemas             # Shared Zod schemas
-    - src/lib/styles/tokens.css   # Visual token source of truth
-    - src/lib/ui/colors.ts        # Canvas mirror of tokens; parity checked by scripts/check-contracts.mjs
+  - design-system                 # Shared UI, styles, fonts and Canvas roles
+    - src/styles/tokens.css       # Visual token source of truth
+    - src/canvas/colors.ts        # Canvas mirror of tokens; parity checked by scripts/check-contracts.mjs
+  - design-system-docs            # Executable design-system documentation and registry
   - mode-a                        # Game rules, ships, simulation, Firebase client
     - src/lib/game-loop.ts        # Death checks and loop rules
     - src/lib/flight-frame.ts     # The in-flight frame: its layers and ordered passes
@@ -40,12 +50,13 @@ Work directly by default, following the relevant task skill. Load and follow [fi
 
 ## ASDLC.io
 
-- Use the [write-spec skill](.agents/skills/write-spec/SKILL.md) for ASDLC living specs in `docs/specs/`. Folder nesting expresses parentage. Run `pnpm check:specs` on a spec directory to check its format.
+- Route new ASDLC living specs and substantive revisions in `docs/specs/` to the `spec-writer` role, Sol-pinned in [PI](.pi/agents/spec-writer.md) and Fable-pinned in [Claude Code](.claude/agents/spec-writer.md), directly or through First Mate when that mode is active. An assigned spec writer works directly and follows the [write-spec skill](.agents/skills/write-spec/SKILL.md). If the role or its pinned model is unavailable, report the blocker rather than dropping to a lower tier. Formatting and link repairs can be done directly.
+- Folder nesting expresses parentage. Run `pnpm check:specs` on a spec directory to check its format.
 
 ## Shared preview
 
 - In the shared Mac checkout, run `pnpm dev:ensure` and use port 4321. Inspect ownership, readiness and the log path with `pnpm dev:status`.
-- Reload the surface you changed. If saved edits still appear stale, run `pnpm dev:restart` once and inspect that surface again. Use the reported log for compilation errors. Browser verification owns its own servers.
+- Reload the surface you changed. If saved edits still appear stale, run `pnpm dev:restart` once and inspect that surface again. Use the reported log for compilation errors. Offline browser verification uses this same preview.
 
 ## Local Java
 

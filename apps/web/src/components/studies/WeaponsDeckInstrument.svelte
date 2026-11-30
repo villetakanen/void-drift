@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type InputAction, litPads } from "@void-drift/core";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import selected from "../../../public/studies/flight-deck-weapons-2026-11-24/02-3-selected.json";
 import { GAME_GUTTER_PX } from "../../lib/game-screen";
 import ThrustPads from "../controls/ThrustPads.svelte";
@@ -7,10 +8,9 @@ import {
   PAD_ASSEMBLY_HEIGHT_PX,
   SEAM_SLOPE_DEG,
 } from "../controls/thrust-pads";
-import SegmentedControl from "../inputs/SegmentedControl.svelte";
 import { FlapConfigSchema, type WeaponState } from "./weapons-deck/config";
 import DeckFlap from "./weapons-deck/DeckFlap.svelte";
-import "@void-drift/core/styles/flight.css";
+import "../../styles/flight.css";
 
 let _props: { "client:only"?: string } = $props();
 const actions: Record<string, InputAction | null> = {

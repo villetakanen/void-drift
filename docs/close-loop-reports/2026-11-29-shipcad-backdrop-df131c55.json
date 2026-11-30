@@ -1,0 +1,47 @@
+{
+  "schema_version": 2,
+  "run_id": "df131c55-4375-4c0a-a7b2-ce746efed9a1",
+  "recorded_at": "2026-11-29T20:15:25Z",
+  "loop": "First-mate coordination: spec and implement the ShipCAD editor Backdrop section (Grid, Reference image, Practice sky switches) in the Tool options side sheet, alongside another agent's concurrent node-selection tool-options work.",
+  "worked": [
+    "Brief initial mapping (spec tree, the existing tool-options spec, the 'grid always visible' rule, the Practice flight sky spec) was enough to write self-contained briefs without wider exploration.",
+    "Giving the spec-writer proposed defaults to adopt or overturn produced a complete spec quickly and surfaced real open decisions instead of silent guesses.",
+    "Surfacing two open decisions (image scale versus stage fit, persistence) to the user before implementation avoided rework; both answers went straight into a small spec amendment.",
+    "Telling the developer about the concurrent agent (new files, minimal targeted edits to the shared ShipCadEditor.svelte, no repo-wide lint:fix) kept the other agent's changes intact as far as reports showed.",
+    "The developer reused the Previews' sky code by moving it into a shared helper rather than reimplementing it.",
+    "Independent review by a separate role caught two small correctness issues (a rejected pick cancelling an in-flight valid decode, the same file not re-firing change), which were fixed and tested.",
+    "Checking the final 1280px screenshot myself confirmed layer order and sheet fit, beyond relying on subagent reports."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The developer reported that pnpm dev:ensure and dev:status fail in the sandbox, and that Playwright Chromium could not start sandboxed, so it ran the browser check outside the sandbox against localhost:4321.",
+      "effect": "Browser verification still happened, but through an unsandboxed command and an already-running server rather than the documented shared-preview workflow.",
+      "interpretation": "Suspected: the sandbox blocks launchctl queries and reads in the Playwright cache. Based only on the developer's report; not confirmed by me."
+    },
+    {
+      "area": "project",
+      "observation": "The other agent's in-progress edits to ShipCadEditor.svelte (unresolved node-height import, undefined constants) intermittently broke the ShipCAD route during verification.",
+      "effect": "The developer had to retry until the page loaded; verification of the Backdrop work depended on the state of unrelated, unfinished work in the same checkout.",
+      "interpretation": "Two agents writing to one shared file in one checkout without isolation. A separate worktree would avoid this, though it would complicate merging the shared sheet wiring."
+    },
+    {
+      "area": "project",
+      "observation": "The ShipCAD root spec says the reference sketch and its calibration return on reload, while the new Backdrop spec, following the user's decision, keeps them for the page session only.",
+      "effect": "The specs disagree until workspace autosave exists; left unresolved and reported to the user.",
+      "interpretation": "The root spec describes target intent ahead of implementation; whether it should be annotated is the user's call."
+    },
+    {
+      "area": "context",
+      "observation": "The developer's first report gave 122 passing tests; its follow-up corrected this to 112 on that run (113 after the new test).",
+      "effect": "My first summary to the user did not repeat the wrong figure, but a subagent's numeric claim was inaccurate until it corrected itself.",
+      "interpretation": "Subagent reports can carry small factual errors; I did not rerun tests myself to confirm the corrected figure."
+    },
+    {
+      "area": "context",
+      "observation": "The reviewer had no shell, so it could not run tests, lint or git diff, and reviewed by reading files only.",
+      "effect": "Review covered reasoning and spec conformance but not execution; preview parity was later confirmed by the developer via git diff rather than independently.",
+      "interpretation": "The reviewer role's tools are read-only by design; uncertain whether a diff-capable review would have found more."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@void-drift/design-system-docs",
+  "version": "0.7.6",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./astro": "./src/integration.mjs",
+    "./collection": "./src/collection.ts",
+    "./schema": "./src/schema.mjs",
+    "./entries": "./src/entries.ts"
+  },
+  "dependencies": {
+    "@void-drift/design-system": "workspace:*",
+    "@void-drift/mode-a": "workspace:*"
+  },
+  "peerDependencies": {
+    "astro": "^7.0.0",
+    "svelte": "^5.0.0"
+  }
+}

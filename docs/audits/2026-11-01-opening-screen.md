@@ -27,7 +27,7 @@ and the dimmed scene show through behind the overlay.
    starting a run or about building a ship? The version number sits inside the Build label
    and is shown again in the header. **Resolved by D3 (revised).**
 3. **Ship naming.** The dropdown says Fighter / Scout / Tank, the description says
-   `FIGHTER` / `TANK`, the builder and design.md say Heavy Corvette, and the config ids are
+   `FIGHTER` / `TANK`, the builder and DESIGN.md say Heavy Corvette, and the config ids are
    `balanced` / `tank`. There is no canonical display name.
 4. **Ship choice has no picture.** The three silhouettes are an accepted, distinctive
    design, but the choice is a plain-text native dropdown (`appearance: auto`).
@@ -78,7 +78,7 @@ and the dimmed scene show through behind the overlay.
 - **D2 Typefaces:** Decided 2026-11-01 — monospace for all game/UX text; long-form prose (studies, help) uses the system sans-serif; display headlines use that same sans-serif in a heavy weight. No webfonts.
   **Amended 2026-11-01 (owner):** the faces were chosen and only missing from the repo. Monospace means B612 Mono; prose and display use Noto Sans (display at 800); Noto Sans Math is the logotype face, shipped only as SVG outlines (D1). B612 Mono and Noto Sans are self-hosted woff2 files with OFL licences: no CDN and no npm dependency. "System sans-serif" and "No webfonts" are superseded.
 - **D3 Opening primary:** Revised 2026-11-01 — the card is only the three ships, shown as visuals, plus a Go button; select a ship, then Go (see E4). The builder leaves the card for an extra entry in a top corner of the header, without the version number. The dropdown and the separate Start/Build buttons go
-- **D4 Ship names:** Decided 2026-11-01 — Scout / Fighter / Corvette everywhere, from one shared name source. Ids `scout` / `balanced` / `tank` stay. Rename "Heavy Corvette" in `loadout.ts`, `design.md` and the builder; replace "Balanced"/"Tank" in `config.ts`, the Lab inspector and hand-written descriptions; the leaderboard shows names, not ids
+- **D4 Ship names:** Decided 2026-11-01 — Scout / Fighter / Corvette everywhere, from one shared name source. Ids `scout` / `balanced` / `tank` stay. Rename "Heavy Corvette" in `loadout.ts`, `DESIGN.md` and the builder; replace "Balanced"/"Tank" in `config.ts`, the Lab inspector and hand-written descriptions; the leaderboard shows names, not ids
 - **D5 Backdrop:** Decided 2026-11-01 — a live, ship-less star system at the outermost zoom level. Planets and moons move slowly and the star radiates; it shows what a system looks like. The system is random, in line with star-system randomization (currently effectively off: see E12)
 - **D6 Accent meaning:** Decided 2026-11-01 — lime is the brand colour, and the brand colour doubles as the action highlight. It is used for the logomark, actions (buttons, links, focus, active controls) and selection (selected outlines, occupied builder slots). Informational text (eyebrows, tags, descriptions) moves off lime
 - **D7 Phone landscape:** Decided 2026-11-01 — simple and must fit an iPhone in landscape. The minimum is the logomark, three ship visuals in a row and a one-line control hint. The headline/eyebrow appear only where space allows
@@ -158,7 +158,7 @@ and the dimmed scene show through behind the overlay.
 - `/lab/tokens` (color, layers, shape, motion) next to the existing `/lab/typography`.
 - `/lab/opening` reference composing E1–E10 with fixed seed and viewports.
 - Replace stale content in `menu-overlay.md` and `design-system-core.md`. Record decisions D1–D7
-  in `design.md`.
+  in `DESIGN.md`.
 
 ## Suggested order
 

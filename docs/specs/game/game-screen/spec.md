@@ -28,7 +28,7 @@ never the run.
   canvas passes and their draw order; the screen draws the frame through it.
   [Render](../render/spec.md) owns that model.
 - `apps/web/src/pages/index.astro`, `apps/web/src/layouts/Layout.astro` and
-  `packages/core/src/lib/styles/flight.css` provide viewport containment.
+  `apps/web/src/styles/flight.css` provide viewport containment.
 - The [flight contact overlay](../render/flight-contacts/spec.md) uses the active CSS rectangle and sits between the field and deck.
 - This contract owns screen geometry, layer placement, browser interaction
   containment, the aspect gate and access to navigation during flight, in every
@@ -39,7 +39,7 @@ never the run.
   the appearance and arrangement of the thrust pads within the side gutters;
   [dialogs](../dialogs/spec.md) owns modal behavior and focus management.
   The deck's instruments own their values and appearance; this screen places
-  them. The [world HUD](../../../architecture.md#canonical-feature-names) is drawn
+  them. The [world HUD](../../../ARCHITECTURE.md#canonical-feature-names) is drawn
   with the world and belongs to the features that draw it.
 - [Landing page](../landing-page/spec.md) owns the title composition and launch;
   [Test flight](../test-flight/spec.md) owns Practice rules and its return to
@@ -48,7 +48,7 @@ never the run.
 
 #### References
 
-- [In-game controllers study](../../../../apps/web/src/pages/lab/studies/in-game-controllers.astro)
+- [In-game controllers study](../../../../apps/web/src/content/lab/studies/in-game-controllers.mdx)
   supplies the CSS-pixel gutter model and the thrust-pad design that the
   controls contract places in the side gutters.
 - [ASDLC Living Specs](https://asdlc.io/practices/living-specs/) and
@@ -84,7 +84,7 @@ never the run.
   shows the fraction of the fitted capacity instead.
 - At a safe viewport height of 700 CSS px and above, the side gutters hold
   their instruments, flaps and full-height pads without overlap.
-- Every mode uses the [paired deck flaps](../../factory/design-system/inputs/spec.md#deck-flaps)
+- Every mode uses the [paired deck flaps](../../design-system/inputs/spec.md#deck-flaps)
   just above the pads: Pause on the left and Weapons on the right. Activating
   Pause opens the Paused dialog as Escape does.
 - In flight, the right flap shows the simulation's Auto or Off choice. When

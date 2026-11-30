@@ -1,0 +1,17 @@
+---
+title: "Tabs"
+purpose: "Tabs and their panels; when to use Tabs, SegmentedControl or Switch."
+source: "production"
+order: 15
+defines:
+  - "packages/design-system/src/Tabs.svelte"
+spec: "docs/specs/design-system/inputs/spec.md#tabs"
+---
+
+import LabTabs from "../components/LabTabs.svelte";
+import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
+
+{/* The shared Tabs pattern on its own: use, states, keys and overflow. */}
+<DesignSystemLayout title="Tabs" wide>
+  <LabTabs client:load />
+</DesignSystemLayout>

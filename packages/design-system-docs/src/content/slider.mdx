@@ -1,0 +1,17 @@
+---
+title: "Slider"
+purpose: "Ring slider for bounded numeric values."
+source: "production"
+order: 11
+defines:
+  - "packages/design-system/src/RingSlider.svelte"
+spec: "docs/specs/design-system/inputs/spec.md#ring-slider"
+---
+
+import LabSlider from "../components/LabSlider.svelte";
+import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
+
+{/* The shared native range control. */}
+<DesignSystemLayout title="Slider" wide>
+  <LabSlider client:load />
+</DesignSystemLayout>

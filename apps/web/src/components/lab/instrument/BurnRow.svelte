@@ -1,4 +1,5 @@
 <script lang="ts">
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import {
   BURN_IDS,
   BURNS,
@@ -7,7 +8,6 @@ import {
   TICK_RATE,
   TOTAL_TICKS,
 } from "../../../lib/instrument";
-import SegmentedControl from "../../inputs/SegmentedControl.svelte";
 
 // The burn row (lab-instrument study, 02.6 and 02.11): the compact B1–B3
 // switcher, then the chosen burn's lanes (left engine above, right below), lit

@@ -227,7 +227,9 @@ test("a stalled emulator lifecycle is stopped and reported without losing eviden
 import { mkdirSync, writeFileSync } from "node:fs";
 import { runBackend } from ${JSON.stringify(backendRunner)};
 mkdirSync("artifacts/verification/timeout", { recursive: true });
-const report = await runBackend("artifacts/verification/timeout", { timeoutMs: 300, graceMs: 1000 });
+// Allow the fixture process to start and install its SIGINT handler before
+// exercising shutdown. This deadline is not a performance assertion.
+const report = await runBackend("artifacts/verification/timeout", { timeoutMs: 1500, graceMs: 1000 });
 writeFileSync("artifacts/verification/latest.json", JSON.stringify(report));
 process.exitCode = report.lifecycle.status === "passed" ? 0 : 1;
 `,
@@ -247,7 +249,7 @@ process.exitCode = report.lifecycle.status === "passed" ? 0 : 1;
 
 test("browser ports have defaults and reject invalid or colliding overrides", () => {
   assert.deepEqual(verificationUrls({}), {
-    browser: "http://127.0.0.1:4322",
+    browser: "http://127.0.0.1:4321",
     competition: "http://127.0.0.1:4323",
   });
   for (const value of ["", "0", "65536", "43.2", "abc", " 4342"]) {
@@ -300,6 +302,8 @@ test("changed paths select the checks that fit them", () => {
   const code = select("docs/roadmap.md", "packages/core/src/lib/physics.ts");
   const backend = select("firestore.rules");
   const journeys = select("tests/browser/alpha.spec.ts");
+  const browserConfig = select("playwright.config.ts");
+  const competitionConfig = select("playwright.firebase.config.ts");
 
   assert.deepEqual(select(), []);
   assert.deepEqual(documents, ["check:repo", "lint"]);
@@ -307,14 +311,27 @@ test("changed paths select the checks that fit them", () => {
   assert.deepEqual(code, ["check:repo", "lint", "check:types", "test"]);
   for (const name of ["test:rules", "test:competition"]) {
     assert(backend.includes(name));
+    assert(competitionConfig.includes(name));
+    assert(!browserConfig.includes(name));
     assert(!code.includes(name));
   }
   for (const name of ["build", "test:browser"]) {
     assert(journeys.includes(name));
+    assert(browserConfig.includes(name));
     assert(!code.includes(name));
   }
   for (const selection of [documents, code, backend, journeys])
     assert(!selection.includes("check:commits"));
+});
+
+test("Design System docs select a production build without browser or backend suites", () => {
+  assert.deepEqual(
+    selectSteps(
+      ["packages/design-system-docs/src/content/toolbar.mdx"],
+      stages,
+    ),
+    ["check:repo", "lint", "check:types", "test", "build"],
+  );
 });
 
 test("changed mode records its paths and stays partial", (t) => {

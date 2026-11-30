@@ -18,13 +18,13 @@ verified: [{ by: "codex/gpt-6", at: "2026-11-19T19:21:23+02:00" }]
 A steady G Sun offers collectable energy inside its gravitational well. The
 pilot trades income against the pull, exposure and terminal contact. Other
 stellar families and further Sun effect design are deferred. The accepted
-[study](../../../../../apps/web/src/pages/lab/studies/suns-2026-11-07.astro)
+[study](../../../../../apps/web/src/content/lab/studies/suns-2026-11-07.mdx)
 retains experiments; the [closure](https://github.com/villetakanen/void-drift/blob/fdc1772fbefef0394a386086ffd0f4eeb2f71b3d/docs/loop-evidence/2026-11-07-suns-closure.md)
 records acceptance, not production validation.
 
 #### Yellow-family gameplay profile
 
-The [stellar-characters study](../../../../../apps/web/src/pages/lab/studies/stellar-characters-2026-11-11.astro#03)
+The [stellar-characters study](../../../../../apps/web/src/content/lab/studies/stellar-characters-2026-11-11.mdx#03)
 closed accepted on 11 November 2026. Its final yellow-family reference has
 surface radii 36–140 u, reference radius 70, size-related warm colour, a World
 body, persistent FX corona and outward rings on LFX. With `s = radius / 70`,
@@ -37,7 +37,7 @@ Survival, Derelicts and Gauntlet select the same continuous deterministic
 surface radius in 36–140 u from each run seed and apply the family appearance,
 gravity, collection and damage fields described above. The selected field
 profiles remain gameplay tuning, not claims of balance. The shared
-[DS game field backdrop](../../../factory/design-system/game-field-backdrop/spec.md)
+[DS game field backdrop](../../../design-system/game-field-backdrop/spec.md)
 generates a separate system through the same
 [seeded system contract](../systems/spec.md), so its Sun uses the same radius
 and appearance rules without being the Sun or state of any active game.
@@ -70,7 +70,7 @@ display label.
 
 - `SUN_CONFIG.G` supplies the legacy radius-35 body and artwork. Practice applies
   the fixed G7 profile; Survival, Derelicts and Gauntlet apply the seed-selected
-  yellow-family profile. The shared [DS game field backdrop](../../../factory/design-system/game-field-backdrop/spec.md)
+  yellow-family profile. The shared [DS game field backdrop](../../../design-system/game-field-backdrop/spec.md)
   uses a separate system from the same seeded generator and profile rules.
 - `packages/core/src/lib/solar.ts` owns centre-distance field profiles.
   `EnergyFieldSchema` validates independent reach, shoulder, peak and outer

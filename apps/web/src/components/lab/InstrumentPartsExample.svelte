@@ -1,4 +1,5 @@
 <script lang="ts">
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import {
   type BurnId,
   calculate,
@@ -10,7 +11,6 @@ import {
   traces,
 } from "../../lib/instrument";
 import { STARTER_DOCUMENT } from "../../lib/instrument/starter";
-import RingSlider from "../inputs/RingSlider.svelte";
 import BurnRow from "./instrument/BurnRow.svelte";
 import Legend from "./instrument/Legend.svelte";
 import PathPane from "./instrument/PathPane.svelte";

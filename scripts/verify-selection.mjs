@@ -18,7 +18,7 @@ const touchesBrowser = (path) =>
 const touchesBackend = (path) =>
   /^firestore\.|^firebase\.json$|^\.firebaserc$/.test(path) ||
   /^tests\/(firebase|helpers)\//.test(path) ||
-  /^playwright(\.firebase)?\.config\.ts$/.test(path) ||
+  path === "playwright.firebase.config.ts" ||
   path === "packages/mode-a/src/lib/firebase.ts" ||
   path === "packages/mode-a/src/schemas/highscore.ts" ||
   path === "packages/mode-a/tests/firestore.test.mjs";
@@ -28,6 +28,8 @@ export function selectSteps(paths, allSteps) {
   if (paths.length === 0) return [];
   const selected = new Set(baseline);
   if (!paths.every(isDocument)) for (const name of code) selected.add(name);
+  if (paths.some((path) => path.startsWith("packages/design-system-docs/")))
+    selected.add("build");
   if (paths.some(touchesBrowser))
     for (const name of browser) selected.add(name);
   if (paths.some(touchesBackend))

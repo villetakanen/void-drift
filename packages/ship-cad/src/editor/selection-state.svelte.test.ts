@@ -1,0 +1,246 @@
+import { describe, expect, it } from "vitest";
+import { buildModel, PRIMARY_BODY_ID, seedPositions } from "../lib/body";
+import type { Model } from "../lib/model-schema";
+import {
+  addToSelection,
+  clearHover,
+  clearSelection,
+  createSelectionState,
+  removeFromSelection,
+  replaceSelection,
+  setHover,
+  setMode,
+  toggleSelection,
+} from "../lib/selection";
+import type { ElementKind, ElementRef } from "../lib/selection-schema";
+import { ShipCadModelState } from "./model-state.svelte";
+import { ShipCadSelection } from "./selection-state.svelte";
+
+const ref = (kind: ElementKind, id: string): ElementRef => ({ kind, id });
+const full = buildModel();
+const faceA = ref("surface", full.faces[0].id);
+const faceB = ref("surface", full.faces[1].id);
+const faceC = ref("surface", full.faces[2].id);
+const bodyRef = ref("object", PRIMARY_BODY_ID);
+
+// The model is injected as a getter so a test can make elements disappear.
+function setup(mode: ElementKind = "surface") {
+  let model: Model = full;
+  const selection = new ShipCadSelection(
+    () => model,
+    createSelectionState(mode),
+  );
+  const without = (id: string) => {
+    model = { ...model, faces: model.faces.filter((f) => f.id !== id) };
+    selection.revalidate();
+  };
+  const restore = () => {
+    model = full;
+    selection.revalidate();
+  };
+  return { selection, without, restore };
+}
+
+describe("ShipCadSelection operations", () => {
+  it("delegates every operation to the library", () => {
+    const { selection } = setup();
+    let expected = createSelectionState("surface");
+    const steps: [() => void, (s: typeof expected) => typeof expected][] = [
+      [() => selection.replace([faceA]), (s) => replaceSelection(s, [faceA])],
+      [
+        () => selection.add([faceB, faceC]),
+        (s) => addToSelection(s, [faceB, faceC]),
+      ],
+      [() => selection.remove([faceB]), (s) => removeFromSelection(s, [faceB])],
+      [
+        () => selection.toggle([faceA, faceB]),
+        (s) => toggleSelection(s, [faceA, faceB]),
+      ],
+      [() => selection.setHover(faceC), (s) => setHover(s, faceC)],
+      [() => selection.clearHover(), clearHover],
+      [() => selection.clear(), clearSelection],
+      [() => selection.setMode("node"), (s) => setMode(s, "node")],
+    ];
+    for (const [act, lib] of steps) {
+      act();
+      expected = lib(expected);
+      expect(selection.state).toEqual(expected);
+    }
+  });
+
+  it("reads the current selection, hover and mode from the one value", () => {
+    const { selection } = setup();
+    selection.replace([faceA, faceB]);
+    selection.setHover(faceC);
+    expect(selection.mode).toBe("surface");
+    expect(selection.current).toEqual([faceA, faceB]);
+    expect(selection.of("surface")).toEqual([faceA, faceB]);
+    expect(selection.isSelected(faceB)).toBe(true);
+    expect(selection.isSelected(faceC)).toBe(false);
+    expect(selection.hover).toEqual(faceC);
+    expect(selection.isHover(faceC)).toBe(true);
+  });
+
+  it("remembers each kind's selection across mode changes", () => {
+    const { selection } = setup("node");
+    const nose = ref("node", full.nodes[0].id);
+    selection.replace([nose]);
+    selection.setMode("surface");
+    selection.replace([faceA]);
+    selection.setMode("object");
+    selection.replace([bodyRef]);
+    selection.setMode("node");
+    expect(selection.current).toEqual([nose]);
+    expect(selection.isSelected(faceA)).toBe(false);
+    selection.setMode("surface");
+    expect(selection.current).toEqual([faceA]);
+    expect(selection.of("object")).toEqual([bodyRef]);
+  });
+
+  it("clears hover on a mode change, not on the same mode", () => {
+    const { selection } = setup();
+    selection.setHover(faceA);
+    selection.setMode("surface");
+    expect(selection.hover).toEqual(faceA);
+    selection.setMode("node");
+    expect(selection.hover).toBeNull();
+  });
+
+  it("ignores a wrong-kind argument whole", () => {
+    const { selection } = setup();
+    selection.replace([faceA]);
+    selection.add([faceB, ref("node", full.nodes[0].id)]);
+    expect(selection.current).toEqual([faceA]);
+  });
+});
+
+describe("ShipCadSelection validity", () => {
+  it("drops a selected face and hover when the model loses it", () => {
+    const { selection, without } = setup();
+    selection.replace([faceA, faceB]);
+    selection.setHover(faceB);
+    without(faceB.id);
+    expect(selection.current).toEqual([faceA]);
+    expect(selection.hover).toBeNull();
+  });
+
+  it("does not reselect a removed element that comes back with its id", () => {
+    const { selection, without, restore } = setup();
+    selection.replace([faceA, faceB]);
+    without(faceB.id);
+    restore();
+    expect(selection.current).toEqual([faceA]);
+    expect(selection.isSelected(faceB)).toBe(false);
+  });
+
+  it("commits the drop for kinds that are not the active one", () => {
+    const { selection, without, restore } = setup();
+    selection.replace([faceA]);
+    selection.setMode("node");
+    without(faceA.id);
+    restore();
+    selection.setMode("surface");
+    expect(selection.current).toEqual([]);
+  });
+
+  it("keeps the selection when the model only changes shape", () => {
+    const { selection } = setup();
+    selection.replace([faceA]);
+    selection.revalidate();
+    expect(selection.current).toEqual([faceA]);
+  });
+
+  it("commits nothing dangling when an operation names an unresolved reference", () => {
+    const { selection, without } = setup();
+    const gone = ref("surface", "body/face:missing");
+    selection.replace([faceA, gone]);
+    expect(selection.current).toEqual([faceA]);
+    selection.add([gone]);
+    selection.toggle([gone]);
+    expect(selection.current).toEqual([faceA]);
+    selection.setHover(gone);
+    expect(selection.hover).toBeNull();
+    without(faceA.id);
+    selection.replace([faceA]);
+    expect(selection.current).toEqual([]);
+  });
+
+  it("starts valid against the actual initial model", () => {
+    const state = replaceSelection(createSelectionState("surface"), [
+      faceA,
+      ref("surface", "body/face:missing"),
+    ]);
+    const selection = new ShipCadSelection(() => full, state);
+    expect(selection.current).toEqual([faceA]);
+  });
+});
+
+describe("ShipCadModelState", () => {
+  it("applies the closest valid value, commits and exposes the model", () => {
+    const calls: number[] = [];
+    const state = new ShipCadModelState(() =>
+      calls.push(state.model.nodes.length),
+    );
+    state.setShoulderWidth(999);
+    state.setNodeAxis(["body/spine"], "z", 3.2);
+    expect(state.shoulderWidth).toBe(28);
+    const expected = seedPositions(28);
+    expected["body/spine"] = { ...expected["body/spine"], z: 3 };
+    expect(state.positions).toEqual(expected);
+    expect(state.model).toEqual(buildModel(expected));
+    expect(calls).toHaveLength(2);
+  });
+
+  it("sets each node's axis with its mirror twin and keeps the rest", () => {
+    const state = new ShipCadModelState(() => {});
+    state.setNodeAxis(["body/nose"], "z", 4);
+    state.setNodeAxis(["body/port-shoulder"], "z", 1);
+    const node = (id: string) =>
+      state.model.nodes.find((n) => n.id === `body/${id}`);
+    expect(node("nose")?.z).toBe(4);
+    expect(node("starboard-shoulder")?.z).toBe(1);
+    state.setNodeAxis(["body/nose", "body/port-shoulder"], "z", 2.5);
+    expect(
+      ["nose", "port-shoulder", "starboard-shoulder"].map((id) => node(id)?.z),
+    ).toEqual([2.5, 2.5, 2.5]);
+    state.setNodeAxis(["body/port-wing-tip"], "y", 15);
+    expect(node("port-wing-tip")).toMatchObject({ x: -7, y: 15 });
+    expect(node("starboard-wing-tip")).toMatchObject({ x: 7, y: 15 });
+    expect(node("spine")).toMatchObject({ x: 0, y: 0, z: 0 });
+  });
+
+  it("rejects non-finite input without committing", () => {
+    const calls: number[] = [];
+    const state = new ShipCadModelState(() => calls.push(1));
+    expect(() => state.setShoulderWidth(Number.NaN)).toThrow(RangeError);
+    expect(() => state.setNodeAxis(["body/nose"], "z", Number.NaN)).toThrow(
+      RangeError,
+    );
+    expect(state.shoulderWidth).toBe(14);
+    expect(state.positions).toEqual(seedPositions());
+    expect(calls).toEqual([]);
+  });
+
+  it("calls onChange after the new model is readable, in the same mutation", () => {
+    const widths: number[] = [];
+    const state = new ShipCadModelState(() =>
+      widths.push(state.model.nodes[1].x),
+    );
+    state.setShoulderWidth(20);
+    state.setShoulderWidth(6);
+    expect(widths).toEqual([-20, -6]);
+  });
+
+  it("keeps a selected face selected while the shape changes", () => {
+    const modelState = new ShipCadModelState(() => selection.revalidate());
+    const selection = new ShipCadSelection(
+      () => modelState.model,
+      createSelectionState("surface"),
+    );
+    const face = ref("surface", modelState.model.faces[3].id);
+    selection.replace([face]);
+    modelState.setShoulderWidth(20);
+    modelState.setNodeAxis(["body/spine"], "z", 4);
+    expect(selection.current).toEqual([face]);
+  });
+});

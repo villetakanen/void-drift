@@ -1,0 +1,42 @@
+---
+title: "Typography"
+purpose: "Type families, scale and tracking."
+source: "production"
+order: 6
+defines:
+  - "packages/design-system/src/styles/reset.css"
+  - "packages/design-system/src/styles/typography.css"
+  - "packages/design-system/src/styles/fonts.css"
+  - "packages/design-system/src/canvas/typography.ts"
+spec: "docs/specs/design-system/typography/spec.md#architecture"
+---
+
+import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
+import Controls from "@ds-host/Controls";
+import LabTypographyMain from "@ds-host/LabTypographyMain";
+
+<DesignSystemLayout title="Typography">
+  <section class="link-example">
+    <h2>Shared reset</h2>
+    <p>The shared <code>reset.css</code> sets border-box sizing, removes default margins, normalizes media and form fonts, and provides base line height, font smoothing and text wrapping.</p>
+    <h2>Ordinary links</h2>
+    <p>Links outside prose use the shared action role, including after a visit. Tab to the link to inspect its shared focus ring.</p>
+    <a href="/field-guide">Field Guide</a>
+  </section>
+  <LabTypographyMain client:only="svelte" />
+
+  <Controls slot="inspector" title="Details">
+    <p class="typography-details">Type roles, size steps, line heights, tracking, the global <code>.prose</code> class and canvas fonts, rendered from the production tokens. The rules are in <code>docs/specs/design-system/typography/spec.md</code>.</p>
+  </Controls>
+</DesignSystemLayout>
+
+<style>{`
+.link-example {
+  padding: var(--spacing-md);
+}
+
+.typography-details {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+}
+`}</style>

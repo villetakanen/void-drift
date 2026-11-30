@@ -1,21 +1,17 @@
 ---
-import PageHeader from "../components/PageHeader.svelte";
-import { type Study, studies, studySchema } from "../data/studies";
-import "@void-drift/core/styles/reset.css";
-import "@void-drift/core/styles/tokens.css";
-import "@void-drift/core/styles/typography.css";
-import "@void-drift/core/styles/buttons.css";
-import "@void-drift/core/styles/surfaces.css";
+import type { CollectionEntry } from "astro:content";
+import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
+import PageHeader from "@void-drift/design-system/PageHeader.svelte";
+import "@void-drift/design-system/styles/reset.css";
+import "@void-drift/design-system/styles/tokens.css";
+import "@void-drift/design-system/styles/typography.css";
+import "@void-drift/design-system/styles/buttons.css";
+import "@void-drift/design-system/styles/surfaces.css";
 
 interface Props {
-  study?: Study;
-  frontmatter?: Record<string, unknown>;
+  study?: CollectionEntry<"studies">["data"];
 }
-const slug = Astro.url.pathname.replace(/\/$/, "").split("/").pop();
-const frontmatter = Astro.props.frontmatter;
-const study = frontmatter?.title
-  ? studySchema.parse({ ...frontmatter, slug })
-  : (Astro.props.study ?? studies.find((entry) => entry.slug === slug));
+const { study } = Astro.props;
 ---
 
 <!doctype html>
@@ -32,10 +28,7 @@ const study = frontmatter?.title
         title="Design studies"
         pageName={study?.title}
         href="/lab/studies"
-        links={[
-          { href: "/lab/ds", label: "DS" },
-          { href: "/lab", label: "lab" },
-        ]}
+        links={developmentSiteLinks("/lab/studies")}
         navigationLabel="Development sites"
       />
     </div>

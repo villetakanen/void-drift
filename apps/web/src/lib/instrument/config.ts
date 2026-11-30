@@ -6,7 +6,7 @@ import {
   LoadoutSchema,
   PARTS,
 } from "@void-drift/mode-a";
-import { z } from "astro/zod";
+import { z } from "zod";
 import { BURN_IDS } from "./burns";
 import { EnergyAnalysis } from "./energy";
 
@@ -22,15 +22,21 @@ const PartChange = z
     thrust: z.number().finite().positive(),
     speedContribution: z.number().finite().min(0),
     chargeSeconds: z.number().finite().min(0).max(5),
-    pulsePeriod: z.number().finite().positive(),
-    pulseOn: z.number().finite().positive(),
   })
   .partial()
   .strict();
 export const ExperimentProperties = z
   .object({
     ion: gameSchema(AssembledIonSettingsSchema.partial().strict()),
-    fusion: PartChange,
+    fusion: z
+      .object({
+        impulse: z.number().finite().positive(),
+        speedContribution: z.number().finite().nonnegative(),
+        recoveryTicks: z.number().int().positive(),
+        energyPerIgnition: z.number().finite().positive(),
+      })
+      .partial()
+      .strict(),
     plasma: PartChange,
   })
   .partial()
@@ -52,8 +58,24 @@ export const InstrumentConfig = z
     properties: ExperimentProperties.default({}),
     vehicles: z.array(InstrumentVehicle).min(1).max(6),
     energy: EnergyAnalysis.optional(),
+    paidIgnition: z.literal(true).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((config, ctx) => {
+    if (!config.paidIgnition) return;
+    if (config.energy)
+      ctx.addIssue({
+        code: "custom",
+        path: ["energy"],
+        message: "Ordinary energy analysis is separate from paid ignition.",
+      });
+    if (Object.keys(config.properties.fusion ?? {}).length)
+      ctx.addIssue({
+        code: "custom",
+        path: ["properties", "fusion"],
+        message: "Paid ignition uses the current Fission catalogue values.",
+      });
+  });
 export type InstrumentConfig = z.infer<typeof InstrumentConfig>;
 
 export type Family = "ion" | "fusion" | "plasma";
@@ -64,10 +86,10 @@ export const PARAMETERS: Record<Family, Parameter[]> = {
     { key: "maxTurn", label: "Turn cap", unit: "°/s" },
   ],
   fusion: [
-    { key: "thrust", label: "Thrust", unit: "force" },
+    { key: "impulse", label: "Impulse per ignition", unit: "impulse" },
     { key: "speedContribution", label: "Cruise contribution", unit: "u/s" },
-    { key: "pulsePeriod", label: "Pulse period", unit: "s" },
-    { key: "pulseOn", label: "Pulse on", unit: "s" },
+    { key: "recoveryTicks", label: "Recovery", unit: "ticks" },
+    { key: "energyPerIgnition", label: "Energy per ignition", unit: "E" },
   ],
   plasma: [
     { key: "thrust", label: "Thrust", unit: "force" },
@@ -77,7 +99,11 @@ export const PARAMETERS: Record<Family, Parameter[]> = {
 };
 export function stockValue(family: Family, key: string): number {
   const source: Record<string, unknown> =
-    family === "ion" ? ASSEMBLED_ION_DEFAULTS : PARTS[family];
+    family === "ion"
+      ? ASSEMBLED_ION_DEFAULTS
+      : family === "fusion"
+        ? PARTS.fusion
+        : PARTS.plasma;
   const value = source[key];
   return typeof value === "number" ? value : Number.NaN;
 }

@@ -33,7 +33,7 @@ game's home and Hangar is an alternative launch point.
 - Each run retains its launch source: title screen or Hangar. Abort and game-over
   return actions use that source, independently of the selected ship.
 - The title screen consumes the shared
-  [game field backdrop](../../factory/design-system/game-field-backdrop/spec.md).
+  [game field backdrop](../../design-system/game-field-backdrop/spec.md).
   That design-system component owns the generated decorative system, its
   composition and its scrim; this spec owns the title content and its
   placement above the backdrop.
@@ -100,7 +100,7 @@ game's home and Hangar is an alternative launch point.
   has no alert tint and does not promote HANGAR. Restoring eligibility restores
   PRESS START as the filled call to action and HANGAR as a normal action.
 - The menu uses the directional vertical ActionGroup defined by the shared
-  [Actions contract](../../factory/design-system/actions/spec.md#action-group-navigation),
+  [Actions contract](../../design-system/actions/spec.md#action-group-navigation),
   with wrapping enabled. Up/Down and Home/End move focus; native Tab navigation
   and button/link activation remain available.
 - PRESS START receives initial keyboard focus when available; when launch is

@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T06:48:19Z"
+  at: "2026-11-30T08:23:30Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-25T09:16:37+02:00"
@@ -50,7 +50,15 @@ with one meaning each.
 
 ### Architecture
 
-- `packages/mode-a/src/lib/simulation.ts` owns a fixed 60 Hz simulation. `schemas/flight.ts` validates flight settings and replay inputs. Rendering reads simulation state and writes none.
+- `@void-drift/mode-a` owns the fixed 60 Hz simulation, Mode A rules and Svelte
+  screens: `FlightDeck`, `TitleScreen`, `ShipBuilder`, `Leaderboard`, `Settings`
+  and `GameOver`. `schemas/flight.ts` validates flight settings and replay inputs.
+  Rendering reads simulation state and writes none.
+- The game boundary owns the shared flight viewport: `GameField`, `FlightLayers`,
+  `FlightSky`, `Canvas`, `Controls`, `FlightContacts` and `TurbulentBloomFilter`.
+  It exports them through a public game package entry point so game packages and
+  the Lab can compose flight rendering and input without importing the
+  [Web shell](../web/spec.md).
 - The game and the Lab share the simulation, camera, configuration and drawing code.
 - The Lab is not part of the game. It holds game-designer tools that reuse game systems where they need them. Game specs describe the game only: they place no rule on the Lab, and nothing in them is changed by what the Lab does. The [Lab spec](../lab/spec.md) owns its own constraints.
 - This contract owns the game as a whole: its modes, launch and return, replay, ranking eligibility and the scoring boundary. Child contracts own the parts:
@@ -58,8 +66,8 @@ with one meaning each.
   - **Modes:** [Survival](survival/spec.md), [Practice](test-flight/spec.md), [Derelicts](derelicts/spec.md), [Gauntlet](gauntlet/spec.md). See [Controls](controls/spec.md#automatic-weapons-command) for mode-specific weapons command availability.
   - **Launch and ships:** [title screen](landing-page/spec.md), [Hangar](hangar/spec.md), [active ship](active-ship/spec.md), [Playground](experimental/spec.md), [ships](ships/spec.md), [parts](parts/spec.md)
   - **World:** [star](world/star/spec.md), [gravity](world/gravity-field/spec.md), [derelict](world/derelict/spec.md)
-  - **Scores and options:** [scores](scores/spec.md), [options](options/spec.md)
-  - **Effects:** [FX](../factory/effects/spec.md)
+  - **Scores and options:** [scores](scores/spec.md), [options](options/spec.md), [browser error reporting](browser-error-reporting/spec.md)
+  - **Effects:** [FX](render/effects/spec.md)
 
 ### Constraints
 
@@ -97,8 +105,9 @@ with one meaning each.
   offers Retry.
 - With Firebase unconfigured, run complete explains why Save Score is
   unavailable.
-- The title screen and the leaderboard show the version from
-  `apps/web/package.json`, independently of `CHALLENGE`.
+- The title screen and the leaderboard show the web release version from
+  `apps/web/package.json` (kept in sync with the workspace root `package.json`),
+  independently of `CHALLENGE`.
 - A ranked run complete shows one vertical action group with Save Score first,
   followed by Retry and the [launch-source action](game-over/spec.md).
 - Every run complete offers Retry and the launch-source action.

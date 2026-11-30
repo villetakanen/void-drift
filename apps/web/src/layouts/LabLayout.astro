@@ -1,12 +1,13 @@
 ---
-import PageHeader from "../components/PageHeader.svelte";
-import Tray from "../components/Tray.svelte";
+import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
+import PageHeader from "@void-drift/design-system/PageHeader.svelte";
+import Tray from "@void-drift/design-system/Tray.svelte";
 import { labGroups, labPages } from "../data/lab-pages";
-import "@void-drift/core/styles/reset.css";
-import "@void-drift/core/styles/tokens.css";
-import "@void-drift/core/styles/buttons.css";
-import "@void-drift/core/styles/surfaces.css";
-import "@void-drift/core/styles/typography.css";
+import "@void-drift/design-system/styles/reset.css";
+import "@void-drift/design-system/styles/tokens.css";
+import "@void-drift/design-system/styles/buttons.css";
+import "@void-drift/design-system/styles/surfaces.css";
+import "@void-drift/design-system/styles/typography.css";
 import "../styles.css";
 
 const { title, wide = false } = Astro.props;
@@ -49,10 +50,7 @@ const activeHref =
           title="Lab"
           pageName={currentPath === "/lab" ? undefined : title}
           href="/lab"
-          links={[
-            { href: "/lab/ds", label: "DS" },
-            { href: "/lab/studies", label: "studies" },
-          ]}
+          links={developmentSiteLinks("/lab")}
           navigationLabel="Development sites"
         />
       </div>

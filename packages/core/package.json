@@ -1,17 +1,17 @@
 {
   "name": "@void-drift/core",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./styles/*": "./src/lib/styles/*"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "test": "vitest run"
   },
   "dependencies": {
+    "@void-drift/design-system": "workspace:*",
     "zod": "^3.23.8"
   }
 }

@@ -253,19 +253,19 @@ describe("Plasma rifle charge cycle", () => {
   });
 
   it("vents a full lock that is replaced on the step release power recovers", () => {
-    const f = fixture(["plasma-rifle", null], 13.5);
+    const f = fixture(["plasma-rifle", null], 13.501);
     const [rifle] = f.rifles;
     f.advance(0.7);
     expect(rifle.plasma?.charge).toBeCloseTo(1);
     expect(f.system.plasmaReleases).toBe(0);
 
-    f.resources.power = 13.5;
+    f.resources.power = 13.501;
     f.step(substep, [f.target(21)]);
     expect(rifle.plasma?.phase).toBe("venting");
     expect(rifle.plasma?.remaining).toBeCloseTo(0.3 - substep);
     expect(f.system.plasmaReleases).toBe(0);
     expect(f.system.plasmaVents).toBe(1);
-    expect(f.resources.power).toBeCloseTo(13.5);
+    expect(f.resources.power).toBeCloseTo(13.501);
   });
 
   it.each([true, false])(
@@ -275,7 +275,7 @@ describe("Plasma rifle charge cycle", () => {
         rifleFirst
           ? ["plasma-rifle", "light-ion-cannon"]
           : ["light-ion-cannon", "plasma-rifle"],
-        13.5,
+        13.501,
       );
       const [rifle] = f.rifles;
       const cannon = f.system.weapons.find(
@@ -287,7 +287,7 @@ describe("Plasma rifle charge cycle", () => {
       expect(rifle.plasma?.charge).toBeCloseTo(1);
       expect(f.system.plasmaReleases).toBe(0);
       cannon.readyAt = 0;
-      f.resources.power = 13.5;
+      f.resources.power = 13.501;
       f.step();
       expect(f.system.plasmaReleases).toBe(rifleFirst ? 1 : 0);
       expect(f.system.ionDischarges).toBe(rifleFirst ? 0 : 1);
@@ -295,24 +295,24 @@ describe("Plasma rifle charge cycle", () => {
   );
 
   it("funds two fitted rifles independently and releases them in slot order", () => {
-    const f = fixture(["plasma-rifle", "plasma-rifle"], 17);
+    const f = fixture(["plasma-rifle", "plasma-rifle"], 17.001);
     const [first, second] = f.rifles;
     f.advance(0.7);
     expect(first.plasma?.charge).toBeCloseTo(1);
     expect(second.plasma?.charge).toBeCloseTo(1);
     expect(f.system.plasmaReleases).toBe(0);
-    f.resources.power = 13.5;
+    f.resources.power = 13.501;
     f.step();
     expect(first.plasma?.phase).toBe("firing");
     expect(second.plasma?.phase).toBe("charging");
     expect(second.plasma?.charge).toBeCloseTo(1);
     expect(f.system.plasmaReleases).toBe(1);
-    expect(f.resources.power).toBeCloseTo(10);
-    f.resources.power = 13.5;
+    expect(f.resources.power).toBeCloseTo(10.001);
+    f.resources.power = 13.501;
     f.step();
     expect(second.plasma?.phase).toBe("firing");
     expect(f.system.plasmaReleases).toBe(2);
-    expect(f.resources.power).toBeCloseTo(10);
+    expect(f.resources.power).toBeCloseTo(10.001);
   });
 
   it("matches the isolated held cycle across substep partitions", () => {

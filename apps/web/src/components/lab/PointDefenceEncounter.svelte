@@ -1,4 +1,5 @@
 <script lang="ts">
+import Switch from "@void-drift/design-system/Switch.svelte";
 import {
   BUILD_FLIGHT_SCALE,
   defaultLoadout,
@@ -16,8 +17,7 @@ import {
   weaponPose,
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
-import Switch from "../inputs/Switch.svelte";
-import "@void-drift/core/styles/buttons.css";
+import "@void-drift/design-system/styles/buttons.css";
 
 type Scenario = "switch" | "reach" | "first-contact" | "turning" | "scout";
 let { label = "Production Ion Point Defence encounter" }: { label?: string } =

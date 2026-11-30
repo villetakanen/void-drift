@@ -65,7 +65,7 @@ Pulse, charge, variable power and turning do not satisfy these reference conditi
 
 ## Inspect before editing
 
-Read AGENTS.md, docs/development.md, docs/design.md and the applicable shared-components
+Read AGENTS.md, docs/development.md, docs/DESIGN.md and the applicable shared-components
 and spec skills. Follow the spec skill's ASLDC guidance when authoring living contracts.
 Inspect current source and diffs rather than assuming this snapshot is still current.
 
@@ -182,7 +182,7 @@ Explain that engine balance and human handling review remain follow-up work.
 
 Update `docs/specs/hangar/spec.md` for figures, conditions and saved-build continuity;
 `docs/specs/motion-instrument.md` for actual shared configuration and supported
-overrides; and `docs/architecture.md` for ceiling ownership. Link the new propulsion
+overrides; and `docs/ARCHITECTURE.md` for ceiling ownership. Link the new propulsion
 spec from `docs/specs/playable-alpha.md` and replace conflicting assembled-flight
 claims while distinguishing legacy stock behavior. Update gravity-tuning/field specs
 only where their actual integration contract changes. Avoid unrelated history cleanup.

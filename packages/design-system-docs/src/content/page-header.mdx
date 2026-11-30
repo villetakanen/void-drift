@@ -1,0 +1,85 @@
+---
+title: "Page header"
+purpose: "Page identity, navigation and controls in a single row."
+source: production
+order: 2
+defines:
+  - "packages/design-system/src/PageHeader.svelte"
+spec: "docs/specs/design-system/page-header/spec.md#architecture"
+generated:
+  by: "claude-code/claude-fable-5-2"
+  at: "2026-11-23T07:50:16+02:00"
+verified: []
+---
+
+import LabPageHeader from "../components/LabPageHeader.svelte";
+import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
+
+<DesignSystemLayout title="Page header" contentClass="header-guide" documentProse wide>
+
+# Page header
+
+Identifies the current site and page, with optional navigation and controls.
+
+<div className="identity-examples">
+<div>
+
+## Site only
+
+<LabPageHeader variant="site" />
+
+</div>
+<div>
+
+## Site and page
+
+<LabPageHeader variant="page" />
+
+</div>
+</div>
+
+The site name links to its overview when a page name is shown.
+
+## With controls
+
+The switch changes this example only. Your game settings stay unchanged.
+
+<div className="controls-example">
+<LabPageHeader client:load variant="controls" controlLabel="Example mode" />
+</div>
+
+## Inputs
+
+| Input | Purpose |
+| --- | --- |
+| `title` | Site name. |
+| `pageName`, `href` | Optional page name and the site's overview link. |
+| `actions` | Optional controls supplied by the page. |
+| `links`, `navigationLabel` | Navigation destinations and their accessible group name. |
+
+## Consumed tokens
+
+| Token | Value and use |
+| --- | --- |
+| `--font-size-lead` | `1.2rem` — Site name. |
+| `--font-size-body` | `0.95rem` — Page name, `//` prefix and example control label. |
+| `--font-weight-bold` | `700` — Site and page names. |
+| `--spacing-sm` | 2× base grid — Vertical padding supplied by the page layout. |
+| `--spacing-md` | 4× base grid — Header internal gaps; horizontal padding supplied by the page layout. The header adds no padding. |
+| `--control-min-height` | `44px` — Minimum header height and brand link target size. |
+| `--color-text` | `lch(99.7% 7.45 104.72)` — Site and page names. |
+| `--color-brand` | `lch(96.42% 84.18 104.87)` — Brand link colour. |
+| `--focus-ring-width` | `2px` — Brand and site link focus outlines. |
+| `--focus-ring-offset-inset` | `-5px` — Focus outline inset. |
+| `--color-focus-ring` | `var(--color-text)` — Focus outline colour. |
+
+</DesignSystemLayout>
+
+<style>{`
+.identity-examples { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); }
+.identity-examples h2 { font-size: var(--font-size-body); margin-bottom: var(--spacing-md); }
+.header-guide table { width: 100%; border-collapse: collapse; font-size: var(--font-size-body); }
+.header-guide th, .header-guide td { padding: var(--spacing-sm) var(--spacing-md); text-align: left; border-bottom: 1px solid var(--color-border-subtle); }
+.header-guide th:first-child, .header-guide td:first-child { padding-left: 0; white-space: nowrap; }
+.header-guide th { color: var(--color-text-muted); font-weight: 400; }
+`}</style>

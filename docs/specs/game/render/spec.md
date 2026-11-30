@@ -33,7 +33,7 @@ selects the background policy before dispatching passes. With a prepared sky,
 World clears to transparency and the stock void and starfield passes are skipped.
 The Lab can select, time or substitute passes without changing production defaults.
 
-The flight stage isolates the composition from the page behind it:
+The flight stage isolates the composition from the page behind it. [Arcade effects](effects/spec.md) use FX and LFX:
 
 | Bottom to top | Contents | Default blend |
 | --- | --- | --- |

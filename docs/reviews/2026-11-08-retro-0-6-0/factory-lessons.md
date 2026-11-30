@@ -40,7 +40,7 @@ Product or design decisions (audit D1-D7, button spacing, gravity law) are left 
 - Consolidate duplicated instructions into an ownership map (spec owns outputs and ending; skill owns procedure). `specs/design-studies.md#context-and-ownership`. 3 Nov. Evidence: 002 done-list; `loop-evidence/2026-11-03-factory-harness-amendments.md`.
 - Study-quality rubric is optional for ordinary studies; a failed study can end successfully for the project with its failure recorded. `specs/design-studies.md`; SKILL-DS "Finish and verify". 3 Nov. Evidence: 002 done-list.
 - Reuse production systems and the shared Motion instrument in studies; report automated correctness, visual inspection and human judgment separately. SKILL-DS. Date not stated. Evidence: BUTTONS (importing the production stylesheet fixed the rectangular-button error); ALPHA ("Lab uses the same simulation").
-- Check the Lab only at 1280px and above. SKILL-DS "Finish and verify"; `/AGENTS.md` (CLAUDE.md is a symlink to it); `design.md`. Decision 4 Nov 2026 per `history/rebuild-charter.md` ("Lab targets large screens only ... owner decision, 2026-11-04").
+- Check the Lab only at 1280px and above. SKILL-DS "Finish and verify"; `/AGENTS.md` (CLAUDE.md is a symlink to it); `DESIGN.md`. Decision 4 Nov 2026 per `history/rebuild-charter.md` ("Lab targets large screens only ... owner decision, 2026-11-04").
 
 ### Delivery and verification machinery
 
@@ -52,12 +52,12 @@ Product or design decisions (audit D1-D7, button spacing, gravity law) are left 
 - Local commit authority, push and publish need explicit authorization; local build is not a release. Charter "Development experience"; `/AGENTS.md` Authority. 2026-10-28.
 - close-loop skill: collect evidence only; a finding is not a signal; no lessons, recommendations or skill edits during closure. `.agents/skills/close-loop/SKILL.md`. Date not stated. Evidence: charter "Review candidate lessons ... before promoting"; ALPHA question "How should lesson candidates be promoted".
 - Spec skill: a spec states only the intended contract; no DEPRECATED markers, dated decisions, change logs or target markers; status lives in Definition of Done checkboxes. `.agents/skills/spec/SKILL.md` section 5 (commit f0be58f per MEM specs-carry-no-history). 4 Nov. Evidence: MEM specs-carry-no-history.
-- design.md holds principles only; a study may propose a change only in its part 04, flagged. `design.md` header. 2 Nov. Evidence: MEM design-md-purpose ("drift on drift because every accepted study appended its record").
+- DESIGN.md holds principles only; a study may propose a change only in its part 04, flagged. `DESIGN.md` header. 2 Nov. Evidence: MEM design-md-purpose ("drift on drift because every accepted study appended its record").
 
 ### Rules written into memory files
 
 - Freeze an earlier study section's example before applying later decisions to a shared component. MEM study-sections-stay-historic. 1 Nov (lab-instrument study).
-- design.md scope and anti-drift rules; vision.md to be actively maintained; size limits warn, never block; brand stays in design.md until it passes 200 lines. MEM design-md-purpose. 2 Nov.
+- DESIGN.md scope and anti-drift rules; vision.md to be actively maintained; size limits warn, never block; brand stays in DESIGN.md until it passes 200 lines. MEM design-md-purpose. 2 Nov.
 - Tests assert relations and invariants, never design values, study outputs or frozen references; production code and tests never import from `apps/web/src/components/studies/`. MEM tests-assert-relations-not-design-values. 2 Nov (test triage).
 - Do not invent a required human step or demand its evidence; no usability, readability or feel review items in specs, plans or Definition of Done. MEM feel-reviews-not-in-repo. 4 Nov. Recording trial feedback in loop-evidence is still fine.
 - Specs carry no history. MEM specs-carry-no-history. 4 Nov.
@@ -123,7 +123,7 @@ I did not find a "staleness command" in the assigned documents; I could not sour
      Interpretations differ: PLANETARY says banning the word does not fix a context failure; MEM no-owner-role treats it as drift to remove.
 
 5. **Specs and docs carry history, or go stale; history leaks into the current contract.**
-   Documents: MEM specs-carry-no-history, `.agents/skills/spec/SKILL.md`, 002 (history moved to `specs/design-studies-history.md`), BUTTONS (old pilot-limit paragraph "remaining documentation debt"), ALPHA ("factory spec's unchecked checklist lagged the implementation"), `audits/2026-11-01-opening-screen.md` (item 17 "Specs are stale"; item 1 specs claim a logo and font that do not load), FORMDRIFT (mandatory spec reading carried failed planetary content), `history/rebuild-charter.md` (archived with a banner), `design.md` (changes only via part 04).
+   Documents: MEM specs-carry-no-history, `.agents/skills/spec/SKILL.md`, 002 (history moved to `specs/design-studies-history.md`), BUTTONS (old pilot-limit paragraph "remaining documentation debt"), ALPHA ("factory spec's unchecked checklist lagged the implementation"), `audits/2026-11-01-opening-screen.md` (item 17 "Specs are stale"; item 1 specs claim a logo and font that do not load), FORMDRIFT (mandatory spec reading carried failed planetary content), `history/rebuild-charter.md` (archived with a banner), `DESIGN.md` (changes only via part 04).
    - spec SKILL: "delete superseded text; git holds the history".
    - audit item 17: "menu-overlay.md ... describe a screen that no longer exists."
 
@@ -147,7 +147,7 @@ I did not find a "staleness command" in the assigned documents; I could not sour
    Documents: SCOPE ("too large for one study—potentially too large for twenty"), 002 (bound by one decision), SKILL-DS ("propose one decision the cycle can settle"), ALPHA (feature work, migration and formatting in one diff), EXPLORE (recommend finishing independently usable results).
 
 10. **Human experience review: absent, deferred, or invented, depending on the document.**
-    Documents: ALPHA and 001 (human assessment kept "separate from automated correctness"), design.md ("Feel and fidelity are judged by people playing"), `/AGENTS.md` ("Human experience review assesses feel and fidelity separately"), EVAL ("Human review must assess explanation and progressive form"), 002 ("Fresh human assessment ... remains open"), MEM feel-reviews-not-in-repo ("The project does not do or record usability reviews from users at all"), `reviews/utility-machinery-2026-11-02.md` (the "Human judgment" line is the designer's in-conversation choice, not a recorded review).
+    Documents: ALPHA and 001 (human assessment kept "separate from automated correctness"), DESIGN.md ("Feel and fidelity are judged by people playing"), `/AGENTS.md` ("Human experience review assesses feel and fidelity separately"), EVAL ("Human review must assess explanation and progressive form"), 002 ("Fresh human assessment ... remains open"), MEM feel-reviews-not-in-repo ("The project does not do or record usability reviews from users at all"), `reviews/utility-machinery-2026-11-02.md` (the "Human judgment" line is the designer's in-conversation choice, not a recorded review).
     - MEM: "never a usability/readability/feel review item in a spec, plan or Definition of Done."
 
 11. **Memory loss and carry-over between sessions and cycles.**
@@ -159,7 +159,7 @@ I did not find a "staleness command" in the assigned documents; I could not sour
 ## 4. Factory maturity
 
 What exists now (by document):
-- Contracts and context: short entry guide, on-demand docs, ASDLC-style specs, a spec skill with a no-history rule, a design.md with anti-drift rules (ALPHA; charter; spec SKILL; design.md).
+- Contracts and context: short entry guide, on-demand docs, ASDLC-style specs, a spec skill with a no-history rule, a DESIGN.md with anti-drift rules (ALPHA; charter; spec SKILL; DESIGN.md).
 - Deterministic gates: eight-stage `pnpm verify`, behavioral, browser and emulator tests, source-fingerprint integrity, CI, a negative probe that proved a gate can fail (ALPHA). Tests must assert relations, not design values (MEM tests-assert-relations).
 - Release machinery: repeatable release runner, schemas, built-site smoke (LESSONS/001, 3 Nov). Publication, deployment and live verification are kept as separate claims (ALPHA lessons table; `/AGENTS.md`).
 - Design workflow: design-study skill with four parts, exploration guide, readiness and scope outputs, `/lab/reviews`, motion instrument, study registry (SKILL-DS; 002).
@@ -180,7 +180,7 @@ What the charter and ALPHA set out to have, and the stated open items:
 
 ## 5. Contradictions or tensions
 
-- Human experience review: `/AGENTS.md` ("Human experience review assesses feel and fidelity separately"), design.md ("judged by people playing"), LESSONS/001 and EVAL (human review of progressive form) versus MEM feel-reviews-not-in-repo ("The project does not do or record usability reviews from users at all ... never a ... feel review item"). The memory carves out only a human step "the owner, a skill or a spec actually calls for", and EVAL is a skill-level protocol that does call for human form review. Unresolved: what counts as a recorded review.
+- Human experience review: `/AGENTS.md` ("Human experience review assesses feel and fidelity separately"), DESIGN.md ("judged by people playing"), LESSONS/001 and EVAL (human review of progressive form) versus MEM feel-reviews-not-in-repo ("The project does not do or record usability reviews from users at all ... never a ... feel review item"). The memory carves out only a human step "the owner, a skill or a spec actually calls for", and EVAL is a skill-level protocol that does call for human form review. Unresolved: what counts as a recorded review.
 - The word "owner": MEM no-owner-role ("Never write 'owner-approved'") versus `.agents/skills/close-loop/SKILL.md` (three uses), `shared-components` and `fx-development` skills ("owner acceptance"), `history/rebuild-charter.md`, `audits/2026-11-01-opening-screen.md` ("Owner decisions"), `writing-pruning.md`, 002 (eleven mentions) and DERELICT (two). The memory file names "~75 files" with the word as of 5 Nov; several assigned documents still carry it.
 - Spec history: LESSONS/001 links the "Factory specification" (`specs/voice-led-factory.md`) as holding "contracts and delivery history", while MEM specs-carry-no-history and the spec skill forbid history in specs. 002 also keeps history inside an archived spec (`specs/design-studies-history.md`), which is a spec-folder file outside the rule's wording. Not verified whether voice-led-factory.md has since been cleaned.
 - Study rubric: 002 "Addition - design readiness" describes the eight-criterion rubric (purpose, investigation, alternatives, evidence fit, cumulative agreement, coherence, remaining uncertainty, integration implications) as the readiness rubric. Later 002 and SKILL-DS say the quality rubric is optional and "Readiness assesses feasibility, not study quality". The review `reviews/utility-machinery-2026-11-02.md` uses the same eight criteria and says it is "separate from readiness and scope", while SKILL-DS says "Do not generate a separate ratings report by default". The documents use "rubric" for two or three different things.
@@ -191,4 +191,4 @@ What the charter and ALPHA set out to have, and the stated open items:
 - Lesson promotion: ALPHA, PLANETARY and DERELICT say lessons stay candidates until reviewed. But 002 records approvals within the same conversation as the incident (for example 30 Oct "approved all four proposals after review of the closure evidence"), and the 2 Nov change was adopted on the designer's "workflow decision, not a proven causal explanation" (002). That is consistent with "review before promotion" only if the human approval counts as the review.
 - DERELICT versus 002/EXPLORE: DERELICT says the existing exploration skill "already calls for" replacement of unusable attempts and "the evidence does not establish a missing-rule problem", yet the 2 Nov rule is the one being tested. 002 and EVAL say the repairs await a "fresh human-reviewed round" to show effectiveness. DERELICT is, in effect, such a round with an unfavorable first-turn result; it frames the next step as better application, not as a rule change.
 - Diagnosis of the planetary failures: PLANETARY (designer): "context failure ... the agent worked as expected". SCOPE (designer): the problem "was too large for one study ... not that the current skill needed another repair". 002 repairs the skill anyway (phasing, one-decision bound). The documents carry both diagnoses as separate for different cycles; 002 says the observations "do not prove a single prompt caused the failures".
-- design.md says "Tone of voice. Not yet decided." while MEM and `writing-pruning.md` police language drift without a defined voice; writing-pruning's own scope is "a future technical-writer agent ... does not exist yet".
+- DESIGN.md says "Tone of voice. Not yet decided." while MEM and `writing-pruning.md` police language drift without a defined voice; writing-pruning's own scope is "a future technical-writer agent ... does not exist yet".

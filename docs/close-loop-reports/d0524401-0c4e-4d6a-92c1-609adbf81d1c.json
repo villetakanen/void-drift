@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "run_id": "d0524401-0c4e-4d6a-92c1-609adbf81d1c",
+  "recorded_at": "2026-11-29T18:21:31.072204Z",
+  "loop": "ShipCAD editor spec split and node/surface/object selection refinement",
+  "worked": [
+    "Splitting the editor and selection features made their responsibilities reviewable, and the user explicitly verified Node, Surface and Object selection specs.",
+    "Delegated spec writing, scoped lint and link checks supported iterative updates and self-contained implementation handoffs."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially mixed inspector/status behavior into editor selection, then overcorrected by suggesting moving hover out of the shared model and by confusing single-node interaction with single-selection scope.",
+      "effect": "The user had to correct the scope repeatedly before we established editor interactions over a shared multi-selection and hover model.",
+      "interpretation": "I suspect I generalized individual corrections beyond their intended boundary instead of retaining the full agreed contract."
+    },
+    {
+      "area": "context",
+      "observation": "Some late corrections sent to agents near completion were not applied until a follow-up task was dispatched.",
+      "effect": "I needed to read the resulting text and request targeted follow-ups before final handoff.",
+      "interpretation": "Message timing may have contributed; the exact delivery cause is uncertain."
+    }
+  ]
+}

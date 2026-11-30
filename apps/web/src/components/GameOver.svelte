@@ -12,8 +12,8 @@ export type GameOverOutcome = {
 </script>
 
 <script lang="ts">
+import Dialog from "@void-drift/design-system/Dialog.svelte";
 import type { Snippet } from "svelte";
-import Dialog from "./Dialog.svelte";
 
 let {
   outcome,

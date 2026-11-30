@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai/gpt-6.1-terra"
-  at: "2026-11-24T11:16:56+02:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-11-29T09:49:12Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-24"
@@ -20,7 +20,7 @@ normal play.
 
 The Lab hosts game features; those features remain owned by the game.
 [Studies](../studies/spec.md) and the
-[Design system](../factory/design-system/spec.md) are separate development spaces.
+[Design system](../design-system/spec.md) are separate development spaces.
 
 ### Architecture
 
@@ -29,7 +29,7 @@ directly. A tool can run a game simulation without the player-facing game shell.
 
 The game owns the behaviour of the systems a tool hosts. The Lab owns the tool's
 workflow, interface and local state. Shared interface components come from the
-[Design system](../factory/design-system/spec.md).
+[Design system](../design-system/spec.md).
 
 ### Constraints
 
@@ -38,7 +38,7 @@ workflow, interface and local state. Shared interface components come from the
   and simulated flights remain tools, separate from player-facing game modes.
 - Scores and measurements in tools remain local; leaderboard submission belongs
   to play.
-- The Lab targets viewports at least 1280 CSS pixels wide.
+- Lab tools follow the [developer-facing application guidance](../../DESIGN.md#developer-facing-applications).
 
 ## Contract
 
@@ -88,7 +88,7 @@ Scenario: Navigate between development tools
   And its route does not make it a Lab-owned feature
 
 Scenario: Navigate Lab tools
-  Given a Lab page at a viewport of at least 1280px
+  Given a Lab page at the Factory minimum viewport width
   When I inspect the navigation beneath the full-width header
   Then the shared Tray shows Index, the Lab's registry groups in order, and Back to Game
   And only the deepest listed destination covering the current path is marked current, with Index current only at /lab

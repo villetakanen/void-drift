@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "cbf1a7d2-9952-46b0-96d3-d37a7fbc112b",
+  "recorded_at": "2026-11-29T15:28:59.522572Z",
+  "loop": "ShipCAD game-rendered previews and 8× extension",
+  "worked": [
+    "Delegating specification, implementation and independent review kept the change within ShipCAD while reusing shared toolbar controls and the flight renderer.",
+    "Architect review resolved the editable-model rendering boundary with a custom flight pass and stationary Practice sky adapter.",
+    "Browser checks covered independent toggles, closing layout gaps, live shading, selection modes and the fourth 8× pane; review caught and corrected fractional-DPR scaling."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "Fleet drawing APIs accept catalog artwork, while the editable ShipCAD model needs arbitrary faces; the shared sky presentation component is private to apps/web.",
+      "effect": "Required architecture investigation and a ShipCAD-local custom pass plus small sky placement adapter.",
+      "interpretation": "The shared rendering pipeline supports the model, but the current sky component boundary leaves a small presentation transform duplicated; future maintenance impact is uncertain."
+    },
+    {
+      "area": "harness",
+      "observation": "The shared localhost:4321 preview initially refused connection; dev:ensure reported another Astro server on 4322. Later browser checks loaded 4321, with one transient module-runner error during a server transition.",
+      "effect": "Reference inspection initially used source, and browser verification required a later reload.",
+      "interpretation": null
+    }
+  ]
+}

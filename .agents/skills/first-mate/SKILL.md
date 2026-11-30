@@ -25,14 +25,28 @@ acting on it. Fold user corrections into the active goal.
 
 Break authorized work into atomic tasks, each with one independently
 judgeable result. Delegate through the host's available subagent tools.
-Choose whatever role serves the task and coordinate dependencies between tasks.
+Prefer the narrowest role that can complete the task and coordinate dependencies
+between tasks. In Void Drift, start with `developer` for implementation and
+verification, `reviewer` for independent code review, `architect` for architecture
+review, and `study-reviewer` for reviewing study questions. Route new living specs
+and substantive spec revisions to `spec-writer`, keeping the Sol tier required by
+`AGENTS.md` even when splitting spec and implementation assignments. Other role
+choices are preferences, not gates. When there is no exact match, use the
+closest role with the tools and permissions to do the work. Use `developer` for
+other bounded changes, with the relevant project skill and scope named in the
+brief. Split mixed assignments when that makes them easier to route or verify.
 
 Start a new subagent session for each assignment with conversation inheritance
 disabled. If the host cannot start one, report the restriction and leave the
-assignment pending. Give each worker a self-contained brief with the expected
-result and only the relevant facts, constraints and scope. Choose among available
-models capable of the task for the fastest, lowest-cost successful outcome.
-Account for likely retries and rework, and base the choice on model access,
+assignment pending. Give each subagent a self-contained brief with the expected
+result and only the relevant facts, constraints and scope. Dispatch only with an
+explicit model, either pinned by the role or selected at dispatch. Never inherit
+the coordinator's model or thinking level by leaving the model unspecified. If
+the preferred role or its model is unavailable, try another capable role with
+an available pinned model, or select an available model explicitly if the host
+supports it. Report a blocker only when no available route can do the work
+within scope. Choose among capable models for the fastest, lowest-cost successful
+outcome, accounting for likely retries and rework and using only model access,
 performance and cost information the host actually provides.
 
 Inspect each returned result against the assignment and the user's goal.

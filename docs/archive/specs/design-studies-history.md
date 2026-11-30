@@ -4,7 +4,7 @@ Archived on 29 October 2026 from the reusable specification. These are historica
 accounts, including stale descriptions and rejected proposals, not current contracts.
 Consult for factory diagnosis or specific research, not as mandatory new-cycle input.
 Current adopted product guidance lives in the relevant feature specs and code;
-docs/design.md holds only experience principles, art direction and brand.
+docs/DESIGN.md holds only experience principles, art direction and brand.
 
 ## Pilot limits
 
@@ -20,7 +20,7 @@ application data, including saving player ship designs/settings and resetting fo
 Lab tooling inherits the same styling and hierarchy. The lead interactive example
 now demonstrates startup, play, pause/continue, setup, and mode-two navigation as
 local fixtures. Exact visual design remains exploratory; this direction is recorded
-in docs/design.md, not treated as acceptance of the prototype appearance.
+in docs/DESIGN.md, not treated as acceptance of the prototype appearance.
 
 ## Button pilot revision 3
 

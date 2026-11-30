@@ -10,7 +10,7 @@ with defined obligations on each side. Existing spec headings retain their forma
 
 ## Setup
 
-Use Node 22+, pnpm 10.33.0 and Java 21 (Firebase emulators).
+Use Node 22.23.4 or newer, pnpm 10.33.0 and Java 21 (Firebase emulators).
 
 ```sh
 pnpm install --frozen-lockfile
@@ -60,13 +60,17 @@ HEAD and selects the checks that fit, through the same recorded runner:
 | ------------------------------------------------------------------------------- | ----------------------------------------- | ------------ |
 | Only documents (`docs/`, agent skills and instructions, top-level Markdown)     | `check:repo`, `lint`                      | 6 s          |
 | Anything else                                                                   | adds `check:types`, `test`                | 25 s         |
+| Design System docs (`packages/design-system-docs/`)                             | adds `build`                             |              |
 | Browser tests, their helpers, `playwright.config.ts`                            | adds `build`, `test:browser`              | 2 min        |
 | Firestore rules/indexes, Firebase config or client, leaderboard schema, backend tests | adds `test:rules`, `test:competition` (Java emulators) | 1.5 min |
 
 Full `pnpm verify` is for a release, following the Release section. Do not run it,
 or the emulator and browser suites, for a commit that `verify:changed` did not
 select them for. A changed-mode report is partial verification, like a quick run.
-Spec edits also run `pnpm check:specs` on the edited subtree.
+For spec edits, run `pnpm check:specs docs/specs/<feature>`. The current
+`write-spec` template uses Context, Blueprint and Scenarios as its three H2
+sections. The checker also supports the previous lean format and the
+Blueprint/Contract format in the same tree.
 
 `pnpm verify:quick` runs repository checks (including factory regression tests), lint, types
 and unit tests through the same recorded runner. It exits nonzero on failure or
@@ -85,22 +89,17 @@ lifecycle failure fails full verification. Test data is cleared between the suit
 `pnpm test:backend` runs this combined backend check alone; `test:rules` and
 `test:competition` remain independent focused commands.
 
-Browser tests default to ports 4322/4323. Override them for another worktree:
+Offline browser tests use the running development server on port 4321. In the
+shared Mac checkout, run `pnpm dev:ensure` before verification. Elsewhere,
+start the preview for the checkout under test; set `PLAYWRIGHT_PORT` if the
+preview listens on another port. Keep the source unchanged during verification.
 
-```sh
-PLAYWRIGHT_PORT=4342 PLAYWRIGHT_FIREBASE_PORT=4343 pnpm verify
-```
-
-Both overrides must be decimal TCP ports (1–65535) and must differ. The same
-settings work with `pnpm test:browser` and `pnpm test:competition`. Tests always
-start their own server (`reuseExistingServer: false`); occupied ports fail rather
-than silently testing another checkout. Verification reports record both resolved
-URLs under `browserUrls`, even when browser stages are skipped in quick mode.
-The harness supplies `VOID_DRIFT_VERIFY_PORT` to give each verification server
-its own ignored Vite cache and disable hot reload during its stable-candidate
-checks. Ordinary development keeps its usual cache and hot reload.
+Competition owns its server on port 4323 (`PLAYWRIGHT_FIREBASE_PORT`).
+It uses a separate Vite cache and disables hot reload. Port overrides must be
+decimal TCP ports (1–65535) and must differ. Verification reports record both
+resolved URLs under `browserUrls`.
 Emulators still use 8080/9099; these overrides do not isolate concurrent emulators. Offline browser tests
-blank live configuration and block external requests. Competition uses `demo-void-drift`,
+block external requests. Competition uses `demo-void-drift`,
 never the live project. There is no hosted CI (removed 2026-11-08); verification
 runs locally and its retained reports are the evidence. `main` rejects force-push
 and deletion.
@@ -152,11 +151,12 @@ source (production code, study-local sketch, or design record). The nav rail and
 the `/lab` index render from it, and a unit test keeps it and the routes in step.
 A new Lab page needs an entry; a kept old route is an alias of its replacement.
 
-The Lab targets large screens only: viewports 1280px wide and up (decision of
-2026-11-04). It is not a tablet or phone surface and will not become one. Do not
-design, test, review or fix Lab pages below 1280px, and do not report narrower
-layout as a Lab gap. Small-screen requirements belong to play only: landscape phone
-play with two touch controls, and the shared components play uses at that size.
+Review developer-tool surfaces within the [developer-facing application guidance](DESIGN.md#developer-facing-applications).
+Do not design, test, review or fix them below that viewport minimum, or report
+narrower layouts as developer-tool gaps. For pen verification, use a physical
+iPad that meets the viewport minimum; desktop emulation is not pen evidence.
+Small-screen play retains its own requirements, including landscape phone play
+with two touch controls and the shared components play uses at that size.
 
 ## Release
 
@@ -222,6 +222,15 @@ upload, and removes the map files before hashing the bundle for publication. An 
 failure prevents preparation and leaves diagnostics in `sentry-upload.log`. The report
 records the Sentry release and environment. The uploaded bundle is visible under the
 project's Source Maps settings. [Sentry source-map uploads](https://docs.sentry.io/platforms/javascript/sourcemaps/uploading/cli/).
+
+**Known blocker:** Sentry-configured preparation fails on the copied static study record
+`studies/drone-launcher-2026-11-25/02-6-sources/fable-5-2/sim.js`: it has no
+source map or Debug ID. This also occurs in the Astro 5 baseline. The upload gate
+still requires every script and its matching map. A release-compatible correction
+could generate a real map and Debug ID for the deployed copy while retaining the
+original static record, or process that script through a build pipeline that does so;
+either needs review and must preserve the strict upload. Disabling reporting or
+excluding the script from validation is not a fix.
 
 Each `artifacts/prepared-releases/<run>/` retains a report, build log and smoke captures.
 The report identifies revision, dirty state, source fingerprint, version, environment,

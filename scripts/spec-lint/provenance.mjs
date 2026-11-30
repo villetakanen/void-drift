@@ -28,14 +28,19 @@ function fields(text) {
   for (const input of lines.slice(1, end)) {
     const line = withoutComment(input);
     if (!line.trim()) continue;
-    const match = /^([\w-]+):(?:\s+(.*))?$/.exec(line);
+    const match =
+      /^(["']?)(generated|verified|status|title)\1[ \t]*:(?:\s+(.*))?$/.exec(
+        line,
+      );
     if (match) {
-      key = match[1];
+      key = match[2];
       if (values.has(key)) throw Error(`duplicate field ${key}`);
-      values.set(key, match[2] || "");
+      values.set(key, match[3] || "");
     } else if (key && /^(\s|-\s)/.test(line)) {
       values.set(key, `${values.get(key)}\n${line}`);
-    } else throw Error(`invalid frontmatter line ${line}`);
+    } else {
+      key = undefined;
+    }
   }
   return values;
 }
@@ -70,7 +75,7 @@ function event(raw) {
   return data;
 }
 
-export function provenance(text, spec = false) {
+export function provenance(text, spec = false, lean = false) {
   const fm = fields(text);
   const generated = event(fm.get("generated") ?? "");
   const value = fm.get("verified")?.trim();
@@ -85,13 +90,15 @@ export function provenance(text, spec = false) {
     else entries = [value];
     verified = entries.map(event);
   }
+  if (lean && verified.length > 1)
+    throw Error("verified must contain at most one human source check");
   for (const verification of verified) {
     if (!/^human:\S(?:[^\r\n]*\S)?$/.test(verification.by))
       throw Error(
         "verified events require a human:<id> actor with a nonempty identifier",
       );
   }
-  if (spec) {
+  if (spec && !lean) {
     if (fm.has("status")) throw Error("spec status metadata is forbidden");
     if (fm.has("title"))
       throw Error("spec title metadata is forbidden; use the H1 feature name");

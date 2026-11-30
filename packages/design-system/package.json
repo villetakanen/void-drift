@@ -1,0 +1,34 @@
+{
+  "name": "@void-drift/design-system",
+  "version": "0.7.6",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./RingSlider.svelte": "./src/RingSlider.svelte",
+    "./PageHeader.svelte": "./src/PageHeader.svelte",
+    "./Logo.svelte": "./src/Logo.svelte",
+    "./development-sites": "./src/development-sites.ts",
+    "./canvas": "./src/canvas/index.ts",
+    "./canvas/load-fonts": "./src/canvas/load-fonts.ts",
+    "./styles/*.css": "./src/styles/*.css",
+    "./ActionGroup.svelte": "./src/ActionGroup.svelte",
+    "./DeckFlap.svelte": "./src/DeckFlap.svelte",
+    "./Dialog.svelte": "./src/Dialog.svelte",
+    "./Initials.svelte": "./src/Initials.svelte",
+    "./SegmentedControl.svelte": "./src/SegmentedControl.svelte",
+    "./Switch.svelte": "./src/Switch.svelte",
+    "./SideSheet.svelte": "./src/SideSheet.svelte",
+    "./SideSheetDock.svelte": "./src/SideSheetDock.svelte",
+    "./SideSheetSection.svelte": "./src/SideSheetSection.svelte",
+    "./Tabs.svelte": "./src/Tabs.svelte",
+    "./Toolbar.svelte": "./src/Toolbar.svelte",
+    "./ToolRail.svelte": "./src/ToolRail.svelte",
+    "./ToolToggleRail.svelte": "./src/ToolToggleRail.svelte",
+    "./ToolToggle.svelte": "./src/ToolToggle.svelte",
+    "./tool-rail": "./src/tool-rail.ts",
+    "./Tray.svelte": "./src/Tray.svelte"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  }
+}

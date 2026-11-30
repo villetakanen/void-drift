@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "run_id": "1b6ba495-f990-4210-988b-d5002b4e8b6a",
+  "recorded_at": "2026-11-29T19:13:33.891Z",
+  "loop": "Workspace and factory documentation cleanup in first-mate mode: relocate Design system root spec tree, move effects spec under game/render, move browser-error-reporting spec under game, and clarify apps/web vs mode-a and core ownership in ARCHITECTURE.md and Factory Repair, Part Two epic",
+  "worked": [
+    "Incremental scope negotiation kept each documentation move small and independently verifiable before dispatch.",
+    "Delegating each bounded move and link repair to the developer subagent with explicit verification commands (check:repo, check:specs, lint) kept all 289 Markdown files and 21 Design system MDX frontmatter spec anchors green.",
+    "Clarifying that apps/web is the independent application shell while mode-a (single-player game) consumes core (shared game core) under docs/specs/game/spec.md resolved the root-spec ownership gap in ARCHITECTURE.md and the Factory Repair epic."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "pnpm check:specs docs/specs/design-system reported two pre-existing frontmatter findings in the relocated tree (artwork/spec.md has a model identifier in verified and choices/spec.md has a forbidden status field), and docs/specs/factory/cockpit-materials/spec.md remains in pre-ASDLC format with 14 findings.",
+      "effect": "The relocated design-system spec tree and the deferred cockpit-materials spec still have pre-existing spec-lint findings outside the authorized move-and-relink scope.",
+      "interpretation": "Earlier spec authoring predated the stricter check:specs provenance rules; cockpit-materials relocation/conversion was explicitly deferred by the designer."
+    }
+  ]
+}

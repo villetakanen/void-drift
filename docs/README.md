@@ -9,11 +9,12 @@ consideration.
 | Product direction | [Vision](vision.md) |
 | Release direction and candidate features | [Roadmap](roadmap.md) |
 | Expected feature behaviour | [Living specs](specs/) |
-| Structure and engineering principles | [Architecture](architecture.md) |
-| Visual and experience principles | [Design](design.md) |
+| Structure and engineering principles | [Architecture](ARCHITECTURE.md) |
+| Visual and experience principles | [Design](DESIGN.md) |
 | Setup, verification and publishing | [Development](development.md) |
+| Technical writing and representation | [Writing](WRITING.md) |
 | A focused approach or session handoff | [Dated plans](plans/), [briefs](briefs/) |
-| Design explorations | [Lab studies](../apps/web/src/pages/lab/studies/) |
+| Design explorations | [Lab studies](../apps/web/src/content/lab/studies/) |
 | Findings and investigations | [Reviews](reviews/), [reports](reports/), [audits](audits/) |
 | What changed and how it was checked | [Loop evidence (previous cycle)](https://github.com/villetakanen/void-drift/tree/fdc1772fbefef0394a386086ffd0f4eeb2f71b3d/docs/loop-evidence) |
 | What shipped | [Release records](releases/) |

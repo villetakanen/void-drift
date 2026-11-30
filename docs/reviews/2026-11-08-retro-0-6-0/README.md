@@ -228,7 +228,7 @@ longer describes its content, and 0.6.0 has no written scope. Evidence:
 
 ## Tensions the documents leave open
 
-- Human experience review: `AGENTS.md` and `docs/design.md` say feel is judged
+- Human experience review: `AGENTS.md` and `docs/DESIGN.md` say feel is judged
   by people playing; the memory rule says the project records no usability
   reviews and specs must not demand them. What counts as a recorded review is
   undefined.
@@ -258,7 +258,7 @@ Not decisions. Each one is a candidate for a separate review.
 7. Does the design-study harness get its replay trial before the next large
    study, and against which model?
 8. What is the definition of a recorded human experience review, so that
-   `AGENTS.md`, `design.md` and the memory rule agree?
+   `AGENTS.md`, `DESIGN.md` and the memory rule agree?
 
 ## Decisions taken on 8 November, after the review
 

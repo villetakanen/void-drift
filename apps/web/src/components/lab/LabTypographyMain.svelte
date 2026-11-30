@@ -3,7 +3,7 @@
 let _props: { slot?: string; "client:only"?: string; "client:load"?: boolean } =
   $props();
 
-import { canvasFont, FONT_FAMILY_UI } from "@void-drift/core";
+import { canvasFont, FONT_FAMILY_UI } from "@void-drift/design-system/canvas";
 import { onMount } from "svelte";
 import Canvas from "../Canvas.svelte";
 
@@ -114,7 +114,7 @@ function drawCanvasSample(ctx: CanvasRenderingContext2D) {
         </header>
         <p class="note">
           Shipped as SVG outlines; the font itself is never served. See
-          <a href="/lab/logomark">Logomark</a>.
+          <a href="/lab/ds/logomark">Logomark</a>.
         </p>
       </article>
     </div>

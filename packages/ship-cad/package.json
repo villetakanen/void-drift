@@ -1,0 +1,23 @@
+{
+  "name": "@void-drift/ship-cad",
+  "version": "0.7.6",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ShipCadEditor.svelte": "./src/editor/ShipCadEditor.svelte",
+    "./astro": "./src/route/integration.mjs"
+  },
+  "dependencies": {
+    "@void-drift/core": "workspace:*",
+    "@void-drift/design-system": "workspace:*",
+    "@void-drift/mode-a": "workspace:*",
+    "zod": "^3.25.76"
+  },
+  "peerDependencies": {
+    "astro": "^7.4.13",
+    "svelte": "^5.59.2"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.2"
+  }
+}

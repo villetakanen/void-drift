@@ -14,7 +14,7 @@ export default defineConfig({
   ],
   use: { ...base.use, baseURL },
   webServer: {
-    command: `pnpm --filter web dev --host 127.0.0.1 --port ${new URL(baseURL).port}`,
+    command: `pnpm --filter web dev --ignore-lock --host 127.0.0.1 --port ${new URL(baseURL).port}`,
     url: baseURL,
     reuseExistingServer: false,
     env: {

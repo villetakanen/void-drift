@@ -6,12 +6,13 @@ import {
   buildStats,
   LIFE_SUPPORT_DRAIN,
   PARTS,
+  PaidIgnitionPartSchema,
+  PartSchema,
 } from "@void-drift/mode-a";
-import { z } from "astro/zod";
+import { z } from "zod";
 import { type BurnId, DT, inputAt } from "./burns";
 import type { Sample } from "./calculate";
 import type { ExperimentProperties, InstrumentVehicle } from "./config";
-
 import { gameSchema } from "./external-schema";
 export const CollectionField = gameSchema(PositionedEnergyFieldSchema);
 /** Energy-only analysis: never feeds capacity or starvation back into motion. */
@@ -41,7 +42,15 @@ export function energyTraces(
     ...ASSEMBLED_ION_DEFAULTS,
     ...properties.ion,
   });
-  const collectors = buildStats(vehicle.loadout).coils;
+  const parts = {
+    ...PARTS,
+    fusion: PaidIgnitionPartSchema.parse({
+      ...PARTS.fusion,
+      ...properties.fusion,
+    }),
+    plasma: PartSchema.parse({ ...PARTS.plasma, ...properties.plasma }),
+  };
+  const { coils: collectors, mass } = buildStats(vehicle.loadout, parts);
   const collection = samples.map((s) =>
     energy.fields.reduce(
       (sum, field) =>
@@ -58,6 +67,9 @@ export function energyTraces(
       (s.spin * Math.PI) / 180,
       DT / 4,
       ion,
+      1,
+      mass,
+      parts,
     );
     // Only Light ion and its stabilizers are rescaled; other families keep their costs.
     const withoutIon = buildDrain(
@@ -67,8 +79,11 @@ export function energyTraces(
       DT / 4,
       ion,
       0,
+      mass,
+      parts,
     );
     return (
+      (s.ignitionEnergy ?? 0) / DT +
       energy.lifeSupport +
       withoutIon -
       LIFE_SUPPORT_DRAIN +

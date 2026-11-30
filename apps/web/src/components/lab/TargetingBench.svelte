@@ -1,5 +1,6 @@
 <script lang="ts">
 import { Camera, COLOR, Renderer } from "@void-drift/core";
+import Switch from "@void-drift/design-system/Switch.svelte";
 import {
   FlightFx,
   type FlightLayerCanvases,
@@ -17,7 +18,6 @@ import {
   systemBackground,
 } from "../../lib/game-field";
 import GameField from "../GameField.svelte";
-import Switch from "../inputs/Switch.svelte";
 import { percentile } from "./render-performance-metrics";
 import {
   TARGETING_VIEW,

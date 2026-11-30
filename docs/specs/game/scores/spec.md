@@ -45,7 +45,7 @@ for game design and is not shown to players.
   [active ship](../active-ship/spec.md) owns the ship and fitting that a run
   flew.
 - **Presentation.** Top Scores uses the shared
-  [game field backdrop](../../factory/design-system/game-field-backdrop/spec.md)
+  [game field backdrop](../../design-system/game-field-backdrop/spec.md)
   unchanged from the Title Screen and Settings. The backdrop owns its
   decorative system and scrim; this page owns the score board.
 

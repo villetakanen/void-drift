@@ -1,8 +1,8 @@
 # Ship drawing
 
 The construction guide for Void Drift's ship artwork. Overall experience and
-art direction live in [Design](design.md); this guide applies that direction to
-the planar hull language. The [weapon drawing guide](weapon-drawing.md) describes
+art direction live in [Design](DESIGN.md); this guide applies that direction to
+the planar chassis language. The [weapon drawing guide](weapon-drawing.md) describes
 the construction of the current weapons. Natural bodies and effects have their
 own drawing languages.
 
@@ -27,7 +27,7 @@ chassis is drawn or studied.
    object's edges: ridges, chines, wing roots. Light comes from the ship's left
    and above. Planes facing it take the light tones of the shared palette,
    planes falling away take the dark ones, and the highest ridge carries the
-   brightest strip. Hull planes use flat fills only: no gradients, outlines or
+   brightest strip. Chassis planes use flat fills only: no gradients, outlines or
    textures. Approved cockpit materials are the scoped exception.
 4. **As few planes as carry the character.** Six to twelve is typical. Remove
    any plane the silhouette and the light can do without. Wings are thin; only

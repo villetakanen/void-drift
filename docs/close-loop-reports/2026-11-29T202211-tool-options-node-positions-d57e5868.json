@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "run_id": "d57e5868-519c-4dd5-aa0f-58a9e2c1b75f",
+  "recorded_at": "2026-11-29T20:22:11Z",
+  "loop": "First-mate run: ShipCAD Tool options pane in the design-system side sheet, with Node options X/Y/Z height sliders; spec first (spec-writer), then implementation (developer), review (reviewer)",
+  "worked": [
+    "Asking the user material design questions with recommended defaults (mirroring, Mixed behaviour, placement, clamp style, handle snap) before briefing kept the spec writer from inventing decisions.",
+    "Reusing the same spec-writer and developer agents via SendMessage across iterations preserved their context and made follow-up amendments short.",
+    "The spec writer surfaced concrete open questions with worked examples (Mixed knob, tie rounding, nearest-valid for mixed selections), which turned into quick user decisions.",
+    "The developer verified each spec scenario explicitly (unit, browser or not verified) and ran Playwright against the shared preview, so the report was checkable.",
+    "Independent static reviews found no blockers and raised one real nit (shoulder handle aria min) plus a jitter suspicion that a targeted browser check then ruled out.",
+    "Concurrency instructions (re-read before each edit, targeted edits, never touch Backdrop files) let the developer work alongside another session's Backdrop changes without clobbering them."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "My first spec brief bundled the generic Tool options container with Select Node's own options; the user had to point out the two features were mixed, and later that the sheet did not need its own spec.",
+      "effect": "Two extra spec passes (split, then simplification) and a short detour proposing a separate sheet name.",
+      "interpretation": "Suspected: I framed the request around the immediate use case instead of separating container and contribution up front, and then over-corrected toward specifying the DS sheet. Uncertain how much the write-spec template contributed."
+    },
+    {
+      "area": "project",
+      "observation": "The write-spec skill's template asks Contexts to say who needs the feature, producing 'Ship designers need...' story phrasing that the user dislikes; all ten other ShipCAD specs use it.",
+      "effect": "One rewrite pass for the Tool options Contexts; the other specs were left unchanged at the user's request.",
+      "interpretation": "The skill template is the likely source; new specs may revert to the story form unless the template changes. The user chose not to address it now."
+    },
+    {
+      "area": "harness",
+      "observation": "Reviewer subagents had only Read/Grep/Glob, so they could not run git diff, tests or a browser; the first reviewer reviewed current files instead of the unstaged diff.",
+      "effect": "Reviews were static only; runtime verification depended on the developer and my own lint/test/type-check reruns.",
+      "interpretation": "The reviewer role's tool set is intentionally read-only; a brief listing exact files worked around the missing diff. Uncertain whether diff access would have changed findings."
+    },
+    {
+      "area": "harness",
+      "observation": "pnpm dev:ensure and Playwright needed to run outside the sandbox (launchd 'Operation not permitted').",
+      "effect": "The developer ran those steps unsandboxed; browser verification still completed.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "Another busy session ('Node selection options pane') and untracked Backdrop work touched the same ShipCAD files mid-loop; a spec-writer pass edited and then reverted a sentence in the Backdrop spec owned by that work, resetting its generated timestamp by hand.",
+      "effect": "Implementation paused for a user decision; the Backdrop spec timestamp may be inaccurate if the other session changed it in between.",
+      "interpretation": "Shared checkout without worktrees made overlap likely; I only noticed it from git status and ListAgents, not up front."
+    }
+  ]
+}

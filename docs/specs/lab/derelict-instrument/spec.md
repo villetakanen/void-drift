@@ -26,7 +26,7 @@ off during the encounter. The weapon fires and the simulation governs the
 resulting motion, hits, breakup and ship contacts. Nothing is held in place.
 The instrument uses the game's shared [derelict](../../game/world/derelict/spec.md)
 behaviour and rendering, and shared [Lab](../spec.md) and
-[Design system](../../factory/design-system/spec.md) components. It owns the
+[Design system](../../design-system/spec.md) components. It owns the
 scenario, time control and local presentation; the game owns the behaviour.
 An existing instrument may be reused if it supports this scenario.
 

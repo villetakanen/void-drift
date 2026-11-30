@@ -27,7 +27,7 @@ the [Speed camera](../camera/speed-camera/spec.md) preference. Combat HUD contro
   in this browser and parses them through the schema on load.
 - `apps/web/src/pages/settings.astro` mounts
   `apps/web/src/components/Settings.svelte` at `/settings`. The Options menu
-  uses the shared [game field backdrop](../../factory/design-system/game-field-backdrop/spec.md).
+  uses the shared [game field backdrop](../../design-system/game-field-backdrop/spec.md).
   The design-system component owns the generated field and scrim; Options owns
   its content and ordinary keyboard navigation without a modal focus trap.
 - [Controls](../controls/spec.md) applies Invert controls in flight. The

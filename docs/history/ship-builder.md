@@ -283,7 +283,7 @@ Owner approval established the direction despite reservations about visual polis
 
 Production stores every chassis as fixed colour polygons, as `scout.ts` and
 `cruiser.ts` do; studies may compute shading from part heights to get there. The
-drawing method is in `docs/design.md` (ship drawing fundamentals).
+drawing method is in `docs/DESIGN.md` (ship drawing fundamentals).
 
 ## Scout Trident integration
 
@@ -403,7 +403,7 @@ reconstruct firing (tick 45), turning (270), release residue (330), and expired 
 those moments. The reference retains its painter and replay code but consumes shared
 physics, hull drawing and plume lifecycle; this is a painter-fidelity check, not an
 independent baseline for changes to those shared systems or a human motion review.
-(Moved from `docs/design.md` on 2026-11-02.)
+(Moved from `docs/DESIGN.md` on 2026-11-02.)
 
 
 ## Base movement and optional stabilizers — 0.4.2

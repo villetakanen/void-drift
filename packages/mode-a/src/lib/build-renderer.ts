@@ -6,6 +6,12 @@ import {
 } from "@void-drift/core";
 import { drawCockpitMaterial } from "./cockpit-material";
 import { CRUISER } from "./cruiser";
+import {
+  DRONE_SEAT,
+  drawDroneLauncher,
+  LAUNCHER_ANCHOR,
+  LAUNCHER_ENVELOPE,
+} from "./drone-art";
 import { ENGINE_ART, ENGINE_MARKINGS } from "./engine-art";
 import { FIDDLER } from "./fiddler";
 import { FIGHTER } from "./fighter";
@@ -33,6 +39,7 @@ import {
   type Loadout,
   PARTS,
   type PartId,
+  partIon,
   SLOT_TYPES,
   type SlotType,
 } from "./schemas/loadout";
@@ -540,6 +547,10 @@ export function drawNonEngineFitting(
   weaponAngle = mount.angle,
 ) {
   if (!mount.part) return;
+  if (mount.part === "drone-launcher") {
+    drawDroneLauncher(ctx, BUILD_FLIGHT_SCALE);
+    return;
+  }
   if (mount.part === "plasma-rifle") {
     drawPlasmaRifle(ctx, BUILD_FLIGHT_SCALE);
     return;
@@ -596,7 +607,7 @@ export function drawNonEngineFitting(
       ctx.stroke();
     }
   } else if (mount.part) {
-    ctx.strokeStyle = PARTS[mount.part].ion ? "#9af7ff" : "#ffc56e";
+    ctx.strokeStyle = partIon(PARTS[mount.part]) ? "#9af7ff" : "#ffc56e";
     ctx.beginPath();
     ctx.moveTo(-mount.width / 2, -3);
     ctx.lineTo(-nozzleOffset(mount), -4);
@@ -711,24 +722,24 @@ export function drawSlot(
   ctx.restore();
 }
 
+/** Ship-local nozzle origin in flight units, shared by steady and paid exhaust. */
+export function buildNozzlePose(build: Loadout, mount: BuildMount) {
+  const offset = engineOffset(build, mount) - nozzleOffset(mount);
+  return {
+    x: (mount.x + offset * Math.cos(mount.angle)) * BUILD_FLIGHT_SCALE,
+    y: (mount.y + offset * Math.sin(mount.angle)) * BUILD_FLIGHT_SCALE,
+    angle: mount.angle,
+  };
+}
+
 /** Emission uses the same mount/nozzle geometry as the ship drawing. */
 export function buildPlumeEmitters(build: Loadout): PlumeEmitter[] {
   const emitters: PlumeEmitter[] = buildMounts(build)
     .filter((mount) => mount.part && PARTS[mount.part].category === "E")
     .map((mount) => ({
       style: mount.part === "plasma" ? "plasma" : "default",
-      beam: mount.part ? PARTS[mount.part].ion?.beam : undefined,
-      x:
-        (mount.x +
-          (engineOffset(build, mount) - nozzleOffset(mount)) *
-            Math.cos(mount.angle)) *
-        BUILD_FLIGHT_SCALE,
-      y:
-        (mount.y +
-          (engineOffset(build, mount) - nozzleOffset(mount)) *
-            Math.sin(mount.angle)) *
-        BUILD_FLIGHT_SCALE,
-      angle: mount.angle,
+      beam: mount.part ? partIon(PARTS[mount.part])?.beam : undefined,
+      ...buildNozzlePose(build, mount),
       output: 0,
     }));
   const lhi = lhiStabilizers(build.chassis);
@@ -781,6 +792,8 @@ function polygon(
   ctx.fill();
 }
 export function barrelLength(mount: BuildMount) {
+  if (mount.part === "drone-launcher")
+    return LAUNCHER_ANCHOR / BUILD_FLIGHT_SCALE;
   if (mount.part === "plasma-rifle")
     return (
       (-PLASMA_RIFLE_MOUTHS.primary[1] * PLASMA_RIFLE_SCALE) /
@@ -817,6 +830,18 @@ export function weaponPose(
     angle,
     muzzleX: x + Math.cos(angle) * length - Math.sin(angle) * lateral,
     muzzleY: y + Math.sin(angle) * length + Math.cos(angle) * lateral,
+  };
+}
+
+export function droneRailPose(
+  ship: Pick<GameObject, "pos" | "rotation">,
+  mount: BuildMount,
+) {
+  const pose = weaponPose(ship, mount);
+  return {
+    ...pose,
+    x: pose.x + Math.cos(pose.angle) * DRONE_SEAT,
+    y: pose.y + Math.sin(pose.angle) * DRONE_SEAT,
   };
 }
 
@@ -915,10 +940,13 @@ function baseBuildCollisionRadius(build: Loadout) {
 export function buildCollisionRadius(build: Loadout) {
   let radius = baseBuildCollisionRadius(build);
   for (const mount of buildMounts(build)) {
-    if (mount.part !== "plasma-rifle") continue;
+    if (mount.part !== "plasma-rifle" && mount.part !== "drone-launcher")
+      continue;
     const cos = Math.cos(mount.angle),
       sin = Math.sin(mount.angle);
-    for (const [forward, across] of PLASMA_RIFLE_ENVELOPE) {
+    for (const [forward, across] of mount.part === "drone-launcher"
+      ? LAUNCHER_ENVELOPE
+      : PLASMA_RIFLE_ENVELOPE) {
       radius = Math.max(
         radius,
         Math.hypot(

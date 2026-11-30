@@ -11,7 +11,7 @@ Find one real, useful question in the work at hand, then help deliver one cohere
 
 ## Void Drift context
 
-Begin with `AGENTS.md` and the current task context. Follow only relevant links: `docs/vision.md` for product intent, `docs/plans/` for active but potentially stale work, `docs/architecture.md` for structure, `docs/design.md` for visual principles, `docs/development.md` for setup and gates, and the relevant `docs/specs/` for stable behavior. Existing code is evidence of implementation, not proof of intended behavior. Keep human findings, retained verification evidence, and adopted lessons distinct; a finding or experiment note is not a standing rule. Preserve every plan and historic `docs/project-vision.md` unless a separate human review authorizes removal.
+Begin with `AGENTS.md` and the current task context. Follow only relevant links: `docs/vision.md` for product intent, `docs/plans/` for active but potentially stale work, `docs/ARCHITECTURE.md` for structure, `docs/DESIGN.md` for visual principles, `docs/development.md` for setup and gates, and the relevant `docs/specs/` for stable behavior. Existing code is evidence of implementation, not proof of intended behavior. Keep human findings, retained verification evidence, and adopted lessons distinct; a finding or experiment note is not a standing rule. Preserve every plan and historic `docs/project-vision.md` unless a separate human review authorizes removal.
 
 ## Discover
 

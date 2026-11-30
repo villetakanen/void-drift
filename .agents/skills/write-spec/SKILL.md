@@ -1,39 +1,47 @@
 ---
 name: write-spec
-description: Create or update a living spec in docs/specs/ for one feature, or suggest a spec tree for a repository. Use when a feature is new, when its behaviour is about to change, when existing behaviour has no spec, or when asked which specs a repository should have.
-metadata:
-  upstream: "futurice/fab v0.1.0 (b97ac86), prefabs/skills/write-spec"
+description: Create or amend a living feature spec, resolve questions about expected behaviour, or propose how to organise a repository’s specs.
+generated:
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-29T02:39:11Z"
+verified: []
 ---
 
 # Write a living spec
 
-A feature spec describes intended behaviour. The Blueprint explains how the feature works. Its existing Contract section gives a reader observable ways to check it; the heading is part of the current format. A work item carries the change.
+A living spec tells a reader what one feature is for and how it should behave.
 
-## Decide what the request needs
+## Decide what to write
 
-Read the [project instructions](../../../AGENTS.md), the owner’s request, the relevant implementation and neighbouring specs in the folder tree. For study proposals, establish adoption and scope with the designer before changing the spec. Authoring covers specs and their attachments. Implementation belongs to the implementing task.
+Read the request, the governing spec and its neighbours, and enough of the implementation to understand what happens today.
 
-- **Suggest a tree.** Follow [the tree guide](references/spec-tree.md). Put the proposal in the reply unless the owner names a file. Wait for approval before creating any spec directory.
-- **Create.** For a feature with no governing spec, select a kebab-case node at `docs/specs/<node>/spec.md`. In an existing tree ask before adding a top-level node. Start from [the template](template.md).
-- **Update.** An explicit owner decision about changed behaviour authorizes rewriting the affected clauses and scenarios in place. Preserve actual prior human verification events; changed text needs its own human confirmation.
-- **Report.** If code and an established spec (including a legacy spec) disagree and intent is unsettled, give the starting condition, action and competing outcomes. Leave the spec and code intact for the owner’s decision. For maintenance already covered by the spec, identify it in the handover and leave the spec tree alone.
+- When the user changes the expected behaviour, amend the existing spec in place. If the spec already covers the request, point to the relevant passage.
+- For a new feature, write `specs/<feature>/spec.md`. Use a kebab-case directory name. Ask before adding a new top-level node to an existing tree.
+- When the code and spec disagree and intent is unclear, give a concrete example that distinguishes the outcomes. Ask which is intended. Preserve the disputed text and code until the user decides. Leave unsettled new rules unwritten.
+- When asked how to organise a repository’s specs, use the [guide to organising specs](references/spec-tree.md). Propose paths and explain what each spec would cover. Create the files once the user approves the layout.
 
-When reconstructing intent from an existing feature, trace its entry points, Zod validation, persistence and boundary behaviour. For Firestore, check the path and access rules in `firestore.rules`. Identify any intent inferred from implementation. Use concrete examples to resolve ambiguity. In unattended work, list assumptions in the handover. Refer unresolved conflicts to the owner.
+## Write the spec
 
-## Write the current state
+Use the feature name as the title. Take the required headings, their order and the scenario syntax from [template.md](template.md).
 
-Use the template headings in order. The feature name lives only in the H1 (`# Feature name`), without a `Spec:` prefix. Do not add duplicate frontmatter `title` metadata or a `status` field; remove these fields when updating a spec. Cover each rule from the owner’s brief with an independently checkable scenario in a fenced `gherkin` block. Use plain statements for Definition of Done. Keep implementation progress in delivery records. Write constraints as positive facts. Keep one canonical home for each rule, and link code-owned schemas where they live. Remove template comments and placeholders. Git carries history.
+- Explain who needs the feature and what they are trying to do. One sentence often suffices.
+- State the agreed behaviour. In a Blueprint, write a single rule directly under the heading. Use `### Architecture` to explain responsibilities or interfaces and `### Constraints` for limits or rules that hold across cases. Either is optional.
+- Give each scenario a name, a starting condition, an action or event and an observable outcome. When the template uses fenced Gherkin, keep the scenarios in one block and repeat the spec title after `Feature:`. Keep boundary examples that show what happens at or beyond a limit.
 
-A complete short spec stands alone. Around 120 lines, review duplication and ownership. Split independently changing behaviour into a child folder with its own spec. Folder nesting expresses parentage. Add a cross-reference when a specific rule or dependency needs one. Put bulky reference data in a linked attachment. Explain a necessary long spec at handover. Follow [the splitting guide](references/splitting.md).
+Use the brief, governing spec and explicit decisions to establish expected behaviour. Put undecided outcomes in the handover. Carry a regression guardrail forward as a general rule or as the outcome of a particular action. For example, keeping a details panel open after switching projects belongs in the switching scenario. Preserve distinct promises from older checklists. Keep acceptance criteria, checkboxes, task lists and test instructions out of specs.
 
-## Record authorship and review
+### Keep the spec compact
 
-On creation and substantive edits set `generated.by` to the actual producer (`producer/version` for a tool or model, `human:<id>` for a person) and `generated.at` to the current RFC 3339 timestamp with timezone. Use the actual clock. Formatting and link repairs preserve generation metadata. Use the same provenance on Markdown/MDX attachments and written proposals.
+Give each requirement one authoritative home. Keep shared rules in the nearest governing spec and link to them from children. Link to schemas, code or configuration for details they define; keep the promised behaviour in the spec.
 
-New documents start with `verified: []`. This field records human verification only: each event uses `by: human:<id>` and the actual confirmation date in `at`. Record an event only when that person actually confirmed the document. Retain actual prior human events; they do not automatically verify later edits. Model review, source inspection and automated checks belong in the handover, never in `verified`. Only an explicit human decision authorizes implementation; verification does not itself grant that authority, and no spec status field represents it.
+Follow [Writing](../../../docs/WRITING.md) for form selection (Mermaid, Gherkin, tables, links and short prose) and safe deduplication.
 
-For a legacy spec, migrate only dated, attributable human checks from `reviewed_by` to `verified`. Use `human:<id>` for the documented person and preserve the actual date at its known precision. Do not turn agent checks, source checks or ambiguous attributions into human verification. Preserve undated human attribution as legacy metadata and disclose the missing date in the handover. Preserve known legacy generation metadata on a migration-only edit; on a substantive edit record the new producer and actual time. Never invent a human confirmation or its date.
+Aim for about 100 lines, not as a minimum or a gate. Above 120, review scope and duplication before splitting. Split out a part when it can change independently. Link parent and child both ways. Use the [guide to splitting specs](references/splitting.md) for child specs and bulky attachments. The [ShipCAD root spec](../../../docs/specs/shipCAD/spec.md) shows how these formats can work together.
 
-## Hand over
+## Record and hand over the change
 
-Check each scenario against the owner’s brief. Run `pnpm check:specs docs/specs/<node>` for the edited subtree and `pnpm check:repo` for repository references and Lab anchors. The full-tree spec check is advisory during migration. Give the changed paths, assumptions and any outstanding decision. Identify any human decision still needed before implementation. An authorized amendment lands in the same commit as the implementing change.
+Every spec must include the Open Knowledge Format fields `generated` and `verified` in its frontmatter. Preserve any additional fields the project uses. For a substantive edit, including a rewrite from an older format into rules and examples, record the actual producer and current RFC 3339 time in `generated`. Formatting and link repairs preserve generation metadata. Use the same provenance on written proposals and Markdown attachments.
+
+A new spec starts with `verified: []`. When editing an existing spec, carry its latest human check into `verified`, including one recorded under the older `reviewed_by` field. Use `by: human:<id>` and keep the original date precision. A new human check replaces that entry. It covers the text only when dated at or after generation. Report gaps in attribution.
+
+Run host checks. Identify the changed spec, any open decision and text awaiting verification. Implementation requires explicit authorization. When implementing an agreed behaviour change, include its spec amendment in the same commit.
