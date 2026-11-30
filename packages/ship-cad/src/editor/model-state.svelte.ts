@@ -2,6 +2,7 @@ import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
 import type { CockpitPart, Model, NodeAxis } from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
 import { setNodeAxis } from "../lib/node-position";
+import { link, unlink } from "../lib/panels";
 
 // The node the shoulder handle edits.
 export const SHOULDER_HANDLE_NODE = `${PRIMARY_BODY_ID}/starboard-shoulder`;
@@ -44,5 +45,25 @@ export class ShipCadModelState {
   }
   setShoulderWidth(width: number) {
     this.setNodeAxis([SHOULDER_HANDLE_NODE], "x", width);
+  }
+
+  // Links the selected faces, given in selection order, into one panel and
+  // its twin panel. Returns the faces the selection holds afterwards: every
+  // face of the new panel, or the given faces when Link is unavailable or
+  // refused and the model is unchanged.
+  link(faces: readonly string[]): string[] {
+    const result = link(this.#model, faces);
+    if (result.model !== this.#model) {
+      this.#model = result.model;
+      this.#onChange();
+    }
+    return result.selection;
+  }
+  // Removes every panel holding a selected face, with its twin panel.
+  unlink(faces: readonly string[]) {
+    const next = unlink(this.#model, faces);
+    if (next === this.#model) return;
+    this.#model = next;
+    this.#onChange();
   }
 }

@@ -121,7 +121,7 @@ test("Node options are disabled without a node and follow a stage click", async 
   await expect(zHeight).toHaveAttribute("aria-valuetext", "1.5 u");
 });
 
-test("tools without options show No options and keep the node selection", async ({
+test("each tool shows its own options and keeps the node selection", async ({
   page,
 }) => {
   const { sheet, zHeight, node, selected, rail } = await setup(page);
@@ -131,7 +131,10 @@ test("tools without options show No options and keep the node selection", async 
   await expect(
     sheet.getByRole("heading", { name: "Select Surface" }),
   ).toBeVisible();
-  await expect(sheet.getByText("No options")).toBeVisible();
+  await expect(
+    sheet.getByRole("group", { name: "Surface options" }).getByRole("button"),
+  ).toHaveText(["Link", "Unlink"]);
+  await expect(sheet.getByText("No options")).toHaveCount(0);
   await expect(zHeight).toHaveCount(0);
   await rail("Select Mesh").click();
   await expect(

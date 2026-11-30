@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { digitsFor, isOffStep, stepFrom } from "./step-from";
+import { digitsFor, dragFrom, isOffStep, stepFrom } from "./step-from";
 
 describe("stepFrom", () => {
   it("moves an off-step value to the next step in the direction", () => {
@@ -27,5 +27,25 @@ describe("isOffStep and digitsFor", () => {
   it("uses two digits only off the step", () => {
     expect(digitsFor(3.12, 0.5, 1)).toBe(2);
     expect(digitsFor(3, 0.5, 1)).toBe(1);
+  });
+});
+
+describe("dragFrom", () => {
+  it("takes the first drag step to the next step in the pointer's direction", () => {
+    // The native input offers 3, the step nearest the knob, as the drag begins.
+    expect(dragFrom(3.12, 0.5, 3, 1)).toBe(3.5);
+    expect(dragFrom(3.12, 0.5, 3, -1)).toBe(3);
+    expect(dragFrom(3.12, 0.5, 3.5, -1)).toBe(3);
+    // Further along, the value offered stands.
+    expect(dragFrom(3.12, 0.5, 5, 40)).toBe(5);
+    expect(dragFrom(3.12, 0.5, 1.5, -40)).toBe(1.5);
+  });
+  it("changes nothing on a press at the knob, and takes a track click", () => {
+    expect(dragFrom(3.12, 0.5, 3, 0)).toBeNull();
+    expect(dragFrom(3.12, 0.5, 9, 0)).toBe(9);
+  });
+  it("leaves a drag from an on-step value as offered", () => {
+    expect(dragFrom(3, 0.5, 3, 0)).toBe(3);
+    expect(dragFrom(3, 0.5, 2.5, 5)).toBe(2.5);
   });
 });

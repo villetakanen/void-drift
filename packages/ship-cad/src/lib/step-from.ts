@@ -31,3 +31,26 @@ export function stepFrom(
 export function digitsFor(value: number, step: number, usual: number): number {
   return isOffStep(value, step) ? 2 : usual;
 }
+
+// The value a pointer drag on a slider applies when it started at an off-step
+// value. The native input offers the step nearest the pointer, so a press on
+// the knob would round the start away. The first step instead goes to the next
+// step in the pointer's direction, and no further than the value offered.
+// `moved` is the pointer's travel along the track since the press: zero with
+// the offer at the start's nearest step is the press itself, which changes
+// nothing (null); zero elsewhere is a click on the track, taken as offered.
+export function dragFrom(
+  start: number,
+  step: number,
+  offered: number,
+  moved: number,
+): number | null {
+  if (!isOffStep(start, step)) return offered;
+  const direction: 1 | -1 | 0 = moved > 0 ? 1 : moved < 0 ? -1 : 0;
+  if (direction === 0) {
+    const nearest = Math.round(start / step) * step;
+    return Math.abs(offered - nearest) <= EPSILON ? null : offered;
+  }
+  const first = stepFrom(start, step, direction);
+  return direction > 0 ? Math.max(offered, first) : Math.min(offered, first);
+}

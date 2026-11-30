@@ -1,4 +1,5 @@
 <script lang="ts">
+import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SideSheetDock from "@void-drift/design-system/SideSheetDock.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
@@ -19,20 +20,29 @@ import {
   X_MIN,
 } from "../lib/body";
 import { cockpitShapes } from "../lib/cockpit";
-import { meshOutlines, resolveFaces } from "../lib/model";
+import { fillGroups, meshOutlines, resolveFaces } from "../lib/model";
 import {
   type CockpitPart,
   cockpitPartSchema,
   type NodeAxis,
 } from "../lib/model-schema";
 import { AXIS_LIMITS, axisValue, readout } from "../lib/node-position";
+import { canUnlink, linkState } from "../lib/panels";
 import {
   hitTestElement,
   listElements,
   openingSelection,
 } from "../lib/selection-model";
 import type { ElementRef, SelectionMode } from "../lib/selection-schema";
-import { digitsFor, isOffStep, stepFrom } from "../lib/step-from";
+import { digitsFor, dragFrom, isOffStep, stepFrom } from "../lib/step-from";
+import {
+  innerEdges,
+  outerEdgesOfPanelFaces,
+  stepStop,
+  surfaceStops,
+  surfaceUnit,
+  unitStop,
+} from "../lib/surface-units";
 import {
   isEditableShortcutTarget,
   matchToolRailShortcut,
@@ -90,6 +100,8 @@ const model = $derived(modelState.model);
 const shoulderWidth = $derived(modelState.shoulderWidth);
 // Every face with its derived vertices, side, shade step and colour.
 const faces = $derived(resolveFaces(model));
+// The faces as the previews fill them: each panel as one shape.
+const previewGroups = $derived(fillGroups(model, faces));
 const shoulderNode = $derived(
   model.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE) ??
     model.nodes[0],
@@ -135,9 +147,41 @@ const meshGeometry = $derived(
   }),
 );
 // The stored position can name a face the model no longer has; fall back to the
-// first face then, without writing state.
+// first face then, without writing state. The position rests on the stop of
+// the face's unit: a panel's first face in model face order.
 const lastActiveFaceId = $derived(
-  faces.some((face) => face.id === lastFaceId) ? lastFaceId : faces[0].id,
+  faces.some((face) => face.id === lastFaceId)
+    ? unitStop(model, lastFaceId)
+    : faces[0].id,
+);
+// Select Surface treats a panel's faces as one unit: the stage shows every
+// face of the hover candidate's unit as hovered and of the keyboard position's
+// unit as active.
+const hoveredUnit = $derived(
+  new Set(
+    selection.mode === "surface" && selection.hover?.kind === "surface"
+      ? surfaceUnit(model, selection.hover.id)
+      : [],
+  ),
+);
+const activeUnit = $derived(new Set(surfaceUnit(model, lastActiveFaceId)));
+// A panel face's edges other than its inner edges, and the inner edges drawn
+// dashed over every face.
+const nodeById = $derived(new Map(model.nodes.map((node) => [node.id, node])));
+const panelFaceEdges = $derived(outerEdgesOfPanelFaces(model));
+const edgePath = (edges: readonly { from: string; to: string }[]) =>
+  edges
+    .map(({ from, to }) => {
+      const a = nodeById.get(from);
+      const b = nodeById.get(to);
+      return a && b ? `M${a.x},${a.y}L${b.x},${b.y}` : "";
+    })
+    .join("");
+const innerEdgeLines = $derived(
+  innerEdges(model).map((edge) => ({
+    face: edge.faces[0],
+    d: edgePath([edge]),
+  })),
 );
 // Where the UI reports a single element, use the most recently joined one.
 const selectedFaceId = $derived(
@@ -182,8 +226,62 @@ const nodeOptions = $derived(
     locked: axis === "x" && selectedNodes.some((node) => !node.mirror),
   })),
 );
+// A pointer drag on an option's slider that began at a shared value: the first
+// drag step from an off-step value goes to the next step in its direction.
+let optionDrag: {
+  axis: NodeAxis;
+  start: number;
+  x: number;
+  moved: number;
+} | null = null;
+function startOptionDrag(
+  event: PointerEvent,
+  option: (typeof nodeOptions)[number],
+) {
+  optionDrag =
+    option.shown.kind === "value" && !option.locked
+      ? {
+          axis: option.axis,
+          start: option.shown.value,
+          x: event.clientX,
+          moved: 0,
+        }
+      : null;
+}
+// The native input offers a new value only once the pointer nears another
+// step, so the first pointer move from an off-step value applies the next
+// step in its direction itself.
+function moveOptionDrag(event: PointerEvent) {
+  if (!optionDrag) return;
+  optionDrag.moved = event.clientX - optionDrag.x;
+  const { axis, start, moved } = optionDrag;
+  const { step, min, max } = AXIS_LIMITS[axis];
+  const shown = nodeOptions.find((option) => option.axis === axis)?.shown;
+  if (
+    !moved ||
+    !isOffStep(start, step) ||
+    shown?.kind !== "value" ||
+    shown.value !== start
+  )
+    return;
+  const next = stepFrom(start, step, moved > 0 ? 1 : -1);
+  modelState.setNodeAxis(
+    selectedNodeIds,
+    axis,
+    Math.min(max, Math.max(min, next)),
+  );
+}
 function setNodeOption(axis: NodeAxis, value: number) {
-  modelState.setNodeAxis(selectedNodeIds, axis, value);
+  let applied: number | null = value;
+  if (optionDrag?.axis === axis)
+    applied = dragFrom(
+      optionDrag.start,
+      AXIS_LIMITS[axis].step,
+      value,
+      optionDrag.moved,
+    );
+  if (applied === null) return;
+  modelState.setNodeAxis(selectedNodeIds, axis, applied);
 }
 // A shared value off its step (a height a panel set) is shown exactly. The
 // native range input snaps it to the step, so the first arrow key steps to the
@@ -205,14 +303,43 @@ function stepOffStep(
   const next = stepFrom(option.shown.value, option.step, direction);
   setNodeOption(option.axis, Math.min(option.max, Math.max(option.min, next)));
 }
+// Replaces the surface selection with a face's unit: the face alone, or every
+// face of its panel. The keyboard position moves to the unit's stop.
 function selectFace(id: string) {
-  selection.replace([surfaceRef(id)]);
-  if (selection.isSelected(surfaceRef(id))) lastFaceId = id;
+  selection.replace(surfaceUnit(model, id).map(surfaceRef));
+  if (selection.isSelected(surfaceRef(id))) lastFaceId = unitStop(model, id);
 }
 function stepFace(delta: number) {
-  const ids = listElements(model, "surface");
-  const from = ids.findIndex((ref) => ref.id === lastActiveFaceId);
-  selectFace(ids[(from + delta + ids.length) % ids.length].id);
+  selectFace(stepStop(model, lastActiveFaceId, delta));
+}
+// Shift-click on a face toggles its whole unit.
+function toggleFace(id: string) {
+  const unit = surfaceUnit(model, id).map(surfaceRef);
+  if (unit.every((ref) => selection.isSelected(ref))) selection.remove(unit);
+  else selection.add(unit);
+  if (selection.isSelected(surfaceRef(id))) lastFaceId = unitStop(model, id);
+}
+// Surface options: Link and Unlink for the selected faces, in selection order.
+const selectedFaceIds = $derived(
+  selection.mode === "surface"
+    ? selection.current
+        .filter((ref) => ref.kind === "surface")
+        .map((ref) => ref.id)
+    : [],
+);
+const linkStatus = $derived(
+  selection.mode === "surface"
+    ? linkState(model, selectedFaceIds)
+    : "unavailable",
+);
+const unlinkAvailable = $derived(canUnlink(model, selectedFaceIds));
+// After Link the selection holds every face of the new panel.
+function chooseLink() {
+  if (linkStatus !== "available") return;
+  selection.replace(modelState.link(selectedFaceIds).map(surfaceRef));
+}
+function chooseUnlink() {
+  if (unlinkAvailable) modelState.unlink(selectedFaceIds);
 }
 function selectMesh(id: string) {
   selection.replace([meshRef(id)]);
@@ -273,11 +400,12 @@ function stageClick(event: MouseEvent) {
   else selection.clearHover();
   if (!hit) {
     if (!event.shiftKey) selection.clear();
+  } else if (hit.kind === "surface") {
+    if (event.shiftKey) toggleFace(hit.id);
+    else selectFace(hit.id);
   } else {
     if (event.shiftKey) selection.toggle([hit]);
     else selection.replace([hit]);
-    if (hit.kind === "surface" && selection.isSelected(hit))
-      lastFaceId = hit.id;
     if (hit.kind === "node") lastNodeId = hit.id;
     if (hit.kind === "mesh" && selection.isSelected(hit)) lastMeshId = hit.id;
   }
@@ -307,8 +435,8 @@ function stageKey(event: KeyboardEvent) {
     if (event.key === "Escape") selection.clear();
     else if (event.key === "Enter" || event.key === " ")
       selectFace(lastActiveFaceId);
-    else if (event.key === "Home") selectFace(faces[0].id);
-    else if (event.key === "End") selectFace(faces[faces.length - 1].id);
+    else if (event.key === "Home") selectFace(surfaceStops(model)[0]);
+    else if (event.key === "End") selectFace(surfaceStops(model).at(-1) ?? "");
     else if (["ArrowRight", "ArrowDown"].includes(event.key)) stepFace(1);
     else if (["ArrowLeft", "ArrowUp"].includes(event.key)) stepFace(-1);
     else return;
@@ -453,7 +581,12 @@ $effect(() => {
 });
 </script>
 
-<svelte:window onkeydown={windowKey} />
+<svelte:window
+  onkeydown={windowKey}
+  onpointermove={moveOptionDrag}
+  onpointerup={() => (optionDrag = null)}
+  onpointercancel={() => (optionDrag = null)}
+/>
 <WorkbenchShell>
   {#snippet toolrail()}
     <Toolbar label="ShipCAD tools" groups={toolGroups}>
@@ -519,16 +652,16 @@ $effect(() => {
       <canvas bind:this={editorCanvas} aria-hidden="true"></canvas>
       <div class="flight-previews">
         {#if visiblePreviews.includes("1x")}
-          <FlightPreview {faces} zoom={0.5} height={80} />
+          <FlightPreview groups={previewGroups} zoom={0.5} height={80} />
         {/if}
         {#if visiblePreviews.includes("2x")}
-          <FlightPreview {faces} zoom={1} height={104} />
+          <FlightPreview groups={previewGroups} zoom={1} height={104} />
         {/if}
         {#if visiblePreviews.includes("4x")}
-          <FlightPreview {faces} zoom={2} height={128} />
+          <FlightPreview groups={previewGroups} zoom={2} height={128} />
         {/if}
         {#if visiblePreviews.includes("8x")}
-          <FlightPreview {faces} zoom={4} height={152} />
+          <FlightPreview groups={previewGroups} zoom={4} height={152} />
         {/if}
       </div>
       <div class="bow" aria-hidden="true">BOW ↑</div>
@@ -663,13 +796,38 @@ $effect(() => {
             {/each}
           {:else if selection.mode === "surface"}
             {#each faces as face}
+              {@const selected = selection.isSelected(surfaceRef(face.id))}
+              {@const active =
+                activeUnit.has(face.id) && selection.current.length === 0}
+              {@const hovered = hoveredUnit.has(face.id)}
+              {@const edges = panelFaceEdges.get(face.id)}
               <polygon
                 data-face-id={face.id}
                 points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                class:selected={selection.isSelected(surfaceRef(face.id))}
-                class:active={lastActiveFaceId === face.id &&
+                class:in-panel={!!edges}
+                class:selected
+                class:active
+                class:hovered
+              />
+              {#if edges}
+                <path
+                  class="edges"
+                  d={edgePath(edges)}
+                  class:selected
+                  class:active
+                  class:hovered
+                />
+              {/if}
+            {/each}
+            {#each innerEdgeLines as edge}
+              <path
+                class="inner-edge"
+                data-inner-edge
+                d={edge.d}
+                class:selected={selection.isSelected(surfaceRef(edge.face))}
+                class:active={activeUnit.has(edge.face) &&
                   selection.current.length === 0}
-                class:hovered={selection.isHover(surfaceRef(face.id))}
+                class:hovered={hoveredUnit.has(edge.face)}
               />
             {/each}
             {#if selectedFace}
@@ -718,6 +876,8 @@ $effect(() => {
                 <div
                   class="option"
                   onkeydowncapture={(event) => stepOffStep(event, option)}
+                  onpointerdowncapture={(event) =>
+                    startOptionDrag(event, option)}
                 >
                   <RingSlider
                     bind:value={
@@ -744,6 +904,36 @@ $effect(() => {
                   />
                 </div>
               {/each}
+            {:else if selection.mode === "surface"}
+              <ActionGroup label="Surface options">
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  class:btn-blocked={linkStatus === "refused"}
+                  aria-disabled={linkStatus === "available"
+                    ? undefined
+                    : "true"}
+                  aria-describedby={linkStatus === "refused"
+                    ? "ship-cad-link-refused"
+                    : undefined}
+                  onclick={chooseLink}
+                >
+                  Link
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  aria-disabled={unlinkAvailable ? undefined : "true"}
+                  onclick={chooseUnlink}
+                >
+                  Unlink
+                </button>
+              </ActionGroup>
+              {#if linkStatus === "refused"}
+                <p class="refusal" id="ship-cad-link-refused">
+                  These faces can't share a plane within the height range.
+                </p>
+              {/if}
             {:else}
               <p class="empty">No options</p>
             {/if}
@@ -826,24 +1016,40 @@ $effect(() => {
 }
 .selector polygon {
   fill: transparent;
-  stroke: var(--color-border);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
 }
 .selector polygon.hovered {
   fill: color-mix(in lch, var(--color-text) 12%, transparent);
 }
 .selector polygon.selected {
   fill: color-mix(in lch, var(--color-selected) 18%, transparent);
-  stroke: var(--color-selected);
-  stroke-width: 1.5;
 }
 .selector polygon.selected.hovered {
   fill: color-mix(in lch, var(--color-selected) 28%, transparent);
+}
+/* A shape's outline, or for a panel face its edges other than inner edges,
+   which the panel draws dashed over every face in each state. */
+.selector :is(polygon:not(.in-panel), .edges, .inner-edge) {
+  stroke: var(--color-border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.selector :is(.edges, .inner-edge) {
+  fill: none;
+  pointer-events: none;
+}
+.selector .inner-edge {
+  stroke-dasharray: 3 3;
+}
+.selector :is(polygon:not(.in-panel), .edges, .inner-edge).selected {
+  stroke: var(--color-selected);
+  stroke-width: 1.5;
+}
+.selector :is(polygon:not(.in-panel), .edges, .inner-edge).selected.hovered {
   stroke: var(--color-text);
   stroke-width: 2px;
 }
-.selector:focus-visible polygon.active {
+.selector:focus-visible
+  :is(polygon:not(.in-panel), .edges, .inner-edge).active {
   stroke: var(--color-focus-ring);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
@@ -867,6 +1073,11 @@ $effect(() => {
 }
 .empty {
   color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  margin: 0;
+}
+.refusal {
+  color: var(--color-text);
   font-size: var(--font-size-caption);
   margin: 0;
 }

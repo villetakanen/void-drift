@@ -10,11 +10,13 @@ import { devicePixelRatio } from "svelte/reactivity/window";
 import type { ResolvedFace } from "../lib/model-schema";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 
+// Faces in fill groups: a panel's faces fill as one shape, so no inner edge
+// shows.
 let {
-  faces,
+  groups,
   zoom,
   height,
-}: { faces: ResolvedFace[]; zoom: number; height: number } = $props();
+}: { groups: ResolvedFace[][]; zoom: number; height: number } = $props();
 const width = 160;
 let sky = $state<HTMLCanvasElement>();
 let world = $state<HTMLCanvasElement>();
@@ -35,7 +37,7 @@ $effect(() => {
 });
 $effect(() => {
   const dpr = devicePixelRatio.current ?? 1;
-  const currentFaces = faces;
+  const currentGroups = groups;
   if (!sky || !world || !fx || !lfx) return;
   const canvases = [sky, world, fx, lfx];
   for (const canvas of canvases) {
@@ -71,13 +73,15 @@ $effect(() => {
     source: "ShipCAD",
     draw(_frame, ctx) {
       ctx.scale(BUILD_FLIGHT_SCALE, BUILD_FLIGHT_SCALE);
-      for (const face of currentFaces) {
+      for (const group of currentGroups) {
         ctx.beginPath();
-        ctx.moveTo(face.vertices[0].x, face.vertices[0].y);
-        for (const vertex of face.vertices.slice(1))
-          ctx.lineTo(vertex.x, vertex.y);
-        ctx.closePath();
-        ctx.fillStyle = face.color;
+        for (const face of group) {
+          ctx.moveTo(face.vertices[0].x, face.vertices[0].y);
+          for (const vertex of face.vertices.slice(1))
+            ctx.lineTo(vertex.x, vertex.y);
+          ctx.closePath();
+        }
+        ctx.fillStyle = group[0].color;
         ctx.fill();
       }
     },

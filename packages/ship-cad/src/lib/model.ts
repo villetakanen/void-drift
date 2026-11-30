@@ -39,12 +39,26 @@ export function shadeOf(vertices: readonly [Vertex, Vertex, Vertex]): {
   const [a, b, c] = vertices;
   const ab = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
   const ac = { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z };
-  const nx = ab.y * ac.z - ab.z * ac.y;
-  const ny = ab.z * ac.x - ab.x * ac.z;
-  const nz = ab.x * ac.y - ab.y * ac.x;
-  const length = Math.hypot(nx, ny, nz);
+  return shadeOfNormal({
+    x: ab.y * ac.z - ab.z * ac.y,
+    y: ab.z * ac.x - ab.x * ac.z,
+    z: ab.x * ac.y - ab.y * ac.x,
+  });
+}
+
+// The shade step and colour of a surface facing along a normal of any length.
+function shadeOfNormal(n: Vertex): {
+  normal: Vertex;
+  shade: number;
+  color: (typeof shipColors)[number];
+} {
+  const length = Math.hypot(n.x, n.y, n.z);
   // Adding zero turns -0 into 0.
-  const normal = { x: nx / length + 0, y: ny / length + 0, z: nz / length + 0 };
+  const normal = {
+    x: n.x / length + 0,
+    y: n.y / length + 0,
+    z: n.z / length + 0,
+  };
   const dot = normal.x * light.x + normal.y * light.y + normal.z * light.z;
   // Subtract the flat normal's dot product so the baseline is the middle step.
   const last = shipColors.length - 1;
@@ -57,10 +71,13 @@ export function shadeOf(vertices: readonly [Vertex, Vertex, Vertex]): {
 }
 
 // A face with its vertex positions, normal, side, shade step and colour. Its
-// nodes must be in the index.
+// nodes must be in the index. A face of a panel takes its panel's `plane`, so
+// every face of the panel gets one normal and one shade step whatever float
+// noise their own triangles carry.
 export function resolveFace(
   face: ModelFace,
   nodes: ReadonlyMap<string, ModelNode>,
+  plane: { a: number; b: number } | null = null,
 ): ResolvedFace {
   const vertices = face.nodes.map((id) => {
     const node = nodes.get(id);
@@ -74,16 +91,52 @@ export function resolveFace(
     nodes: face.nodes,
     vertices,
     side: centroidX < 0 ? "port" : centroidX > 0 ? "starboard" : "centre",
-    ...shadeOf(vertices),
+    // The plane `z = ax + by + c` faces up along (-a, -b, 1).
+    ...(plane
+      ? shadeOfNormal({ x: -plane.a, y: -plane.b, z: 1 })
+      : shadeOf(vertices)),
   };
 }
 
-// Every face of the model, or of one mesh, resolved, in the model's order.
+// Every face of the model, or of one mesh, resolved, in the model's order. The
+// faces of a flat panel share its plane's normal and shade step.
 export function resolveFaces(model: Model, mesh?: string): ResolvedFace[] {
   const nodes = nodeIndex(model);
+  const planes = new Map<string, { a: number; b: number }>();
+  for (const panel of model.panels) {
+    const plane = isPanelFlat(model, panel) ? panelPlane(model, panel) : null;
+    if (plane) for (const id of panel.faces) planes.set(id, plane);
+  }
   return model.faces
     .filter((face) => mesh === undefined || face.mesh === mesh)
-    .map((face) => resolveFace(face, nodes));
+    .map((face) => resolveFace(face, nodes, planes.get(face.id) ?? null));
+}
+
+// Resolved faces grouped for filling as one shape: each panel's faces at the
+// place of its first face, every other face alone. Filling a panel as one
+// path leaves no anti-aliased seam between its faces, so it draws no inner
+// edge.
+export function fillGroups(
+  model: Model,
+  faces: readonly ResolvedFace[],
+): ResolvedFace[][] {
+  const groups: ResolvedFace[][] = [];
+  const ofPanel = new Map<Panel, ResolvedFace[]>();
+  for (const face of faces) {
+    const panel = panelOfFace(model, face.id);
+    if (!panel) {
+      groups.push([face]);
+      continue;
+    }
+    const group = ofPanel.get(panel);
+    if (group) group.push(face);
+    else {
+      const started = [face];
+      ofPanel.set(panel, started);
+      groups.push(started);
+    }
+  }
+  return groups;
 }
 
 // The node across the centreline; a centreline node stands for itself.
