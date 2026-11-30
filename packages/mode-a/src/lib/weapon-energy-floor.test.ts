@@ -10,9 +10,10 @@ import { PLAYER_BODY_ID } from "./targeting";
 type Kind = "light-ion-cannon" | "ion-point-defence" | "laser";
 const KINDS: Kind[] = ["light-ion-cannon", "ion-point-defence", "laser"];
 
-function fixture(kind: Kind, capacity: number) {
+function fixture(kind: Kind, capacity: number, cannon = false) {
   const loadout = defaultLoadout("fighter");
   loadout.hull[0] = kind;
+  if (cannon) loadout.hull[1] = "light-ion-cannon";
   const system = new SalvageSystem(LoadoutSchema.parse(loadout), 2026);
   system.nextPass = Infinity;
   const ship = {
@@ -63,29 +64,6 @@ function fixture(kind: Kind, capacity: number) {
 const WINDOW = 40;
 
 describe("Weapon energy floor", () => {
-  it.each(KINDS)(
-    "%s stays silent just under the floor and at the exact debit threshold",
-    (kind) => {
-      const capacity = 100;
-      const floor =
-        WEAPONS.reserve +
-        {
-          "light-ion-cannon": ION_CANNON,
-          "ion-point-defence": POINT_DEFENCE,
-          laser: WEAPONS.laser,
-        }[kind].energy;
-      const under = fixture(kind, capacity);
-      under.resources.power = floor - 0.01;
-      under.step(WINDOW);
-      expect(under.system.energySpent).toBe(0);
-      expect(under.resources.power).toBe(floor - 0.01);
-      expect(under.weapon.readyAt).toBe(0);
-      const at = fixture(kind, capacity);
-      at.resources.power = floor;
-      at.step(WINDOW);
-      expect(at.system.energySpent).toBe(0);
-    },
-  );
   it("uses the same debit threshold on ships of every capacity", () => {
     const small = fixture("light-ion-cannon", 50);
     const large = fixture("light-ion-cannon", 400);
@@ -99,7 +77,7 @@ describe("Weapon energy floor", () => {
     expect(large.system.energySpent).toBe(ION_CANNON.energy);
     expect(large.resources.power).toBeCloseTo(10.01);
   });
-  it("holds every launcher at equality and charges only mounts the carrier can release", () => {
+  it("allows equality and charges only mounts the carrier can release", () => {
     const loadout = defaultLoadout("fighter");
     loadout.hull.fill("drone-launcher");
     loadout.aft.fill("drone-launcher");
@@ -125,7 +103,7 @@ describe("Weapon energy floor", () => {
       airborne++;
       return true;
     };
-    const resources = { power: 12, hull: 100 };
+    const resources = { power: 11.99, hull: 100 };
     const step = (allowFire = true) =>
       system.stepWeapons(
         STEP / 4,
@@ -169,6 +147,11 @@ describe("Weapon energy floor", () => {
     step();
     expect(airborne).toBe(3);
     expect(resources.power).toBe(86);
+    airborne = 0;
+    resources.power = 12;
+    for (let i = 0; i < 3 / (STEP / 4) + 1; i++) step();
+    expect(airborne).toBe(1);
+    expect(resources.power).toBe(10);
   });
   it("reads the real build capacity through the simulation", () => {
     const loadout = defaultLoadout("fighter");
@@ -176,7 +159,7 @@ describe("Weapon energy floor", () => {
     loadout.hull[1] = "battery";
     const capacity = buildStats(loadout).capacity;
     expect(capacity).not.toBe(100);
-    const floor = WEAPONS.reserve + ION_CANNON.energy;
+    const floor = WEAPONS.energyFloor + ION_CANNON.energy;
     const run = (power: number) => {
       const sim = new Simulation({
         ...stockSettings(),
@@ -210,5 +193,40 @@ describe("Weapon energy floor", () => {
     };
     expect(run(floor - 0.5).energySpent).toBe(0);
     expect(run(floor + 0.5).energySpent).toBeGreaterThan(0);
+  });
+  it("funds defence before a cannon from the same reserve", () => {
+    const f = fixture("ion-point-defence", 100, true);
+    f.resources.power = 10 + POINT_DEFENCE.energy;
+    f.step(WINDOW);
+    expect(f.system.pointDefenceDischarges).toBe(1);
+    expect(f.system.ionDischarges).toBe(0);
+    expect(f.resources.power).toBe(10);
+  });
+
+  const costs = {
+    "light-ion-cannon": ION_CANNON.energy,
+    "ion-point-defence": POINT_DEFENCE.energy,
+    laser: WEAPONS.laser.energy,
+  };
+  it.each(
+    KINDS.flatMap((kind) =>
+      [50, 100, 400].map((capacity) => ({ kind, capacity })),
+    ),
+  )("$kind keeps 10 at capacity $capacity", ({ kind, capacity }) => {
+    const boundary = 10 + costs[kind];
+    for (const delta of [-0.001, 0, 0.001]) {
+      const f = fixture(kind, capacity);
+      f.resources.power = boundary + delta;
+      f.step(WINDOW);
+      if (delta < 0) {
+        expect(f.system.energySpent).toBe(0);
+        expect(f.resources.power).toBe(boundary + delta);
+        expect(f.weapon.readyAt).toBe(0);
+      } else {
+        expect(f.system.energySpent).toBeCloseTo(costs[kind]);
+        expect(f.resources.power).toBeGreaterThanOrEqual(10);
+        expect(f.resources.power).toBeCloseTo(10 + delta);
+      }
+    }
   });
 });

@@ -177,7 +177,8 @@ starts a new board. Keep the rule of every ruleset that a released client still
 carries, so that client keeps its board.
 Record the ranked Survival comparison decision and its reason in the release note.
 Make the decision against the last published release, not intermediate edits.
-See the [scores contract](specs/game/scores/spec.md).
+See the [scores contract](specs/game/scores/spec.md), including its narrow
+[0.7.5 weapon reserve exception](specs/game/scores/spec.md#constraints).
 
 After the full verification gates pass on a stable candidate, prepare the production
 artifact locally:

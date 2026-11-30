@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai-codex/gpt-6"
-  at: "2026-11-26T14:42:08Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-11-30T08:23:30Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-26T14:46:14Z"
@@ -27,7 +27,7 @@ The encounter owns each launched drone as a damageable body with its own identit
 | Part category | Weapon. Fits any slot that accepts weapons under the [Parts fitting rules](../parts/spec.md#architecture). |
 | Availability in 0.7.x | [Playground](../spec.md) only |
 
-The launcher enters play ready. Launch requires weapons permission, 2 energy per drone and an enemy within 250 u of the carrier.
+The launcher enters play ready. Launch requires weapons permission, an enemy within 250 u of the carrier and 2 energy per drone payable under the [shared weapon reserve](../parts/spec.md#weapon-operation).
 
 An enemy or carrier is within pursuit range when its centre is strictly less than 500 u from the drone’s centre. Derelicts are ineligible as pursuit targets. [Ion Point Defence](../ion-point-defence/spec.md) can acquire and hit a hostile drone.
 
@@ -41,6 +41,16 @@ The blast sends green forked tracks across FX history, with pale tips on LFX. Wh
 
 ```gherkin
 Feature: Drone Launcher
+
+  Scenario: A launch pays its full cost and keeps the reserve
+    Given the player’s only weapon is one ready launcher with weapons permission and an enemy in range
+    And the carrier has no airborne drones
+    When the launcher checks at 11.99 energy
+    Then no drone launches, no energy is spent and no reload starts
+    And the weapon energy emergency is active
+    When the launcher checks at 12 energy
+    Then the energy check clears the emergency at that balance
+    And one drone launches, leaving exactly 10 energy
 
   Scenario: Four ready launchers share three airborne slots
     Given a carrier has four ready launchers, weapons permission, sufficient energy and no airborne drones

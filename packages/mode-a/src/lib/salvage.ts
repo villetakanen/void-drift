@@ -303,7 +303,7 @@ export function fittedWeaponKinds(loadout: Loadout) {
 
 type WeaponDebit = Pick<WeaponState, "kind" | "plasma">;
 
-function nextDebit(weapon: WeaponDebit, dt: number) {
+function nextDebit(weapon: WeaponDebit) {
   switch (weapon.kind) {
     case "drone-launcher":
       return DRONE_LAUNCHER.energy;
@@ -315,10 +315,7 @@ function nextDebit(weapon: WeaponDebit, dt: number) {
       const charge =
         weapon.plasma?.phase === "charging" ? weapon.plasma.charge : 0;
       if (charge === 1) return PLASMA_RIFLE.releasePower;
-      return (
-        Math.min(dt, (1 - charge) * PLASMA_RIFLE.chargeSeconds) *
-        PLASMA_RIFLE.chargePowerPerSecond
-      );
+      return 0;
     }
     default:
       return WEAPONS[weapon.kind].energy;
@@ -327,19 +324,25 @@ function nextDebit(weapon: WeaponDebit, dt: number) {
 export function weaponsEnergyEmergency(
   power: number,
   mounts: readonly WeaponDebit[],
-  dt: number,
 ) {
   return (
     mounts.length > 0 &&
-    mounts.every((mount) => power < WEAPONS.reserve + nextDebit(mount, dt))
+    mounts.every((mount) => {
+      const cost = nextDebit(mount);
+      return cost === 0 ? power <= WEAPONS.energyFloor : !canDebit(power, cost);
+    })
   );
 }
-function canFire(resources: Resources, cost: number) {
-  return resources.power > WEAPONS.reserve + cost;
+// Allow only accumulated floating-point roundoff at the debit boundary.
+function canDebit(power: number, cost: number): boolean {
+  const required = WEAPONS.energyFloor + cost;
+  return power >= required || required - power <= 8 * Number.EPSILON * required;
 }
-/** Fixed shot prices are in tenths. Subtract in that unit so e.g. 10.3 - 0.1 lands on 10.2. */
+function canFire(resources: Resources, cost: number) {
+  return canDebit(resources.power, cost);
+}
 function payShot(resources: Resources, cost: number) {
-  resources.power = (resources.power * 10 - cost * 10) / 10;
+  resources.power = Math.max(WEAPONS.energyFloor, resources.power - cost);
 }
 /** Bounded, deterministic gameplay. No Canvas, wall clock, or cosmetic randomness. */
 export class SalvageSystem {
@@ -348,8 +351,8 @@ export class SalvageSystem {
     mount: WeaponState,
     targetId: number,
   ) => boolean;
-  weaponsEnergyEmergency(power: number, dt = 1 / 240) {
-    return weaponsEnergyEmergency(power, this.weapons, dt);
+  weaponsEnergyEmergency(power: number) {
+    return weaponsEnergyEmergency(power, this.weapons);
   }
   targetingMetrics?: TargetingMetrics;
   private aimingBodies: readonly SalvageBody[] | null = null;
@@ -1148,28 +1151,26 @@ export class SalvageSystem {
     const state = weapon.plasma;
     if (!state) return;
     let left = dt;
+    const reserve = WEAPONS.energyFloor;
     const target = allowFire ? weapon.target : null;
     while (true) {
       if (state.phase === "charging" && state.targetId !== target) {
         this.startPlasmaVent(state);
       }
       if (state.phase === "idle") {
-        if (
-          target === null ||
-          left <= 0 ||
-          !canFire(resources, nextDebit(weapon, left))
-        )
-          break;
+        if (target === null || left <= 0 || resources.power <= reserve) break;
         state.phase = "charging";
         state.targetId = target;
       }
       if (state.phase === "charging") {
         const chargeTime = (1 - state.charge) * PLASMA_RIFLE.chargeSeconds;
-        const consumed = Math.min(left, chargeTime);
+        const affordableTime =
+          Math.max(0, resources.power - reserve) /
+          PLASMA_RIFLE.chargePowerPerSecond;
+        const consumed = Math.min(left, chargeTime, affordableTime);
         if (consumed > 0) {
           const energy = consumed * PLASMA_RIFLE.chargePowerPerSecond;
-          if (!canFire(resources, energy)) break;
-          resources.power -= energy;
+          resources.power = Math.max(reserve, resources.power - energy);
           this.energySpent += energy;
           state.charge = Math.min(
             1,
