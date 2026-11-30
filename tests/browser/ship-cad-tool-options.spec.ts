@@ -133,9 +133,9 @@ test("tools without options show No options and keep the node selection", async 
   ).toBeVisible();
   await expect(sheet.getByText("No options")).toBeVisible();
   await expect(zHeight).toHaveCount(0);
-  await rail("Select Object").click();
+  await rail("Select Mesh").click();
   await expect(
-    sheet.getByRole("heading", { name: "Select Object" }),
+    sheet.getByRole("heading", { name: "Select Mesh" }),
   ).toBeVisible();
   await expect(sheet.getByText("No options")).toBeVisible();
   await rail("Select Node").click();

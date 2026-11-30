@@ -3,7 +3,7 @@ import { elementIdSchema } from "./model-schema";
 
 // An element kind is the kind of element a selection mode selects; a mode is
 // named by its kind.
-export const elementKindSchema = z.enum(["node", "surface", "object"]);
+export const elementKindSchema = z.enum(["node", "surface", "mesh"]);
 export type ElementKind = z.infer<typeof elementKindSchema>;
 export type SelectionMode = ElementKind;
 export const ELEMENT_KINDS = elementKindSchema.options;
@@ -28,7 +28,7 @@ export const selectionStateSchema = z
     selections: z.object({
       node: idListSchema,
       surface: idListSchema,
-      object: idListSchema,
+      mesh: idListSchema,
     }),
     hover: elementRefSchema.nullable(),
   })

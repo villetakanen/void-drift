@@ -15,7 +15,7 @@ import {
 function idsOfKind(model: Model, kind: ElementKind): readonly { id: string }[] {
   if (kind === "node") return model.nodes;
   if (kind === "surface") return model.faces;
-  // Meshes and cockpits are both selected under the object kind.
+  // Meshes and cockpits are both selected under the mesh kind.
   return model.parts;
 }
 
@@ -25,7 +25,7 @@ export function listElements(model: Model, kind: ElementKind): ElementRef[] {
 }
 
 // The opening selection: Node is active with the model's first node selected;
-// no surface and no object is selected. Objects are the model's meshes and
+// no surface and no mesh is selected. Meshes are the model's meshes and
 // cockpits in their one stable order.
 export function openingSelection(model: Model): SelectionState {
   return replaceSelection(
@@ -52,14 +52,14 @@ export function modelResolver(model: Model): (ref: ElementRef) => boolean {
 // The element a CAD point hits for a mode's kind, or null. `nodeTolerance` is
 // the node pick radius in CAD units; a tolerance that is not a positive finite
 // number picks no node. Overlaps, shared edges and seams hit the last drawn face in
-// model order; an Object hit is the object that owns the face hit.
+// model order; a Mesh hit is the mesh that owns the face hit.
 export function hitTestElement(
   model: Model,
   point: CadPoint2D,
   mode: ElementKind,
   nodeTolerance: number,
 ): ElementRef | null {
-  if (mode === "object") {
+  if (mode === "mesh") {
     for (let i = model.parts.length - 1; i >= 0; i--) {
       const part = model.parts[i];
       if (
@@ -67,7 +67,7 @@ export function hitTestElement(
           ? hitCockpit(part, point)
           : hitTestFace(resolveFaces(model, part.id), point) !== null
       )
-        return { kind: "object", id: part.id };
+        return { kind: "mesh", id: part.id };
     }
     return null;
   }
@@ -88,7 +88,7 @@ export function hitTestElement(
 }
 
 // The mirror twin of a node or face, or null when it has none or the reference
-// does not resolve. Objects have no mirror twin.
+// does not resolve. Meshes have no mirror twin.
 export function mirrorOf(model: Model, ref: ElementRef): ElementRef | null {
   if (ref.kind === "node") {
     const mirror = model.nodes.find((n) => n.id === ref.id)?.mirror;

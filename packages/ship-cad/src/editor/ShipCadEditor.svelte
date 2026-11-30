@@ -51,7 +51,7 @@ const initialCockpits = () =>
 const tools: readonly ToolRailItem<SelectionMode>[] = [
   { id: "node", label: "Select Node", shortcut: "N" },
   { id: "surface", label: "Select Surface", shortcut: "S" },
-  { id: "object", label: "Select Object", shortcut: "O" },
+  { id: "mesh", label: "Select Mesh", shortcut: "M" },
 ];
 let shoulderHandle = $state<HTMLDivElement>();
 type PreviewId = "1x" | "2x" | "4x" | "8x";
@@ -100,7 +100,7 @@ const domId = (id: string) =>
 
 const nodeRef = (id: string): ElementRef => ({ kind: "node", id });
 const surfaceRef = (id: string): ElementRef => ({ kind: "surface", id });
-const objectRef = (id: string): ElementRef => ({ kind: "object", id });
+const meshRef = (id: string): ElementRef => ({ kind: "mesh", id });
 // Node pick radius: 8 CSS px in CAD units.
 const nodePickRadius = 8 / editorScale;
 
@@ -112,14 +112,14 @@ setSelection(selection);
 let lastNodeId = $state(model.nodes[0].id);
 const activeNodeId = $derived(selection.current.at(-1)?.id ?? lastNodeId);
 let lastFaceId = $state(faces[0].id);
-let lastObjectId = $state(model.parts[0].id);
-const lastActiveObjectId = $derived(
-  model.parts.some((part) => part.id === lastObjectId)
-    ? lastObjectId
+let lastMeshId = $state(model.parts[0].id);
+const lastActiveMeshId = $derived(
+  model.parts.some((part) => part.id === lastMeshId)
+    ? lastMeshId
     : model.parts[0]?.id,
 );
 // Each mesh's outlines and each cockpit's production shapes, in part order.
-const objectGeometry = $derived(
+const meshGeometry = $derived(
   model.parts.map((part) => {
     const shapes =
       part.kind === "cockpit"
@@ -193,15 +193,15 @@ function stepFace(delta: number) {
   const from = ids.findIndex((ref) => ref.id === lastActiveFaceId);
   selectFace(ids[(from + delta + ids.length) % ids.length].id);
 }
-function selectObject(id: string) {
-  selection.replace([objectRef(id)]);
-  lastObjectId = id;
+function selectMesh(id: string) {
+  selection.replace([meshRef(id)]);
+  lastMeshId = id;
 }
-function stepObject(delta: number) {
-  const ids = listElements(model, "object");
+function stepMesh(delta: number) {
+  const ids = listElements(model, "mesh");
   if (!ids.length) return;
-  const from = ids.findIndex((ref) => ref.id === lastActiveObjectId);
-  selectObject(ids[(from + delta + ids.length) % ids.length].id);
+  const from = ids.findIndex((ref) => ref.id === lastActiveMeshId);
+  selectMesh(ids[(from + delta + ids.length) % ids.length].id);
 }
 function cancelShoulderDrag() {
   if (pointerId !== undefined && shoulderHandle?.hasPointerCapture(pointerId))
@@ -258,8 +258,7 @@ function stageClick(event: MouseEvent) {
     if (hit.kind === "surface" && selection.isSelected(hit))
       lastFaceId = hit.id;
     if (hit.kind === "node") lastNodeId = hit.id;
-    if (hit.kind === "object" && selection.isSelected(hit))
-      lastObjectId = hit.id;
+    if (hit.kind === "mesh" && selection.isSelected(hit)) lastMeshId = hit.id;
   }
   selector?.focus();
 }
@@ -294,14 +293,14 @@ function stageKey(event: KeyboardEvent) {
     else return;
   } else {
     if (event.key === "Escape") selection.clear();
-    else if (!lastActiveObjectId) return;
+    else if (!lastActiveMeshId) return;
     else if (event.key === "Enter" || event.key === " ")
-      selectObject(lastActiveObjectId);
-    else if (event.key === "Home") selectObject(model.parts[0].id);
+      selectMesh(lastActiveMeshId);
+    else if (event.key === "Home") selectMesh(model.parts[0].id);
     else if (event.key === "End")
-      selectObject(model.parts[model.parts.length - 1].id);
-    else if (["ArrowRight", "ArrowDown"].includes(event.key)) stepObject(1);
-    else if (["ArrowLeft", "ArrowUp"].includes(event.key)) stepObject(-1);
+      selectMesh(model.parts[model.parts.length - 1].id);
+    else if (["ArrowRight", "ArrowDown"].includes(event.key)) stepMesh(1);
+    else if (["ArrowLeft", "ArrowUp"].includes(event.key)) stepMesh(-1);
     else return;
   }
   event.preventDefault();
@@ -558,15 +557,15 @@ $effect(() => {
           ? "Model nodes"
           : selection.mode === "surface"
             ? "Model surfaces"
-            : "Workspace objects"}
+            : "Model meshes"}
         tabindex="0"
         aria-multiselectable="true"
         aria-activedescendant={selection.mode === "node"
           ? domId(activeNodeId)
           : selection.mode === "surface"
             ? domId(lastActiveFaceId)
-            : lastActiveObjectId
-              ? domId(lastActiveObjectId)
+            : lastActiveMeshId
+              ? domId(lastActiveMeshId)
               : undefined}
         aria-keyshortcuts={selection.mode === "node"
           ? "ArrowLeft ArrowRight Escape"
@@ -610,15 +609,15 @@ $effect(() => {
             </div>
           {/each}
         {:else}
-          {#each objectGeometry as object}
+          {#each meshGeometry as mesh}
             <div
               class="sr-only"
-              id={domId(object.id)}
+              id={domId(mesh.id)}
               role="option"
               tabindex="-1"
-              aria-selected={selection.isSelected(objectRef(object.id))}
+              aria-selected={selection.isSelected(meshRef(mesh.id))}
             >
-              {object.id === PRIMARY_BODY_ID ? "Primary body" : object.id}
+              {mesh.id === PRIMARY_BODY_ID ? "Primary body" : mesh.id}
             </div>
           {/each}
         {/if}
@@ -661,23 +660,22 @@ $effect(() => {
               />
             {/if}
           {:else}
-            {#each objectGeometry as object}
-              <g data-object-id={object.id}>
-                {#each object.shapes as shape}
+            {#each meshGeometry as mesh}
+              <g data-mesh-id={mesh.id}>
+                {#each mesh.shapes as shape}
                   <polygon
                     points={shape.map((v) => `${v.x},${v.y}`).join(" ")}
-                    class:selected={selection.isSelected(objectRef(object.id))}
-                    class:hovered={selection.isHover(objectRef(object.id))}
+                    class:selected={selection.isSelected(meshRef(mesh.id))}
+                    class:hovered={selection.isHover(meshRef(mesh.id))}
                   />
                 {/each}
-                {#if selection.isSelected(objectRef(object.id)) &&
-                  object.bounds}
+                {#if selection.isSelected(meshRef(mesh.id)) && mesh.bounds}
                   <rect
                     class="frame"
-                    x={object.bounds.minX}
-                    y={object.bounds.minY}
-                    width={object.bounds.width}
-                    height={object.bounds.length}
+                    x={mesh.bounds.minX}
+                    y={mesh.bounds.minY}
+                    width={mesh.bounds.width}
+                    height={mesh.bounds.length}
                   />
                 {/if}
               </g>

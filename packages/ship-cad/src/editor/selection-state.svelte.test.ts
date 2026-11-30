@@ -21,7 +21,7 @@ const full = seedModel();
 const faceA = ref("surface", full.faces[0].id);
 const faceB = ref("surface", full.faces[1].id);
 const faceC = ref("surface", full.faces[2].id);
-const bodyRef = ref("object", PRIMARY_BODY_ID);
+const bodyRef = ref("mesh", PRIMARY_BODY_ID);
 
 // The model is injected as a getter so a test can make elements disappear.
 function setup(mode: ElementKind = "surface") {
@@ -87,14 +87,14 @@ describe("ShipCadSelection operations", () => {
     selection.replace([nose]);
     selection.setMode("surface");
     selection.replace([faceA]);
-    selection.setMode("object");
+    selection.setMode("mesh");
     selection.replace([bodyRef]);
     selection.setMode("node");
     expect(selection.current).toEqual([nose]);
     expect(selection.isSelected(faceA)).toBe(false);
     selection.setMode("surface");
     expect(selection.current).toEqual([faceA]);
-    expect(selection.of("object")).toEqual([bodyRef]);
+    expect(selection.of("mesh")).toEqual([bodyRef]);
   });
 
   it("clears hover on a mode change, not on the same mode", () => {
