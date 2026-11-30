@@ -1,25 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { bodyNodes, seedPositions, shapeProblem } from "./body";
-import type { NodeAxis, NodePositions } from "./model-schema";
+import { seedModel } from "./body";
+import type { Model, NodeAxis } from "./model-schema";
+import { modelProblem } from "./model-validity";
 import { readout, setNodeAxis } from "./node-position";
 
 const id = (local: string) => `body/${local}`;
-const seed = seedPositions();
-const nodes = bodyNodes(seed);
-const set = (
-  ids: string[],
-  axis: NodeAxis,
-  value: number,
-  positions: NodePositions = seed,
-) => setNodeAxis(bodyNodes(positions), positions, ids.map(id), axis, value);
-const at = (positions: NodePositions, local: string) => positions[id(local)];
+const seed = seedModel();
+const nodes = seed.nodes;
+const set = (ids: string[], axis: NodeAxis, value: number, model = seed) =>
+  setNodeAxis(model, ids.map(id), axis, value);
+// A node's position in a model.
+const at = (model: Model, local: string) => {
+  const node = model.nodes.find((n) => n.id === id(local));
+  if (!node) throw new Error(`No node ${local}`);
+  return { x: node.x, y: node.y, z: node.z };
+};
+// The model with one node, and no other, moved.
+const moved = (
+  model: Model,
+  changes: Record<string, { x: number; y: number; z: number }>,
+): Model => ({
+  ...model,
+  nodes: model.nodes.map((node) =>
+    changes[node.id] ? { ...node, ...changes[node.id] } : node,
+  ),
+});
 
 describe("setNodeAxis", () => {
   it("sets one node's height and keeps every other coordinate", () => {
     const next = set(["nose"], "z", 3);
     expect(at(next, "nose")).toEqual({ ...at(seed, "nose"), z: 3 });
-    for (const node of nodes)
-      if (node.id !== id("nose")) expect(next[node.id]).toEqual(seed[node.id]);
+    next.nodes.forEach((node, i) => {
+      // Every node keeps its identity and place in the order.
+      expect(node.id).toBe(nodes[i].id);
+      if (node.id !== id("nose")) expect(node).toBe(nodes[i]);
+    });
+    expect(next.faces).toBe(seed.faces);
+    expect(next.parts).toBe(seed.parts);
   });
 
   it("moves a mirror twin with its node on every axis", () => {
@@ -52,7 +69,7 @@ describe("setNodeAxis", () => {
     const roots = set(["port-wing-root"], "x", 9);
     expect(at(roots, "port-wing-root").x).toBe(-6.75);
     expect(at(roots, "starboard-wing-root").x).toBe(6.75);
-    expect(shapeProblem(roots)).toBeNull();
+    expect(modelProblem(roots)).toBeNull();
     // A mirrored node stops 0.25 from the centreline on its own side.
     const transoms = set(["port-transom"], "x", 0);
     expect(at(transoms, "port-transom").x).toBe(-0.25);
@@ -82,23 +99,13 @@ describe("setNodeAxis", () => {
   });
 
   it("reaches both height limits in steps and no further", () => {
-    let positions = seed;
+    let model = seed;
     for (let i = 0; i < 30; i++)
-      positions = set(
-        ["spine"],
-        "z",
-        at(positions, "spine").z + 0.5,
-        positions,
-      );
-    expect(at(positions, "spine").z).toBe(12);
+      model = set(["spine"], "z", at(model, "spine").z + 0.5, model);
+    expect(at(model, "spine").z).toBe(12);
     for (let i = 0; i < 60; i++)
-      positions = set(
-        ["spine"],
-        "z",
-        at(positions, "spine").z - 0.5,
-        positions,
-      );
-    expect(at(positions, "spine").z).toBe(-12);
+      model = set(["spine"], "z", at(model, "spine").z - 0.5, model);
+    expect(at(model, "spine").z).toBe(-12);
   });
 
   it("rejects X on a centreline node, unknown nodes and non-finite values", () => {
@@ -106,22 +113,56 @@ describe("setNodeAxis", () => {
     expect(() => set(["missing"], "z", 1)).toThrow(RangeError);
     expect(() => set(["nose"], "z", Number.NaN)).toThrow(RangeError);
   });
+
+  it("snaps an edit to the step from a height that is off it", () => {
+    const off = moved(seed, { [id("spine")]: { x: 0, y: 0, z: 3.12 } });
+    expect(modelProblem(off)).toBeNull();
+    expect(at(set(["spine"], "z", 3.3, off), "spine").z).toBe(3.5);
+  });
+
+  it("refuses a height that would bend a panel", () => {
+    const panel = {
+      faces: [
+        id("face:nose:port-shoulder"),
+        id("face:starboard-shoulder:nose"),
+      ],
+    };
+    const linked = { ...seed, panels: [panel] };
+    expect(modelProblem(linked)).toBeNull();
+    // The panel's nodes are the nose, both shoulders and the spine.
+    // Raising the nose tilts the panel fore and aft and keeps it flat.
+    expect(at(set(["nose"], "z", 3, linked), "nose").z).toBe(3);
+    // Raising the shoulders alone would bend it across the spine, so they
+    // keep the closest height that leaves it flat.
+    expect(at(set(["port-shoulder"], "z", 3, linked), "port-shoulder").z).toBe(
+      0,
+    );
+    expect(at(set(["port-wing-tip"], "z", 3, linked), "port-wing-tip").z).toBe(
+      3,
+    );
+  });
 });
 
-describe("shapeProblem", () => {
+describe("position validity", () => {
   it("accepts the seed and rejects folds, wrong sides and broken twins", () => {
-    expect(shapeProblem(seed)).toBeNull();
-    const fold = { ...seed, [id("port-wing-root")]: { x: -9, y: 13, z: 0 } };
-    fold[id("starboard-wing-root")] = { x: 9, y: 13, z: 0 };
-    expect(shapeProblem(fold)).toMatch(/folds/);
-    const across = { ...seed, [id("port-shoulder")]: { x: 14, y: 0, z: 0 } };
-    across[id("starboard-shoulder")] = { x: -14, y: 0, z: 0 };
-    expect(shapeProblem(across)).toMatch(/centreline/);
-    const twins = { ...seed, [id("port-shoulder")]: { x: -10, y: 0, z: 0 } };
-    expect(shapeProblem(twins)).toMatch(/twins/);
-    const offLine = { ...seed, [id("nose")]: { x: 1, y: -24, z: 0 } };
-    expect(shapeProblem(offLine)).toMatch(/centreline/);
-    expect(() => bodyNodes(fold)).toThrow(RangeError);
+    expect(modelProblem(seed)).toBeNull();
+    const fold = moved(seed, {
+      [id("port-wing-root")]: { x: -9, y: 13, z: 0 },
+      [id("starboard-wing-root")]: { x: 9, y: 13, z: 0 },
+    });
+    expect(modelProblem(fold)).toMatch(/folds/);
+    // Swapped sides turn the shoulder faces over.
+    const across = moved(seed, {
+      [id("port-shoulder")]: { x: 14, y: 0, z: 0 },
+      [id("starboard-shoulder")]: { x: -14, y: 0, z: 0 },
+    });
+    expect(modelProblem(across)).toMatch(/folds/);
+    const twins = moved(seed, {
+      [id("port-shoulder")]: { x: -10, y: 0, z: 0 },
+    });
+    expect(modelProblem(twins)).toMatch(/twins/);
+    const offLine = moved(seed, { [id("nose")]: { x: 1, y: -24, z: 0 } });
+    expect(modelProblem(offLine)).toMatch(/centreline/);
   });
 });
 

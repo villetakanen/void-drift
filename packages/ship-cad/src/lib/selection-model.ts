@@ -1,5 +1,6 @@
 import { hitTestFace } from "./body";
 import { hitCockpit } from "./cockpit";
+import { faceTwin, resolveFaces } from "./model";
 import type { CadPoint2D, Model } from "./model-schema";
 import { createSelectionState, replaceSelection } from "./selection";
 import {
@@ -14,7 +15,8 @@ import {
 function idsOfKind(model: Model, kind: ElementKind): readonly { id: string }[] {
   if (kind === "node") return model.nodes;
   if (kind === "surface") return model.faces;
-  return model.objects;
+  // Meshes and cockpits are both selected under the object kind.
+  return model.parts;
 }
 
 // The elements of a kind in the model's stable order.
@@ -23,7 +25,8 @@ export function listElements(model: Model, kind: ElementKind): ElementRef[] {
 }
 
 // The opening selection: Node is active with the model's first node selected;
-// no surface and no object is selected.
+// no surface and no object is selected. Objects are the model's meshes and
+// cockpits in their one stable order.
 export function openingSelection(model: Model): SelectionState {
   return replaceSelection(
     createSelectionState("node"),
@@ -57,25 +60,21 @@ export function hitTestElement(
   nodeTolerance: number,
 ): ElementRef | null {
   if (mode === "object") {
-    for (let i = model.objects.length - 1; i >= 0; i--) {
-      const object = model.objects[i];
+    for (let i = model.parts.length - 1; i >= 0; i--) {
+      const part = model.parts[i];
       if (
-        object.cockpit
-          ? hitCockpit(object.cockpit, point)
-          : hitTestFace(
-              model.faces.filter((face) => face.objectId === object.id),
-              point,
-            ) !== null
+        part.kind === "cockpit"
+          ? hitCockpit(part, point)
+          : hitTestFace(resolveFaces(model, part.id), point) !== null
       )
-        return { kind: "object", id: object.id };
+        return { kind: "object", id: part.id };
     }
     return null;
   }
   if (mode === "surface") {
-    const index = hitTestFace(model.faces, point);
+    const index = hitTestFace(resolveFaces(model), point);
     if (index === null) return null;
-    const face = model.faces[index];
-    return { kind: "surface", id: face.id };
+    return { kind: "surface", id: model.faces[index].id };
   }
   if (!(Number.isFinite(nodeTolerance) && nodeTolerance > 0)) return null;
   // Nodes are drawn in model order; the last drawn hit wins, even when
@@ -98,18 +97,9 @@ export function mirrorOf(model: Model, ref: ElementRef): ElementRef | null {
       : null;
   }
   if (ref.kind === "surface") {
-    const face = model.faces.find((f) => f.id === ref.id);
-    if (!face) return null;
-    // A centreline node (no mirror) is its own twin across the centreline.
-    const across = (id: string) =>
-      model.nodes.find((n) => n.id === id)?.mirror ?? id;
-    // A face spans nodes a to b; its twin spans across(b) to across(a).
-    const a = across(face.edge[0]);
-    const b = across(face.edge[1]);
-    const twin = model.faces.find((f) => f.edge[0] === b && f.edge[1] === a);
-    return twin && twin.id !== face.id
-      ? { kind: "surface", id: twin.id }
-      : null;
+    // A face that is its own twin has no other face to pair with.
+    const twin = faceTwin(model, ref.id);
+    return twin && twin !== ref.id ? { kind: "surface", id: twin } : null;
   }
   return null;
 }

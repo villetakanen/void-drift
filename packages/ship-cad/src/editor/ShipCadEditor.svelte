@@ -11,19 +11,18 @@ import { tick } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
 import {
   bodyBounds,
-  buildModel,
   faceCentroid,
   MIRROR_X_MIN,
-  outlineOf,
   PRIMARY_BODY_ID,
   screenToCad,
   X_MAX,
   X_MIN,
 } from "../lib/body";
 import { cockpitShapes } from "../lib/cockpit";
+import { meshOutlines, resolveFaces } from "../lib/model";
 import {
-  type CockpitObject,
-  cockpitObjectSchema,
+  type CockpitPart,
+  cockpitPartSchema,
   type NodeAxis,
 } from "../lib/model-schema";
 import { AXIS_LIMITS, axisValue, readout } from "../lib/node-position";
@@ -45,20 +44,10 @@ import FlightPreview from "./FlightPreview.svelte";
 import { SHOULDER_HANDLE_NODE, ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
 
-let { cockpits = [] }: { cockpits?: CockpitObject[] } = $props();
-function initialCockpits() {
-  const parsed = cockpits.map((cockpit) => cockpitObjectSchema.parse(cockpit));
-  const seed = buildModel();
-  const reserved = new Set(
-    [...seed.nodes, ...seed.faces, ...seed.objects].map(({ id }) => id),
-  );
-  for (const object of parsed) {
-    if (reserved.has(object.id))
-      throw new Error(`Duplicate model identity: ${object.id}`);
-    reserved.add(object.id);
-  }
-  return parsed;
-}
+let { cockpits = [] }: { cockpits?: CockpitPart[] } = $props();
+// Placed cockpits are external input: parse them before they join the model.
+const initialCockpits = () =>
+  cockpits.map((cockpit) => cockpitPartSchema.parse(cockpit));
 const tools: readonly ToolRailItem<SelectionMode>[] = [
   { id: "node", label: "Select Node", shortcut: "N" },
   { id: "surface", label: "Select Surface", shortcut: "S" },
@@ -98,8 +87,8 @@ const modelState = new ShipCadModelState(
 );
 const model = $derived(modelState.model);
 const shoulderWidth = $derived(modelState.shoulderWidth);
-const faces = $derived(model.faces);
-const outline = $derived(outlineOf(model.nodes));
+// Every face with its derived vertices, side, shade step and colour.
+const faces = $derived(resolveFaces(model));
 const shoulderNode = $derived(
   model.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE) ??
     model.nodes[0],
@@ -123,23 +112,22 @@ setSelection(selection);
 let lastNodeId = $state(model.nodes[0].id);
 const activeNodeId = $derived(selection.current.at(-1)?.id ?? lastNodeId);
 let lastFaceId = $state(faces[0].id);
-let lastObjectId = $state(model.objects[0].id);
+let lastObjectId = $state(model.parts[0].id);
 const lastActiveObjectId = $derived(
-  model.objects.some((object) => object.id === lastObjectId)
+  model.parts.some((part) => part.id === lastObjectId)
     ? lastObjectId
-    : model.objects[0]?.id,
+    : model.parts[0]?.id,
 );
+// Each mesh's outlines and each cockpit's production shapes, in part order.
 const objectGeometry = $derived(
-  model.objects.map((object) => {
-    const objectFaces = faces.filter((face) => face.objectId === object.id);
-    const shapes = object.cockpit
-      ? cockpitShapes(object.cockpit)
-      : object.id === PRIMARY_BODY_ID
-        ? [outline]
-        : objectFaces.map((face) => face.vertices);
+  model.parts.map((part) => {
+    const shapes =
+      part.kind === "cockpit"
+        ? cockpitShapes(part)
+        : meshOutlines(model, part.id);
     const points = shapes.flat();
     return {
-      ...object,
+      id: part.id,
       shapes,
       bounds: points.length ? bodyBounds(points) : null,
     };
@@ -309,9 +297,9 @@ function stageKey(event: KeyboardEvent) {
     else if (!lastActiveObjectId) return;
     else if (event.key === "Enter" || event.key === " ")
       selectObject(lastActiveObjectId);
-    else if (event.key === "Home") selectObject(model.objects[0].id);
+    else if (event.key === "Home") selectObject(model.parts[0].id);
     else if (event.key === "End")
-      selectObject(model.objects[model.objects.length - 1].id);
+      selectObject(model.parts[model.parts.length - 1].id);
     else if (["ArrowRight", "ArrowDown"].includes(event.key)) stepObject(1);
     else if (["ArrowLeft", "ArrowUp"].includes(event.key)) stepObject(-1);
     else return;
@@ -331,40 +319,50 @@ function draw(
   if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
   if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
   const ctx = canvas.getContext("2d");
-  if (!ctx || !width || !height || outline.length === 0) return;
+  if (!ctx || !width || !height) return;
   ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
   ctx.clearRect(0, 0, width, height);
   if (faces.length === 0) return;
   ctx.save();
   ctx.translate(width / 2, height / 2);
   ctx.scale(scale, scale);
-  ctx.beginPath();
-  ctx.moveTo(outline[0].x, outline[0].y);
-  for (const point of outline.slice(1)) ctx.lineTo(point.x, point.y);
-  ctx.closePath();
-  ctx.fillStyle = faces[0].color;
-  ctx.fill();
-  ctx.globalCompositeOperation = "source-atop";
-  ctx.lineWidth = 1 / (scale * dpr);
-  ctx.lineJoin = "round";
-  for (const face of faces) {
+  // Parts draw in model order: later parts over earlier ones.
+  for (const part of model.parts) {
+    if (part.kind === "cockpit") {
+      ctx.save();
+      ctx.translate(part.x, part.y);
+      ctx.transform(0, -1, 1, 0, 0, 0);
+      drawCockpitMaterial(ctx, part.ship);
+      ctx.restore();
+      continue;
+    }
+    const meshFaces = faces.filter((face) => face.mesh === part.id);
+    if (!meshFaces.length) continue;
+    // Fill the outline, then paint the faces only over it so their seams'
+    // strokes stay inside the silhouette.
     ctx.beginPath();
-    ctx.moveTo(face.vertices[0].x, face.vertices[0].y);
-    for (const vertex of face.vertices.slice(1)) ctx.lineTo(vertex.x, vertex.y);
-    ctx.closePath();
-    ctx.fillStyle = face.color;
-    ctx.strokeStyle = face.color;
+    for (const loop of meshOutlines(model, part.id)) {
+      ctx.moveTo(loop[0].x, loop[0].y);
+      for (const point of loop.slice(1)) ctx.lineTo(point.x, point.y);
+      ctx.closePath();
+    }
+    ctx.fillStyle = meshFaces[0].color;
     ctx.fill();
-    ctx.stroke();
-  }
-  ctx.globalCompositeOperation = "source-over";
-  for (const object of model.objects) {
-    if (!object.cockpit) continue;
-    ctx.save();
-    ctx.translate(object.cockpit.x, object.cockpit.y);
-    ctx.transform(0, -1, 1, 0, 0, 0);
-    drawCockpitMaterial(ctx, object.cockpit.ship);
-    ctx.restore();
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.lineWidth = 1 / (scale * dpr);
+    ctx.lineJoin = "round";
+    for (const face of meshFaces) {
+      ctx.beginPath();
+      ctx.moveTo(face.vertices[0].x, face.vertices[0].y);
+      for (const vertex of face.vertices.slice(1))
+        ctx.lineTo(vertex.x, vertex.y);
+      ctx.closePath();
+      ctx.fillStyle = face.color;
+      ctx.strokeStyle = face.color;
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over";
   }
   ctx.restore();
 }

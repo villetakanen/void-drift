@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildModel, PRIMARY_BODY_ID, seedPositions } from "../lib/body";
+import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
 import type { Model } from "../lib/model-schema";
 import {
   addToSelection,
@@ -17,7 +17,7 @@ import { ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection } from "./selection-state.svelte";
 
 const ref = (kind: ElementKind, id: string): ElementRef => ({ kind, id });
-const full = buildModel();
+const full = seedModel();
 const faceA = ref("surface", full.faces[0].id);
 const faceB = ref("surface", full.faces[1].id);
 const faceC = ref("surface", full.faces[2].id);
@@ -184,10 +184,13 @@ describe("ShipCadModelState", () => {
     state.setShoulderWidth(999);
     state.setNodeAxis(["body/spine"], "z", 3.2);
     expect(state.shoulderWidth).toBe(28);
-    const expected = seedPositions(28);
-    expected["body/spine"] = { ...expected["body/spine"], z: 3 };
-    expect(state.positions).toEqual(expected);
-    expect(state.model).toEqual(buildModel(expected));
+    const seed = seedModel(28);
+    expect(state.model).toEqual({
+      ...seed,
+      nodes: seed.nodes.map((node) =>
+        node.id === "body/spine" ? { ...node, z: 3 } : node,
+      ),
+    });
     expect(calls).toHaveLength(2);
   });
 
@@ -217,7 +220,7 @@ describe("ShipCadModelState", () => {
       RangeError,
     );
     expect(state.shoulderWidth).toBe(14);
-    expect(state.positions).toEqual(seedPositions());
+    expect(state.model).toEqual(seedModel());
     expect(calls).toEqual([]);
   });
 
@@ -229,6 +232,24 @@ describe("ShipCadModelState", () => {
     state.setShoulderWidth(20);
     state.setShoulderWidth(6);
     expect(widths).toEqual([-20, -6]);
+  });
+
+  it("places cockpits after the mesh and refuses a repeated identity", () => {
+    const cockpit = {
+      kind: "cockpit" as const,
+      id: "cockpit",
+      ship: "fighter" as const,
+      x: 0,
+      y: 18,
+    };
+    const state = new ShipCadModelState(() => {}, [cockpit]);
+    expect(state.model.parts).toEqual([
+      { kind: "mesh", id: PRIMARY_BODY_ID },
+      cockpit,
+    ]);
+    expect(
+      () => new ShipCadModelState(() => {}, [{ ...cockpit, id: "body/nose" }]),
+    ).toThrow(/Duplicate identity/);
   });
 
   it("keeps a selected face selected while the shape changes", () => {

@@ -1,15 +1,12 @@
-import { shipColors } from "./colormaps";
 import {
   type BodyBounds,
   type CadPoint2D,
   DEFAULT_HEIGHT,
   DEFAULT_SHOULDER_WIDTH,
-  MIRROR_X_MIN,
   type Model,
   type ModelFace,
   type ModelNode,
-  type NodePositions,
-  nodePositionsSchema,
+  type ResolvedFace,
   SHOULDER_Y,
   shoulderWidthSchema,
 } from "./model-schema";
@@ -24,9 +21,9 @@ export {
   type Model,
   type ModelFace,
   type ModelNode,
-  type ModelObject,
+  type ModelPart,
   type NodeAxis,
-  type NodePositions,
+  type ResolvedFace,
   SHOULDER_Y,
   type Vertex,
   X_MAX,
@@ -37,97 +34,109 @@ export {
   Y_STEP,
 } from "./model-schema";
 
-// Unit vector pointing port, forward and above (normalized from -2, -1, 2).
-const light = { x: -2 / 3, y: -1 / 3, z: 2 / 3 };
-
-// Identity of the primary body.
+// Identity of the seeded mesh.
 export const PRIMARY_BODY_ID = "body";
-const SPINE_LOCAL_ID = "spine";
 
-// Element ids are opaque and unique across the document: a generator's local
-// name is namespaced by its owning object. Nothing may parse the result.
-const scoped = (objectId: string, local: string) => `${objectId}/${local}`;
+// A node's or face's identity: its mesh's identity joined to a name unique in
+// that mesh. Nothing may parse the result.
+const scoped = (mesh: string, name: string) => `${mesh}/${name}`;
 
-// The perimeter nodes in outline order. Identity and mirror twin are declared
-// here with the element, so they survive any change of geometry.
+// The seeded mesh's perimeter nodes in outline order, nose first. Only the
+// paired shoulders depend on the seed shoulder width.
 const PERIMETER = [
-  { id: "nose", mirror: null, at: () => ({ x: 0, y: -24 }) },
+  { name: "nose", mirror: null, at: () => ({ x: 0, y: -24 }) },
   {
-    id: "port-shoulder",
+    name: "port-shoulder",
     mirror: "starboard-shoulder",
     at: (w: number) => ({ x: -w, y: SHOULDER_Y }),
   },
   {
-    id: "port-wing-tip",
+    name: "port-wing-tip",
     mirror: "starboard-wing-tip",
     at: () => ({ x: -7, y: 13 }),
   },
   {
-    id: "port-wing-root",
+    name: "port-wing-root",
     mirror: "starboard-wing-root",
     at: () => ({ x: -4, y: 13 }),
   },
   {
-    id: "port-transom",
+    name: "port-transom",
     mirror: "starboard-transom",
     at: () => ({ x: -4, y: 20 }),
   },
-  { id: "transom-centre", mirror: null, at: () => ({ x: 0, y: 20 }) },
+  { name: "transom-centre", mirror: null, at: () => ({ x: 0, y: 20 }) },
   {
-    id: "starboard-transom",
+    name: "starboard-transom",
     mirror: "port-transom",
     at: () => ({ x: 4, y: 20 }),
   },
   {
-    id: "starboard-wing-root",
+    name: "starboard-wing-root",
     mirror: "port-wing-root",
     at: () => ({ x: 4, y: 13 }),
   },
   {
-    id: "starboard-wing-tip",
+    name: "starboard-wing-tip",
     mirror: "port-wing-tip",
     at: () => ({ x: 7, y: 13 }),
   },
   {
-    id: "starboard-shoulder",
+    name: "starboard-shoulder",
     mirror: "port-shoulder",
     at: (w: number) => ({ x: w, y: SHOULDER_Y }),
   },
 ] as const;
 
-function shadeFace(
-  id: string,
-  objectId: string,
-  edge: ModelFace["edge"],
-  side: ModelFace["side"],
-  vertices: ModelFace["vertices"],
-): ModelFace {
-  const [a, b, c] = vertices;
-  const ab = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
-  const ac = { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z };
-  const nx = ab.y * ac.z - ab.z * ac.y;
-  const ny = ab.z * ac.x - ab.x * ac.z;
-  const nz = ab.x * ac.y - ab.y * ac.x;
-  const dot =
-    (nx * light.x + ny * light.y + nz * light.z) / Math.hypot(nx, ny, nz);
+// The centreline vertex every seeded face shares, abeam of the shoulders.
+const SPINE = "spine";
 
-  // Subtract the flat normal's dot product so the baseline is the middle step.
-  const last = shipColors.length - 1;
-  const middle = last / 2;
-  const shade = Math.min(
-    last,
-    Math.max(0, Math.round(middle - middle * (dot - light.z))),
-  );
-  return {
-    id,
-    objectId,
-    edge,
-    side,
-    vertices,
-    shade,
-    color: shipColors[shade],
-  };
-}
+// The seeded faces, each with its own name and three nodes in outward +z
+// winding: the spine, then a perimeter edge reversed. Every face shares the
+// spine.
+const SEED_FACES: readonly { name: string; nodes: [string, string, string] }[] =
+  [
+    {
+      name: "face:nose:port-shoulder",
+      nodes: [SPINE, "port-shoulder", "nose"],
+    },
+    {
+      name: "face:port-shoulder:port-wing-tip",
+      nodes: [SPINE, "port-wing-tip", "port-shoulder"],
+    },
+    {
+      name: "face:port-wing-tip:port-wing-root",
+      nodes: [SPINE, "port-wing-root", "port-wing-tip"],
+    },
+    {
+      name: "face:port-wing-root:port-transom",
+      nodes: [SPINE, "port-transom", "port-wing-root"],
+    },
+    {
+      name: "face:port-transom:transom-centre",
+      nodes: [SPINE, "transom-centre", "port-transom"],
+    },
+    {
+      name: "face:transom-centre:starboard-transom",
+      nodes: [SPINE, "starboard-transom", "transom-centre"],
+    },
+    {
+      name: "face:starboard-transom:starboard-wing-root",
+      nodes: [SPINE, "starboard-wing-root", "starboard-transom"],
+    },
+    {
+      name: "face:starboard-wing-root:starboard-wing-tip",
+      nodes: [SPINE, "starboard-wing-tip", "starboard-wing-root"],
+    },
+    {
+      name: "face:starboard-wing-tip:starboard-shoulder",
+      nodes: [SPINE, "starboard-shoulder", "starboard-wing-tip"],
+    },
+    {
+      name: "face:starboard-shoulder:nose",
+      nodes: [SPINE, "nose", "starboard-shoulder"],
+    },
+  ];
 
 export function screenToCad(
   offsetX: number,
@@ -156,157 +165,47 @@ export function bodyOutline(shoulderWidth: number): { x: number; y: number }[] {
   return PERIMETER.map((node) => node.at(width));
 }
 
-// The seeded body's node positions: the seeded outline and the spine abeam of
-// the shoulders, every node at the baseline.
-export function seedPositions(
+// The seeded model: one mirrored mesh, its perimeter nodes from the nose and
+// then the spine, every node at the baseline, its faces fanned from the spine
+// and no panels. A mesh identity other than the seed's gives the same shape
+// under other identities.
+export function seedModel(
   shoulderWidth = DEFAULT_SHOULDER_WIDTH,
-  objectId = PRIMARY_BODY_ID,
-): NodePositions {
-  const outline = bodyOutline(shoulderWidth);
-  return Object.fromEntries([
-    ...PERIMETER.map((node, i) => [
-      scoped(objectId, node.id),
-      { ...outline[i], z: DEFAULT_HEIGHT },
-    ]),
-    [
-      scoped(objectId, SPINE_LOCAL_ID),
-      { x: 0, y: SHOULDER_Y, z: DEFAULT_HEIGHT },
-    ],
-  ]);
-}
-
-// Each node's side of the centreline: -1 port, 1 starboard, 0 on it.
-const sideOf = (node: (typeof PERIMETER)[number]) =>
-  Math.sign(node.at(DEFAULT_SHOULDER_WIDTH).x);
-
-// Why positions do not make a valid body, or null when they do. A valid body
-// has every node; centreline nodes at x = 0; each mirrored node on its own side
-// at least MIRROR_X_MIN from the centreline, sharing its distance, y and z with
-// its twin; and no face folded or collapsed to zero area in plan.
-export function shapeProblem(
-  positions: NodePositions,
-  objectId = PRIMARY_BODY_ID,
-): string | null {
-  const parsed = nodePositionsSchema.safeParse(positions);
-  if (!parsed.success) return "Positions are out of range";
-  const at = (local: string) => parsed.data[scoped(objectId, local)];
-  const spine = at(SPINE_LOCAL_ID);
-  if (!spine) return `Missing node: ${SPINE_LOCAL_ID}`;
-  if (spine.x !== 0)
-    return `Centreline node off the centreline: ${SPINE_LOCAL_ID}`;
-  const outline = [];
-  for (const node of PERIMETER) {
-    const position = at(node.id);
-    if (!position) return `Missing node: ${node.id}`;
-    const side = sideOf(node);
-    if (side === 0 && position.x !== 0)
-      return `Centreline node off the centreline: ${node.id}`;
-    if (side !== 0 && position.x * side < MIRROR_X_MIN)
-      return `Mirrored node too near the centreline or across it: ${node.id}`;
-    const twin = node.mirror && at(node.mirror);
-    if (
-      twin &&
-      (twin.x !== -position.x || twin.y !== position.y || twin.z !== position.z)
-    )
-      return `Mirror twins differ: ${node.id}`;
-    outline.push(position);
-  }
-  for (let i = 0; i < outline.length; i++) {
-    const a = outline[(i + 1) % outline.length];
-    const b = outline[i];
-    const area =
-      (a.x - spine.x) * (b.y - spine.y) - (a.y - spine.y) * (b.x - spine.x);
-    if (!(area > 0))
-      return `Face folds or collapses: ${PERIMETER[i].id}-${PERIMETER[(i + 1) % outline.length].id}`;
-  }
-  return null;
-}
-
-// Every node: the perimeter in outline order, then the spine vertex, each at
-// its position. Positions must make a valid body.
-export function bodyNodes(
-  positions?: NodePositions,
-  objectId = PRIMARY_BODY_ID,
-): ModelNode[] {
-  const parsed = nodePositionsSchema.parse(
-    positions ?? seedPositions(DEFAULT_SHOULDER_WIDTH, objectId),
-  );
-  const problem = shapeProblem(parsed, objectId);
-  if (problem) throw new RangeError(problem);
-  const node = (local: string, mirror: string | null): ModelNode => ({
-    id: scoped(objectId, local),
-    objectId,
-    mirror: mirror && scoped(objectId, mirror),
-    ...parsed[scoped(objectId, local)],
-  });
-  return [
-    ...PERIMETER.map(({ id, mirror }) => node(id, mirror)),
-    node(SPINE_LOCAL_ID, null),
-  ];
-}
-
-// The plan outline of a body's nodes, in perimeter order.
-export function outlineOf(
-  nodes: readonly ModelNode[],
-  objectId = PRIMARY_BODY_ID,
-): CadPoint2D[] {
-  return nodes
-    .filter((node) => node.objectId === objectId)
-    .slice(0, PERIMETER.length)
-    .map(({ x, y }) => ({ x, y }));
-}
-
-// One face per perimeter edge, fanned from the spine node. Each vertex is its
-// node's position, so shading follows every node.
-export function bodyFaces(
-  positions?: NodePositions,
-  objectId = PRIMARY_BODY_ID,
-): ModelFace[] {
-  return facesOf(bodyNodes(positions, objectId), objectId);
-}
-
-function facesOf(nodes: readonly ModelNode[], objectId: string): ModelFace[] {
-  const vertex = ({ x, y, z }: ModelNode) => ({ x, y, z });
-  const ridge = vertex(nodes[PERIMETER.length]);
-  const outline = nodes.slice(0, PERIMETER.length).map(vertex);
-  // Reverse each perimeter edge to give the shared fan +z winding.
-  return outline.map((point, index) => {
-    const next = (index + 1) % outline.length;
-    const [from, to] = [PERIMETER[index].id, PERIMETER[next].id];
-    const edge: ModelFace["edge"] = [
-      scoped(objectId, from),
-      scoped(objectId, to),
-    ];
-    return shadeFace(
-      scoped(objectId, `face:${from}:${to}`),
-      objectId,
-      edge,
-      index < outline.length / 2 ? "port" : "starboard",
-      [ridge, outline[next], point],
-    );
-  });
-}
-
-// The model's elements by kind, in stable order.
-export function buildModel(
-  positions?: NodePositions,
-  objectId = PRIMARY_BODY_ID,
+  mesh = PRIMARY_BODY_ID,
 ): Model {
-  const nodes = bodyNodes(positions, objectId);
-  return {
-    nodes,
-    faces: facesOf(nodes, objectId),
-    objects: [{ id: objectId }],
-  };
+  const outline = bodyOutline(shoulderWidth);
+  const nodes: ModelNode[] = [
+    ...PERIMETER.map(({ name, mirror }, i) => ({
+      id: scoped(mesh, name),
+      mesh,
+      ...outline[i],
+      z: DEFAULT_HEIGHT,
+      mirror: mirror && scoped(mesh, mirror),
+    })),
+    {
+      id: scoped(mesh, SPINE),
+      mesh,
+      x: 0,
+      y: SHOULDER_Y,
+      z: DEFAULT_HEIGHT,
+      mirror: null,
+    },
+  ];
+  const faces: ModelFace[] = SEED_FACES.map(({ name, nodes }) => ({
+    id: scoped(mesh, name),
+    mesh,
+    nodes: nodes.map((node) => scoped(mesh, node)) as ModelFace["nodes"],
+  }));
+  return { parts: [{ kind: "mesh", id: mesh }], nodes, faces, panels: [] };
 }
 
-export function faceCentroid(face: ModelFace): CadPoint2D {
+export function faceCentroid(face: ResolvedFace): CadPoint2D {
   const [a, b, c] = face.vertices;
   return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
 }
 
 export function hitTestFace(
-  faces: readonly ModelFace[],
+  faces: readonly ResolvedFace[],
   point: CadPoint2D,
 ): number | null {
   const cross = (a: CadPoint2D, b: CadPoint2D) =>

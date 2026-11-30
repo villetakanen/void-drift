@@ -7,14 +7,14 @@ import {
   type FlightPass,
 } from "@void-drift/mode-a";
 import { devicePixelRatio } from "svelte/reactivity/window";
-import type { ModelFace } from "../lib/body";
+import type { ResolvedFace } from "../lib/model-schema";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 
 let {
   faces,
   zoom,
   height,
-}: { faces: ModelFace[]; zoom: number; height: number } = $props();
+}: { faces: ResolvedFace[]; zoom: number; height: number } = $props();
 const width = 160;
 let sky = $state<HTMLCanvasElement>();
 let world = $state<HTMLCanvasElement>();

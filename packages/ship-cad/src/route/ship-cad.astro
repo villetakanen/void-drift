@@ -9,7 +9,15 @@ import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import ShipCadEditor from "@void-drift/ship-cad/ShipCadEditor.svelte";
 
 const cockpits = Astro.url.pathname.endsWith("ship-cad-selection-fixture")
-  ? [{ id: "cockpit", cockpit: { ship: "fighter" as const, x: 0, y: 18 } }]
+  ? [
+      {
+        kind: "cockpit" as const,
+        id: "cockpit",
+        ship: "fighter" as const,
+        x: 0,
+        y: 18,
+      },
+    ]
   : [];
 ---
 

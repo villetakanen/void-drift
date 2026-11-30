@@ -1,13 +1,11 @@
-import { PRIMARY_BODY_ID, shapeProblem } from "./body";
 import {
   HEIGHT_MAX,
   HEIGHT_MIN,
   HEIGHT_STEP,
   MIRROR_X_MIN,
+  type Model,
   type ModelNode,
   type NodeAxis,
-  type NodePosition,
-  type NodePositions,
   X_MAX,
   X_MIN,
   X_STEP,
@@ -15,6 +13,7 @@ import {
   Y_MIN,
   Y_STEP,
 } from "./model-schema";
+import { modelProblem } from "./model-validity";
 
 // Node position edits and the Node options readouts, kept free of UI state.
 
@@ -35,7 +34,10 @@ export function snapToStep(value: number, step: number): number {
 }
 
 // The value an axis shows for a node: x as its distance from the centreline.
-export function axisValue(position: NodePosition, axis: NodeAxis): number {
+export function axisValue(
+  position: Pick<ModelNode, NodeAxis>,
+  axis: NodeAxis,
+): number {
   return axis === "x" ? Math.abs(position.x) : position[axis];
 }
 
@@ -56,35 +58,34 @@ export function readout(values: readonly number[], step: number): Readout {
   return { kind: "mixed", value: snapToStep(mean, step) };
 }
 
-// Positions with every named node, and its mirror twin, at one shared value
+// The model with every named node, and its mirror twin, at one shared value
 // on an axis. The value applied is the on-step value closest to the request
-// that keeps the body valid (ranges, symmetry and no folded face); between two
-// equally close values, the one closer to the nodes' current value (or Mixed
-// knob) wins. Positions are unchanged when no value is valid. X cannot be set
-// on a centreline node; unknown node ids and non-finite requests are rejected.
+// that keeps the model valid (ranges, symmetry, no folded face and flat
+// panels); between two equally close values, the one closer to the nodes'
+// current value (or Mixed knob) wins. The model is unchanged when no value is
+// valid. Every node keeps its identity and its place in the model's order. X
+// cannot be set on a centreline node; unknown node ids and non-finite requests
+// are rejected.
 export function setNodeAxis(
-  nodes: readonly ModelNode[],
-  positions: NodePositions,
+  model: Model,
   ids: readonly string[],
   axis: NodeAxis,
   request: number,
-  objectId = PRIMARY_BODY_ID,
-): NodePositions {
+): Model {
   if (!Number.isFinite(request))
     throw new RangeError("Requested value must be finite");
-  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const byId = new Map(model.nodes.map((node) => [node.id, node]));
   const targets = ids.map((id) => {
     const node = byId.get(id);
-    const position = positions[id];
-    if (!node || !position) throw new RangeError(`Unknown node: ${id}`);
+    if (!node) throw new RangeError(`Unknown node: ${id}`);
     if (axis === "x" && !node.mirror)
       throw new RangeError(`X is locked for a centreline node: ${id}`);
-    return { node, position };
+    return node;
   });
-  if (!targets.length) return positions;
+  if (!targets.length) return model;
   const { min, max, step } = AXIS_LIMITS[axis];
   const current = readout(
-    targets.map(({ position }) => axisValue(position, axis)),
+    targets.map((node) => axisValue(node, axis)),
     step,
   );
   const reference = current.kind === "none" ? request : current.value;
@@ -98,20 +99,25 @@ export function setNodeAxis(
       Math.abs(a - reference) - Math.abs(b - reference),
   );
   for (const value of candidates) {
-    const next = { ...positions };
-    for (const { node, position } of targets) {
+    const moved = new Map<string, Partial<ModelNode>>();
+    for (const node of targets) {
       if (axis === "x") {
-        const side = Math.sign(position.x);
-        next[node.id] = { ...position, x: side * value };
-        if (node.mirror)
-          next[node.mirror] = { ...next[node.mirror], x: -side * value };
+        const side = Math.sign(node.x);
+        moved.set(node.id, { x: side * value });
+        if (node.mirror) moved.set(node.mirror, { x: -side * value });
       } else {
-        next[node.id] = { ...position, [axis]: value };
-        if (node.mirror)
-          next[node.mirror] = { ...next[node.mirror], [axis]: value };
+        moved.set(node.id, { [axis]: value });
+        if (node.mirror) moved.set(node.mirror, { [axis]: value });
       }
     }
-    if (shapeProblem(next, objectId) === null) return next;
+    const next = {
+      ...model,
+      nodes: model.nodes.map((node) => {
+        const change = moved.get(node.id);
+        return change ? { ...node, ...change } : node;
+      }),
+    };
+    if (modelProblem(next) === null) return next;
   }
-  return positions;
+  return model;
 }
