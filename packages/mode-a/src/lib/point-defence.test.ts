@@ -244,7 +244,7 @@ describe("Ion Point Defence", () => {
     f.place(a, f.body(0, 0, "wreck"), 30, 0);
     f.align(a);
     f.align(b);
-    f.resources.power = 10 + POINT_DEFENCE.energy / 2;
+    f.resources.power = 10 + POINT_DEFENCE.energy;
     f.step();
     expect(f.system.pointDefenceDischarges).toBe(1);
     expect(a.readyAt).toBeGreaterThan(0);
@@ -266,7 +266,7 @@ describe("Ion Point Defence", () => {
     f.place(w, f.body(0, 0, "wreck"), 30, f.ship.rotation);
     f.align(w);
     expect(f.system.ionTrigger(f.ship, f.star, f.planets)).toBe(true);
-    f.resources.power = 10 + POINT_DEFENCE.energy / 2;
+    f.resources.power = 10 + POINT_DEFENCE.energy;
     f.step();
     expect(f.system.pointDefenceDischarges).toBe(1);
     expect(f.system.ionDischarges).toBe(0);

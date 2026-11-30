@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-25T08:37:38Z"
+  at: "2026-11-30T06:48:19Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-25T09:16:37+02:00"
@@ -78,7 +78,7 @@ contribute mass, use or supply energy, and determine what a ship can do.
   shows mass alone. The master lives at `packages/mode-a/src/lib/art/weapons/plasma-rifle.svg`;
   derived paths serve both the card and fitted World drawing.
 - **Weapon order.** Defence weapons take energy before guns; slot order
-  settles the rest.
+  settles the rest. Each debit uses the energy left by earlier loads.
 - **Support.** A support part works on the ship's resources, for example by
   adding energy storage or energy collection. Storage adds to the ship's
   capacity. Collection adds energy under the part's own condition, up to
@@ -97,19 +97,20 @@ contribute mass, use or supply energy, and determine what a ship can do.
   recovery keep advancing, including
   [plasma vents and releases](../plasma-rifle/spec.md#automatic-charge-cycle).
   The player's choice does not affect enemy weapon operation.
-- The light ion cannon, ion point defence and laser require more than 10
-  power and at least 10% of capacity to fire. The plasma rifle requires
-  power strictly above the greater of 10 and 10% of capacity to add charge.
-  A reserve failure prevents new shots, shot cooldowns and weapon power
-  debits; engines and life support still draw. Shot and release affordability
-  are separate from reserve status.
-- For the energy check, functional weapons are fitted light ion cannons,
-  ion point defence turrets, lasers and plasma rifles; disabled rail guns
-  do not count. The player's energy emergency is active when at least one
-  functional weapon is fitted and every such weapon fails its reserve check.
-  The emergency ends as soon as one clears its check, even if it cannot pay
-  for a shot. Targets, readiness, Auto/Off and the entry lock do not change
-  the check.
+- Every weapon debit must leave at least 10 energy on the firing ship,
+  regardless of capacity, for players and opponents alike. Exactly 10 is
+  allowed. An unfunded shot spends nothing and starts no shot cooldown.
+  This reserve applies only to weapons; other loads, including life support,
+  engines, ignition and stabilizers, keep their own energy rules.
+- The player's energy emergency is active if at least one functional weapon
+  is fitted and none can fund its next weapon debit while keeping the reserve.
+  An empty fitting or disabled rail guns alone do not trigger it. The check
+  uses the full shot cost for a light ion cannon, ion point defence turret or
+  laser; any positive affordable charge for an incomplete plasma rifle; and
+  the full [release cost](../plasma-rifle/spec.md#automatic-charge-cycle) for a
+  fully charged rifle. It checks each mount against the ship's current energy
+  without spending it, ignoring targets, cooldown and other readiness,
+  Auto/Off and the entry lock.
 
 ## Contract
 
@@ -122,10 +123,10 @@ contribute mass, use or supply energy, and determine what a ship can do.
 - A fitted part's mass counts toward the ship's mass.
 - A storage part raises the ship's energy capacity, and a run starts with
   the whole capacity full.
-- At exactly 10% of capacity and above 10 power, the ion cannon, point
-  defence and laser pass reserve and the plasma rifle cannot add charge.
-  The energy emergency ends when any fitted functional weapon passes reserve,
-  even if its next shot or release is unaffordable.
+- For both player and opponents, a weapon debit at the funding boundary
+  leaves exactly 10 energy; no weapon can spend below it.
+- The player's energy emergency clears as soon as any functional mount can
+  fund its next debit, even when other conditions prevent it from acting.
 - A held charged engine first thrusts once its charge length has elapsed;
   releasing the input or losing power resets the charge.
 - From rest and at equal ship mass, an ion engine accelerates at its ion
@@ -187,29 +188,59 @@ Feature: Parts
     Then no new shots, shot debits or shot cooldowns begin
     And the targeting system still acquires and retains targets under its own rules
 
-  Scenario Outline: Emergency follows reserve equality per fitted weapon
-    Given a player ship with capacity 200 and only <fitting> fitted as weapons
-    When its power is 20
-    Then the energy emergency is <status>
+  Scenario Outline: A discrete shot keeps the same reserve on every ship
+    Given a <ship> ship with capacity <capacity> and an otherwise valid 0.2-energy shot
+    When the mount evaluates the shot at 10.19 energy
+    Then it starts no shot or shot cooldown and spends no energy
+    When the mount evaluates the shot at 10.2 energy
+    Then it fires and leaves exactly 10 energy
 
     Examples:
-      | fitting               | status   |
-      | plasma                | active   |
-      | ion                   | inactive |
-      | plasma and ion        | inactive |
-      | no functional weapons | inactive |
+      | ship     | capacity |
+      | player   | 300      |
+      | opponent | 100      |
 
-  Scenario: All fitted weapons fail reserve
-    Given a player ship with ion and plasma weapons and 200 capacity
-    When it holds only 10 power
+  Scenario: Earlier loads leave too little for the next mount
+    Given ready defence and guns with valid targets
+    And after life support and engines there is just enough energy for defence to fire and leave 10
+    When weapons execute in their usual order
+    Then defence fires and the guns spend nothing and start no shot cooldown
+
+  Scenario: Other loads can use the reserve
+    Given a ranked Survival ship holding 10 energy with no incoming charge
+    When life support draws its normal energy
+    Then the ship's energy falls below 10
+
+  Scenario: One affordable mount clears the emergency regardless of readiness
+    Given a player ship with a 0.2-energy cannon and a fully charged plasma rifle
+    And the rifle still holds its charging target and the cannon is cooling down
+    When the ship holds 10.19 energy
     Then the energy emergency is active
-    And a ready weapon with a valid target starts no shot or shot cooldown and spends no power
+    When its energy reaches 10.2
+    Then the energy emergency clears without spending energy
 
-  Scenario: Release cost is not an emergency
-    Given a player ship with capacity 100 and only a fully charged plasma rifle
-    When it holds 11 power and the charging target is still valid
-    Then there is no energy emergency
-    And the rifle holds charge until it can afford release
+  Scenario Outline: Targets, weapon command and entry lock do not affect the energy check
+    Given a player ship with only a 0.2-energy cannon and <condition>
+    When its energy is 10.19
+    Then the energy emergency is active
+    When its energy reaches 10.2
+    Then the energy emergency clears without allowing a shot
+
+    Examples:
+      | condition               |
+      | no valid target         |
+      | weapons Off in Practice |
+      | the arena entry lock    |
+
+  Scenario Outline: No functional mounts means no weapon energy emergency
+    Given a player ship with <fitting>
+    When the ship holds 10 energy
+    Then there is no weapon energy emergency
+
+    Examples:
+      | fitting                 |
+      | no fitted weapons       |
+      | only a disabled rail gun |
 
   Scenario: A weaker ion engine accelerates less
     Given two identical ships at rest, one with a light ion and one with an ion engine of lower strength

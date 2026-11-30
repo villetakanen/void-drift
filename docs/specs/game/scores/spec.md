@@ -1,8 +1,8 @@
 ---
 
 generated:
-  by: "openai/gpt-6.1-terra"
-  at: "2026-11-24T14:37:17+02:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-11-30T06:46:49Z"
 verified: []
 
 ---
@@ -15,8 +15,8 @@ verified: []
 
 Players can save a Survival score to a shared board and see how they compare.
 The competition is casual: scores are reported by the player's own browser and
-nobody signs up. Each [ruleset](../spec.md) has its own board, and a client
-uses the board of the ruleset it carries.
+nobody signs up. A client uses only the board of the [ruleset](../spec.md)
+it carries.
 
 A saved score also records what was flown, the ship, its fitting and its
 stabilizer and linked-engines choices, so the
@@ -80,9 +80,13 @@ for game design and is not shown to players.
   casual and reported by players. The player can re-sort the listed rows by
   time through the shared SegmentedControl. By score and By time are mutually
   exclusive values, not independent pressed buttons. The fitting and the two ship choices are not shown.
-- **A ruleset is a board.** Scores of different rulesets never share a board.
-  A client saves to, raises and lists the board of its own ruleset only, and
-  shows no other board. Every client that carries a ruleset shares its board.
+- **A ruleset is a board.** Scores of different rulesets use separate boards
+  except for the correction below. A client saves to, raises and lists only
+  the board named by its `CHALLENGE`. Every client with that name shares its board.
+- **0.7.5 weapon reserve exception.** The [weapon funding correction](../parts/spec.md#weapon-operation)
+  is a one-time change to ranked play on the existing `fires-in-the-sky` board.
+  The 0.7.x line keeps that name; the correction leaves existing scores and
+  `firestore.rules` unchanged. This exception covers only this correction.
 - **Boards stay open.** `firestore.rules` holds one rule for each ruleset a
   released client carries, and a ruleset's rule is not removed when another
   ruleset is added. Rows of a ruleset the rules do not name stay stored and
@@ -178,6 +182,13 @@ Feature: Scores
     When two anonymous players each save a ranked run
     Then Top Scores shows both scores and times
     And shows neither fitting
+
+  Scenario: The weapon reserve correction keeps the existing board
+    Given the 0.7.4 fires-in-the-sky board already has saved scores
+    When the 0.7.5 weapon reserve correction is released
+    Then 0.7.5 ranked Survival still reads and submits scores on fires-in-the-sky
+    And the release neither resets nor migrates existing scores
+    And the Firestore rules are unchanged
 
   Scenario: Re-sort the loaded board without changing its membership
     Given Top Scores has loaded its top 30 rows in score order
