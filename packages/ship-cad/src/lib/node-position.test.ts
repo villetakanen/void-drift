@@ -120,7 +120,7 @@ describe("setNodeAxis", () => {
     expect(at(set(["spine"], "z", 3.3, off), "spine").z).toBe(3.5);
   });
 
-  it("refuses a height that would bend a panel", () => {
+  it("keeps a panel flat by moving the fewest other heights", () => {
     const panel = {
       faces: [
         id("face:nose:port-shoulder"),
@@ -131,12 +131,14 @@ describe("setNodeAxis", () => {
     expect(modelProblem(linked)).toBeNull();
     // The panel's nodes are the nose, both shoulders and the spine.
     // Raising the nose tilts the panel fore and aft and keeps it flat.
-    expect(at(set(["nose"], "z", 3, linked), "nose").z).toBe(3);
-    // Raising the shoulders alone would bend it across the spine, so they
-    // keep the closest height that leaves it flat.
-    expect(at(set(["port-shoulder"], "z", 3, linked), "port-shoulder").z).toBe(
-      0,
-    );
+    const nose = set(["nose"], "z", 3, linked);
+    expect(at(nose, "nose").z).toBe(3);
+    expect(at(nose, "spine").z).toBe(0);
+    // Raising the shoulders raises the spine between them with them.
+    const shoulders = set(["port-shoulder"], "z", 3, linked);
+    expect(at(shoulders, "starboard-shoulder").z).toBe(3);
+    expect(at(shoulders, "spine").z).toBe(3);
+    expect(at(shoulders, "nose").z).toBe(0);
     expect(at(set(["port-wing-tip"], "z", 3, linked), "port-wing-tip").z).toBe(
       3,
     );

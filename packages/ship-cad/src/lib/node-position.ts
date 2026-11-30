@@ -14,6 +14,12 @@ import {
   Y_STEP,
 } from "./model-schema";
 import { modelProblem } from "./model-validity";
+import {
+  adjustHeights,
+  chooseAdjustment,
+  type FlatnessEdit,
+  planeHeightAt,
+} from "./panel-flatness";
 
 // Node position edits and the Node options readouts, kept free of UI state.
 
@@ -59,13 +65,16 @@ export function readout(values: readonly number[], step: number): Readout {
 }
 
 // The model with every named node, and its mirror twin, at one shared value
-// on an axis. The value applied is the on-step value closest to the request
-// that keeps the model valid (ranges, symmetry, no folded face and flat
-// panels); between two equally close values, the one closer to the nodes'
-// current value (or Mixed knob) wins. The model is unchanged when no value is
-// valid. Every node keeps its identity and its place in the model's order. X
-// cannot be set on a centreline node; unknown node ids and non-finite requests
-// are rejected.
+// on an axis, and every panel kept flat under Panel flatness. A height edit
+// pins the nodes at the value; a plan edit puts them on their panel's plane
+// at the new position. The nodes Panel flatness moves are chosen once, at the
+// on-step value closest to the request, ignoring ranges. The value applied is
+// then the on-step value closest to the request at which that choice keeps
+// the model valid (ranges, symmetry, no folded face and flat panels); between
+// two equally close values, the one closer to the nodes' current value (or
+// Mixed knob) wins. The model is unchanged when no value is valid. Every node
+// keeps its identity and its place in the model's order. X cannot be set on a
+// centreline node; unknown node ids and non-finite requests are rejected.
 export function setNodeAxis(
   model: Model,
   ids: readonly string[],
@@ -98,7 +107,14 @@ export function setNodeAxis(
       Math.abs(a - request) - Math.abs(b - request) ||
       Math.abs(a - reference) - Math.abs(b - reference),
   );
-  for (const value of candidates) {
+  // The edit at one value: the model with the plan positions applied and
+  // what it asks of the heights.
+  const editAt = (value: number): { model: Model; edit: FlatnessEdit } => {
+    if (axis === "z") {
+      const pinned = new Map<string, number>();
+      for (const node of targets) pinned.set(node.id, value);
+      return { model, edit: { pinned } };
+    }
     const moved = new Map<string, Partial<ModelNode>>();
     for (const node of targets) {
       if (axis === "x") {
@@ -106,18 +122,31 @@ export function setNodeAxis(
         moved.set(node.id, { x: side * value });
         if (node.mirror) moved.set(node.mirror, { x: -side * value });
       } else {
-        moved.set(node.id, { [axis]: value });
-        if (node.mirror) moved.set(node.mirror, { [axis]: value });
+        moved.set(node.id, { y: value });
+        if (node.mirror) moved.set(node.mirror, { y: value });
       }
     }
+    const free = new Map<string, number>();
     const next = {
       ...model,
       nodes: model.nodes.map((node) => {
         const change = moved.get(node.id);
-        return change ? { ...node, ...change } : node;
+        if (!change) return node;
+        const at = { ...node, ...change };
+        free.set(node.id, planeHeightAt(model, node.id, at));
+        return at;
       }),
     };
-    if (modelProblem(next) === null) return next;
+    return { model: next, edit: { free } };
+  };
+  const target = editAt(candidates[0]);
+  const choice = chooseAdjustment(target.model, target.edit);
+  for (const value of candidates) {
+    const { model: planned, edit } = editAt(value);
+    const next =
+      (choice && adjustHeights(planned, edit, choice)) ??
+      adjustHeights(planned, edit);
+    if (next && modelProblem(next) === null) return next;
   }
   return model;
 }
