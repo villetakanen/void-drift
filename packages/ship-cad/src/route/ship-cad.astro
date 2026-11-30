@@ -8,7 +8,10 @@ import { developmentSiteLinks } from "@void-drift/design-system/development-site
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import ShipCadEditor from "@void-drift/ship-cad/ShipCadEditor.svelte";
 
-const cockpits = Astro.url.pathname.endsWith("ship-cad-selection-fixture")
+const fixture = Astro.url.pathname
+  .replace(/\/+$/, "")
+  .endsWith("/ship-cad-selection-fixture");
+const cockpits = fixture
   ? [
       {
         kind: "cockpit" as const,
@@ -37,7 +40,7 @@ const cockpits = Astro.url.pathname.endsWith("ship-cad-selection-fixture")
         links={developmentSiteLinks("/lab/ship-cad")}
       />
     </div>
-    <ShipCadEditor client:only="svelte" {cockpits} />
+    <ShipCadEditor client:only="svelte" {cockpits} draftEnabled={!fixture} />
   </body>
 </html>
 

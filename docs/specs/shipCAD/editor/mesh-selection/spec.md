@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:33:54Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-30T15:49:04Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T17:43:24Z"
@@ -17,7 +17,7 @@ Ship designers use the [Editor](../spec.md) to select whole meshes and placed co
 
 Select Mesh picks whole meshes and placed production cockpits. A cockpit is not a mesh; this mode selects both. The [Editor stage input rules](../spec.md#blueprint) apply to the mesh field. Clicking and hovering target the topmost drawn selectable mesh or cockpit whose drawn shape contains the pointer. Empty areas inside a bounding box count as a miss unless the drawn shape of another mesh or cockpit is hit. Keyboard traversal can reach meshes and cockpits covered by others.
 
-The editor writes the mesh or cockpit under the pointer as the shared [Selection](../../selection/spec.md) hover candidate. It clears on a miss, when the pointer leaves the mesh field or when the mode changes. The stage distinguishes unselected, selected, hovered, and selected-and-hovered meshes and cockpits while keeping their artwork visible. It draws a separate frame around the live CAD bounding box of each selected mesh or cockpit.
+The editor writes the mesh or cockpit under the pointer as the shared [Selection](../../selection/spec.md) hover candidate. It clears on a miss, when the pointer leaves the mesh field or when the mode changes. The stage distinguishes unselected, selected, hovered, and selected-and-hovered meshes and cockpits while keeping their artwork visible. It draws a separate frame around the live CAD bounding box of each selected mesh or cockpit that has drawn geometry. A [mesh without faces](../../model/spec.md#constraints) stays in keyboard traversal but has no hit area or frame.
 
 Switching modes preserves the remembered mesh selection. A stage selection click focuses the Mesh stage selector. Escape there clears the selection and retains the mode and focus under the Editor rules. Escape in a focused text-entry control leaves the mesh selection as it was.
 

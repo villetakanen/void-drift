@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:50:16Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-30T15:49:04Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:56:35Z"
@@ -45,7 +45,7 @@ Faces are stored and are not regenerated from the nodes by a rule. A stored face
 | A face's mirror twin | The face of the same mesh whose nodes are the twins of its nodes, a centreline node standing for itself. |
 | A panel's plane and its twin panel | Its faces and their twins, under [Panels](../editor/body-shaping/panels/spec.md). |
 | A node's panels | The panels of the faces it is a vertex of. |
-| Outlines, bounds and a cockpit's shape | Node positions, and the production cockpit geometry. |
+| Artwork outlines and bounds | The mesh's surviving faces and their nodes' positions, and the production cockpit geometry. Nodes that no face uses do not contribute to the artwork. |
 
 Derived facts are never saved; they are recomputed from the stored facts.
 
@@ -70,6 +70,7 @@ The Zod schemas in [`packages/ship-cad/src/lib/model-schema.ts`](../../../../pac
 | Panels have none | A panel has no identity. It is told from other panels by its faces, and nothing but the model refers to it. |
 | Reference | A reference names an element's kind (node, surface or mesh) and its identity. A face is the element of the surface kind. Meshes and cockpits are both referenced under the mesh kind. |
 | Order | The model keeps its meshes and cockpits together in one stable order, and its nodes and its faces each in one. The orders are stored. An edit to an element never moves it in that order. Later elements draw over earlier ones, so a cockpit that shows above the meshes comes after them. Selection's traversal and opening selection, hit-testing's topmost element and Panel flatness's node order all use this order. |
+| Empty mesh | A mesh can hold no faces, and a node can belong to no face. A model with no faces is valid if it meets the other validity rules. [Remove Face](../editor/remove-face/spec.md) can leave a mesh in this state. |
 | Mesh order | A mesh's nodes and faces sit together in the model's order. [Body shaping](../editor/body-shaping/spec.md) owns the order of the seeded mesh, whose first node is the nose. |
 | Validity | In any model: identities are unique; every node and face names a mesh in the model; a face's three nodes are different nodes of its own mesh; a node's mirror twin is a node of the same mesh that names it back; and every [panel](../editor/body-shaping/panels/spec.md) holds two or more faces of one mesh, shares no face with another panel, has its twin panel and is flat. Positions meet Body shaping's Symmetry, Ranges and Valid shape rules. A model that breaks any of these is not restored. |
 

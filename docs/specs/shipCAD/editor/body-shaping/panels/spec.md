@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:46:05Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-30T16:38:06Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -36,8 +36,9 @@ Both commands leave the mode as it was and deselect no face. After Link the sele
 
 | Rule | Behaviour |
 | --- | --- |
+| Face deletion | When [Remove Face](../../remove-face/spec.md) deletes a panel's faces, the same edit removes that panel and its twin. All other panels retain their membership and order. |
 | Flatness | Every link and every edit leaves each panel's nodes in its plane. [Panel flatness](flatness/spec.md) owns which heights move to keep it so, the levelled link that is the exception to the first-selected plane, and when a link is refused. |
-| Look | A panel's faces share one normal, so Body shaping's shading gives them one shade step. Outside Select Surface, the stage, the [Previews](../../../previews/spec.md) and the exported SVG artwork draw no inner edge, so the panel reads as one surface. [Surface selection](../../surface-selection/spec.md) draws inner edges dashed. |
+| Look | A panel's faces share one normal, so Body shaping's shading gives them one shade step. Outside Select Surface, the stage, the [Previews](../../../previews/spec.md) and the exported SVG artwork draw no inner edge, so the panel reads as one surface. [Surface selection](../../surface-selection/spec.md) draws inner edges dashed. The Remove Face footprint is a stage overlay, not a change to panel artwork. |
 | Persistence | Panels are part of the [model](../../../model/spec.md). Workspace autosave restores them. |
 
 ## Scenarios

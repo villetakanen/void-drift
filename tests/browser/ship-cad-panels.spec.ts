@@ -199,7 +199,9 @@ const spineAtPanelHeight = async (s: Awaited<ReturnType<typeof setup>>) => {
   await expect(s.zHeight).toHaveAttribute("aria-valuetext", "3.12 u");
 };
 
-test("Z height steps from a height a panel set", async ({ page }) => {
+test("Z height keyboard steps start from the exact panel height", async ({
+  page,
+}) => {
   const s = await setup(page);
   await spineAtPanelHeight(s);
   await s.zHeight.focus();
@@ -207,10 +209,15 @@ test("Z height steps from a height a panel set", async ({ page }) => {
   await expect(s.zHeight).toHaveAttribute("aria-valuetext", "3.5 u");
   await page.keyboard.press("ArrowUp");
   await expect(s.zHeight).toHaveAttribute("aria-valuetext", "4.0 u");
+});
 
+test("Z height keeps the exact panel height until the knob moves", async ({
+  page,
+}) => {
+  const s = await setup(page);
+  await spineAtPanelHeight(s);
   // The native input rounds a press on the knob to the nearest step; the
   // first drag step goes to the next step in the drag's direction instead.
-  await spineAtPanelHeight(await setup(page));
   // A press on the option's label, not its slider, arms no drag step.
   const label = await page
     .locator("label", { hasText: /^Z height$/ })

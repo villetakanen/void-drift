@@ -10,6 +10,7 @@ import {
   Y_MIN,
   Y_STEP,
 } from "./model-schema";
+import { trianglesOverlap } from "./triangle-overlap";
 
 // The Model spec's Validity rule. A model that breaks any of it is not
 // restored, and an edit never commits one.
@@ -105,6 +106,24 @@ function positionIssues(model: Model): string[] {
     // Outward +z winding has positive area in plan (CAD y points aft).
     const area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     if (!(area > 0)) issues.push(`Face folds or collapses: ${face.id}`);
+  }
+  for (let i = 0; i < model.faces.length; i++) {
+    const face = model.faces[i];
+    const a = face.nodes.flatMap((id) => {
+      const node = nodes.get(id);
+      return node ? [node] : [];
+    });
+    if (a.length !== 3) continue;
+    for (let j = i + 1; j < model.faces.length; j++) {
+      const other = model.faces[j];
+      if (face.mesh !== other.mesh) continue;
+      const b = other.nodes.flatMap((id) => {
+        const node = nodes.get(id);
+        return node ? [node] : [];
+      });
+      if (b.length === 3 && trianglesOverlap(a, b))
+        issues.push(`Faces overlap: ${face.id}, ${other.id}`);
+    }
   }
   return issues;
 }

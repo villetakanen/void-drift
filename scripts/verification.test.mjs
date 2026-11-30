@@ -301,6 +301,9 @@ test("changed paths select the checks that fit them", () => {
   const documents = select("docs/specs/game/spec.md", "README.md");
   const code = select("docs/roadmap.md", "packages/core/src/lib/physics.ts");
   const backend = select("firestore.rules");
+  const firebaseTest = select("tests/firebase/competition.spec.ts");
+  const firebaseHelper = select("tests/helpers/competition-flight.ts");
+  const browserHelper = select("tests/helpers/thrust-pads.ts");
   const journeys = select("tests/browser/alpha.spec.ts");
   const browserConfig = select("playwright.config.ts");
   const competitionConfig = select("playwright.firebase.config.ts");
@@ -311,9 +314,12 @@ test("changed paths select the checks that fit them", () => {
   assert.deepEqual(code, ["check:repo", "lint", "check:types", "test"]);
   for (const name of ["test:rules", "test:competition"]) {
     assert(backend.includes(name));
+    assert(firebaseTest.includes(name));
+    assert(firebaseHelper.includes(name));
     assert(competitionConfig.includes(name));
     assert(!browserConfig.includes(name));
     assert(!code.includes(name));
+    assert(!browserHelper.includes(name));
   }
   for (const name of ["build", "test:browser"]) {
     assert(journeys.includes(name));

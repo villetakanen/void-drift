@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { assessAddFace } from "./add-face";
 import { seedModel } from "./body";
 import type { Model, NodeAxis } from "./model-schema";
 import { modelProblem } from "./model-validity";
@@ -86,6 +87,32 @@ describe("setNodeAxis", () => {
     expect(at(set(["nose"], "y", -99), "nose").y).toBe(-32);
     expect(at(set(["port-shoulder"], "x", 99), "port-shoulder").x).toBe(-28);
     expect(at(set(["port-shoulder"], "x", 10.1), "port-shoulder").x).toBe(-10);
+  });
+
+  it("stops an added face at legal edge contact rather than overlapping", () => {
+    const added = assessAddFace(
+      seed,
+      "body",
+      [
+        { kind: "node", id: id("port-wing-tip") },
+        { kind: "node", id: id("port-wing-root") },
+        { kind: "position", x: -7, y: 17 },
+      ],
+      "overlap-test",
+    );
+    expect(added.ok).toBe(true);
+    if (!added.ok) throw new Error("Face was refused");
+    const node = added.points[2];
+    const contact = setNodeAxis(added.model, [node], "x", 2);
+    expect(contact.nodes.find((n) => n.id === node)?.x).toBe(-4);
+    expect(modelProblem(contact)).toBeNull();
+    const twin = contact.nodes.find((n) => n.id === node)?.mirror;
+    if (!twin) throw new Error("Missing twin");
+    const overlapping = moved(contact, {
+      [node]: { x: -3.75, y: 17, z: 0 },
+      [twin]: { x: 3.75, y: 17, z: 0 },
+    });
+    expect(modelProblem(overlapping)).toMatch(/Faces overlap/);
   });
 
   it("breaks a tie toward the nodes' current value", () => {

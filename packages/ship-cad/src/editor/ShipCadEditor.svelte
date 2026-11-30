@@ -11,6 +11,11 @@ import { drawCockpitMaterial } from "@void-drift/mode-a";
 import { tick } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
 import {
+  type AddFacePoint,
+  assessAddFace,
+  snapAddFacePosition,
+} from "../lib/add-face";
+import {
   bodyBounds,
   faceCentroid,
   PRIMARY_BODY_ID,
@@ -28,6 +33,7 @@ import {
 } from "../lib/model-schema";
 import { AXIS_LIMITS, axisValue, readout } from "../lib/node-position";
 import { canUnlink, linkState } from "../lib/panels";
+import { removeFootprint as footprintOf } from "../lib/remove-face";
 import {
   hitTestElement,
   listElements,
@@ -51,6 +57,7 @@ import WorkbenchShell from "../ui/WorkbenchShell.svelte";
 import BackdropLayers from "./BackdropLayers.svelte";
 import BackdropSection from "./BackdropSection.svelte";
 import { BackdropState } from "./backdrop-state.svelte";
+import { openDraft, saveDraft } from "./draft-storage";
 import FlightPreview from "./FlightPreview.svelte";
 import {
   type NodeDrag,
@@ -59,15 +66,30 @@ import {
 } from "./model-state.svelte";
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
 
-let { cockpits = [] }: { cockpits?: CockpitPart[] } = $props();
+let {
+  cockpits = [],
+  draftEnabled = true,
+}: { cockpits?: CockpitPart[]; draftEnabled?: boolean } = $props();
 // Placed cockpits are external input: parse them before they join the model.
 const initialCockpits = () =>
   cockpits.map((cockpit) => cockpitPartSchema.parse(cockpit));
-const tools: readonly ToolRailItem<SelectionMode>[] = [
+type Tool = SelectionMode | "add-face" | "remove-face";
+const tools: readonly ToolRailItem<Tool>[] = [
   { id: "node", label: "Select Node", shortcut: "N" },
   { id: "surface", label: "Select Surface", shortcut: "S" },
   { id: "mesh", label: "Select Mesh", shortcut: "M" },
 ];
+let addingFace = $state(false);
+let removingFace = $state(false);
+let removeSelected = $state<string | null>(null);
+let removeAim = $state<string | null>(null);
+let removeAimSource = $state<"pointer" | "keyboard" | null>(null);
+let pending = $state<AddFacePoint[]>([]);
+let targetMesh = $state<string | null>(null);
+let candidate = $state<AddFacePoint | null>(null);
+let keyboardPosition = $state({ x: 0, y: 0 });
+let operation = $state(0);
+const operationPrefix = `add-face-${crypto.randomUUID()}`;
 let shoulderHandle = $state<HTMLDivElement>();
 type PreviewId = "1x" | "2x" | "4x" | "8x";
 const previewItems: readonly ToolRailItem<PreviewId>[] = [
@@ -77,11 +99,8 @@ const previewItems: readonly ToolRailItem<PreviewId>[] = [
   { id: "8x", label: "8× preview" },
 ];
 let visiblePreviews = $state<PreviewId[]>(["1x", "2x", "4x", "8x"]);
-const toolGroups = $derived([
-  { id: "selection", label: "Selection mode", items: tools },
-  { id: "previews", label: "Zoom previews", items: previewItems },
-] as const);
 let toolRail: { containsFocus(): boolean; focusSelected(): void } | undefined;
+let buildRail = $state<{ containsFocus(): boolean; focusSelected(): void }>();
 let selector = $state<HTMLDivElement>();
 const editorScale = 8;
 // What shows behind the model; display only, for the page session.
@@ -98,19 +117,56 @@ let dragOffsetCad = 0;
 let shoulderDrag: NodeDrag | undefined;
 // The one owner of model changes: it revalidates the selection in the same
 // mutation that commits a change. The closure runs only after both exist.
+const storage = () => window.localStorage;
+const draft = draftEnabled
+  ? openDraft(storage)
+  : { model: null, failed: false };
+let storageFailed = $state(draft.failed);
 const modelState = new ShipCadModelState(
   () => selection.revalidate(),
   initialCockpits(),
+  draft.model,
+  (next) => {
+    if (draftEnabled && !draft.failed)
+      storageFailed = !saveDraft(storage, next);
+  },
 );
 const model = $derived(modelState.model);
+const removeFootprint = $derived(
+  removeSelected ? footprintOf(model, removeSelected) : new Set<string>(),
+);
+const removeSelectedUnit = $derived(
+  new Set(removeSelected ? surfaceUnit(model, removeSelected) : []),
+);
+const removeAimUnit = $derived(
+  new Set(removeAim ? surfaceUnit(model, removeAim) : []),
+);
+const buildTools = $derived<readonly ToolRailItem<Tool>[]>([
+  {
+    id: "add-face",
+    label: "Add Face",
+    shortcut: "F",
+    disabled: !model.parts.some((part) => part.kind === "mesh"),
+  },
+  {
+    id: "remove-face",
+    label: "Remove Face",
+    shortcut: "R",
+    disabled: !model.faces.length,
+  },
+]);
+const toolGroups = $derived([
+  { id: "selection", label: "Selection mode", items: tools },
+  { id: "build", label: "Build", items: buildTools },
+  { id: "previews", label: "Zoom previews", items: previewItems },
+] as const);
 const shoulderWidth = $derived(modelState.shoulderWidth);
 // Every face with its derived vertices, side, shade step and colour.
 const faces = $derived(resolveFaces(model));
 // The faces as the previews fill them: each panel as one shape.
 const previewGroups = $derived(fillGroups(model, faces));
 const shoulderNode = $derived(
-  model.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE) ??
-    model.nodes[0],
+  model.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE),
 );
 // A DOM id derived from an element id by a stable, collision-free mapping:
 // every character outside letters, digits and "-" becomes _<hex>_.
@@ -128,10 +184,16 @@ const selection = new ShipCadSelection(() => model, openingSelection(model));
 setSelection(selection);
 
 // Keyboard positions survive clearing so arrow cycling can continue.
-let lastNodeId = $state(model.nodes[0].id);
-const activeNodeId = $derived(selection.current.at(-1)?.id ?? lastNodeId);
-let lastFaceId = $state(faces[0].id);
-let lastMeshId = $state(model.parts[0].id);
+let lastNodeId = $state(model.nodes[0]?.id ?? "");
+const activeNodeId = $derived.by(() => {
+  const id =
+    selection.mode === "node"
+      ? (selection.current.at(-1)?.id ?? lastNodeId)
+      : lastNodeId;
+  return model.nodes.some((node) => node.id === id) ? id : model.nodes[0]?.id;
+});
+let lastFaceId = $state(faces[0]?.id ?? "");
+let lastMeshId = $state(model.parts[0]?.id ?? "");
 const lastActiveMeshId = $derived(
   model.parts.some((part) => part.id === lastMeshId)
     ? lastMeshId
@@ -158,7 +220,7 @@ const meshGeometry = $derived(
 const lastActiveFaceId = $derived(
   faces.some((face) => face.id === lastFaceId)
     ? unitStop(model, lastFaceId)
-    : faces[0].id,
+    : (faces[0]?.id ?? ""),
 );
 // Select Surface treats a panel's faces as one unit: the stage shows every
 // face of the hover candidate's unit as hovered and of the keyboard position's
@@ -199,7 +261,11 @@ const selectedFace = $derived(
 // Tool options: the active tool's name and, in Select Node, the X, Y and Z
 // height of the selected nodes.
 const activeTool = $derived(
-  tools.find((tool) => tool.id === selection.mode) ?? tools[0],
+  addingFace
+    ? buildTools[0]
+    : removingFace
+      ? buildTools[1]
+      : (tools.find((tool) => tool.id === selection.mode) ?? tools[0]),
 );
 const selectedNodeIds = $derived(
   selection.mode === "node"
@@ -377,27 +443,208 @@ function cancelShoulderDrag() {
   dragging = false;
   shoulderDrag = undefined;
 }
-async function activateMode(next: SelectionMode) {
+function pointPosition(point: AddFacePoint) {
+  if (point.kind === "position") return point;
+  const node = model.nodes.find((item) => item.id === point.id);
+  if (!node) throw new Error(`Missing pending node: ${point.id}`);
+  return node;
+}
+function resolvePosition(
+  point: AddFacePoint,
+  mesh: string | null,
+): AddFacePoint {
+  if (point.kind === "node" || !mesh) return point;
+  const node = model.nodes.find(
+    (n) => n.mesh === mesh && n.x === point.x && n.y === point.y,
+  );
+  return node ? { kind: "node", id: node.id } : point;
+}
+function fixedMesh() {
+  const meshes = selection
+    .of("mesh")
+    .filter((ref) =>
+      model.parts.some((p) => p.kind === "mesh" && p.id === ref.id),
+    );
+  return meshes.length === 1 ? meshes[0].id : null;
+}
+function fallbackMesh() {
+  return model.parts.filter((part) => part.kind === "mesh").at(-1)?.id ?? null;
+}
+function pointAt(
+  point: { x: number; y: number },
+  pointer: boolean,
+): AddFacePoint {
+  if (pointer) {
+    const nodes = model.nodes.filter(
+      (node) => !targetMesh || node.mesh === targetMesh,
+    );
+    const node = [...nodes]
+      .reverse()
+      .find((n) => Math.hypot(n.x - point.x, n.y - point.y) <= nodePickRadius);
+    if (node) return { kind: "node", id: node.id };
+  }
+  const position = snapAddFacePosition(point);
+  const node = [...model.nodes]
+    .reverse()
+    .find(
+      (n) =>
+        (!targetMesh || n.mesh === targetMesh) &&
+        n.x === position.x &&
+        n.y === position.y,
+    );
+  return node
+    ? { kind: "node", id: node.id }
+    : { kind: "position", ...position };
+}
+function setCandidate(point: AddFacePoint | null) {
+  candidate = point;
+  if (point?.kind === "node") selection.setHover(nodeRef(point.id));
+  else selection.clearHover();
+}
+const assessment = $derived.by(() => {
+  if (!addingFace || pending.length !== 2 || !candidate) return null;
+  const current = candidate;
+  const at = pointPosition(current);
+  if (
+    pending.some((point) => {
+      const p = pointPosition(point);
+      return p.x === at.x && p.y === at.y;
+    })
+  )
+    return null;
+  const mesh =
+    targetMesh ??
+    (current.kind === "node"
+      ? model.nodes.find((n) => n.id === current.id)?.mesh
+      : null) ??
+    fallbackMesh();
+  return mesh
+    ? assessAddFace(
+        model,
+        mesh,
+        [pending[0], pending[1], current],
+        `${operationPrefix}-${operation}`,
+      )
+    : null;
+});
+function placePoint(point: AddFacePoint) {
+  const nodeId = point.kind === "node" ? point.id : null;
+  const mesh =
+    targetMesh ??
+    (nodeId ? (model.nodes.find((n) => n.id === nodeId)?.mesh ?? null) : null);
+  const resolved = pending.map((p) => resolvePosition(p, mesh));
+  point = resolvePosition(point, mesh);
+  const pos = pointPosition(point);
+  if (
+    resolved.some((p) => {
+      const at = pointPosition(p);
+      return at.x === pos.x && at.y === pos.y;
+    })
+  )
+    return;
+  if (resolved.length < 2) {
+    pending = [...resolved, point];
+    targetMesh = mesh;
+  } else {
+    const target = mesh ?? fallbackMesh();
+    if (!target) return;
+    const result = modelState.addFace(
+      target,
+      [resolved[0], resolved[1], point],
+      `${operationPrefix}-${operation}`,
+    );
+    if (!result.ok) return;
+    operation++;
+    pending = result.points
+      .slice(1)
+      .map((id) => ({ kind: "node" as const, id }));
+    targetMesh = target;
+  }
+  keyboardPosition = { x: pos.x, y: pos.y };
+}
+async function activateMode(next: Tool) {
+  if (next === "add-face" && buildTools[0].disabled) return;
+  if (next === "add-face" && addingFace) return;
+  if (next === "remove-face" && (buildTools[1].disabled || removingFace))
+    return;
   const focused = document.activeElement;
-  const wasInRail = toolRail?.containsFocus();
+  const wasInRail = toolRail?.containsFocus() || buildRail?.containsFocus();
   const wasOnStage = focused === shoulderHandle || focused === selector;
   const wasInToolOptions = !!focused && !!toolOptions?.contains(focused);
-  selection.setMode(next);
+  if (removingFace) {
+    removeSelected = null;
+    removeAim = null;
+    removeAimSource = null;
+    selection.clearHover();
+    removingFace = false;
+  }
+  if (next === "add-face") {
+    targetMesh = fixedMesh();
+    const nodes = selection
+      .of("node")
+      .flatMap((ref) => model.nodes.find((n) => n.id === ref.id) ?? []);
+    if (
+      nodes.length > 0 &&
+      nodes.length <= 2 &&
+      nodes.every(
+        (n) =>
+          n.mesh === nodes[0].mesh && (!targetMesh || n.mesh === targetMesh),
+      )
+    ) {
+      targetMesh ??= nodes[0].mesh;
+      pending = nodes.map((n) => ({ kind: "node", id: n.id }));
+    } else pending = [];
+    const last = pending.at(-1);
+    const pos = last ? pointPosition(last) : { x: 0, y: 0 };
+    keyboardPosition = { x: pos.x, y: pos.y };
+    candidate = null;
+    selection.setMode("node");
+    selection.clearHover();
+    addingFace = true;
+  } else {
+    if (addingFace) {
+      pending = [];
+      targetMesh = null;
+      candidate = null;
+      selection.clearHover();
+    }
+    addingFace = false;
+    if (next === "remove-face") {
+      selection.setMode("surface");
+      selection.clearHover();
+      removingFace = true;
+    } else selection.setMode(next);
+  }
   await tick();
-  if (wasInRail) toolRail?.focusSelected();
+  if (wasInRail)
+    (next === "add-face" || next === "remove-face"
+      ? buildRail
+      : toolRail
+    )?.focusSelected();
   else if (wasOnStage || (wasInToolOptions && !focused?.isConnected))
     selector?.focus();
 }
 // Body editing reacts to the mode: any other mode than Node cancels a drag.
 $effect(() => {
-  if (selection.mode !== "node") {
+  if (addingFace && selection.mode !== "node") {
+    addingFace = false;
+    pending = [];
+    targetMesh = null;
+    candidate = null;
+    selection.clearHover();
+  }
+  if (selection.mode !== "node" || addingFace) {
     cancelShoulderDrag();
     optionDrag = null;
   }
 });
 function windowKey(event: KeyboardEvent) {
   if (isEditableShortcutTarget(event.target)) return;
-  const next = matchToolRailShortcut(tools, event.key, event);
+  const next = matchToolRailShortcut(
+    [...tools, ...buildTools],
+    event.key,
+    event,
+  );
   if (next) {
     event.preventDefault();
     activateMode(next);
@@ -415,9 +662,56 @@ function stagePoint(event: MouseEvent) {
     editorScale,
   );
 }
+function activateRemoveFace(id: string, keyboard: boolean) {
+  const stop = unitStop(model, id);
+  if (removeSelected !== stop) {
+    removeSelected = stop;
+    return;
+  }
+  removeSelected = null;
+  const order = surfaceStops(model);
+  const index = order.indexOf(stop);
+  modelState.removeFace(id);
+  selection.clearHover();
+  if (!model.faces.length) {
+    removeAim = null;
+    removeAimSource = null;
+    void activateMode("surface");
+    return;
+  }
+  const surviving = new Set(model.faces.map((face) => face.id));
+  removeAim = keyboard
+    ? (order.slice(index + 1).find((face) => surviving.has(face)) ??
+      order
+        .slice(0, index)
+        .reverse()
+        .find((face) => surviving.has(face)) ??
+      null)
+    : null;
+  removeAimSource = removeAim ? "keyboard" : null;
+}
 function stageClick(event: MouseEvent) {
   const point = stagePoint(event);
   if (!point) return;
+  if (removingFace) {
+    selector?.focus();
+    const hit = hitTestElement(model, point, "surface", nodePickRadius, faces);
+    removeAim = null;
+    removeAimSource = null;
+    selection.clearHover();
+    if (hit) activateRemoveFace(hit.id, false);
+    else removeSelected = null;
+    return;
+  }
+  if (addingFace) {
+    const placed = pointAt(point, true);
+    const pos = pointPosition(placed);
+    keyboardPosition = { x: pos.x, y: pos.y };
+    placePoint(placed);
+    setCandidate(pointAt(point, true));
+    selector?.focus();
+    return;
+  }
   const hit = hitTestElement(
     model,
     point,
@@ -449,6 +743,90 @@ function stageKey(event: KeyboardEvent) {
     event.shiftKey
   )
     return;
+  if (removingFace) {
+    const ids = surfaceStops(model);
+    const index = removeAim ? ids.indexOf(unitStop(model, removeAim)) : -1;
+    if (event.key === "Escape") {
+      removeSelected = null;
+      removeAim = null;
+      removeAimSource = null;
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (event.repeat || removeAimSource !== "keyboard" || !removeAim) return;
+      activateRemoveFace(removeAim, true);
+    } else if (
+      [
+        "Home",
+        "End",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+      ].includes(event.key)
+    ) {
+      const forward = ["ArrowRight", "ArrowDown"].includes(event.key);
+      const at =
+        event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? ids.length - 1
+            : index < 0
+              ? forward
+                ? 0
+                : ids.length - 1
+              : Math.max(
+                  0,
+                  Math.min(ids.length - 1, index + (forward ? 1 : -1)),
+                );
+      removeAim = ids[at] ?? null;
+      removeAimSource = removeAim ? "keyboard" : null;
+    } else return;
+    selection.clearHover();
+    event.preventDefault();
+    return;
+  }
+  if (addingFace) {
+    if (event.key === "Escape") {
+      pending = [];
+      targetMesh = fixedMesh();
+      keyboardPosition = { x: 0, y: 0 };
+      candidate = null;
+      selection.clearHover();
+    } else if (event.key === "Backspace") {
+      pending = pending.slice(0, -1);
+      if (!pending.length) targetMesh = fixedMesh();
+      const last = pending.at(-1);
+      const at = last ? pointPosition(last) : { x: 0, y: 0 };
+      keyboardPosition = { x: at.x, y: at.y };
+      candidate = null;
+      selection.clearHover();
+    } else if (event.key === "Enter" || event.key === " ") {
+      placePoint(pointAt(keyboardPosition, false));
+      setCandidate(pointAt(keyboardPosition, false));
+    } else if (
+      ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
+    ) {
+      keyboardPosition = snapAddFacePosition({
+        x:
+          keyboardPosition.x +
+          (event.key === "ArrowRight"
+            ? 0.25
+            : event.key === "ArrowLeft"
+              ? -0.25
+              : 0),
+        y:
+          keyboardPosition.y +
+          (event.key === "ArrowDown"
+            ? 0.25
+            : event.key === "ArrowUp"
+              ? -0.25
+              : 0),
+      });
+      setCandidate(pointAt(keyboardPosition, false));
+    } else return;
+    event.preventDefault();
+    return;
+  }
   if (selection.mode === "node") {
     if (event.key === "Escape") selection.clear();
     else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
@@ -462,6 +840,7 @@ function stageKey(event: KeyboardEvent) {
     } else return;
   } else if (selection.mode === "surface") {
     if (event.key === "Escape") selection.clear();
+    else if (!model.faces.length) return;
     else if (event.key === "Enter" || event.key === " ")
       selectFace(lastActiveFaceId);
     else if (event.key === "Home") selectFace(surfaceStops(model)[0]);
@@ -474,7 +853,8 @@ function stageKey(event: KeyboardEvent) {
     else if (!lastActiveMeshId) return;
     else if (event.key === "Enter" || event.key === " ")
       selectMesh(lastActiveMeshId);
-    else if (event.key === "Home") selectMesh(model.parts[0].id);
+    else if (event.key === "Home" && model.parts[0])
+      selectMesh(model.parts[0].id);
     else if (event.key === "End")
       selectMesh(model.parts[model.parts.length - 1].id);
     else if (["ArrowRight", "ArrowDown"].includes(event.key)) stepMesh(1);
@@ -499,7 +879,6 @@ function draw(
   if (!ctx || !width || !height) return;
   ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  if (faces.length === 0) return;
   ctx.save();
   ctx.translate(width / 2, height / 2);
   ctx.scale(scale, scale);
@@ -523,9 +902,10 @@ function draw(
       for (const point of loop.slice(1)) ctx.lineTo(point.x, point.y);
       ctx.closePath();
     }
+    ctx.save();
+    ctx.clip();
     ctx.fillStyle = meshFaces[0].color;
     ctx.fill();
-    ctx.globalCompositeOperation = "source-atop";
     ctx.lineWidth = 1 / (scale * dpr);
     ctx.lineJoin = "round";
     for (const face of meshFaces) {
@@ -539,7 +919,7 @@ function draw(
       ctx.fill();
       ctx.stroke();
     }
-    ctx.globalCompositeOperation = "source-over";
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -626,7 +1006,11 @@ $effect(() => {
           <ToolRail
             bind:this={toolRail}
             items={entry.items}
-            value={selection.mode}
+            value={addingFace
+              ? "add-face"
+              : removingFace
+                ? "remove-face"
+                : selection.mode}
             label={entry.label}
             onActivate={activateMode}
           >
@@ -653,6 +1037,36 @@ $effect(() => {
               </svg>
             {/snippet}
           </ToolRail>
+        {:else if entry.id === "build"}
+          <ToolRail
+            bind:this={buildRail}
+            items={buildTools}
+            value={addingFace
+              ? "add-face"
+              : removingFace
+                ? "remove-face"
+                : selection.mode}
+            label={entry.label}
+            onActivate={activateMode}
+          >
+            {#snippet icon(item)}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                aria-hidden="true"
+              >
+                <path
+                  d={item.id === "remove-face"
+                    ? "M2 13 8 3l6 10Z M6 9h4"
+                    : "M2 13 8 3l6 10Z M8 7v4 M6 9h4"}
+                />
+              </svg>
+            {/snippet}
+          </ToolRail>
         {:else}
           <ToolToggleRail
             items={previewItems}
@@ -673,6 +1087,11 @@ $effect(() => {
     </Toolbar>
   {/snippet}
   {#snippet stage()}
+    {#if storageFailed}
+      <p class="storage-warning" role="status">
+        Changes are not being saved in this browser.
+      </p>
+    {/if}
     <div class="editor" bind:this={stageElement}>
       <BackdropLayers
         {backdrop}
@@ -696,7 +1115,10 @@ $effect(() => {
         {/if}
       </div>
       <div class="bow" aria-hidden="true">BOW ↑</div>
-      {#if selection.mode === "node"}
+      {#if selection.mode === "node" &&
+        !addingFace &&
+        !removingFace &&
+        shoulderNode}
         <div
           class="shoulder-handle"
           bind:this={shoulderHandle}
@@ -738,29 +1160,61 @@ $effect(() => {
         class="selector"
         bind:this={selector}
         role="listbox"
-        aria-label={selection.mode === "node"
-          ? "Model nodes"
-          : selection.mode === "surface"
-            ? "Model surfaces"
-            : "Model meshes"}
+        aria-label={removingFace
+          ? "Remove Face stage"
+          : addingFace
+            ? "Add Face stage"
+            : selection.mode === "node"
+              ? "Model nodes"
+              : selection.mode === "surface"
+                ? "Model surfaces"
+                : "Model meshes"}
         tabindex="0"
-        aria-multiselectable="true"
-        aria-activedescendant={selection.mode === "node"
-          ? domId(activeNodeId)
-          : selection.mode === "surface"
-            ? domId(lastActiveFaceId)
-            : lastActiveMeshId
-              ? domId(lastActiveMeshId)
-              : undefined}
-        aria-keyshortcuts={selection.mode === "node"
-          ? "ArrowLeft ArrowRight Escape"
-          : selection.mode === "surface"
-            ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space Escape"
-            : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space Escape"}
+        aria-multiselectable={addingFace || removingFace ? undefined : "true"}
+        aria-activedescendant={addingFace
+          ? undefined
+          : removingFace
+            ? removeAimSource === "keyboard" &&
+              removeAim &&
+              faces.some((face) => face.id === removeAim)
+              ? domId(removeAim)
+              : undefined
+            : selection.mode === "node"
+              ? activeNodeId
+                ? domId(activeNodeId)
+                : undefined
+              : selection.mode === "surface"
+                ? lastActiveFaceId
+                  ? domId(lastActiveFaceId)
+                  : undefined
+                : lastActiveMeshId
+                  ? domId(lastActiveMeshId)
+                  : undefined}
+        aria-keyshortcuts={addingFace
+          ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Backspace Escape"
+          : selection.mode === "node"
+            ? "ArrowLeft ArrowRight Escape"
+            : selection.mode === "surface"
+              ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space Escape"
+              : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space Escape"}
         onclick={stageClick}
         onkeydown={stageKey}
         onpointermove={(event) => {
           const point = stagePoint(event);
+          if (removingFace) {
+            const hit = point
+              ? hitTestElement(model, point, "surface", nodePickRadius, faces)
+              : null;
+            removeAim = hit?.id ?? null;
+            removeAimSource = hit ? "pointer" : null;
+            if (hit) selection.setHover(hit);
+            else selection.clearHover();
+            return;
+          }
+          if (addingFace) {
+            setCandidate(point ? pointAt(point, true) : null);
+            return;
+          }
           const hit = point
             ? hitTestElement(
                 model,
@@ -773,7 +1227,21 @@ $effect(() => {
           if (hit) selection.setHover(hit);
           else selection.clearHover();
         }}
-        onpointerleave={() => selection.clearHover()}
+        onpointerleave={() => {
+          selection.clearHover();
+          if (addingFace) candidate = null;
+          if (removingFace && removeAimSource === "pointer") {
+            removeAim = null;
+            removeAimSource = null;
+          }
+        }}
+        onblur={() => {
+          if (removingFace && removeAimSource === "keyboard") {
+            removeAim = null;
+            removeAimSource = null;
+            selection.clearHover();
+          }
+        }}
       >
         {#if selection.mode === "node"}
           {#each model.nodes as node}
@@ -794,7 +1262,9 @@ $effect(() => {
               id={domId(face.id)}
               role="option"
               tabindex="-1"
-              aria-selected={selection.isSelected(surfaceRef(face.id))}
+              aria-selected={removingFace
+                ? removeSelectedUnit.has(face.id)
+                : selection.isSelected(surfaceRef(face.id))}
             >
               Face {i + 1}, {face.side}, LCH step {face.shade}
             </div>
@@ -830,6 +1300,67 @@ $effect(() => {
                 class:selected={selection.isSelected(nodeRef(node.id))}
                 class:hovered={selection.isHover(nodeRef(node.id))}
               />
+            {/each}
+            {#if addingFace}
+              {#if candidate && pending.length}
+                {@const preview = [...pending, candidate].map(pointPosition)}
+                <polyline
+                  class="face-preview"
+                  class:invalid={assessment !== null && !assessment.ok}
+                  points={[
+                    ...preview,
+                    ...(preview.length === 3 ? [preview[0]] : []),
+                  ]
+                    .map((p) => `${p.x},${p.y}`)
+                    .join(" ")}
+                />
+                <polyline
+                  class="face-preview"
+                  class:invalid={assessment !== null && !assessment.ok}
+                  points={[
+                    ...preview,
+                    ...(preview.length === 3 ? [preview[0]] : []),
+                  ]
+                    .map((p) => `${-p.x},${p.y}`)
+                    .join(" ")}
+                />
+              {/if}
+              {#each pending as point}
+                {@const p = pointPosition(point)}
+                <circle
+                  class="pending-point"
+                  cx={p.x}
+                  cy={p.y}
+                  r={6 / editorScale}
+                />
+              {/each}
+              {#if candidate}
+                {@const p = pointPosition(candidate)}
+                <circle
+                  class="candidate-point"
+                  cx={p.x}
+                  cy={p.y}
+                  r={3 / editorScale}
+                />
+              {/if}
+            {/if}
+          {:else if removingFace}
+            {#each faces as face}
+              {#if removeAimUnit.has(face.id)}
+                <polygon
+                  class="remove-aim"
+                  points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
+                />
+              {/if}
+            {/each}
+            {#each faces as face}
+              {#if removeFootprint.has(face.id)}
+                <polygon
+                  class="remove-footprint"
+                  data-remove-face-id={face.id}
+                  points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
+                />
+              {/if}
             {/each}
           {:else if selection.mode === "surface"}
             {#each faces as face}
@@ -906,7 +1437,19 @@ $effect(() => {
       <div class="sheet-layout" bind:this={toolOptions}>
         <div class="tool-pane">
           <SideSheetSection title={activeTool.label}>
-            {#if selection.mode === "node"}
+            {#if addingFace}
+              <p class="empty">
+                {assessment && !assessment.ok
+                  ? assessment.reason
+                  : `${pending.length} of 3 points`}
+              </p>
+            {:else if removingFace}
+              <p class="empty">
+                Click a face or panel to mark the cut, then click the same face
+                or panel to remove it. Or aim with the arrow keys and press
+                Enter or Space twice.
+              </p>
+            {:else if selection.mode === "node"}
               {#each nodeOptions as option (option.axis)}
                 <!-- Keys bubble from the slider's native input. -->
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -999,6 +1542,15 @@ $effect(() => {
   {/snippet}
 </WorkbenchShell>
 <style>
+.storage-warning {
+  position: absolute;
+  z-index: 10;
+  margin: var(--spacing-sm);
+  padding: var(--spacing-sm);
+  background: var(--color-elev-1);
+  color: var(--color-alert);
+}
+
 /* The tool pane fills the sheet above Backdrop and scrolls on its own, so
    Backdrop stays at the bottom of the sheet. */
 .sheet-layout {
@@ -1011,6 +1563,27 @@ $effect(() => {
   min-height: 0;
   overflow-y: auto;
 }
+.face-preview {
+  fill: none;
+  stroke: var(--color-action);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.face-preview.invalid {
+  stroke: var(--color-alert);
+}
+.pending-point {
+  fill: none;
+  stroke: var(--color-action);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.candidate-point {
+  fill: var(--color-action);
+  pointer-events: none;
+}
 .node {
   fill: var(--color-void);
   stroke: var(--color-text-muted);
@@ -1020,6 +1593,19 @@ $effect(() => {
 .node.selected {
   fill: var(--color-selected);
   stroke: var(--color-selected);
+}
+.selector polygon.remove-aim:not(.in-panel) {
+  fill: color-mix(in lch, var(--color-text) 12%, transparent);
+  stroke: var(--color-text);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.selector polygon.remove-footprint:not(.in-panel) {
+  fill: transparent;
+  stroke: #ff6b6b;
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  vector-effect: non-scaling-stroke;
 }
 .node.hovered {
   stroke: var(--color-text);

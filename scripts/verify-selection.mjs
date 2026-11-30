@@ -17,7 +17,8 @@ const touchesBrowser = (path) =>
 
 const touchesBackend = (path) =>
   /^firestore\.|^firebase\.json$|^\.firebaserc$/.test(path) ||
-  /^tests\/(firebase|helpers)\//.test(path) ||
+  /^tests\/firebase\//.test(path) ||
+  /^tests\/helpers\/(competition-flight|hangar|local-browser)\./.test(path) ||
   path === "playwright.firebase.config.ts" ||
   path === "packages/mode-a/src/lib/firebase.ts" ||
   path === "packages/mode-a/src/schemas/highscore.ts" ||

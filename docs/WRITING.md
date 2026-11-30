@@ -46,7 +46,11 @@ example alone does not establish the boundary.
   - *Code and schemas* show what exists today.
   - *Studies* record findings and proposals within the study's scope.
   - *Plans* map territory and open questions with their real alternatives.
-  - *Specs* state agreed behaviour.
+  - *Specs* state agreed behaviour as the expected situation, never history,
+    changes, plans, or what the code does or does not do yet ("The panel stays
+    flat", not "The panel now stays flat" or "Not implemented yet"). When code
+    and spec disagree, the spec has drifted or the code is legacy; the spec
+    does not record the gap.
 
 For punctuation, capitalization, and mechanics not covered here, follow the
 [Google developer documentation style guide](https://developers.google.com/style).

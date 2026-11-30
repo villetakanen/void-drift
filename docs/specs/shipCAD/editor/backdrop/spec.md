@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-29T19:47:54Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-30T18:18:00Z"
 verified: []
 ---
 
@@ -47,7 +47,7 @@ The stage draws its layers in this order:
 | Rejected file | A file of another type, or one the browser cannot decode, leaves the reference image and every switch as they were. The section shows a short error below `Choose image` and announces it to assistive technology. The next successful choice clears the error. |
 | Placement | A newly chosen image is centred on the stage origin, keeps its aspect ratio and fits inside the stage at the stage's size at that moment. That size is then fixed in CAD units: the image scales and moves with the grid and the model, so traced outlines stay aligned. Backdrop has no calibration controls. The image shows at reduced opacity, so the grid and the model stay legible over it. |
 | Privacy | The image stays in the browser. ShipCAD sends it to no server and keeps it out of the model and its exports. |
-| Page session | The reference image and the three switch states last for the page session. A reload returns them to the new-workspace values. Keeping the sketch in the local workspace across reloads, as [ShipCAD](../../spec.md) describes, arrives with workspace autosave and is outside this spec. |
+| Page session | The reference image, its placement and the three switch states last for the page session. A reload returns the backdrop to the new-workspace values, even when [ShipCAD](../../spec.md#constraints) restores a model draft. |
 | Drawing | The stage follows the [render model](../../../game/render/spec.md): it reuses the prepared Practice sky image and the decoded reference image, and the browser scales and blends them. Nothing loops over pixels per frame. |
 | Missing sky | While the Practice sky image is unavailable, the stage surface shows in its place. |
 | Collapsed sheet | Collapsing the sheet keeps every backdrop setting, the reference image and the stage layers as they are. |
@@ -123,8 +123,8 @@ Feature: Backdrop
     When I restore the sheet
     Then Grid is off, Practice sky is on and Reference image is on
 
-  Scenario: Reload the page
-    Given Grid is off, Practice sky is on and a reference image is showing
+  Scenario: Reload with a saved model draft
+    Given the model has autosaved, Grid is off, Practice sky is on and a reference image is showing
     When I reload ShipCAD
     Then Grid is on, Practice sky is off and Reference image is off and disabled
     And the stage shows no reference image

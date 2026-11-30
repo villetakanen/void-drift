@@ -280,7 +280,10 @@ test("X sets mixed positions to one distance and keeps Y mixed", async ({
     await expect(node(`starboard-${id}`)).toHaveAttribute("cx", "9");
   }
 
-  // A mixed selection takes the closest value valid for all of them.
+  // Start from the seed for this independent mixed-selection case.
+  await page.evaluate(() =>
+    localStorage.removeItem("void-drift.ship-cad.model"),
+  );
   await page.reload();
   await node("port-wing-root").click();
   await node("port-shoulder").click({ modifiers: ["Shift"] });

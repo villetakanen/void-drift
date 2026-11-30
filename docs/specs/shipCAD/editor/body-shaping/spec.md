@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:33:54Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-30T15:49:04Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -17,17 +17,17 @@ Ship designers need to shape a mesh by moving its nodes in the [Editor](../spec.
 
 With no saved workspace, the editor opens with one mirrored mesh made of triangular faces. Its outline has a recognisable nose, paired shoulders and tail.
 
-Select Node exposes a draggable starboard shoulder slider handle, a mirrored port shoulder marker and a spine marker. With the handle focused, `Home` and `End` ask for the smallest and largest distance from the centreline, respectively. Leaving Node mode cancels a shoulder drag. The handle is a dedicated geometry control. Its drag changes the shoulder pair's distance from the centreline, independently of which nodes are selected. The X, Y and Z height sliders in [Node options](../node-selection/tool-options/spec.md) edit the position of the selected nodes.
+Select Node exposes a draggable starboard shoulder slider handle, a mirrored port shoulder marker and a spine marker. With the handle focused, `Home` and `End` ask for the smallest and largest distance from the centreline, respectively. Leaving Select Node, for another selection tool or [Add Face](../add-face/spec.md), cancels a shoulder drag. The handle is a dedicated geometry control. Its drag changes the shoulder pair's distance from the centreline, independently of which nodes are selected. The X, Y and Z height sliders in [Node options](../node-selection/tool-options/spec.md) edit the position of the selected nodes.
 
 | Control or rule | Behaviour |
 | --- | --- |
 | Node position | Every node has its own `x`, `y` and `z`. The model holds all three; workspace autosave restores them. An edit to one coordinate of a node preserves its other coordinates and every other node except its mirror twin and the heights a panel adjusts. |
 | Panels | Linked faces stay in one plane. [Panels](panels/spec.md) owns linking and unlinking and how a panel is drawn and saved. [Panel flatness](panels/flatness/spec.md) owns which heights move to keep a panel flat. |
-| Symmetry | A mirrored node and its twin always share one distance from the centreline, one `y` and one `z`, on opposite sides of `x = 0`: setting any of them on either node sets both. A mirrored node stays on its own side, at least `0.25` CAD units from the centreline. The centreline nodes (nose, spine and transom centre) have no twin and stay at `x = 0`. The spine node is the centreline vertex every face shares; the seeded mesh places it abeam of the shoulders. |
+| Symmetry | A mirrored node and its twin always share one distance from the centreline, one `y` and one `z`, on opposite sides of `x = 0`: setting any of them on either node sets both. A mirrored node stays on its own side, at least `0.25` CAD units from the centreline. A centreline node, such as the nose, spine and transom centre, has no twin and stays at `x = 0`. The spine node is the centreline vertex every face of the seeded mesh shares; the seeded mesh places it abeam of the shoulders. |
 | Ranges | X, the distance from the centreline, ranges from `0` to `28` CAD units and `y` from `-32` to `32`, both in `0.25`-unit steps. `z` defaults to `0` and ranges from `-12` to `12` in `0.5`-unit steps. All limits are inclusive. A height a panel gives a node is within the range and free of the step. |
-| Valid shape | No face folds or collapses to zero area in plan, and every panel is flat with its nodes inside the ranges. An edit that asks for a value breaking this, or one outside the ranges and symmetry limits, applies the closest valid on-step value to the request. Nodes edited together all take the closest on-step value that is valid as their shared value, whatever values they started from. |
+| Valid shape | No face folds or collapses to zero area in plan, no two faces of one mesh overlap in plan, and every panel is flat with its nodes inside the ranges. Only shared area is overlap: faces of one mesh may touch at nodes and anywhere along their edges. Faces of different meshes may overlap, which is how meshes layer. An edit that asks for a value breaking this, or one outside the ranges and symmetry limits, applies the closest valid on-step value to the request. Nodes edited together all take the closest on-step value that is valid as their shared value, whatever values they started from. |
 | Shoulder drag | Move the shoulder pair horizontally in or out, keeping `y` fixed, and `z` fixed unless a panel sets it, live on both sides. The handle follows the starboard shoulder's `x` and `y`, offset from the node so the node stays selectable, and edits the same distance the X slider shows for a shoulder, snapped to `0.25`-unit steps while dragging and under the same symmetry, range and valid-shape limits. It has no limits of its own. |
-| Mirrored faces | Every edit preserves symmetry, a gap-free shared seam at `x = 0`, and outward `+z` winding and normals on every face. Recalculate normals and palette steps from the edited geometry. |
+| Mirrored faces | Every edit, including [Add Face](../add-face/spec.md) and [Remove Face](../remove-face/spec.md), preserves symmetry and outward `+z` winding and normals on the surviving faces. Where faces meet at `x = 0`, edits keep their shared seam gap-free; Remove Face can open part of the centreline by taking faces away. Recalculate normals and palette steps from the edited geometry. |
 | Shading | Shade each mirrored face from its surface normal against a fixed directional upper-left (port-forward-above) light using the 11-step `ship` LCH ramp, `0` brightest to `10` darkest. A flat face at `z = 0` uses step `5`; no intermediate colors, manual per-face overrides, light rotation or complex multi-term scoring constants. |
 
 ## Scenarios
@@ -62,6 +62,19 @@ Feature: Body shaping
     Then both sides update live to the flat baseline shading
     When I lower it into a valley across a shade step
     Then the starboard slope is brighter than the port slope
+
+  Scenario: Stop a node before faces of one mesh overlap
+    Given the seeded model with a face added on the port wing tip, the port wing root and a new node at `x = -4.5`, `y = 16`
+    And the port transom is 4 from the centreline at `y = 20`
+    When I ask for 7 in X for the port transom in Node options
+    Then both transoms are 5 from the centreline, the closest value at which no faces of the mesh overlap
+    And the face spanning the spine, the port transom and the port wing root meets the added face only at the port wing root
+
+  Scenario: Rest a node on another face's edge
+    Given the seeded model with a face added on the port wing tip, the port wing root and a new node at `x = -7`, `y = 17`
+    When I ask for 2 in X for the new node in Node options
+    Then the new node and its twin are 4 from the centreline, each on the edge between its side's wing root and transom
+    And the added faces share no area with any other face of the mesh
 
   Scenario: Reach the height limits
     Given any node is at `z = 0`

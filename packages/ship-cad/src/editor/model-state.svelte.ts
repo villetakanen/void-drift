@@ -1,9 +1,11 @@
+import { type AddFacePoint, assessAddFace } from "../lib/add-face";
 import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
 import type { CockpitPart, Model, NodeAxis } from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
 import { editNodeAxis } from "../lib/node-position";
 import type { FlatnessChoice } from "../lib/panel-flatness";
 import { link, unlink } from "../lib/panels";
+import { removeFace } from "../lib/remove-face";
 
 // The node the shoulder handle edits.
 export const SHOULDER_HANDLE_NODE = `${PRIMARY_BODY_ID}/starboard-shoulder`;
@@ -23,17 +25,31 @@ export class ShipCadModelState {
   // Replaced whole on every change, so no deep proxy.
   #model = $state.raw<Model>() as Model;
   readonly #onChange: () => void;
+  readonly #onCommit: (model: Model) => void;
 
   // Cockpits are placed after the seeded mesh, so they draw over it. A model
   // that breaks the Validity rule, such as one with a repeated identity, is
   // refused.
-  constructor(onChange: () => void, cockpits: CockpitPart[] = []) {
+  constructor(
+    onChange: () => void,
+    cockpits: CockpitPart[] = [],
+    restored: Model | null = null,
+    onCommit: (model: Model) => void = () => {},
+  ) {
     const seed = seedModel();
-    const model = { ...seed, parts: [...seed.parts, ...cockpits] };
+    const model = restored ?? { ...seed, parts: [...seed.parts, ...cockpits] };
     const { issues } = validateModel(model);
     if (issues.length) throw new Error(`Invalid model: ${issues.join("; ")}`);
     this.#model = model;
     this.#onChange = onChange;
+    this.#onCommit = onCommit;
+  }
+
+  #commit(model: Model) {
+    if (model === this.#model) return;
+    this.#model = model;
+    this.#onChange();
+    this.#onCommit(model);
   }
 
   get model(): Model {
@@ -62,11 +78,25 @@ export class ShipCadModelState {
       drag?.choice,
     );
     if (drag && !drag.choice && choice) drag.choice = choice;
-    this.#model = model;
-    this.#onChange();
+    this.#commit(model);
   }
   setShoulderWidth(width: number, drag?: NodeDrag) {
     this.setNodeAxis([SHOULDER_HANDLE_NODE], "x", width, drag);
+  }
+
+  addFace(
+    mesh: string,
+    points: [AddFacePoint, AddFacePoint, AddFacePoint],
+    token: string,
+  ) {
+    const result = assessAddFace(this.#model, mesh, points, token);
+    if (result.ok) this.#commit(result.model);
+    return result;
+  }
+
+  removeFace(id: string) {
+    const next = removeFace(this.#model, id);
+    this.#commit(next);
   }
 
   // Links the selected faces, given in selection order, into one panel and
@@ -75,17 +105,12 @@ export class ShipCadModelState {
   // refused and the model is unchanged.
   link(faces: readonly string[]): string[] {
     const result = link(this.#model, faces);
-    if (result.model !== this.#model) {
-      this.#model = result.model;
-      this.#onChange();
-    }
+    this.#commit(result.model);
     return result.selection;
   }
   // Removes every panel holding a selected face, with its twin panel.
   unlink(faces: readonly string[]) {
     const next = unlink(this.#model, faces);
-    if (next === this.#model) return;
-    this.#model = next;
-    this.#onChange();
+    this.#commit(next);
   }
 }

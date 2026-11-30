@@ -127,6 +127,23 @@ describe("validateModel", () => {
     expect(issues({ ...seed, parts: [], nodes: [], faces: [] })).toEqual([]);
   });
 
+  it("rejects distinct overlapping faces in one mesh but permits layered meshes", () => {
+    const first = seed.faces[0];
+    const duplicate = { ...first, id: id("duplicate-face") };
+    expect(issues({ ...seed, faces: [...seed.faces, duplicate] })).toContain(
+      `Faces overlap: ${first.id}, ${duplicate.id}`,
+    );
+    const other = seedModel(14, "other");
+    expect(
+      issues({
+        parts: [...seed.parts, ...other.parts],
+        nodes: [...seed.nodes, ...other.nodes],
+        faces: [...seed.faces, ...other.faces],
+        panels: [],
+      }),
+    ).toEqual([]);
+  });
+
   it("rejects an identity used twice, whatever the kinds", () => {
     const twice: Model = {
       ...seed,

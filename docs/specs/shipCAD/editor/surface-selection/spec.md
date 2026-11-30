@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:13:11Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-30T16:38:06Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -15,31 +15,36 @@ Ship designers use the [Editor](../spec.md) to select individual triangular face
 
 ## Blueprint
 
-Select Surface picks triangular faces. The [Editor stage input rules](../spec.md#blueprint) apply to the surface field. Clicking and hovering both target the topmost drawn selectable face at the pointer, including where faces overlap or share an edge. Keyboard traversal can reach faces covered by others.
+Select Surface and [Remove Face](../remove-face/spec.md) share stage face targeting and grouping.
 
-As the pointer moves, the editor writes the hit face as the shared [Selection](../../selection/spec.md) hover candidate. The candidate clears on a miss, on leaving the surface field, or on leaving Select Surface. The stage distinguishes unselected, selected, hovered, and selected-and-hovered faces while keeping their shading visible.
+### Stage face targeting
 
-Switching modes preserves the remembered face selection. Mirrored faces can be selected independently under Selection. A stage selection click focuses the surface selector, which owns the stage Escape action. When an text-entry control has focus, Escape in that control leaves the face selection as it was.
+Pointer movement and clicks hit-test their own position against the current faces; a click never relies on the previous hover. The topmost drawn selectable face at that position wins, including where faces overlap or share an edge. On pointer movement, that individual face becomes the shared [Selection](../../selection/spec.md) hover candidate. Clear the candidate on a miss or when the pointer leaves the surface field. A stage click gives focus to the active tool's stage control and supplies the hit face, if any, as its candidate.
 
-The stage keeps a keyboard position independently of the selected set. A stage click that selects a face moves the position to that face. Clearing or deselecting a face leaves the position in place. The [Editor stage input rules](../spec.md#blueprint) set the traversal order. The following keys with the stage selector focused replace the current surface selection with one face and retain focus.
+Both tools target the hit face's unit: one face if it belongs to no [panel](../body-shaping/panels/spec.md), or all the faces of its panel. Distinct twin panels are separate units. A self-twin panel is one unit holding the faces of both sides.
 
-| Key | Face selected |
+Each unit is one keyboard stop at the place of its first face in model face order; skip its other faces. Keyboard traversal can reach occluded units. The following keys act unmodified with the active tool's stage control focused and retain focus on it. They identify a target; the active tool defines what targeting does.
+
+| Key | Target |
 | --- | --- |
-| Unmodified `ArrowRight` or `ArrowDown` | Next face from the keyboard position in that order. |
-| Unmodified `ArrowLeft` or `ArrowUp` | Previous face from the keyboard position in that order. |
-| `Home`, `End` | First or last face, respectively. |
-| `Enter`, `Space` | Face at the keyboard position. |
+| `ArrowRight` or `ArrowDown` | Next stop from the keyboard position. |
+| `ArrowLeft` or `ArrowUp` | Previous stop from the keyboard position. |
+| `Home`, `End` | First or last stop, respectively. |
+| `Enter`, `Space` | Stop at the keyboard position. |
 
-Keyboard selection moves the position to the face selected.
+### Select Surface
 
-The faces of a [panel](../body-shaping/panels/spec.md) are selected together. A unit is a face that belongs to no panel, or all the faces of one panel. Wherever this spec or the Editor stage input rules select, toggle, traverse or hover a face, they act on that face's unit. [Surface options](tool-options/spec.md) holds the Link and Unlink commands for the selected faces.
+The [Editor stage input rules](../spec.md#blueprint) apply to the surface field. The stage distinguishes unselected, selected, hovered, and selected-and-hovered faces while keeping their shading visible. Leaving Select Surface clears its hover candidate. Switching modes preserves the remembered face selection. Mirrored faces can be selected independently under Selection. The surface selector owns the stage Escape action; Escape in a focused text-entry control leaves the face selection as it was.
+
+The stage keeps a keyboard position independently of the selected set. A stage click that selects a face moves the position to its stop. Clearing or deselecting a face leaves the position in place. Both traversal and activation keys replace the current surface selection with the targeted unit and move the keyboard position to that stop.
+
+Select Surface applies the Editor's selection and toggle gestures and its stage hover marking to the hit face's unit. [Surface options](tool-options/spec.md) holds the Link and Unlink commands for the selected faces.
 
 | Panel rule | Behaviour |
 | --- | --- |
 | Selection | The shared Selection still holds faces. Selecting a panel adds a reference to each of its faces, in model face order; deselecting it removes them all. A face inside a panel cannot be selected on its own; Unlink is the way back to its single faces. |
-| Twin panel | Selecting a panel leaves its twin panel unselected. A panel that is its own twin is one unit holding the faces of both sides. |
+| Twin panel | Selecting a panel leaves its distinct twin panel unselected. |
 | Hover | The hover candidate stays the one face under the pointer. The stage shows every face of that face's panel as hovered. |
-| Keyboard | A panel is one stop in the traversal order, at the place of its first face in model face order; its other faces are skipped. The keyboard position rests on that stop. |
 | Inner edges | The stage draws each edge shared by two faces of one panel dashed, whichever of the unselected, selected and hovered states the panel is in. Every other face edge stays solid. |
 
 ## Scenarios
@@ -83,8 +88,8 @@ Feature: Surface selection
     When I move the pointer out of the surface field
     Then no face is hovered and the face remains selected
 
-  Scenario: Escape from an text-entry control
-    Given Select Surface is active with two faces selected and an text-entry control focused
+  Scenario: Escape from a text-entry control
+    Given Select Surface is active with two faces selected and a text-entry control focused
     When I press Escape in that control
     Then both faces remain selected
 

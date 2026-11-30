@@ -62,7 +62,7 @@ HEAD and selects the checks that fit, through the same recorded runner:
 | Anything else                                                                   | adds `check:types`, `test`                | 25 s         |
 | Design System docs (`packages/design-system-docs/`)                             | adds `build`                             |              |
 | Browser tests, their helpers, `playwright.config.ts`                            | adds `build`, `test:browser`              | 2 min        |
-| Firestore rules/indexes, Firebase config or client, leaderboard schema, backend tests | adds `test:rules`, `test:competition` (Java emulators) | 1.5 min |
+| Firestore rules/indexes, Firebase config or client, leaderboard schema, Firebase tests and their shared helpers | adds `test:rules`, `test:competition` (Java emulators) | 1.5 min |
 
 Full `pnpm verify` is for a release, following the Release section. Do not run it,
 or the emulator and browser suites, for a commit that `verify:changed` did not

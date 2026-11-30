@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:33:54Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-30T15:49:04Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -11,17 +11,19 @@ verified:
 
 ## Context
 
-Tool options is the pane of the [Editor](../spec.md)'s right-docked side sheet. It shows the options of the active selection tool.
+Tool options is the pane of the [Editor](../spec.md)'s right-docked side sheet. It shows the options of the active tool.
 
 ## Blueprint
 
-The `Tool options` sheet occupies the [right-hand Standard dock](../../../design-system/side-sheet/spec.md#standard) and collapses to the dock's shared restore toolbar. The options pane fills the space above [Backdrop](../backdrop/spec.md), the sheet's last section. When its options overflow, the pane scrolls on its own and Backdrop stays at the bottom. The pane is titled with the active [selection tool](../../selection/tools/spec.md) and holds that tool's options.
+The `Tool options` sheet occupies the [right-hand Standard dock](../../../design-system/side-sheet/spec.md#standard) and collapses to the dock's shared restore toolbar. The options pane fills the space above [Backdrop](../backdrop/spec.md), the sheet's last section. When its options overflow, the pane scrolls on its own and Backdrop stays at the bottom. The pane is titled with the active tool, as [Selection tools](../../selection/tools/spec.md) define it, and holds that tool's options.
 
 | Active tool | Pane content |
 | --- | --- |
 | Select Node | [Node options](../node-selection/tool-options/spec.md). |
 | Select Surface | [Surface options](../surface-selection/tool-options/spec.md). |
 | Select Mesh | The text `No options`. |
+| Add Face | The status line [Add Face](../add-face/spec.md#constraints) defines. |
+| Remove Face | The instruction line [Remove Face](../remove-face/spec.md#blueprint) defines. |
 
 ### Constraints
 
