@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-12-01T04:30:30Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-01T05:41:10Z"
 verified: []
 ---
 
@@ -15,6 +15,8 @@ Add Face is the tool that grows a mesh. The designer clicks three points on the 
 
 The model is mirrored, so every new node and face comes with its twin on the other side. Faces of one mesh cover the plan [without overlapping](../body-shaping/spec.md#blueprint): a new face may meet the mesh along its edges, but never cover part of it. Layering is done with separate meshes.
 
+The centreline is where mirrored faces meet. A fixed on-screen tolerance makes it as easy to place a point on that seam at any zoom.
+
 ## Blueprint
 
 Add Face is an editing tool on the Build rail. [Selection tools](../../selection/tools/spec.md) own its activation, its `F` shortcut, its checked state and how it gives way to a selection tool. While it is active it owns stage input in place of the [Editor stage input rules](../spec.md#blueprint).
@@ -27,13 +29,15 @@ Add Face is an editing tool on the Build rail. [Selection tools](../../selection
 
 | Stage input | Effect |
 | --- | --- |
-| Pointer moves | A preview follows the pointer from the pending points: a line from one, a triangle from two, each with its mirror twin. It shows where a click would snap. The node a click would reuse is the shared hover candidate. |
-| Click a node | That node is the point. The hit is the topmost drawn node whose hit area contains the pointer, as in [Node selection](../node-selection/spec.md), among the target mesh's nodes once the target is fixed. |
-| Click anywhere else | The point is a new position: the click snapped to the `0.25`-unit `x` and `y` grid, moved to the closest position inside [Body shaping](../body-shaping/spec.md)'s ranges, at `z = 0`. A position that lands on a target-mesh node is that node. |
+| Pointer moves | A preview follows the pointer from the pending points: a line from one, a triangle from two, each with its mirror twin. It shows the same point the click would place, including the centreline snap or node reuse. The node a click would reuse is the shared hover candidate. |
+| Click a node | That node is the point, even within the centreline snap distance. The hit is the topmost drawn node whose hit area contains the pointer, as in [Node selection](../node-selection/spec.md), among the target mesh's nodes once the target is fixed. |
+| Click anywhere else | Use normal position snapping, except set `x = 0` when the pointer is at most 8 CSS px horizontally from the CAD `x = 0` centreline in the current [View](../view/spec.md). Measure to that line even when Grid is off. Beyond 8 CSS px, keep the normal snap result without excluding `x = 0`. |
 | Third point | Makes the face, unless refused. The last two points stay pending, so the faces form a strip. |
 | `Escape` with the Add Face stage control focused | Drops the pending points. Add Face stays active. |
 | `Backspace` with the Add Face stage control focused | Drops the last pending point. |
-| Arrow keys, then `Enter`, with the Add Face stage control focused | Arrows move a keyboard position one `0.25` step in `x` or `y`; `Enter` places the point there as a click would. The position starts at the last pending point, or at `x = 0`, `y = 0` without one. The preview follows whichever of the pointer and the keyboard position moved last. Space places nothing: it belongs to [View](../view/spec.md). |
+| Arrow keys, then `Enter`, with the Add Face stage control focused | Arrows move a keyboard position one `0.25` step in `x` or `y`; `Enter` places the point using normal position snapping and node reuse, without the wider pointer snap. The position starts at the last pending point, or at `x = 0`, `y = 0` without one. The preview follows whichever of the pointer and the keyboard position moved last. Space places nothing: it belongs to [View](../view/spec.md). |
+
+Normal position snapping rounds `x` and `y` to `0.25`-unit steps and clamps them to [Body shaping](../body-shaping/spec.md)'s ranges. After normal or centreline snapping, reuse the topmost drawn eligible node whose `x` and `y` exactly match the snapped position. As with direct hits, nodes from any mesh qualify until the target is fixed; then only its nodes qualify. If no eligible node matches, use a new position at `z = 0`. The wider snap applies only to Add Face pointer placement and its preview; it changes neither the grid display nor other tools.
 
 A stage click gives focus to the Add Face stage control. A click on a point that is already pending places nothing. The stage shows the nodes as Select Node does, with the selected nodes marked, and marks the pending points distinctly from both selected nodes and the hover candidate. It shows no shoulder handle.
 
@@ -89,11 +93,42 @@ Feature: Add Face
     When I press Escape
     Then no point is pending, both faces remain and Add Face is still active
 
-  Scenario: Snap to the centreline
+  Scenario Outline: Snap at exactly 8 CSS px with Grid off
     Given Add Face is active with the port transom and the transom centre pending
-    When I click empty stage at `x = 0.1`, `y = 24.1`
+    And Grid is off and the view level is <level> CSS px per CAD unit
+    When I point at empty stage at `x = <x>`, `y = 24.1`, exactly 8 CSS px horizontally from the CAD centreline
+    Then the preview puts the third point at `x = 0`, `y = 24`
+    When I click there
     Then the mesh has one new node at `x = 0`, `y = 24` without a mirror twin
     And the new face has its twin face spanning the starboard transom, the transom centre and the new node
+
+    Examples:
+      | level | x     |
+      | 16    | -0.5  |
+      | 32    | 0.25  |
+
+  Scenario: Prefer an existing node hit to the centreline snap
+    Given Add Face has one point pending and the view level is 32 CSS px per CAD unit
+    And an eligible node at `x = 0.25` is the only node hit at its centre
+    When I point at that node, 8 CSS px from the centreline
+    Then the preview ends at that node and marks it as the hover candidate
+    When I click there
+    Then that node, not a centreline position, is the second pending point
+
+  Scenario: Reuse a node at the snapped coordinates without hitting it
+    Given Add Face is active with the port transom pending at a view level of 16 CSS px per CAD unit
+    When I point at `x = 0.5`, `y = 20.1`, outside every node hit area
+    Then the preview ends at the transom centre at `x = 0`, `y = 20` and marks it as the hover candidate
+    When I click there
+    Then the transom centre is the second pending point
+
+  Scenario: Establish the target mesh by snapping to an overlapping node
+    Given Add Face is active with no points pending and no fixed target mesh at a view level of 16 CSS px per CAD unit
+    And two meshes each have a centreline node at `x = 0`, `y = 20`
+    When I point at `x = 0.5`, `y = 20.1`, outside every node hit area
+    Then the preview marks the upper mesh's node as the hover candidate
+    When I click there
+    Then the upper mesh's node is the first pending point and its mesh becomes the target
 
   Scenario: Make a face that is its own twin
     Given Add Face is active with the port transom and the starboard transom pending
@@ -101,10 +136,16 @@ Feature: Add Face
     Then one face spans both transom nodes and the new centreline node
     And no twin face is made
 
-  Scenario: Keep new nodes clear of the centreline and inside the ranges
-    Given Add Face is active with no point pending
-    When I move the pointer to `x = 0.2`, `y = 40`
-    Then the preview shows the point at `x = 0.25`, `y = 32`
+  Scenario Outline: Keep the screen-space snap and range clamp across zoom levels
+    Given Add Face is active with the port transom pending at a view level of <level> CSS px per CAD unit
+    And the view is panned so the aft limit is in view
+    When I point at `x = 0.2`, `y = 32.4` on empty stage, <distance> CSS px horizontally from the centreline
+    Then the preview ends at `x = <snapped x>`, `y = 32`
+
+    Examples:
+      | level | distance | snapped x |
+      | 32    | 6.4      | 0         |
+      | 64    | 12.8     | 0.25      |
 
   Scenario: Refuse a face that overlaps the mesh
     Given Add Face is active with the port wing tip and the port wing root pending
@@ -131,6 +172,12 @@ Feature: Add Face
     Given Add Face is active with the Add Face stage control focused and the port wing root, at `x = -4`, `y = 13`, as the only pending point
     When I press ArrowDown four times and then Enter
     Then the second pending point is the new position `x = -4`, `y = 14`
+
+  Scenario: Keep a keyboard step inside the pointer snap distance
+    Given Add Face is active with an empty target mesh, no point pending and the Add Face stage control focused
+    And the view level is 16 CSS px per CAD unit
+    When I press ArrowRight and then Enter
+    Then the first pending point is `x = 0.25`, `y = 0`, even though that is only 4 CSS px from the centreline
 
   Scenario: Leave Add Face with a point pending
     Given Add Face is active with one new position pending and two nodes in the remembered node selection

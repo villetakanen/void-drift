@@ -128,8 +128,8 @@ moves from slots to parts.
 
 ### Retiring the utility artwork page
 
-- Once its sections have homes, the page goes. Open: redirect
-  `/lab/utility-artwork` to its successor, since frozen studies link to it.
+- Once its sections have homes, the page goes without a redirect for
+  `/lab/utility-artwork`. Pre-alpha URLs are not stable; see the [Web spec](../specs/web/spec.md).
 - The two study components stay with their studies, or the studies are
   captured as images once nothing else uses them.
 - The Ion Point Defence and Light Ion Cannon specs change their encounter host

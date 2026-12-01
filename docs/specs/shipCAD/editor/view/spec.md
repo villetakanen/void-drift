@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-12-01T04:30:30Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-01T12:12:17Z"
 verified: []
 ---
 
@@ -69,7 +69,7 @@ The readout shows the level as `<level> px/u` whichever input changed it. It ann
 
 ### Fit to model
 
-Fit to model frames the bounding box, in plan, of every node and every placed cockpit's drawn shape. The view centre becomes the centre of that box. The level becomes the largest level at which the box fits inside the stage with 32 CSS px to spare on every side, or `2` if it fits at no level. Fit ignores what overlays the stage.
+Fit to model takes the bounding box, in plan, of every node and every placed cockpit's drawn shape. It clamps the box midpoint to the view centre bounds below, independently on each axis. With that clamped centre, Fit chooses the largest listed level at which the box fits inside the stage with at least 32 CSS px to spare on every side, or `2` if no level meets that padding. Fit ignores what overlays the stage.
 
 A model with no nodes and no cockpits fits to level `8` with the view centre at the CAD origin.
 
@@ -77,11 +77,11 @@ A model with no nodes and no cockpits fits to level `8` with the view centre at 
 
 | Rule | Behaviour |
 | --- | --- |
-| Opening view | The editor opens with Fit to model applied once, to the [opened model](../../spec.md#constraints) at the stage's opening size. |
+| Opening view | The editor applies [Fit to model](#fit-to-model) once, to the [opened model](../../spec.md#constraints) at the stage's opening size. |
 | Page session | The view lasts for the page session. It is in neither the model draft nor `localStorage`, and a reload returns to the opening view of the restored model. |
 | View only | A view change changes neither the model, the [Selection](../../selection/spec.md), the mode, the active tool, pending points, the Backdrop settings nor the draft. |
 | No following | Only View input, the View controls, a stage resize and opening the editor change the view. Selecting, keyboard traversal and model edits never move it, including when their target is outside the stage. |
-| Pan bounds | The view centre stays inside [Body shaping](../body-shaping/spec.md)'s `x` and `y` ranges, so part of the space a node can occupy is always on the stage. A pan stops at the bound on each axis independently. A zoom whose anchor would carry the view centre past a bound stops the centre at the bound. |
+| View centre bounds | The view centre stays inside [Body shaping](../body-shaping/spec.md)'s signed `x` and `y` node ranges, so part of the space a node can occupy is always on the stage. A pan stops at the bound on each axis independently. A zoom whose anchor would carry the view centre past a bound stops the centre at the bound. |
 | Stage resize | A change in the stage's size, including from collapsing or restoring the [Tool options](../tool-options/spec.md) sheet, keeps the level and the view centre. It does not fit again. |
 | Constant screen size | Node marks, selection and hover marks, pending-point marks, Add Face's preview lines, grid and centreline line widths, node hit areas and the shoulder handle with its offset from the node are sized in CSS px and are the same at every level. Faces, meshes and cockpits are hit by their drawn shape in the current view. |
 | Pointer state | After a view change, whatever follows the pointer matches the CAD point now under it: the hover candidate, Add Face's preview and Remove Face's pointer aim. Keyboard positions and keyboard aim are CAD positions and stay where they are. |
@@ -203,6 +203,11 @@ Feature: View
       | -20   | 20    | -30   | 26    | 8     | -2       |
       | -10   | 10    | -15   | 15    | 16    | 0        |
       | -10   | 10    | -11.5 | 11.5  | 32    | 0        |
+
+  Scenario: Open with a cockpit beyond the node ranges
+    Given the saved model contains only a fighter cockpit placed at x = 100, y = -100
+    When I open ShipCAD with a stage 1200 CSS px wide and 900 CSS px high
+    Then the level is 4 and the view centre is x = 28, y = -32
 
   Scenario: Fit an empty model
     Given the model has one empty mesh, no nodes and no cockpits

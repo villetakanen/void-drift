@@ -59,6 +59,7 @@ import {
   matchToolRailShortcut,
 } from "../ui/tool-rail";
 import WorkbenchShell from "../ui/WorkbenchShell.svelte";
+import { addFacePointAt, centrelineDistanceCss } from "./add-face-placement";
 import BackdropLayers from "./BackdropLayers.svelte";
 import BackdropSection from "./BackdropSection.svelte";
 import { BackdropState } from "./backdrop-state.svelte";
@@ -478,29 +479,14 @@ function fallbackMesh() {
 }
 function pointAt(
   point: { x: number; y: number },
-  pointer: boolean,
+  pointer: { clientX: number; clientY: number } | null,
 ): AddFacePoint {
-  if (pointer) {
-    const nodes = model.nodes.filter(
-      (node) => !targetMesh || node.mesh === targetMesh,
-    );
-    const node = [...nodes]
-      .reverse()
-      .find((n) => Math.hypot(n.x - point.x, n.y - point.y) <= nodePickRadius);
-    if (node) return { kind: "node", id: node.id };
-  }
-  const position = snapAddFacePosition(point);
-  const node = [...model.nodes]
-    .reverse()
-    .find(
-      (n) =>
-        (!targetMesh || n.mesh === targetMesh) &&
-        n.x === position.x &&
-        n.y === position.y,
-    );
-  return node
-    ? { kind: "node", id: node.id }
-    : { kind: "position", ...position };
+  const rect = stageElement?.getBoundingClientRect();
+  const distance =
+    pointer && rect
+      ? centrelineDistanceCss(pointer.clientX, rect, stageWidth, view)
+      : null;
+  return addFacePointAt(point, model.nodes, targetMesh, view.level, distance);
 }
 function setCandidate(point: AddFacePoint | null) {
   candidate = point;
@@ -693,7 +679,7 @@ function refreshPointer() {
   if (!pointerPosition || !pointerCandidate || panDrag) return;
   const point = stagePoint(pointerPosition);
   if (!point) return;
-  if (addingFace) setCandidate(pointAt(point, true));
+  if (addingFace) setCandidate(pointAt(point, pointerPosition));
   else {
     const hit = hitTestElement(
       model,
@@ -800,10 +786,11 @@ function endPan(event: PointerEvent) {
   suppressClick = event.type === "pointerup";
   deferPanLeave = true;
   pointerPosition = { clientX: event.clientX, clientY: event.clientY };
-  if (
-    !selector?.contains(document.elementFromPoint(event.clientX, event.clientY))
-  )
-    pointerCandidate = false;
+  const inside = selector?.contains(
+    document.elementFromPoint(event.clientX, event.clientY),
+  );
+  if (!inside) pointerCandidate = false;
+  else if (addingFace && pointerCandidate) refreshPointer();
   event.stopPropagation();
 }
 function activateRemoveFace(id: string, keyboard: boolean) {
@@ -849,11 +836,11 @@ function stageClick(event: MouseEvent) {
     return;
   }
   if (addingFace) {
-    const placed = pointAt(point, true);
+    const placed = pointAt(point, event);
     const pos = pointPosition(placed);
     keyboardPosition = { x: pos.x, y: pos.y };
     placePoint(placed);
-    setCandidate(pointAt(point, true));
+    setCandidate(pointAt(point, event));
     pointerPosition = { clientX: event.clientX, clientY: event.clientY };
     pointerCandidate = true;
     selector?.focus();
@@ -951,8 +938,8 @@ function stageKey(event: KeyboardEvent) {
       candidate = null;
       selection.clearHover();
     } else if (event.key === "Enter") {
-      placePoint(pointAt(keyboardPosition, false));
-      setCandidate(pointAt(keyboardPosition, false));
+      placePoint(pointAt(keyboardPosition, null));
+      setCandidate(pointAt(keyboardPosition, null));
     } else if (
       ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
     ) {
@@ -972,7 +959,7 @@ function stageKey(event: KeyboardEvent) {
               ? -0.25
               : 0),
       });
-      setCandidate(pointAt(keyboardPosition, false));
+      setCandidate(pointAt(keyboardPosition, null));
     } else return;
     pointerCandidate = false;
     event.preventDefault();
@@ -1480,7 +1467,7 @@ $effect(() => {
             return;
           }
           if (addingFace) {
-            setCandidate(point ? pointAt(point, true) : null);
+            setCandidate(point ? pointAt(point, event) : null);
             return;
           }
           const hit = point
