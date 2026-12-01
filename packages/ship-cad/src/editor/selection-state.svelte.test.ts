@@ -238,13 +238,14 @@ describe("ShipCadModelState", () => {
     const cockpit = {
       kind: "cockpit" as const,
       id: "cockpit",
+      name: "Cockpit",
       ship: "fighter" as const,
       x: 0,
       y: 18,
     };
     const state = new ShipCadModelState(() => {}, [cockpit]);
     expect(state.model.parts).toEqual([
-      { kind: "mesh", id: PRIMARY_BODY_ID },
+      { kind: "mesh", id: PRIMARY_BODY_ID, name: "Hull" },
       cockpit,
     ]);
     expect(

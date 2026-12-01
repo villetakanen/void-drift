@@ -140,7 +140,10 @@ test("each tool shows its own options and keeps the node selection", async ({
   await expect(
     sheet.getByRole("heading", { name: "Select Mesh" }),
   ).toBeVisible();
-  await expect(sheet.getByText("No options")).toBeVisible();
+  await expect(
+    sheet.getByRole("group", { name: "Mesh options" }).getByRole("button"),
+  ).toHaveText(["Add mesh", "Raise", "Lower"]);
+  await expect(sheet.getByText("No options")).toHaveCount(0);
   await rail("Select Node").click();
   await expect(selected).toHaveText(["body/nose", "body/spine"]);
   await expect(zHeight).toHaveAttribute("aria-valuetext", "0.0 u");
@@ -395,7 +398,7 @@ test("overflowing options scroll in the pane while Backdrop stays at the bottom"
     el.scrollTop = el.scrollHeight;
   });
   expect(await pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  await expect(zHeight).toBeInViewport();
+  await expect(sheet.getByRole("button", { name: "Unlock" })).toBeInViewport();
   expect(await backdrop.boundingBox()).toEqual(before);
   expect(await bottomGap()).toBeLessThan(2);
   // Only the pane scrolled: the sheet body stayed put.

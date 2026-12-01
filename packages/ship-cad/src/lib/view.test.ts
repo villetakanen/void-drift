@@ -16,7 +16,7 @@ import {
 const stage = { width: 1200, height: 800 };
 const view: View = { level: 8, centre: { x: 0, y: 0 } };
 const empty: Model = {
-  parts: [{ kind: "mesh", id: "body" }],
+  parts: [{ kind: "mesh", id: "body", name: "Mesh" }],
   nodes: [],
   faces: [],
   panels: [],
@@ -120,6 +120,7 @@ describe("fit", () => {
     const cockpit = {
       kind: "cockpit" as const,
       id: "cockpit",
+      name: "Cockpit",
       ship: "fighter" as const,
       x: 100,
       y: -100,
@@ -143,6 +144,7 @@ describe("fit", () => {
       const cockpit = {
         kind: "cockpit" as const,
         id: "cockpit",
+        name: "Cockpit",
         ship,
         x: 12,
         y: 8,

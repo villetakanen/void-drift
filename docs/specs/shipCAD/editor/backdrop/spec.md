@@ -114,7 +114,7 @@ Feature: Backdrop
     Then the sky appears behind the grid
     And the same two nodes are selected and Z height shows the same value
     When I choose Select Surface on the rail
-    Then the first section shows No options and Backdrop below it still shows Practice sky on
+    Then the first section shows the Surface options and Backdrop below it still shows Practice sky on
 
   Scenario: Collapse and restore the sheet
     Given Grid is off, Practice sky is on and a reference image is showing

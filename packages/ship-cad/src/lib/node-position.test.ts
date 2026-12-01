@@ -3,7 +3,13 @@ import { assessAddFace } from "./add-face";
 import { seedModel } from "./body";
 import type { Model, NodeAxis } from "./model-schema";
 import { modelProblem } from "./model-validity";
-import { readout, setNodeAxis } from "./node-position";
+import {
+  readout,
+  setNodeAxis,
+  setNodeSlide,
+  unlockNodes,
+} from "./node-position";
+import { splitEdge } from "./split-edge";
 
 const id = (local: string) => `body/${local}`;
 const seed = seedModel();
@@ -169,6 +175,152 @@ describe("setNodeAxis", () => {
     expect(at(set(["port-wing-tip"], "z", 3, linked), "port-wing-tip").z).toBe(
       3,
     );
+  });
+});
+
+describe("edge lock edits", () => {
+  it("stops at the exact step before a neighbour", () => {
+    const a = splitEdge(
+      seed,
+      [id("port-wing-tip"), id("port-wing-root")],
+      0.4,
+      "a",
+    );
+    if (!a.ok) throw new Error("First split refused");
+    const lock = a.model.nodes.find((n) => n.id === id("a/1"))?.edgeLock;
+    if (!lock) throw new Error("Missing lock");
+    const b = splitEdge(a.model, [id("a/1"), lock.end], 0.25, "b");
+    if (!b.ok) throw new Error("Second split refused");
+    expect(a.t).toBe(0.6);
+    expect(b.t).toBe(0.7);
+    const next = setNodeSlide(b.model, [id("b/1")], 0.6);
+    expect(next.nodes.find((n) => n.id === id("b/1"))?.edgeLock?.t).toBe(0.65);
+  });
+
+  it("does not swap mirrored locked nodes across the centreline", () => {
+    const start = seed.nodes.find((n) => n.id === id("port-shoulder"));
+    const end = seed.nodes.find((n) => n.id === id("starboard-shoulder"));
+    if (!start || !end) throw new Error("Missing anchors");
+    const base = {
+      ...seed,
+      faces: [],
+      panels: [],
+      nodes: seed.nodes.map((n) =>
+        n.id === start.id
+          ? { ...n, x: -10 }
+          : n.id === end.id
+            ? { ...n, x: 10 }
+            : n,
+      ),
+    };
+    const locked = [1, -1].map((side) => ({
+      id: id(side === 1 ? "lock-a" : "lock-b"),
+      mesh: start.mesh,
+      mirror: id(side === 1 ? "lock-b" : "lock-a"),
+      x: -5 * side,
+      y: start.y,
+      z: start.z,
+      edgeLock: {
+        start: side === 1 ? start.id : end.id,
+        end: side === 1 ? end.id : start.id,
+        t: 0.25,
+      },
+    }));
+    const model = { ...base, nodes: [...base.nodes, ...locked] };
+    const next = setNodeSlide(model, [id("lock-a")], 0.75);
+    expect(next.nodes.find((n) => n.id === id("lock-a"))?.edgeLock?.t).toBe(
+      0.45,
+    );
+  });
+  it("sets multiple locked nodes to a shared slide value", () => {
+    const a = splitEdge(seed, [id("nose"), id("port-shoulder")], 0.5, "a");
+    if (!a.ok) throw new Error("First split refused");
+    const b = splitEdge(
+      a.model,
+      [id("port-wing-root"), id("port-transom")],
+      0.5,
+      "b",
+    );
+    if (!b.ok) throw new Error("Second split refused");
+    const next = setNodeSlide(b.model, [id("a/1"), id("b/1")], 0.6);
+    for (const local of ["a/1", "a/2", "b/1", "b/2"])
+      expect(
+        next.nodes.find((n) => n.id === id(local))?.edgeLock?.t,
+      ).toBeCloseTo(0.6);
+    expect(modelProblem(next)).toBeNull();
+  });
+
+  it("clamps before a neighbouring locked node and steps onto the grid after unlock", () => {
+    const a = splitEdge(seed, [id("nose"), id("port-shoulder")], 0.6, "a");
+    if (!a.ok) throw new Error("First split refused");
+    const lock = a.model.nodes.find((n) => n.id === id("a/1"))?.edgeLock;
+    if (!lock) throw new Error("Missing lock");
+    const b = splitEdge(a.model, [id("a/1"), lock.end], 0.5, "b");
+    if (!b.ok) throw new Error("Second split refused");
+    const next = setNodeSlide(b.model, [id("a/1")], 0.9);
+    expect(
+      next.nodes.find((n) => n.id === id("a/1"))?.edgeLock?.t,
+    ).toBeLessThan(b.t);
+    expect(modelProblem(next)).toBeNull();
+    const unlocked = unlockNodes(a.model, [id("a/1")]);
+    const before = unlocked.nodes.find((n) => n.id === id("a/1"));
+    if (!before) throw new Error("Missing node");
+    const edited = setNodeAxis(
+      unlocked,
+      [before.id],
+      "x",
+      Math.abs(before.x) + 0.25,
+    );
+    const after = edited.nodes.find((n) => n.id === before.id);
+    expect(after?.x).not.toBe(before.x);
+    expect(Math.abs((after?.x ?? 0) * 4) % 1).toBe(0);
+    expect(modelProblem(edited)).toBeNull();
+  });
+  it("follows mirrored anchors on all axes, slides and unlocks without snapping", () => {
+    const a = seed.nodes.find((n) => n.id === id("port-shoulder"));
+    const b = seed.nodes.find((n) => n.id === id("port-wing-tip"));
+    if (!a || !b) throw new Error("Missing anchors");
+    const locked = ["port", "starboard"].map((side) => {
+      const start = seed.nodes.find((n) => n.id === id(`${side}-shoulder`));
+      const end = seed.nodes.find((n) => n.id === id(`${side}-wing-tip`));
+      if (!start || !end) throw new Error("Missing anchors");
+      return {
+        id: id(`${side}-locked`),
+        mesh: start.mesh,
+        mirror: id(`${side === "port" ? "starboard" : "port"}-locked`),
+        x: start.x + 0.3 * (end.x - start.x),
+        y: start.y + 0.3 * (end.y - start.y),
+        z: 0,
+        edgeLock: { start: start.id, end: end.id, t: 0.3 },
+      };
+    });
+    let model: Model = { ...seed, nodes: [...seed.nodes, ...locked] };
+    expect(modelProblem(model)).toBeNull();
+    for (const [axis, value] of [
+      ["x", 12],
+      ["y", 1],
+      ["z", 2],
+    ] as const)
+      model = setNodeAxis(model, [a.id], axis, value);
+    const start = model.nodes.find((n) => n.id === a.id);
+    const end = model.nodes.find((n) => n.id === b.id);
+    const follower = model.nodes.find((n) => n.id === id("port-locked"));
+    if (!start || !end || !follower) throw new Error("Missing nodes");
+    for (const axis of ["x", "y", "z"] as const)
+      expect(follower[axis]).toBeCloseTo(
+        start[axis] + 0.3 * (end[axis] - start[axis]),
+      );
+    model = setNodeSlide(model, [follower.id], 0.45);
+    expect(
+      model.nodes.find((n) => n.id === id("starboard-locked"))?.edgeLock?.t,
+    ).toBeCloseTo(0.45);
+    const before = model.nodes.map(({ x, y, z }) => ({ x, y, z }));
+    model = unlockNodes(model, [follower.id]);
+    expect(model.nodes.map(({ x, y, z }) => ({ x, y, z }))).toEqual(before);
+    expect(
+      model.nodes.find((n) => n.id === id("starboard-locked"))?.edgeLock,
+    ).toBeUndefined();
+    expect(modelProblem(model)).toBeNull();
   });
 });
 

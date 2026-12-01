@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { BodyBounds, CadPoint2D, ResolvedFace } from "./model";
 import {
   DEFAULT_HEIGHT,
+  FIRST_MESH_NAME,
   MIRROR_X_MIN,
   type Model,
   type ModelFace,
@@ -182,7 +183,12 @@ export function seedModel(
     mesh,
     nodes: nodes.map((node) => scoped(mesh, node)) as ModelFace["nodes"],
   }));
-  return { parts: [{ kind: "mesh", id: mesh }], nodes, faces, panels: [] };
+  return {
+    parts: [{ kind: "mesh", id: mesh, name: FIRST_MESH_NAME }],
+    nodes,
+    faces,
+    panels: [],
+  };
 }
 
 export function faceCentroid(face: ResolvedFace): CadPoint2D {

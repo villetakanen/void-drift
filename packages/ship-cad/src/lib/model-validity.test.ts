@@ -39,6 +39,43 @@ const withNodes = (
 });
 const issues = (model: Model) => validateModel(model).issues;
 
+describe("edge lock validity", () => {
+  it("accepts interpolated off-step positions and rejects broken locks", () => {
+    const start = seed.nodes.find((node) => node.id === id("nose"));
+    const end = seed.nodes.find((node) => node.id === id("spine"));
+    if (!start || !end) throw new Error("Missing seed anchors");
+    const locked = {
+      id: id("locked"),
+      mesh: start.mesh,
+      mirror: null,
+      x: 0,
+      y: start.y + 0.3 * (end.y - start.y),
+      z: start.z + 0.3 * (end.z - start.z),
+      edgeLock: { start: start.id, end: end.id, t: 0.3 },
+    };
+    const model = { ...seed, nodes: [...seed.nodes, locked] };
+    expect(issues(model)).toEqual([]);
+    expect(modelSchema.safeParse(model).success).toBe(true);
+    expect(
+      issues(withNodes(model, { [locked.id]: { y: locked.y + 1 } })),
+    ).toContain(`Edge lock position differs: ${locked.id}`);
+    expect(
+      issues(
+        withNodes(model, {
+          [locked.id]: { edgeLock: { ...locked.edgeLock, start: locked.id } },
+        }),
+      ),
+    ).toContain(`Invalid edge lock: ${locked.id}`);
+    expect(
+      modelSchema.safeParse(
+        withNodes(model, {
+          [locked.id]: { edgeLock: { ...locked.edgeLock, t: 1 } },
+        }),
+      ).success,
+    ).toBe(false);
+  });
+});
+
 describe("derived facts", () => {
   it("resolves each face's vertices, normal, side and shade from its nodes", () => {
     const faces = resolveFaces(seed);
@@ -119,8 +156,22 @@ describe("validateModel", () => {
       ...seed,
       parts: [
         ...seed.parts,
-        { kind: "cockpit", id: "a", ship: "fighter", x: 0, y: 4 },
-        { kind: "cockpit", id: "b", ship: "scout", x: 0, y: 10 },
+        {
+          kind: "cockpit",
+          id: "a",
+          name: "Cockpit",
+          ship: "fighter",
+          x: 0,
+          y: 4,
+        },
+        {
+          kind: "cockpit",
+          id: "b",
+          name: "Cockpit",
+          ship: "scout",
+          x: 0,
+          y: 10,
+        },
       ],
     };
     expect(issues(cockpits)).toEqual([]);
@@ -149,7 +200,14 @@ describe("validateModel", () => {
       ...seed,
       parts: [
         ...seed.parts,
-        { kind: "cockpit", id: id("nose"), ship: "wasp", x: 0, y: 0 },
+        {
+          kind: "cockpit",
+          id: id("nose"),
+          name: "Cockpit",
+          ship: "wasp",
+          x: 0,
+          y: 0,
+        },
       ],
     };
     expect(issues(twice)).toEqual([`Duplicate identity: ${id("nose")}`]);
@@ -158,7 +216,16 @@ describe("validateModel", () => {
   it("rejects nodes and faces that name no mesh, or name a cockpit", () => {
     const cockpitOwner: Model = {
       ...seed,
-      parts: [{ kind: "cockpit", id: "body", ship: "fighter", x: 0, y: 0 }],
+      parts: [
+        {
+          kind: "cockpit",
+          id: "body",
+          name: "Cockpit",
+          ship: "fighter",
+          x: 0,
+          y: 0,
+        },
+      ],
     };
     expect(issues(cockpitOwner)).toContain(
       `Node names no mesh in the model: ${id("nose")}`,
@@ -239,9 +306,7 @@ describe("validateModel", () => {
     expect(issues(withNodes(seed, { [id("nose")]: { y: -32.25 } }))).toEqual([
       `Node out of range: ${id("nose")}`,
     ]);
-    expect(issues(withNodes(seed, { [id("nose")]: { y: -24.1 } }))).toEqual([
-      `Node off the 0.25 step: ${id("nose")}`,
-    ]);
+    expect(issues(withNodes(seed, { [id("nose")]: { y: -24.1 } }))).toEqual([]);
     expect(
       issues(withNodes(seed, { [id("port-shoulder")]: { z: 1 } })),
     ).toEqual([

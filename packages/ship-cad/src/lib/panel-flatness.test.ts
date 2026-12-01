@@ -6,6 +6,7 @@ import { modelProblem } from "./model-validity";
 import { setNodeAxis } from "./node-position";
 import { adjustHeights, chooseAdjustment, exactHeight } from "./panel-flatness";
 import { link, linkRefusal, linkState } from "./panels";
+import { splitEdge } from "./split-edge";
 
 const id = (local: string) => `body/${local}`;
 const face = (a: string, b: string) => id(`face:${a}:${b}`);
@@ -50,6 +51,21 @@ const valid = (model: Model) => {
 };
 
 describe("Panel flatness", () => {
+  it("keeps a split panel flat when an anchor is raised", () => {
+    const split = splitEdge(
+      seed,
+      [id("nose"), id("port-shoulder")],
+      0.5,
+      "flat",
+    );
+    expect(split.ok).toBe(true);
+    if (!split.ok) return;
+    const next = setNodeAxis(split.model, [id("nose")], "z", 4);
+    const locked = next.nodes.find((n) => n.id === id("flat/1"));
+    expect(locked?.z).toBe(2);
+    expect(z(next, "nose")).toBe(4);
+    valid(next);
+  });
   it("levels a panel that is linked with its own twin", () => {
     const model = withHeights(seed, { spine: 3 });
     const { model: next } = link(model, [
@@ -251,7 +267,7 @@ describe("Constraints order", () => {
       mirror: null,
     });
     const square: Model = {
-      parts: [{ kind: "mesh", id: "m" }],
+      parts: [{ kind: "mesh", id: "m", name: "Mesh" }],
       nodes: [
         node("a", 0, 0),
         node("b", 10, 0),

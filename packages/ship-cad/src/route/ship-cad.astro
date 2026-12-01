@@ -7,6 +7,7 @@ import "@void-drift/design-system/styles/buttons.css";
 import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import ShipCadEditor from "@void-drift/ship-cad/ShipCadEditor.svelte";
+import { COCKPIT_NAMES } from "../lib/model-schema";
 
 const fixture = Astro.url.pathname
   .replace(/\/+$/, "")
@@ -16,6 +17,7 @@ const cockpits = fixture
       {
         kind: "cockpit" as const,
         id: "cockpit",
+        name: COCKPIT_NAMES.fighter,
         ship: "fighter" as const,
         x: 0,
         y: 18,

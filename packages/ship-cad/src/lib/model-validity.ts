@@ -5,10 +5,8 @@ import {
   MIRROR_X_MIN,
   type Model,
   X_MAX,
-  X_STEP,
   Y_MAX,
   Y_MIN,
-  Y_STEP,
 } from "./model-schema";
 import { trianglesOverlap } from "./triangle-overlap";
 
@@ -16,9 +14,6 @@ import { trianglesOverlap } from "./triangle-overlap";
 // restored, and an edit never commits one.
 
 export type ModelValidity = { valid: boolean; issues: string[] };
-
-const onStep = (value: number, step: number) =>
-  Math.abs(value / step - Math.round(value / step)) < 1e-9;
 
 // Identities, ownership, mirror twins and panels: what holds the model
 // together, whatever its positions.
@@ -36,6 +31,54 @@ function structureIssues(model: Model): string[] {
   for (const node of model.nodes) {
     if (!meshes.has(node.mesh))
       issues.push(`Node names no mesh in the model: ${node.id}`);
+    const lock = node.edgeLock;
+    if (lock) {
+      const start = nodes.get(lock.start);
+      const end = nodes.get(lock.end);
+      if (
+        !start ||
+        !end ||
+        start.id === end.id ||
+        start.mesh !== node.mesh ||
+        end.mesh !== node.mesh ||
+        start.edgeLock ||
+        end.edgeLock ||
+        !Number.isFinite(lock.t) ||
+        lock.t <= 0 ||
+        lock.t >= 1
+      ) {
+        issues.push(`Invalid edge lock: ${node.id}`);
+      } else {
+        if (
+          node.mirror === null &&
+          (start.mirror !== null || end.mirror !== null)
+        )
+          issues.push(`Centreline lock needs centreline anchors: ${node.id}`);
+        if (
+          ["x", "y", "z"].some((axis) => {
+            const key = axis as "x" | "y" | "z";
+            return (
+              Math.abs(
+                node[key] - (start[key] + lock.t * (end[key] - start[key])),
+              ) > 1e-6
+            );
+          })
+        )
+          issues.push(`Edge lock position differs: ${node.id}`);
+        if (node.mirror !== null) {
+          const twinLock = nodes.get(node.mirror)?.edgeLock;
+          if (
+            !twinLock ||
+            twinLock.start !== (start.mirror ?? start.id) ||
+            twinLock.end !== (end.mirror ?? end.id) ||
+            twinLock.t !== lock.t
+          )
+            issues.push(`Mirror edge locks differ: ${node.id}`);
+        }
+      }
+    } else if (node.mirror !== null && nodes.get(node.mirror)?.edgeLock) {
+      issues.push(`Mirror edge locks differ: ${node.id}`);
+    }
     if (node.mirror === null) continue;
     const twin = nodes.get(node.mirror);
     if (
@@ -87,8 +130,6 @@ function positionIssues(model: Model): string[] {
       issues.push(`Node out of range: ${node.id}`);
     if (node.z < HEIGHT_MIN || node.z > HEIGHT_MAX)
       issues.push(`Node height out of range: ${node.id}`);
-    if (!onStep(node.x, X_STEP) || !onStep(node.y, Y_STEP))
-      issues.push(`Node off the 0.25 step: ${node.id}`);
     if (node.mirror === null) {
       if (node.x !== 0)
         issues.push(`Centreline node off the centreline: ${node.id}`);

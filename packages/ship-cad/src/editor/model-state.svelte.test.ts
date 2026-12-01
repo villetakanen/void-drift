@@ -1,5 +1,47 @@
 import { describe, expect, it, vi } from "vitest";
+import { createSelectionState } from "../lib/selection";
+import { listSplitEdges } from "../lib/split-edge";
 import { ShipCadModelState } from "./model-state.svelte";
+import { ShipCadSelection } from "./selection-state.svelte";
+
+describe("Split Edge model commit", () => {
+  it("prunes replaced faces, saves edits, and preserves selection on slide and unlock", () => {
+    const saved = vi.fn();
+    const state = new ShipCadModelState(
+      () => selection.revalidate(),
+      [],
+      null,
+      saved,
+    );
+    const selection = new ShipCadSelection(
+      () => state.model,
+      createSelectionState("surface"),
+    );
+    const face = state.model.faces[0];
+    selection.replace([{ kind: "surface", id: face.id }]);
+    const result = state.splitEdge(listSplitEdges(state.model)[0], 0.5);
+    expect(result.ok).toBe(true);
+    expect(selection.of("surface")).toEqual([]);
+    expect(saved).toHaveBeenCalledOnce();
+    const node = state.model.nodes.find((item) => item.edgeLock);
+    if (!node) throw new Error("Split did not create a locked node");
+    selection.setMode("node");
+    selection.replace([{ kind: "node", id: node.id }]);
+    state.setNodeSlide([node.id], 0.4);
+    const moved = state.model.nodes.find((item) => item.id === node.id);
+    expect(moved?.edgeLock?.t).toBeCloseTo(0.4);
+    state.unlockNodes([node.id]);
+    const unlocked = state.model.nodes.find((item) => item.id === node.id);
+    expect(unlocked?.edgeLock).toBeUndefined();
+    expect([unlocked?.x, unlocked?.y, unlocked?.z]).toEqual([
+      moved?.x,
+      moved?.y,
+      moved?.z,
+    ]);
+    expect(selection.current).toEqual([{ kind: "node", id: node.id }]);
+    expect(saved).toHaveBeenCalledTimes(3);
+  });
+});
 
 describe("Remove Face model commit", () => {
   it("notifies after each atomic cut and can rebuild the empty mesh", () => {

@@ -26,6 +26,20 @@ export function stepFrom(
   return next === 0 ? 0 : next;
 }
 
+// A directional step within limits, or no edit when no step exists outward.
+export function boundedStepFrom(
+  value: number,
+  step: number,
+  direction: 1 | -1,
+  min: number,
+  max: number,
+): number | null {
+  const next = stepFrom(value, step, direction);
+  if ((direction > 0 && next > max) || (direction < 0 && next < min))
+    return null;
+  return Math.max(min, Math.min(max, next));
+}
+
 // What Z height-style digits to show: two for an off-step value, else the
 // option's usual count.
 export function digitsFor(value: number, step: number, usual: number): number {

@@ -101,7 +101,10 @@ describe("Add Face", () => {
     const body = seedModel();
     const model = {
       ...body,
-      parts: [{ kind: "mesh" as const, id: "empty" }, ...body.parts],
+      parts: [
+        { kind: "mesh" as const, id: "empty", name: "Mesh" },
+        ...body.parts,
+      ],
     };
     const result = assessAddFace(
       model,

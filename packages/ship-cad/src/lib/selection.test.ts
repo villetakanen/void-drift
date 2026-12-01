@@ -316,10 +316,10 @@ describe("scenarios", () => {
 });
 
 describe("opening selection", () => {
-  it("opens with the first node alone selected", () => {
+  it("opens with nothing selected", () => {
     const s = openingSelection(model);
     expect(s.mode).toBe("node");
-    expect(currentSelection(s)).toEqual([listElements(model, "node")[0]]);
+    expect(currentSelection(s)).toEqual([]);
     expect(selectionOf(s, "surface")).toEqual([]);
     expect(selectionOf(s, "mesh")).toEqual([]);
   });
@@ -329,7 +329,9 @@ describe("stable identities", () => {
   it("lists unique non-empty ids for every element", () => {
     expect(model.nodes).toHaveLength(11);
     expect(model.faces).toHaveLength(10);
-    expect(model.parts).toEqual([{ kind: "mesh", id: PRIMARY_BODY_ID }]);
+    expect(model.parts).toEqual([
+      { kind: "mesh", id: PRIMARY_BODY_ID, name: "Hull" },
+    ]);
     for (const kind of ["node", "surface", "mesh"] as const) {
       const list = ids(listElements(model, kind));
       expect(new Set(list).size).toBe(list.length);
@@ -621,6 +623,7 @@ describe("placed cockpit mesh selection", () => {
   const cockpit = {
     kind: "cockpit" as const,
     id: "cockpit",
+    name: "Cockpit",
     ship: "fighter" as const,
     x: 0,
     y: 18,

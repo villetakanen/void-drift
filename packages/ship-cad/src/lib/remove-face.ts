@@ -27,9 +27,24 @@ export function removeFace(model: Model, id: string): Model {
     (node) =>
       !qualifies(node.id) || (node.mirror !== null && !qualifies(node.mirror)),
   );
+  const surviving = new Set(nodes.map((node) => node.id));
+  const unlock = new Set<string>();
+  for (const node of nodes) {
+    if (
+      node.edgeLock &&
+      (!surviving.has(node.edgeLock.start) || !surviving.has(node.edgeLock.end))
+    ) {
+      unlock.add(node.id);
+      if (node.mirror) unlock.add(node.mirror);
+    }
+  }
   return {
     ...model,
-    nodes,
+    nodes: nodes.map((node) => {
+      if (!unlock.has(node.id)) return node;
+      const { edgeLock: _lock, ...free } = node;
+      return free;
+    }),
     faces,
     panels: model.panels.filter((panel) =>
       panel.faces.every((face) => !removed.has(face)),

@@ -7,7 +7,7 @@ import {
   resolveFaces,
 } from "./model";
 import type { Model } from "./model-schema";
-import { createSelectionState, replaceSelection } from "./selection";
+import { createSelectionState } from "./selection";
 import {
   ELEMENT_KINDS,
   type ElementKind,
@@ -29,14 +29,10 @@ export function listElements(model: Model, kind: ElementKind): ElementRef[] {
   return idsOfKind(model, kind).map(({ id }) => ({ kind, id }));
 }
 
-// The opening selection: Node is active with the model's first node selected;
-// no surface and no mesh is selected. Meshes are the model's meshes and
-// cockpits in their one stable order.
-export function openingSelection(model: Model): SelectionState {
-  return replaceSelection(
-    createSelectionState("node"),
-    listElements(model, "node").slice(0, 1),
-  );
+// The opening selection: Node is active with nothing selected, whether the
+// model is seeded or restored.
+export function openingSelection(_model: Model): SelectionState {
+  return createSelectionState("node");
 }
 
 export function resolvesInModel(model: Model, ref: ElementRef): boolean {

@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:15:22Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-01T17:12:03Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -11,27 +11,29 @@ verified:
 
 ## Context
 
-Node options is the content of the [Tool options](../../tool-options/spec.md) pane while Select Node is active: three sliders that set the position of the nodes selected in [Node selection](../spec.md).
+Node options is the content of the [Tool options](../../tool-options/spec.md) pane while Select Node is active: controls for positioning the nodes selected in [Node selection](../spec.md), including nodes constrained to an edge.
 
 ## Blueprint
 
-Node options is three [`RingSlider`](../../../../design-system/inputs/spec.md#ring-slider) controls with unit `u`, in this order.
+Node options holds these [`RingSlider`](../../../../design-system/inputs/spec.md#ring-slider) controls in order, followed by an [Actions](../../../../design-system/actions/spec.md) command button named `Unlock`. All stay in the pane when unavailable.
 
-| Slider | Edits | Step |
-| --- | --- | --- |
-| `X` | The node's distance from the centreline | `0.25` |
-| `Y` | The node's `y` | `0.25` |
-| `Z height` | The node's `z` | `0.5` |
+| Slider | Edits | Unit | Step |
+| --- | --- | --- | --- |
+| `X` | The node's distance from the centreline | `u` | `0.25` |
+| `Y` | The node's `y` | `u` | `0.25` |
+| `Z height` | The node's `z` | `u` | `0.5` |
+| `Slide` | `t * 100`, from `5` to `95` inclusive | `%` | `5` |
 
-Tool options owns how an option shows shared, `Mixed` and missing values, applies edits and handles keys. [Body shaping](../../body-shaping/spec.md) owns the ranges, symmetry, valid shape and face shading; Node options defines no geometry.
+Tool options owns how an option shows shared, `Mixed` and missing values, applies edits and handles keys. [Body shaping](../../body-shaping/spec.md) owns the ranges, symmetry, valid shape, face shading and [Slide and Unlock edits](../../body-shaping/spec.md#edge-locked-nodes); Node options defines no geometry.
 
 ### Constraints
 
 | Rule | Behaviour |
 | --- | --- |
-| Mirror twins | A node and its mirror twin share all three values, so a selected pair never reads `Mixed`. An edit moves the twin with its node, whether or not the twin is selected. |
-| Centreline lock | While the selection includes a centreline node, X is disabled for the whole selection and still shows its value or `Mixed`. Y and Z height stay enabled. |
-| Panel heights | [Panel flatness](../../body-shaping/panels/flatness/spec.md) can give a node a height off the `0.5` step. When every selected node shares one such height, Z height shows the exact height to two decimals, with its knob there. The first arrow key or drag step moves to the next `0.5` step in that direction; later steps are `0.5`. |
+| Mirror twins | A node and its mirror twin share X, Y, Z height and, when locked, Slide, so a selected pair never reads `Mixed`. An edit applies to the twin whether or not it is selected. |
+| Centreline lock | While the selection includes a centreline node, X is disabled for the whole selection and still shows its value or `Mixed`. A centreline node alone does not disable Y or Z height. |
+| Edge lock | With any edge-locked node selected, disable X, Y and Z height for the whole selection but keep their readouts. Enable Slide only for a non-empty selection of locked nodes; otherwise show it disabled without a value. Enable Unlock when any selected node is locked. Choosing it releases all selected locks and their twins' locks without moving nodes or changing selection. |
+| Off-step values | [Panel flatness](../../body-shaping/panels/flatness/spec.md) can leave Z height off-step, and Unlock can leave any coordinate off-step. Show the common off-step value rather than rounding it to a step (show Z height to two decimals). Slide shows the common percentage as a whole number or with decimals as needed. Place the knob at the value, or at the nearer limit if an existing ratio is outside the Slide control's range. From a common off-step value, the first arrow or drag step takes the next in-range step in that direction, if one exists; later steps use the control's normal increment. |
 | Closest valid | When Body shaping applies the closest valid value instead of the requested one, the slider shows the value applied. |
 
 ## Scenarios
@@ -105,6 +107,28 @@ Feature: Node options
     Then X is disabled and shows Mixed
     When I Shift-click the nose
     Then X is enabled and shows 14
+
+  Scenario: Slide a locked node without selecting its twin
+    Given only an edge-locked node at `t = 0.30` is selected in Select Node
+    Then X, Y and Z height are disabled and Slide shows 30%
+    When I focus Slide and press ArrowUp
+    Then Slide shows 35% and both twins are at `t = 0.35` on their own anchor segments
+    And only the original node is selected
+
+  Scenario: Unlock from a mixed selection without moving a node
+    Given one edge-locked node and one free outboard node are selected in Select Node
+    Then all four sliders are disabled and Unlock is available
+    When I choose Unlock
+    Then neither selected node moves and both stay selected
+    And the locked node and its twin lose their locks
+    And X, Y and Z height are enabled if neither selected node is on the centreline
+
+  Scenario: Step a free node onto the X grid after Unlock
+    Given only an outboard edge-locked node at a distance of 2.1 from the centreline is selected in Select Node
+    When I choose Unlock
+    Then X shows 2.1 without moving the node
+    When I focus X and press ArrowUp
+    Then the node and its twin are 2.25 from the centreline if that position is valid
 
   Scenario: Apply the closest valid position
     Given Select Node is active with only the port wing root selected, 4 from the centreline

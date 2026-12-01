@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:15:22Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-01T17:12:03Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -21,13 +21,15 @@ Panel flatness adjusts heights only, after every edit of a node's position and e
 | --- | --- |
 | Flatness | After every link and every edit, each panel's nodes lie in its plane and every node is within [Body shaping](../../spec.md)'s ranges. |
 | Plan | Panels change heights only. A link or a panel adjustment never changes a node's `x` or `y`. |
+| Edge locks | A locked node's height follows its anchors, including when Link or a panel adjustment changes an anchor height. It is not independently adjustable. If both anchors lie in a panel's plane, the locked node is already on that plane at every slide ratio. If the node belongs to another panel, that panel still requires it to lie in its plane. |
 | Height edit | An edit that sets `z` pins the edited nodes and their mirror twins at the value applied. Other panel nodes move in `z`, as few as possible, to keep every panel flat. |
-| X or Y edit | The edited nodes take the plan position applied and the height their panel's plane has there. No other node moves unless a second panel through an edited node requires it. The shoulder drag is such an edit. |
+| X or Y edit | The edited free nodes take the plan position applied and the height their panel's plane has there. Other nodes move only to follow edge locks or when another panel through a moved node requires it. The shoulder drag is such an edit. |
+| Slide | The locked nodes take their interpolated `x`, `y` and `z` at the applied ratio. Keep all panels flat under the same constraints as other position edits; do not set a locked node's height independently to fit a plane. |
 | Shared nodes | An adjustment that moves a node of another panel adjusts that panel as well. |
 | Exact heights | A height a link or a panel adjustment gives a node is the plane's exact height at that node, free of the `0.5` step. A height the designer sets stays on step. |
 | Conflict | An edit that the panels, ranges, symmetry and plan limits cannot all accept applies the closest valid on-step value under Body shaping's [Valid shape](../../spec.md#blueprint) rule. |
 | Levelled link | A link that makes a panel its own twin is the exception to Link's first-selected plane: the panel takes that plane with its across-ship slope removed (`a = 0`). Heights on the centreline and the fore-and-aft tilt stay; outboard nodes move in `z`. |
-| Refused link | A link that cannot leave every panel flat with every node inside the ranges, counting the adjustments it causes in other panels, is refused: no panel is made and the model is unchanged. [Surface options](../../../surface-selection/tool-options/spec.md) reports the refusal. |
+| Refused link | A link that cannot leave every panel flat with every node inside the ranges and every edge lock satisfied, counting the adjustments it causes in other panels, is refused: no panel is made and the model is unchanged. [Surface options](../../../surface-selection/tool-options/spec.md) reports the refusal. |
 
 ### Constraints
 
@@ -83,6 +85,13 @@ Feature: Panel flatness
     When I set the port wing tip to `y = 15` in Node options
     Then both wing tips are at `y = 15`, `z = -3.75`
     And no other node has moved
+
+  Scenario: Move a locked node onto the Link plane through its anchors
+    Given a flat panel at `z = 0` holds a split edge with both anchors in the panel
+    And I select a face at `z = 2` first and that panel second, with no other panel constraining their nodes
+    When I choose Link
+    Then both anchors and the locked node rise to `z = 2` without changing the slide ratio
+    And the new panel is flat
 
   Scenario: Tilt a panel that spans the centreline
     Given the seeded model at `z = 0` with the port and starboard faces spanning the nose and a shoulder linked into one panel

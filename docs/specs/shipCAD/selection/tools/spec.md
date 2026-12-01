@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T15:49:04Z"
+  at: "2026-12-01T17:12:03Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T14:20:50Z"
@@ -24,6 +24,7 @@ The selection tools are one feature: three mode tools that each do one thing to 
 | Selection mode | 3 | Select Mesh | Select Mesh | `M` |
 | Build | 1 | [Add Face](../../editor/add-face/spec.md) | Select Node | `F` |
 | Build | 2 | [Remove Face](../../editor/remove-face/spec.md) | Select Surface | `R` |
+| Build | 3 | [Split Edge](../../editor/split-edge/spec.md) | Select Node | `E` |
 
 The tool surface has one active tool: a selection tool or a Build tool. A Build tool sets the mode in the table, which supplies its current selection and the kind of its hover candidate, but does not activate the corresponding selection tool. Where a ShipCAD spec says Select Node, Select Surface or Select Mesh is active, it means the tool, not just the mode.
 
@@ -48,7 +49,7 @@ Each icon is crisp inline geometric SVG drawn in the editor; ShipCAD loads no ic
 | One effect | Activation from a rail or a shortcut makes the tool the active tool, calls Set mode and calls no other selection operation. An empty remembered selection stays empty. |
 | One active tool | Activating a different tool leaves the old one, including when both use the same selection mode. A mode set from another workbench surface makes that mode's selection tool active. Leaving a Build tool changes no kind's remembered selection; the Build tool owns what else it drops. |
 | Re-activation | Activating the tool that is already active changes neither the mode nor any selection. |
-| Shortcuts | `N`, `S`, `M`, `F` and `R` activate their tool from anywhere in the window, in either letter case. They are always on. |
+| Shortcuts | `N`, `S`, `M`, `F`, `R` and `E` activate their tool from anywhere in the window, in either letter case. They are always on. |
 | Shortcut skips | A shortcut does nothing when the key event targets a text-entry control (an input other than range, button, checkbox or radio; a textarea; a select; contenteditable content), when Ctrl, Meta or Alt is held, when the key is auto-repeating, or when its tool is unavailable. Range, button, checkbox and radio inputs do not block it. |
 | Focus handoff | After activation: if focus was in either rail, it is on the chosen tool; if focus was on a stage control, it moves to the chosen tool's stage control; if focus was on a [Tool options](../../editor/tool-options/spec.md) control that the tool change removes, it moves to the chosen tool's stage control; anywhere else, focus stays where it was. |
 
@@ -61,7 +62,7 @@ Feature: Selection tools
     Given no mode has been chosen
     When the editor opens with ShipCAD's opening selection
     Then the Selection mode rail lists Select Node, Select Surface and Select Mesh in that order with Select Node checked
-    And the Build rail below it lists Add Face then Remove Face, both unchecked
+    And the Build rail below it lists Add Face, Remove Face and Split Edge in that order, all unchecked
 
   Scenario: Switch modes from the rail and the keyboard
     Given Select Node is active
@@ -114,6 +115,12 @@ Feature: Selection tools
     When I press S
     Then Select Surface alone is checked with stage focus and the same face selected
     And Tool options shows Link and Unlink again
+
+  Scenario: Switch from Select Node to Split Edge without changing the backing selection
+    Given Select Node has stage focus with two nodes selected and the model has faces
+    When I press E
+    Then Split Edge alone is checked, its stage control has focus and Tool options shows no Node options controls
+    And the node selection still holds the same two nodes
 
   Scenario: Skip shortcuts that are not meant for the tools
     Given Select Node is active

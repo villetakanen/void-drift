@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T15:49:04Z"
+  at: "2026-12-01T17:12:03Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -17,18 +17,26 @@ Ship designers need to shape a mesh by moving its nodes in the [Editor](../spec.
 
 With no saved workspace, the editor opens with one mirrored mesh made of triangular faces. Its outline has a recognisable nose, paired shoulders and tail.
 
-Select Node exposes a draggable starboard shoulder slider handle, a mirrored port shoulder marker and a spine marker. With the handle focused, `Home` and `End` ask for the smallest and largest distance from the centreline, respectively. Leaving Select Node, for another selection tool or [Add Face](../add-face/spec.md), cancels a shoulder drag. The handle is a dedicated geometry control. Its drag changes the shoulder pair's distance from the centreline, independently of which nodes are selected. The X, Y and Z height sliders in [Node options](../node-selection/tool-options/spec.md) edit the position of the selected nodes.
+Select Node exposes a draggable starboard shoulder slider handle, a mirrored port shoulder marker and a spine marker. With the handle focused, `Home` and `End` ask for the smallest and largest distance from the centreline, respectively. Leaving Select Node for another tool cancels a shoulder drag. The handle is a dedicated geometry control. Its drag changes the shoulder pair's distance from the centreline, independently of which nodes are selected. The X, Y and Z height sliders in [Node options](../node-selection/tool-options/spec.md) edit the position of the selected nodes.
 
 | Control or rule | Behaviour |
 | --- | --- |
-| Node position | Every node has its own `x`, `y` and `z`. The model holds all three; workspace autosave restores them. An edit to one coordinate of a node preserves its other coordinates and every other node except its mirror twin and the heights a panel adjusts. |
+| Node position | Every node has its own `x`, `y` and `z`. An edit to one coordinate preserves the other coordinates and other nodes except for the mirror twin, panel height adjustments and the positions that follow [edge locks](#edge-locked-nodes). |
 | Panels | Linked faces stay in one plane. [Panels](panels/spec.md) owns linking and unlinking and how a panel is drawn and saved. [Panel flatness](panels/flatness/spec.md) owns which heights move to keep a panel flat. |
 | Symmetry | A mirrored node and its twin always share one distance from the centreline, one `y` and one `z`, on opposite sides of `x = 0`: setting any of them on either node sets both. A mirrored node stays on its own side, at least `0.25` CAD units from the centreline. A centreline node, such as the nose, spine and transom centre, has no twin and stays at `x = 0`. The spine node is the centreline vertex every face of the seeded mesh shares; the seeded mesh places it abeam of the shoulders. |
-| Ranges | X, the distance from the centreline, ranges from `0` to `28` CAD units and `y` from `-32` to `32`, both in `0.25`-unit steps. `z` defaults to `0` and ranges from `-12` to `12` in `0.5`-unit steps. All limits are inclusive. A height a panel gives a node is within the range and free of the step. |
+| Ranges | X, the distance from the centreline, ranges from `0` to `28` CAD units and `y` from `-32` to `32`, both in `0.25`-unit steps. `z` defaults to `0` and ranges from `-12` to `12` in `0.5`-unit steps. All limits are inclusive. A height a panel gives a node and the coordinates an edge lock determines are within the ranges but free of the edit steps. |
 | Valid shape | No face folds or collapses to zero area in plan, no two faces of one mesh overlap in plan, and every panel is flat with its nodes inside the ranges. Only shared area is overlap: faces of one mesh may touch at nodes and anywhere along their edges. Faces of different meshes may overlap, which is how meshes layer. An edit that asks for a value breaking this, or one outside the ranges and symmetry limits, applies the closest valid on-step value to the request. Nodes edited together all take the closest on-step value that is valid as their shared value, whatever values they started from. |
 | Shoulder drag | Move the shoulder pair horizontally in or out, keeping `y` fixed, and `z` fixed unless a panel sets it, live on both sides. The handle follows the starboard shoulder's `x` and `y`, offset from the node so the node stays selectable, and edits the same distance the X slider shows for a shoulder, snapped to `0.25`-unit steps while dragging and under the same symmetry, range and valid-shape limits. It has no limits of its own. |
 | Mirrored faces | Every edit, including [Add Face](../add-face/spec.md) and [Remove Face](../remove-face/spec.md), preserves symmetry and outward `+z` winding and normals on the surviving faces. Where faces meet at `x = 0`, edits keep their shared seam gap-free; Remove Face can open part of the centreline by taking faces away. Recalculate normals and palette steps from the edited geometry. |
 | Shading | Shade each mirrored face from its surface normal against a fixed directional upper-left (port-forward-above) light using the 11-step `ship` LCH ramp, `0` brightest to `10` darkest. A flat face at `z = 0` uses step `5`; no intermediate colors, manual per-face overrides, light rotation or complex multi-term scoring constants. |
+
+### Edge-locked nodes
+
+[Split Edge](../split-edge/spec.md) creates [edge-locked nodes](../../model/spec.md#edge-locks). Whenever either anchor moves on any axis, including through shoulder drag, Node options, Link or Panel flatness, every node locked to that anchor follows its interpolated 3D position at its existing ratio. Apply the Valid shape rule to the entire result, including the dependent nodes, when choosing the closest valid on-step value for an anchor edit.
+
+Slide sets one shared `t` for the selected locked nodes and their mirror twins. Use `0.05` steps from `0.05` to `0.95`, inclusive. Apply the closest valid shared step if the requested slide would break Valid shape, a range or symmetry limit, such as by folding a face when the moving node would pass its neighbour. If no step is valid, leave the model unchanged. Slide preserves the anchors and their positions for every lock it edits.
+
+Unlock removes the selected locks and the locks of their mirror twins without moving a node or changing the selection. The resulting free nodes keep their exact coordinates until an edit changes them. The next direct edit on each axis uses that axis's normal steps; [Node options](../node-selection/tool-options/spec.md) owns stepping from an off-step value.
 
 ## Scenarios
 
@@ -89,6 +97,20 @@ Feature: Body shaping
     When I drag the handle outward
     Then both shoulders move apart along `y = 2` in `0.25`-unit steps
     And X in Node options shows each step when a shoulder is selected
+
+  Scenario: Follow an anchor without snapping
+    Given a node is locked at `t = 0.30` from A to B
+    And A and B bound a split surface held flat by a panel
+    When I raise B by `0.5` without changing A and the edit is valid
+    Then the locked node rises by `0.15` at the same `t`
+    And the split surface stays flat
+
+  Scenario: Limit a slide before a sub-edge collapses
+    Given two successive nodes along a split panel boundary have ratios `0.50` and `0.65` on the same anchor segment
+    And the first node can reach `0.60` but reaching or passing the second would collapse or fold a face
+    When I request `0.70` for the first node using Slide
+    Then the first node and its twin stop at `0.60`, the closest valid ratio
+    And the second node stays at `0.65`
 
   Scenario: Restore node positions
     Given the nose is at `y = -28`, `z = 3` and both shoulders are 10 from the centreline at `z = -1.5`

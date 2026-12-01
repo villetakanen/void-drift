@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T16:38:06Z"
+  at: "2026-12-01T17:12:03Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -36,9 +36,10 @@ Both commands leave the mode as it was and deselect no face. After Link the sele
 
 | Rule | Behaviour |
 | --- | --- |
+| Edge split | [Split Edge](../../split-edge/spec.md) replaces each split face in its panel with its two halves. For each unlinked face it splits, the two halves form a new panel in the original face's plane. When the original face has a distinct twin, that twin's halves form the twin panel. An automatic panel does not run Link or move nodes. |
 | Face deletion | When [Remove Face](../../remove-face/spec.md) deletes a panel's faces, the same edit removes that panel and its twin. All other panels retain their membership and order. |
 | Flatness | Every link and every edit leaves each panel's nodes in its plane. [Panel flatness](flatness/spec.md) owns which heights move to keep it so, the levelled link that is the exception to the first-selected plane, and when a link is refused. |
-| Look | A panel's faces share one normal, so Body shaping's shading gives them one shade step. Outside Select Surface, the stage, the [Previews](../../../previews/spec.md) and the exported SVG artwork draw no inner edge, so the panel reads as one surface. [Surface selection](../../surface-selection/spec.md) draws inner edges dashed. The Remove Face footprint is a stage overlay, not a change to panel artwork. |
+| Look | A panel's faces share one normal, so Body shaping's shading gives them one shade step. Outside Select Surface, the stage, the [Previews](../../../previews/spec.md) and the exported SVG artwork draw no inner edge, so the panel reads as one surface. [Surface selection](../../surface-selection/spec.md) draws inner edges dashed. The Remove Face footprint and Split Edge preview are stage overlays, not changes to panel artwork. |
 | Persistence | Panels are part of the [model](../../../model/spec.md). Workspace autosave restores them. |
 
 ## Scenarios

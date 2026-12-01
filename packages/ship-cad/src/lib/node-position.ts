@@ -6,6 +6,7 @@ import {
   type Model,
   type ModelNode,
   type NodeAxis,
+  SLIDE_STEP,
   X_MAX,
   X_MIN,
   X_STEP,
@@ -19,10 +20,20 @@ import {
   chooseAdjustment,
   type FlatnessChoice,
   type FlatnessEdit,
+  followEdgeLocks,
   planeHeightAt,
 } from "./panel-flatness";
 
 // Node position edits and the Node options readouts, kept free of UI state.
+
+function keepsMirrorSides(previous: Model, next: Model): boolean {
+  return previous.nodes.every(
+    (node, i) =>
+      !node.mirror ||
+      node.x === 0 ||
+      Math.sign(next.nodes[i].x) === Math.sign(node.x),
+  );
+}
 
 // Each axis's slider range and step. X is the distance from the centreline.
 export const AXIS_LIMITS: Record<
@@ -108,6 +119,7 @@ export function editNodeAxis(
   const targets = ids.map((id) => {
     const node = byId.get(id);
     if (!node) throw new RangeError(`Unknown node: ${id}`);
+    if (node.edgeLock) throw new RangeError(`Node is edge-locked: ${id}`);
     if (axis === "x" && !node.mirror)
       throw new RangeError(`X is locked for a centreline node: ${id}`);
     return node;
@@ -158,7 +170,7 @@ export function editNodeAxis(
         return at;
       }),
     };
-    return { model: next, edit: { free } };
+    return { model: followEdgeLocks(next), edit: { free } };
   };
   let choice: FlatnessChoice | null = held ?? null;
   if (!held) {
@@ -173,8 +185,90 @@ export function editNodeAxis(
       ? adjustHeights(planned, edit, held)
       : ((choice && adjustHeights(planned, edit, choice)) ??
         adjustHeights(planned, edit));
-    if (next && modelProblem(next) === null)
+    if (next && keepsMirrorSides(model, next) && modelProblem(next) === null)
       return { model: next, choice: made };
   }
   return { model, choice: made };
+}
+
+// Set a shared ratio on locked nodes and their mirror twins.
+export function setNodeSlide(
+  model: Model,
+  ids: readonly string[],
+  request: number,
+): Model {
+  if (!Number.isFinite(request))
+    throw new RangeError("Requested value must be finite");
+  const byId = new Map(model.nodes.map((node) => [node.id, node]));
+  const targets = ids.map((id) => {
+    const node = byId.get(id);
+    if (!node?.edgeLock) throw new RangeError(`Not an edge-locked node: ${id}`);
+    return node;
+  });
+  if (!targets.length) return model;
+  const selected = new Set(
+    targets.flatMap((node) =>
+      node.mirror ? [node.id, node.mirror] : [node.id],
+    ),
+  );
+  const current = readout(
+    targets.map((node) => node.edgeLock?.t ?? 0),
+    SLIDE_STEP,
+  );
+  const reference = current.kind === "none" ? request : current.value;
+  const candidates = Array.from({ length: 19 }, (_, i) => (i + 1) / 20);
+  const pinned = new Map<string, number>();
+  for (const node of model.nodes) {
+    if (!selected.has(node.id) || !node.edgeLock) continue;
+    for (const id of [node.edgeLock.start, node.edgeLock.end]) {
+      const anchor = byId.get(id);
+      if (!anchor) continue;
+      pinned.set(anchor.id, anchor.z);
+      if (anchor.mirror) pinned.set(anchor.mirror, anchor.z);
+    }
+  }
+  candidates.sort(
+    (a, b) =>
+      Math.abs(a - request) - Math.abs(b - request) ||
+      Math.abs(a - reference) - Math.abs(b - reference),
+  );
+  for (const t of candidates) {
+    const planned = followEdgeLocks({
+      ...model,
+      nodes: model.nodes.map((node) =>
+        selected.has(node.id) && node.edgeLock
+          ? { ...node, edgeLock: { ...node.edgeLock, t } }
+          : node,
+      ),
+    });
+    const free = new Map(
+      planned.nodes
+        .filter((node) => selected.has(node.id))
+        .map((node) => [node.id, node.z]),
+    );
+    const next = adjustHeights(planned, { free, pinned });
+    if (next && keepsMirrorSides(model, next) && modelProblem(next) === null)
+      return next;
+  }
+  return model;
+}
+
+// Remove locks without changing positions.
+export function unlockNodes(model: Model, ids: readonly string[]): Model {
+  const byId = new Map(model.nodes.map((node) => [node.id, node]));
+  const selected = new Set<string>();
+  for (const id of ids) {
+    const node = byId.get(id);
+    if (!node) throw new RangeError(`Unknown node: ${id}`);
+    selected.add(id);
+    if (node.mirror) selected.add(node.mirror);
+  }
+  return {
+    ...model,
+    nodes: model.nodes.map((node) => {
+      if (!selected.has(node.id) || !node.edgeLock) return node;
+      const { edgeLock: _lock, ...free } = node;
+      return free;
+    }),
+  };
 }

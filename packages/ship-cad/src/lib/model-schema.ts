@@ -5,6 +5,13 @@ export const HEIGHT_MAX = 12;
 export const HEIGHT_STEP = 0.5;
 export const DEFAULT_HEIGHT = 0;
 
+export const SLIDE_MIN = 0.05;
+export const SLIDE_MAX = 0.95;
+export const SLIDE_STEP = 0.05;
+export const SLIDE_PERCENT_MIN = 5;
+export const SLIDE_PERCENT_MAX = 95;
+export const SLIDE_PERCENT_STEP = 5;
+
 // X is a node's distance from the centreline. A mirrored node keeps at least
 // MIRROR_X_MIN from it; a centreline node stays at x = 0.
 export const X_MIN = 0;
@@ -40,10 +47,22 @@ export type NodeAxis = z.infer<typeof nodeAxisSchema>;
 // sides, shade steps, colours, face twins, panel planes, twin panels, outlines
 // and bounds) is derived in `model.ts`.
 
+export const NAME_MAX = 32;
+// A display label for a mesh or cockpit: 1 to 32 characters without leading or
+// trailing whitespace. It is never an identity and need not be unique.
+export const partNameSchema = z
+  .string()
+  .min(1)
+  .max(NAME_MAX)
+  .refine((name) => name === name.trim(), {
+    message: "A name has no leading or trailing whitespace",
+  });
+
 // A mesh: a shape with its own nodes and triangular faces.
 export const meshPartSchema = z.object({
   kind: z.literal("mesh"),
   id: elementIdSchema,
+  name: partNameSchema,
 });
 export type MeshPart = z.infer<typeof meshPartSchema>;
 
@@ -54,6 +73,7 @@ export const cockpitShipSchema = z.enum(["fighter", "scout", "wasp"]);
 export const cockpitPartSchema = z.object({
   kind: z.literal("cockpit"),
   id: elementIdSchema,
+  name: partNameSchema,
   // The production cockpit it shows.
   ship: cockpitShipSchema,
   x: z.number().finite(),
@@ -80,6 +100,13 @@ export const modelNodeSchema = z.object({
   z: heightSchema,
   // The node's mirror twin across the centreline; null for a centreline node.
   mirror: elementIdSchema.nullable(),
+  edgeLock: z
+    .object({
+      start: elementIdSchema,
+      end: elementIdSchema,
+      t: z.number().finite().gt(0).lt(1),
+    })
+    .optional(),
 });
 export type ModelNode = z.infer<typeof modelNodeSchema>;
 
@@ -99,12 +126,65 @@ export const panelSchema = z.object({
 });
 export type Panel = z.infer<typeof panelSchema>;
 
+export const FIRST_MESH_NAME = "Hull";
+export const COCKPIT_NAMES: Record<
+  z.infer<typeof cockpitShipSchema>,
+  string
+> = {
+  fighter: "Aegis cockpit",
+  scout: "Daehan cockpit",
+  wasp: "LHI cockpit",
+};
+
+// The default name of a new mesh: `Mesh N` for the smallest N from 2 up that no
+// mesh in `held` carries.
+export function newMeshName(held: Iterable<string>): string {
+  const names = new Set(held);
+  let n = 2;
+  while (names.has(`Mesh ${n}`)) n++;
+  return `Mesh ${n}`;
+}
+
+// Drafts saved before names existed hold none. Names such parts in the model's
+// order: the first mesh `Hull`, other meshes a new mesh's default and cockpits
+// the name of their production cockpit. Anything else passes through untouched
+// for the schema to judge.
+function nameUnnamedParts(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return value;
+  const parts = (value as { parts?: unknown }).parts;
+  if (!Array.isArray(parts)) return value;
+  const named = (part: unknown): part is { kind: string; name?: unknown } =>
+    typeof part === "object" && part !== null;
+  const held = new Set<string>();
+  for (const part of parts)
+    if (named(part) && part.kind === "mesh" && typeof part.name === "string")
+      held.add(part.name);
+  let firstMesh = true;
+  const next = parts.map((part) => {
+    if (!named(part)) return part;
+    const first = part.kind === "mesh" && firstMesh;
+    if (part.kind === "mesh") firstMesh = false;
+    if (part.name !== undefined) return part;
+    if (part.kind === "mesh") {
+      const name = first ? FIRST_MESH_NAME : newMeshName(held);
+      held.add(name);
+      return { ...part, name };
+    }
+    const ship = (part as { ship?: unknown }).ship;
+    return typeof ship === "string" && ship in COCKPIT_NAMES
+      ? { ...part, name: COCKPIT_NAMES[ship as keyof typeof COCKPIT_NAMES] }
+      : part;
+  });
+  return { ...(value as object), parts: next };
+}
+
 // The model: ShipCAD's editable document, as stored. Each list is in its
 // stable order; later parts draw over earlier ones.
-export const modelSchema = z.object({
+const storedModelSchema = z.object({
   parts: z.array(modelPartSchema),
   nodes: z.array(modelNodeSchema),
   faces: z.array(modelFaceSchema),
   panels: z.array(panelSchema),
 });
-export type Model = z.infer<typeof modelSchema>;
+export const modelSchema = z.preprocess(nameUnnamedParts, storedModelSchema);
+export type Model = z.infer<typeof storedModelSchema>;

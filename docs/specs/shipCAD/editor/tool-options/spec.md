@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T15:49:04Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-12-01T18:38:27Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -21,9 +21,10 @@ The `Tool options` sheet occupies the [right-hand Standard dock](../../../design
 | --- | --- |
 | Select Node | [Node options](../node-selection/tool-options/spec.md). |
 | Select Surface | [Surface options](../surface-selection/tool-options/spec.md). |
-| Select Mesh | The text `No options`. |
+| Select Mesh | [Mesh options](../mesh-selection/tool-options/spec.md). |
 | Add Face | The status line [Add Face](../add-face/spec.md#constraints) defines. |
 | Remove Face | The instruction line [Remove Face](../remove-face/spec.md#blueprint) defines. |
+| Split Edge | The instruction or refusal line [Split Edge](../split-edge/spec.md#aim-and-preview) defines. |
 
 ### Constraints
 
@@ -42,13 +43,13 @@ The option rules hold for every tool's option that edits the selected elements. 
 ```gherkin
 Feature: Tool options
 
-  Scenario: Switch to a tool without options
+  Scenario: Switch between tools
     Given Select Node is active with two nodes selected
     Then the pane is titled Select Node, holds the Node options and fills the sheet above Backdrop
     When I choose Select Surface on the rail
     Then the pane is titled Select Surface and holds the Surface options
     When I choose Select Mesh on the rail
-    Then the pane is titled Select Mesh and shows No options without a control
+    Then the pane is titled Select Mesh and holds the Mesh options
     And the pane still fills the sheet above Backdrop, which stays at the bottom
     When I choose Select Node on the rail
     Then the same two nodes are selected and the Node options show their values

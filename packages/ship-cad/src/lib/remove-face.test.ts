@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { assessAddFace } from "./add-face";
 import { bodyBounds, seedModel } from "./body";
 import { faceTwin, fillGroups, meshOutlines, resolveFaces } from "./model";
 import { modelSchema } from "./model-schema";
@@ -6,12 +7,52 @@ import { validateModel } from "./model-validity";
 import { link } from "./panels";
 import { removeFace } from "./remove-face";
 import { hitTestElement } from "./selection-model";
+import { splitEdge } from "./split-edge";
 
 const seed = seedModel();
 const nose = "body/face:nose:port-shoulder";
 const tip = "body/face:port-shoulder:port-wing-tip";
 
 describe("remove face", () => {
+  it("releases a surviving node whose anchor was removed without moving it", () => {
+    const split = splitEdge(
+      seed,
+      ["body/nose", "body/port-shoulder"],
+      0.5,
+      "cut",
+    );
+    if (!split.ok) throw new Error("Split refused");
+    const locked = split.model.nodes.find((n) => n.id === "body/cut/1");
+    if (!locked?.edgeLock) throw new Error("Missing lock");
+    const added = assessAddFace(
+      split.model,
+      "body",
+      [
+        { kind: "node", id: locked.id },
+        { kind: "node", id: locked.edgeLock.start },
+        { kind: "position", x: -12, y: -20 },
+      ],
+      "extension",
+    );
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    const result = removeFace(
+      added.model,
+      split.model.panels.find((p) =>
+        p.faces.some((f) =>
+          split.model.faces
+            .find((face) => face.id === f)
+            ?.nodes.includes(locked.id),
+        ),
+      )?.faces[0] ?? "",
+    );
+    const survivor = result.nodes.find((n) => n.id === locked.id);
+    expect(result.nodes.some((n) => n.id === locked.edgeLock?.end)).toBe(false);
+    expect(survivor).toBeDefined();
+    expect(survivor?.edgeLock).toBeUndefined();
+    expect(survivor).toMatchObject({ x: locked.x, y: locked.y, z: locked.z });
+    expect(validateModel(result).valid).toBe(true);
+  });
   it("removes twins and dissolves their panels without moving nodes or other parts", () => {
     const start = link(seed, [nose, tip]).model;
     const removed = new Set([
@@ -84,10 +125,11 @@ describe("remove face", () => {
     ];
     const model = {
       parts: [
-        { kind: "mesh" as const, id: "m" },
+        { kind: "mesh" as const, id: "m", name: "Mesh" },
         {
           kind: "cockpit" as const,
           id: "cockpit",
+          name: "Cockpit",
           ship: "fighter" as const,
           x: 0,
           y: 0,
@@ -135,7 +177,7 @@ describe("remove face", () => {
       node("loose", 0, 8, null),
     ];
     const model = {
-      parts: [{ kind: "mesh" as const, id: "m" }],
+      parts: [{ kind: "mesh" as const, id: "m", name: "Mesh" }],
       nodes,
       faces: [
         {
@@ -198,7 +240,7 @@ describe("remove face", () => {
       { id: "unused-r", mesh: "m", x: 28, y: 0, z: 0, mirror: "unused-l" },
     );
     const model = {
-      parts: [{ kind: "mesh" as const, id: "m" }],
+      parts: [{ kind: "mesh" as const, id: "m", name: "Mesh" }],
       nodes,
       faces,
       panels: [],
@@ -240,7 +282,7 @@ describe("remove face", () => {
       nodes: [a, b, c] as [string, string, string],
     });
     const withPanel = {
-      parts: [{ kind: "mesh" as const, id: "m" }],
+      parts: [{ kind: "mesh" as const, id: "m", name: "Mesh" }],
       nodes: [
         node("c", 0, -6, null),
         node("l", -2, -4, "r"),

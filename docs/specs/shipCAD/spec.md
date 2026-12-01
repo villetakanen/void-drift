@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T18:28:28Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-12-01T18:48:59Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T14:20:50Z"
@@ -15,7 +15,7 @@ Void Drift ship designers need to author low-poly models of ship bodies, judge t
 
 ## Blueprint
 
-ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship body artwork; it does not design standalone parts, fit loadouts or tune flight. It uses model, ship body and mesh as [Model](model/spec.md) defines them. See Model also for the parts, identities and saved shape of the document being authored, [Editor](editor/spec.md) for the stage and editing workflows, including [Add Face](editor/add-face/spec.md) and [Remove Face](editor/remove-face/spec.md) for adding and deleting triangles and [View](editor/view/spec.md) for zooming and panning the stage, [Previews](previews/spec.md) for judging the current ship at game scale, and [Selection](selection/spec.md) for how nodes, surfaces, meshes and cockpits are selected, with its [Selection tools](selection/tools/spec.md) for choosing among them.
+ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship body artwork; it does not design standalone parts, fit loadouts or tune flight. It uses model, ship body and mesh as [Model](model/spec.md) defines them. See Model also for the parts, identities and saved shape of the document being authored, [Editor](editor/spec.md) for the stage and editing workflows, including [Add Face](editor/add-face/spec.md), [Remove Face](editor/remove-face/spec.md) and [Split Edge](editor/split-edge/spec.md) for building and cutting triangles, and [View](editor/view/spec.md) for zooming and panning the stage, [Previews](previews/spec.md) for judging the current ship at game scale, and [Selection](selection/spec.md) for how nodes, surfaces, meshes and cockpits are selected, with its [Selection tools](selection/tools/spec.md) for choosing among them.
 
 ### Architecture
 
@@ -51,9 +51,9 @@ flowchart LR
 | --- | --- |
 | Draft scope | ShipCAD keeps one active [model](model/spec.md) draft in `localStorage` for this origin in the same browser. The draft contains only the model, not selection, tool state or [Backdrop](editor/backdrop/spec.md#constraints). Autosave has no accounts, draft management or cross-tab merging. |
 | Autosave | ShipCAD saves accepted model changes automatically, including the first accepted edit after a rejected draft is discarded. |
-| Opening model | ShipCAD restores a valid draft exactly, including valid empty meshes. It removes a readable stored draft that fails JSON parsing, the [model schema or Model's validity rules](model/spec.md#architecture). If no draft can be restored, ShipCAD opens the [seeded model](editor/body-shaping/spec.md) without saving it. |
+| Opening model | ShipCAD restores a valid draft exactly, including valid empty meshes, adding only the [default names](model/spec.md#architecture) Model gives parts saved without one. It removes a readable stored draft that fails JSON parsing, the [model schema or Model's validity rules](model/spec.md#architecture). If no draft can be restored, ShipCAD opens the [seeded model](editor/body-shaping/spec.md) without saving it. |
 | Storage failure | A failed read does not establish that a draft is invalid and does not trigger removal. If reading, removing or writing the draft fails, the designer can keep editing and ShipCAD tells them their changes are not being saved. |
-| Opening selection | Select Node opens active, with the first node in the opened model's stable order selected if there is one. In the seeded mesh that is the nose. No surface, mesh or cockpit is selected. [Selection](selection/spec.md) defines the modes and the selection kept for each kind. |
+| Opening selection | Select Node opens active with nothing selected: no node, surface, mesh or cockpit, whether the model is seeded or restored. [Selection](selection/spec.md) defines the modes and the selection kept for each kind. |
 | Portability | The SVG master is export only and carries the rendered artwork, readable in a standalone SVG viewer. |
 | Runtime isolation | Game routes and packages do not import ShipCAD code or colormap tables, and player-facing bundles do not ship either. Game integration is a reviewed source change, not a runtime import. |
 | Shell boundary | `apps/web` holds no ShipCAD source file; removing the integration entry and the dependency removes ShipCAD from the site. |
@@ -75,10 +75,10 @@ Feature: ShipCAD
     And there is no page-level prose heading, explanatory paragraph or Lab navigation tray
     And the workbench has no fake menu bar or nonfunctional placeholder tool icons
 
-  Scenario: Open with the first node selected
+  Scenario: Open with nothing selected
     Given this browser has no ShipCAD draft for this origin
     When I open /lab/ship-cad
-    Then the seeded model opens with Select Node active and the nose alone selected
+    Then the seeded model opens with Select Node active and no node selected
     When I activate Select Surface and then Select Mesh
     Then no face and no mesh or cockpit is selected
 
@@ -105,7 +105,7 @@ Feature: ShipCAD
     Given I am using Select Surface and have made a model edit that ShipCAD accepts
     When I reopen ShipCAD in the same browser at the same origin
     Then the edited model opens without any manual save or load
-    And Select Node is active with only the model's first node selected
+    And Select Node is active with nothing selected
 
   Scenario: Open a valid draft with no nodes
     Given the saved model has one empty mesh and no nodes

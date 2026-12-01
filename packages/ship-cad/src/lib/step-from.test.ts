@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { digitsFor, dragFrom, isOffStep, stepFrom } from "./step-from";
+import {
+  boundedStepFrom,
+  digitsFor,
+  dragFrom,
+  isOffStep,
+  stepFrom,
+} from "./step-from";
+
+it("steps inward but not outward from restored off-range values", () => {
+  expect(boundedStepFrom(97, 5, 1, 5, 95)).toBeNull();
+  expect(boundedStepFrom(97, 5, -1, 5, 95)).toBe(95);
+  expect(boundedStepFrom(3, 5, -1, 5, 95)).toBeNull();
+  expect(boundedStepFrom(3, 5, 1, 5, 95)).toBe(5);
+});
 
 describe("stepFrom", () => {
   it("moves an off-step value to the next step in the direction", () => {

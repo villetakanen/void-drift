@@ -17,6 +17,7 @@ import {
   snapAddFacePosition,
 } from "../lib/add-face";
 import { faceCentroid, PRIMARY_BODY_ID } from "../lib/body";
+import { canMove, type MeshMove } from "../lib/mesh-order";
 import { fillGroups, resolveFaces } from "../lib/model";
 import {
   type CockpitPart,
@@ -35,7 +36,18 @@ import {
   openingSelection,
 } from "../lib/selection-model";
 import type { ElementRef, SelectionMode } from "../lib/selection-schema";
-import { digitsFor, dragFrom, isOffStep, stepFrom } from "../lib/step-from";
+import {
+  listSplitEdges,
+  previewSplitEdge,
+  type SplitEdge,
+} from "../lib/split-edge";
+import {
+  boundedStepFrom,
+  digitsFor,
+  dragFrom,
+  isOffStep,
+  stepFrom,
+} from "../lib/step-from";
 import {
   innerEdges,
   outerEdgesOfPanelFaces,
@@ -71,6 +83,7 @@ import {
   ShipCadModelState,
 } from "./model-state.svelte";
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
+import { hitSplitEdge } from "./split-edge-placement";
 import { intersects, stageGeometry } from "./stage-geometry";
 
 let {
@@ -80,7 +93,7 @@ let {
 // Placed cockpits are external input: parse them before they join the model.
 const initialCockpits = () =>
   cockpits.map((cockpit) => cockpitPartSchema.parse(cockpit));
-type Tool = SelectionMode | "add-face" | "remove-face";
+type Tool = SelectionMode | "add-face" | "remove-face" | "split-edge";
 const tools: readonly ToolRailItem<Tool>[] = [
   { id: "node", label: "Select Node", shortcut: "N" },
   { id: "surface", label: "Select Surface", shortcut: "S" },
@@ -88,6 +101,12 @@ const tools: readonly ToolRailItem<Tool>[] = [
 ];
 let addingFace = $state(false);
 let removingFace = $state(false);
+let splittingEdge = $state(false);
+let splitAim = $state<{
+  edge: SplitEdge;
+  ratio: number;
+  source: "pointer" | "keyboard";
+} | null>(null);
 let removeSelected = $state<string | null>(null);
 let removeAim = $state<string | null>(null);
 let removeAimSource = $state<"pointer" | "keyboard" | null>(null);
@@ -174,6 +193,12 @@ const buildTools = $derived<readonly ToolRailItem<Tool>[]>([
     shortcut: "R",
     disabled: !model.faces.length,
   },
+  {
+    id: "split-edge",
+    label: "Split Edge",
+    shortcut: "E",
+    disabled: !model.faces.length,
+  },
 ]);
 const toolGroups = $derived([
   { id: "selection", label: "Selection mode", items: tools },
@@ -243,6 +268,22 @@ const activeUnit = $derived(new Set(surfaceUnit(model, lastActiveFaceId)));
 // A panel face's edges other than its inner edges, and the inner edges drawn
 // dashed over every face.
 const nodeById = $derived(new Map(model.nodes.map((node) => [node.id, node])));
+const splitPreview = $derived(
+  splittingEdge && splitAim
+    ? previewSplitEdge(
+        model,
+        splitAim.edge,
+        splitAim.ratio,
+        `preview-${operationPrefix}`,
+      )
+    : null,
+);
+function aimSplit(point: { x: number; y: number } | null) {
+  const hit = point
+    ? hitSplitEdge(model, faces, point, 10 / editorScale)
+    : null;
+  splitAim = hit ? { ...hit, source: "pointer" } : null;
+}
 const panelFaceEdges = $derived(outerEdgesOfPanelFaces(model));
 const edgePath = (edges: readonly { from: string; to: string }[]) =>
   edges
@@ -272,7 +313,9 @@ const activeTool = $derived(
     ? buildTools[0]
     : removingFace
       ? buildTools[1]
-      : (tools.find((tool) => tool.id === selection.mode) ?? tools[0]),
+      : splittingEdge
+        ? buildTools[2]
+        : (tools.find((tool) => tool.id === selection.mode) ?? tools[0]),
 );
 const selectedNodeIds = $derived(
   selection.mode === "node"
@@ -286,6 +329,18 @@ const selectedNodes = $derived(
     (id) => model.nodes.find((node) => node.id === id) ?? [],
   ),
 );
+const anyLocked = $derived(selectedNodes.some((node) => !!node.edgeLock));
+const slideShown = $derived(
+  readout(
+    selectedNodes.length && selectedNodes.every((node) => !!node.edgeLock)
+      ? selectedNodes.flatMap((node) =>
+          node.edgeLock ? [node.edgeLock.t * 100] : [],
+        )
+      : [],
+    5,
+  ),
+);
+let slideDrag: { start: number | null; x: number; moved: number } | null = null;
 const nodeOptions = $derived(
   (
     [
@@ -302,7 +357,8 @@ const nodeOptions = $derived(
       AXIS_LIMITS[axis].step,
     ),
     // X is locked while the selection includes a centreline node.
-    locked: axis === "x" && selectedNodes.some((node) => !node.mirror),
+    locked:
+      anyLocked || (axis === "x" && selectedNodes.some((node) => !node.mirror)),
   })),
 );
 // A pointer drag on an option's slider, armed only by a press on the slider's
@@ -433,6 +489,20 @@ function chooseLink() {
 function chooseUnlink() {
   if (unlinkAvailable) modelState.unlink(selectedFaceIds);
 }
+// Mesh options: Add mesh, Raise and Lower act on the selected meshes and
+// cockpits.
+const selectedMeshIds = $derived(
+  selection.mode === "mesh" ? selection.of("mesh").map((ref) => ref.id) : [],
+);
+const canRaise = $derived(canMove(model, selectedMeshIds, "raise"));
+const canLower = $derived(canMove(model, selectedMeshIds, "lower"));
+function chooseAddMesh() {
+  selectMesh(modelState.addMesh(selectedMeshIds));
+}
+function chooseMove(move: MeshMove) {
+  if (canMove(model, selectedMeshIds, move))
+    modelState.moveMeshes(selectedMeshIds, move);
+}
 function selectMesh(id: string) {
   selection.replace([meshRef(id)]);
   lastMeshId = id;
@@ -555,11 +625,15 @@ function placePoint(point: AddFacePoint) {
   keyboardPosition = { x: pos.x, y: pos.y };
 }
 async function activateMode(next: Tool) {
+  if (next === "split-edge" && (buildTools[2].disabled || splittingEdge))
+    return;
   if (next === "add-face" && buildTools[0].disabled) return;
   if (next === "add-face" && addingFace) return;
   if (next === "remove-face" && (buildTools[1].disabled || removingFace))
     return;
   pointerCandidate = false;
+  splittingEdge = false;
+  splitAim = null;
   const focused = document.activeElement;
   const wasInRail = toolRail?.containsFocus() || buildRail?.containsFocus();
   const wasOnStage = focused === shoulderHandle || focused === selector;
@@ -602,7 +676,11 @@ async function activateMode(next: Tool) {
       selection.clearHover();
     }
     addingFace = false;
-    if (next === "remove-face") {
+    if (next === "split-edge") {
+      selection.setMode("node");
+      selection.clearHover();
+      splittingEdge = true;
+    } else if (next === "remove-face") {
       selection.setMode("surface");
       selection.clearHover();
       removingFace = true;
@@ -610,7 +688,7 @@ async function activateMode(next: Tool) {
   }
   await tick();
   if (wasInRail)
-    (next === "add-face" || next === "remove-face"
+    (next === "add-face" || next === "remove-face" || next === "split-edge"
       ? buildRail
       : toolRail
     )?.focusSelected();
@@ -626,7 +704,11 @@ $effect(() => {
     candidate = null;
     selection.clearHover();
   }
-  if (selection.mode !== "node" || addingFace) {
+  if (splittingEdge && (selection.mode !== "node" || !model.faces.length)) {
+    splittingEdge = false;
+    splitAim = null;
+  }
+  if (selection.mode !== "node" || addingFace || splittingEdge) {
     cancelShoulderDrag();
     optionDrag = null;
   }
@@ -679,7 +761,9 @@ function refreshPointer() {
   if (!pointerPosition || !pointerCandidate || panDrag) return;
   const point = stagePoint(pointerPosition);
   if (!point) return;
-  if (addingFace) setCandidate(pointAt(point, pointerPosition));
+  if (splittingEdge) {
+    if (splitAim?.source !== "keyboard") aimSplit(point);
+  } else if (addingFace) setCandidate(pointAt(point, pointerPosition));
   else {
     const hit = hitTestElement(
       model,
@@ -790,7 +874,7 @@ function endPan(event: PointerEvent) {
     document.elementFromPoint(event.clientX, event.clientY),
   );
   if (!inside) pointerCandidate = false;
-  else if (addingFace && pointerCandidate) refreshPointer();
+  else if ((addingFace || splittingEdge) && pointerCandidate) refreshPointer();
   event.stopPropagation();
 }
 function activateRemoveFace(id: string, keyboard: boolean) {
@@ -824,6 +908,16 @@ function activateRemoveFace(id: string, keyboard: boolean) {
 function stageClick(event: MouseEvent) {
   const point = stagePoint(event);
   if (!point) return;
+  if (splittingEdge) {
+    selector?.focus();
+    const hit = hitSplitEdge(model, faces, point, 10 / editorScale);
+    splitAim = hit ? { ...hit, source: "pointer" } : null;
+    const success = hit && modelState.splitEdge(hit.edge, hit.ratio).ok;
+    if (success) splitAim = null;
+    pointerPosition = { clientX: event.clientX, clientY: event.clientY };
+    pointerCandidate = !!hit && !success;
+    return;
+  }
   if (removingFace) {
     selector?.focus();
     const hit = hitTestElement(model, point, "surface", nodePickRadius, faces);
@@ -879,6 +973,41 @@ function stageKey(event: KeyboardEvent) {
     event.shiftKey
   )
     return;
+  if (splittingEdge) {
+    if (event.key === "Escape") splitAim = null;
+    else if (event.key === "Enter") {
+      if (
+        !event.repeat &&
+        splitAim?.source === "keyboard" &&
+        modelState.splitEdge(splitAim.edge, 0.5).ok
+      )
+        splitAim = null;
+    } else if (
+      ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)
+    ) {
+      const edges = listSplitEdges(model);
+      const aimedEdge = splitAim?.edge;
+      const index = aimedEdge
+        ? edges.findIndex(
+            (edge) =>
+              edge.includes(aimedEdge[0]) && edge.includes(aimedEdge[1]),
+          )
+        : -1;
+      const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
+      const at =
+        index < 0
+          ? forward
+            ? 0
+            : edges.length - 1
+          : Math.max(0, Math.min(edges.length - 1, index + (forward ? 1 : -1)));
+      splitAim = edges[at]
+        ? { edge: edges[at], ratio: 0.5, source: "keyboard" }
+        : null;
+    } else return;
+    pointerCandidate = false;
+    event.preventDefault();
+    return;
+  }
   if (removingFace) {
     const ids = surfaceStops(model);
     const index = removeAim ? ids.indexOf(unitStop(model, removeAim)) : -1;
@@ -1184,20 +1313,42 @@ $effect(() => {
       pointerCandidate = false;
       selection.clearHover();
       if (addingFace) candidate = null;
+      if (splittingEdge && splitAim?.source === "pointer") splitAim = null;
       if (removingFace && removeAimSource === "pointer") {
         removeAim = null;
         removeAimSource = null;
       }
     }
     moveOptionDrag(event);
+    if (slideDrag) {
+      slideDrag.moved = event.clientX - slideDrag.x;
+      if (
+        slideDrag.start !== null &&
+        slideShown.kind === "value" &&
+        slideShown.value === slideDrag.start &&
+        slideDrag.moved &&
+        isOffStep(slideDrag.start, 5)
+      ) {
+        const next = boundedStepFrom(
+          slideDrag.start,
+          5,
+          slideDrag.moved > 0 ? 1 : -1,
+          5,
+          95,
+        );
+        if (next !== null) modelState.setNodeSlide(selectedNodeIds, next / 100);
+      }
+    }
   }}
   onpointerup={(event) => {
     buttonsDown = event.buttons;
     optionDrag = null;
+    slideDrag = null;
   }}
   onpointercancel={() => {
     buttonsDown = 0;
     optionDrag = null;
+    slideDrag = null;
   }}
 />
 <WorkbenchShell>
@@ -1212,7 +1363,9 @@ $effect(() => {
               ? "add-face"
               : removingFace
                 ? "remove-face"
-                : selection.mode}
+                : splittingEdge
+                  ? "split-edge"
+                  : selection.mode}
             label={entry.label}
             onActivate={activateMode}
           >
@@ -1247,7 +1400,9 @@ $effect(() => {
               ? "add-face"
               : removingFace
                 ? "remove-face"
-                : selection.mode}
+                : splittingEdge
+                  ? "split-edge"
+                  : selection.mode}
             label={entry.label}
             onActivate={activateMode}
           >
@@ -1261,11 +1416,16 @@ $effect(() => {
                 stroke-width="1.4"
                 aria-hidden="true"
               >
-                <path
-                  d={item.id === "remove-face"
-                    ? "M2 13 8 3l6 10Z M6 9h4"
-                    : "M2 13 8 3l6 10Z M8 7v4 M6 9h4"}
-                />
+                {#if item.id === "split-edge"}
+                  <path d="M2 12 14 4 M7 5l2 6" />
+                  <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+                {:else}
+                  <path
+                    d={item.id === "remove-face"
+                      ? "M2 13 8 3l6 10Z M6 9h4"
+                      : "M2 13 8 3l6 10Z M8 7v4 M6 9h4"}
+                  />
+                {/if}
               </svg>
             {/snippet}
           </ToolRail>
@@ -1368,6 +1528,7 @@ $effect(() => {
       {#if selection.mode === "node" &&
         !addingFace &&
         !removingFace &&
+        !splittingEdge &&
         shoulderNode}
         <div
           class="shoulder-handle"
@@ -1412,18 +1573,22 @@ $effect(() => {
         class="selector"
         bind:this={selector}
         role="listbox"
-        aria-label={removingFace
-          ? "Remove Face stage"
-          : addingFace
-            ? "Add Face stage"
-            : selection.mode === "node"
-              ? "Model nodes"
-              : selection.mode === "surface"
-                ? "Model surfaces"
-                : "Model meshes"}
+        aria-label={splittingEdge
+          ? "Split Edge stage"
+          : removingFace
+            ? "Remove Face stage"
+            : addingFace
+              ? "Add Face stage"
+              : selection.mode === "node"
+                ? "Model nodes"
+                : selection.mode === "surface"
+                  ? "Model surfaces"
+                  : "Model meshes"}
         tabindex="0"
-        aria-multiselectable={addingFace || removingFace ? undefined : "true"}
-        aria-activedescendant={addingFace
+        aria-multiselectable={addingFace || removingFace || splittingEdge
+          ? undefined
+          : "true"}
+        aria-activedescendant={addingFace || splittingEdge
           ? undefined
           : removingFace
             ? removeAimSource === "keyboard" &&
@@ -1442,13 +1607,15 @@ $effect(() => {
                 : lastActiveMeshId
                   ? domId(lastActiveMeshId)
                   : undefined}
-        aria-keyshortcuts={addingFace
-          ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Backspace Escape"
-          : selection.mode === "node"
-            ? "ArrowLeft ArrowRight Escape"
-            : selection.mode === "surface"
-              ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"
-              : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"}
+        aria-keyshortcuts={splittingEdge
+          ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape"
+          : addingFace
+            ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Backspace Escape"
+            : selection.mode === "node"
+              ? "ArrowLeft ArrowRight Escape"
+              : selection.mode === "surface"
+                ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"
+                : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"}
         onclick={stageClick}
         onkeydown={stageKey}
         onpointermove={(event) => {
@@ -1456,6 +1623,10 @@ $effect(() => {
           pointerPosition = { clientX: event.clientX, clientY: event.clientY };
           pointerCandidate = true;
           const point = stagePoint(event);
+          if (splittingEdge) {
+            aimSplit(point);
+            return;
+          }
           if (removingFace) {
             const hit = point
               ? hitTestElement(model, point, "surface", nodePickRadius, faces)
@@ -1487,12 +1658,14 @@ $effect(() => {
           pointerCandidate = false;
           selection.clearHover();
           if (addingFace) candidate = null;
+          if (splittingEdge && splitAim?.source === "pointer") splitAim = null;
           if (removingFace && removeAimSource === "pointer") {
             removeAim = null;
             removeAimSource = null;
           }
         }}
         onblur={() => {
+          if (splittingEdge && splitAim?.source === "keyboard") splitAim = null;
           if (removingFace && removeAimSource === "keyboard") {
             removeAim = null;
             removeAimSource = null;
@@ -1546,7 +1719,51 @@ $effect(() => {
           viewBox={`${view.centre.x - stageWidth / editorScale / 2} ${view.centre.y - stageHeight / editorScale / 2} ${stageWidth / editorScale} ${stageHeight / editorScale}`}
         >
           <title>Model selection</title>
-          {#if selection.mode === "node"}
+          {#if splittingEdge}
+            {#if splitPreview}
+              {#each [
+                splitPreview.edge,
+                ...(splitPreview.mirrorEdge ? [splitPreview.mirrorEdge] : []),
+              ] as edge}
+                {@const a = nodeById.get(edge[0])}
+                {@const b = nodeById.get(edge[1])}
+                {#if a && b}
+                  <line
+                    class="face-preview"
+                    class:invalid={!splitPreview.ok}
+                    x1={a.x}
+                    y1={a.y}
+                    x2={b.x}
+                    y2={b.y}
+                  />
+                {/if}
+              {/each}
+              {#if splitPreview.ok}
+                {#each splitPreview.cuts as cut}
+                  <line
+                    class="face-preview"
+                    x1={cut.from.x}
+                    y1={cut.from.y}
+                    x2={cut.to.x}
+                    y2={cut.to.y}
+                  />
+                {/each}
+                {#each [
+                  splitPreview.point,
+                  ...(splitPreview.mirrorPoint
+                    ? [splitPreview.mirrorPoint]
+                    : []),
+                ] as point}
+                  <circle
+                    class="candidate-point"
+                    cx={point.x}
+                    cy={point.y}
+                    r={4 / editorScale}
+                  />
+                {/each}
+              {/if}
+            {/if}
+          {:else if selection.mode === "node"}
             {#each model.nodes as node}
               <circle
                 class="node"
@@ -1706,6 +1923,12 @@ $effect(() => {
                 or panel to remove it. Or aim with the arrow keys and press
                 Enter twice.
               </p>
+            {:else if splittingEdge}
+              <p class="empty">
+                {splitPreview && !splitPreview.ok
+                  ? splitPreview.reason
+                  : "Click an edge to split it, or aim with the arrow keys and press Enter."}
+              </p>
             {:else if selection.mode === "node"}
               {#each nodeOptions as option (option.axis)}
                 <!-- Keys bubble from the slider's native input. -->
@@ -1736,11 +1959,104 @@ $effect(() => {
                       ? ""
                       : option.shown.kind === "mixed"
                         ? "Mixed"
-                        : undefined}
+                        : option.axis !== "z" &&
+                            isOffStep(option.shown.value, option.step)
+                          ? `${option.shown.value} u`
+                          : undefined}
                     disabled={option.shown.kind === "none" || option.locked}
                   />
                 </div>
               {/each}
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <div
+                class="option"
+                onpointerdowncapture={(event) => {
+                  if (
+                    event.target instanceof HTMLInputElement &&
+                    event.target.type === "range" &&
+                    slideShown.kind !== "none"
+                  )
+                    slideDrag = {
+                      start:
+                        slideShown.kind === "value" ? slideShown.value : null,
+                      x: event.clientX,
+                      moved: 0,
+                    };
+                }}
+                onkeydowncapture={(event) => {
+                  if (
+                    slideShown.kind !== "value" ||
+                    event.altKey ||
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    event.shiftKey
+                  )
+                    return;
+                  const direction = ["ArrowUp", "ArrowRight"].includes(
+                    event.key,
+                  )
+                    ? 1
+                    : ["ArrowDown", "ArrowLeft"].includes(event.key)
+                      ? -1
+                      : 0;
+                  if (direction && isOffStep(slideShown.value, 5)) {
+                    event.preventDefault();
+                    const next = boundedStepFrom(
+                      slideShown.value,
+                      5,
+                      direction,
+                      5,
+                      95,
+                    );
+                    if (next !== null)
+                      modelState.setNodeSlide(selectedNodeIds, next / 100);
+                  }
+                }}
+              >
+                <RingSlider
+                  bind:value={
+                    () => (slideShown.kind === "none" ? 5 : slideShown.value),
+                    (value) => {
+  const applied =
+    slideDrag?.start != null
+      ? dragFrom(slideDrag.start, 5, value, slideDrag.moved)
+      : value;
+  if (
+    applied !== null &&
+    !(
+      slideDrag?.start != null &&
+      ((slideDrag.start > 95 && slideDrag.moved > 0) ||
+        (slideDrag.start < 5 && slideDrag.moved < 0))
+    )
+  )
+    modelState.setNodeSlide(selectedNodeIds, applied / 100);
+}
+                  }
+                  min={5}
+                  max={95}
+                  step={5}
+                  label="Slide"
+                  unit="%"
+                  valueText={slideShown.kind === "none"
+                    ? ""
+                    : slideShown.kind === "mixed"
+                      ? "Mixed"
+                      : `${Number(slideShown.value.toFixed(10))} %`}
+                  disabled={slideShown.kind === "none"}
+                />
+              </div>
+              <ActionGroup label="Node options"
+                ><button
+                  type="button"
+                  class="btn btn-normal"
+                  aria-disabled={anyLocked ? undefined : "true"}
+                  onclick={() => {
+                    if (anyLocked) modelState.unlockNodes(selectedNodeIds);
+                  }}
+                >
+                  Unlock
+                </button></ActionGroup
+              >
             {:else if selection.mode === "surface"}
               <ActionGroup label="Surface options">
                 <button
@@ -1771,6 +2087,32 @@ $effect(() => {
                   These faces can't share a plane within the height range.
                 </p>
               {/if}
+            {:else if selection.mode === "mesh"}
+              <ActionGroup label="Mesh options">
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  onclick={chooseAddMesh}
+                >
+                  Add mesh
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  aria-disabled={canRaise ? undefined : "true"}
+                  onclick={() => chooseMove("raise")}
+                >
+                  Raise
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  aria-disabled={canLower ? undefined : "true"}
+                  onclick={() => chooseMove("lower")}
+                >
+                  Lower
+                </button>
+              </ActionGroup>
             {:else}
               <p class="empty">No options</p>
             {/if}

@@ -1,11 +1,13 @@
 import { type AddFacePoint, assessAddFace } from "../lib/add-face";
 import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
+import { addMesh, type MeshMove, moveMeshes } from "../lib/mesh-order";
 import type { CockpitPart, Model, NodeAxis } from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
-import { editNodeAxis } from "../lib/node-position";
+import { editNodeAxis, setNodeSlide, unlockNodes } from "../lib/node-position";
 import type { FlatnessChoice } from "../lib/panel-flatness";
 import { link, unlink } from "../lib/panels";
 import { removeFace } from "../lib/remove-face";
+import { previewSplitEdge, type SplitEdge } from "../lib/split-edge";
 
 // The node the shoulder handle edits.
 export const SHOULDER_HANDLE_NODE = `${PRIMARY_BODY_ID}/starboard-shoulder`;
@@ -80,6 +82,25 @@ export class ShipCadModelState {
     if (drag && !drag.choice && choice) drag.choice = choice;
     this.#commit(model);
   }
+  setNodeSlide(ids: readonly string[], ratio: number) {
+    this.#commit(setNodeSlide(this.#model, ids, ratio));
+  }
+
+  unlockNodes(ids: readonly string[]) {
+    this.#commit(unlockNodes(this.#model, ids));
+  }
+
+  splitEdge(edge: SplitEdge, aimedRatio: number) {
+    const result = previewSplitEdge(
+      this.#model,
+      edge,
+      aimedRatio,
+      `split-edge-${crypto.randomUUID()}`,
+    );
+    if (result.ok) this.#commit(result.model);
+    return result;
+  }
+
   setShoulderWidth(width: number, drag?: NodeDrag) {
     this.setNodeAxis([SHOULDER_HANDLE_NODE], "x", width, drag);
   }
@@ -92,6 +113,19 @@ export class ShipCadModelState {
     const result = assessAddFace(this.#model, mesh, points, token);
     if (result.ok) this.#commit(result.model);
     return result;
+  }
+
+  // Adds an empty mesh directly after the latest selected part, or last, and
+  // returns its fresh identity.
+  addMesh(selected: readonly string[]): string {
+    const id = `mesh-${crypto.randomUUID()}`;
+    this.#commit(addMesh(this.#model, selected, id));
+    return id;
+  }
+
+  // Raise or Lower: moves the selected meshes and cockpits one step.
+  moveMeshes(selected: readonly string[], move: MeshMove) {
+    this.#commit(moveMeshes(this.#model, selected, move));
   }
 
   removeFace(id: string) {

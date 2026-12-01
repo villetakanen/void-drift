@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-12-01T04:30:30Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-01T17:12:03Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T16:50:27Z"
@@ -37,6 +37,7 @@ Pointer movement and focus changes alone neither select nor delete. Losing stage
 
 - On confirmation, delete the entire marked footprint and its qualifying nodes in one model edit. [Panels](../body-shaping/panels/spec.md#constraints) owns panel cleanup in that same edit. Deletion needs no further confirmation and has no undo.
 - A node qualifies if at least one deleted face uses it and no surviving face uses it. Keep nodes that were already loose and nodes that surviving faces use. To preserve [Model](../../model/spec.md#constraints)'s reciprocal mirror links, remove an off-centre twin pair only if both nodes independently qualify; otherwise keep both. This also applies when cutting a face with no twin.
+- If a qualifying node is an anchor of a surviving edge-locked node, [unlock](../body-shaping/spec.md#edge-locked-nodes) the survivor and its mirror twin without moving either, in the same edit as the deletion.
 - Keep all meshes and cockpits. Preserve surviving identities, relative order, coordinates and mirror links. Change no remembered selection except through Selection's [Validity rule](../../selection/spec.md#constraints), which prunes references to deleted faces and nodes.
 - Allow deletion through the last face of any mesh. The stage, [Previews](../../previews/spec.md), workspace autosave and exports follow the resulting model. Removed triangles leave no fill; any lower artwork shows through. An empty mesh contributes no artwork, and previews and exports never show the deletion footprint.
 - Remove Face is unavailable when the model has no faces. When deletion leaves no faces in the model, activate Select Surface with the standard focus handoff, including to its stage control when deleting from the stage. Remove Face becomes unchecked and unavailable, and `R` does nothing until there is a face again.
@@ -76,6 +77,13 @@ Feature: Remove Face
     When I click the unlinked face twice in Remove Face
     Then the face and its centreline node leave the model
     And both node pairs stay unchanged, with reciprocal mirror links
+
+  Scenario: Release locks when an anchor is cut away
+    Given a split panel has a boundary node locked to A and B and another face uses the locked node but not A
+    And A and its twin are used only by the split panel and its twin panel
+    When I confirm the cut on the split panel
+    Then A and its twin are removed
+    And the surviving locked node and its twin become free at their unchanged coordinates
 
   Scenario: Confirm a self-twin panel cut from the other side
     Given a self-twin panel holds faces on both sides of the centreline

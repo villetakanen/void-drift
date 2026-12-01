@@ -102,6 +102,20 @@ function equationsOf(model: Model, classes: Classes): Equation[] {
       equations.push(equation);
     }
   }
+  for (const node of model.nodes) {
+    const lock = node.edgeLock;
+    if (!lock) continue;
+    const equation: Equation = new Map();
+    for (const [id, coefficient] of [
+      [node.id, 1],
+      [lock.start, -(1 - lock.t)],
+      [lock.end, -lock.t],
+    ] as const) {
+      const index = classes.of.get(id) as number;
+      equation.set(index, (equation.get(index) ?? 0) + coefficient);
+    }
+    equations.push(equation);
+  }
   return equations;
 }
 
@@ -249,7 +263,11 @@ function setupOf(model: Model, edit: FlatnessEdit): Setup {
 // The heights of every class when the given classes, and the free ones, may
 // move; null when no such heights keep every panel flat.
 function solveFor(setup: Setup, moving: readonly number[]): number[] | null {
-  const unknowns = [...new Set([...setup.free, ...moving])];
+  const derived = setup.model.nodes
+    .filter((node) => node.edgeLock)
+    .map((node) => setup.classes.of.get(node.id) as number)
+    .filter((index) => !setup.pinned.has(index));
+  const unknowns = [...new Set([...setup.free, ...moving, ...derived])];
   const column = new Map(unknowns.map((index, col) => [index, col]));
   const matrix: number[][] = [];
   const rhs: number[] = [];
@@ -299,6 +317,19 @@ function candidatesOf(setup: Setup): number[] {
   const open = [...panelClasses.keys()];
   for (let grew = true; grew; ) {
     grew = false;
+    for (const node of model.nodes) {
+      if (!node.edgeLock) continue;
+      const indices = [node.id, node.edgeLock.start, node.edgeLock.end].map(
+        (id) => classes.of.get(id) as number,
+      );
+      if (indices.some((index) => reached.has(index))) {
+        for (const index of indices)
+          if (!reached.has(index)) {
+            reached.add(index);
+            grew = true;
+          }
+      }
+    }
     for (let i = open.length - 1; i >= 0; i--) {
       const members = panelClasses[open[i]];
       if (![...members].some((index) => reached.has(index))) continue;
@@ -308,7 +339,13 @@ function candidatesOf(setup: Setup): number[] {
     }
   }
   return [...reached]
-    .filter((index) => !setup.pinned.has(index) && !setup.free.has(index))
+    .filter(
+      (index) =>
+        !setup.pinned.has(index) &&
+        !setup.free.has(index) &&
+        !model.nodes.find((node) => node.id === classes.members[index][0])
+          ?.edgeLock,
+    )
     .sort((a, b) => a - b);
 }
 
@@ -365,39 +402,88 @@ function choose(setup: Setup): Result | null {
     (index) => setup.classes.members[index].length,
   );
   const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let best: Result | null = null;
+  let bestCost = Infinity;
   for (let cost = 0; cost <= total; cost++) {
-    let best: Result | null = null;
     for (const moving of subsetsOfCost(candidates, weights, cost)) {
       const heights = solveFor(setup, moving);
       if (!heights) continue;
-      const changes = moving.map((index) =>
-        Math.abs(heights[index] - setup.classes.heights[index]),
+      const changed = heights.map((height, index) =>
+        Math.abs(height - setup.classes.heights[index]),
       );
-      // A set whose node does not move is a smaller set, already tried.
-      if (changes.some((change) => change <= EPSILON)) continue;
+      if (moving.some((index) => changed[index] <= EPSILON)) continue;
+      const count = changed.reduce(
+        (sum, change, index) =>
+          sum +
+          (change > EPSILON &&
+          !setup.pinned.has(index) &&
+          !setup.free.has(index)
+            ? setup.classes.members[index].length
+            : 0),
+        0,
+      );
+      const changes = changed.filter(
+        (_, index) => !setup.pinned.has(index) && !setup.free.has(index),
+      );
       const result = { moving, heights, largest: Math.max(0, ...changes) };
       if (
         !best ||
-        result.largest < best.largest - EPSILON ||
-        (Math.abs(result.largest - best.largest) <= EPSILON &&
-          earlierStays(setup, result, best))
-      )
+        count < bestCost ||
+        (count === bestCost &&
+          (result.largest < best.largest - EPSILON ||
+            (Math.abs(result.largest - best.largest) <= EPSILON &&
+              earlierStays(setup, result, best))))
+      ) {
         best = result;
+        bestCost = count;
+      }
     }
-    if (best) return best;
+    if (cost > bestCost) break;
   }
-  return null;
+  return best;
+}
+
+// Update the plan coordinates before building panel equations.
+export function followEdgeLocks(model: Model): Model {
+  const byId = new Map(model.nodes.map((node) => [node.id, node]));
+  return {
+    ...model,
+    nodes: model.nodes.map((node) => {
+      if (!node.edgeLock) return node;
+      const { start, end, t } = node.edgeLock;
+      const a = byId.get(start);
+      const b = byId.get(end);
+      if (!a || !b) return node;
+      const x = a.x + t * (b.x - a.x);
+      const y = a.y + t * (b.y - a.y);
+      return x === node.x && y === node.y ? node : { ...node, x, y };
+    }),
+  };
 }
 
 // The model with the given class heights; nodes whose height is unchanged
 // keep their object.
 function withHeights(setup: Setup, heights: readonly number[]): Model {
   const { model, classes } = setup;
+  const nodes = model.nodes.map((node) => {
+    const z = heights[classes.of.get(node.id) as number];
+    return z === node.z ? node : { ...node, z };
+  });
+  const byId = new Map(nodes.map((node) => [node.id, node]));
   return {
     ...model,
-    nodes: model.nodes.map((node) => {
-      const z = heights[classes.of.get(node.id) as number];
-      return z === node.z ? node : { ...node, z };
+    nodes: nodes.map((node) => {
+      if (!node.edgeLock) return node;
+      const { start, end, t } = node.edgeLock;
+      const a = byId.get(start);
+      const b = byId.get(end);
+      if (!a || !b) return node;
+      const x = a.x + t * (b.x - a.x);
+      const y = a.y + t * (b.y - a.y);
+      const z = a.z + t * (b.z - a.z);
+      return x === node.x && y === node.y && z === node.z
+        ? node
+        : { ...node, x, y, z };
     }),
   };
 }
