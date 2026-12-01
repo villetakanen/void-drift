@@ -9,6 +9,8 @@
     "./Logo.svelte": "./src/Logo.svelte",
     "./development-sites": "./src/development-sites.ts",
     "./canvas": "./src/canvas/index.ts",
+    "./cockpits": "./src/cockpits/index.ts",
+    "./cockpits/*.svg": "./src/cockpits/*.svg",
     "./canvas/load-fonts": "./src/canvas/load-fonts.ts",
     "./styles/*.css": "./src/styles/*.css",
     "./ActionGroup.svelte": "./src/ActionGroup.svelte",

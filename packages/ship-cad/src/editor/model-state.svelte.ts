@@ -1,6 +1,11 @@
 import { type AddFacePoint, assessAddFace } from "../lib/add-face";
 import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
-import { addMesh, type MeshMove, moveMeshes } from "../lib/mesh-order";
+import {
+  addMesh,
+  type MeshMove,
+  moveMeshes,
+  renamePart,
+} from "../lib/mesh-order";
 import type { CockpitPart, Model, NodeAxis } from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
 import { editNodeAxis, setNodeSlide, unlockNodes } from "../lib/node-position";
@@ -126,6 +131,11 @@ export class ShipCadModelState {
   // Raise or Lower: moves the selected meshes and cockpits one step.
   moveMeshes(selected: readonly string[], move: MeshMove) {
     this.#commit(moveMeshes(this.#model, selected, move));
+  }
+
+  // Renames a mesh or cockpit; blank text keeps the old name.
+  renamePart(id: string, text: string) {
+    this.#commit(renamePart(this.#model, id, text));
   }
 
   removeFace(id: string) {

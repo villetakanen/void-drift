@@ -1,7 +1,7 @@
 ---
 generated:
   by: claude-code/claude-fable-5-2
-  at: "2026-12-01T18:48:59Z"
+  at: "2026-12-01T19:06:00Z"
 verified: []
 ---
 
@@ -70,7 +70,7 @@ The order is the one order Model keeps for meshes and cockpits together.
 | Raise | Each selected mesh or cockpit moves to directly after the nearest unselected one after it. One with no unselected mesh or cockpit after it stays where it is, so a selected block at the end of the order stays. The selected ones keep their order among themselves, and so do the unselected ones. |
 | Lower | The mirror of Raise: each selected mesh or cockpit moves to directly before the nearest unselected one before it, and a selected block at the start of the order stays. |
 | What a move keeps | Raise and Lower change only the order. The selection, the keyboard position's mesh or cockpit, every identity, every name, every node position, every face and every panel stay as they were. A moved mesh's nodes and faces follow it under Model's [Mesh order](../../../model/spec.md#constraints) rule. |
-| Result | Each command and each committed rename changes the model at once. Stage drawing, Mesh selection's topmost hit and keyboard traversal, the layer list, the [Previews](../../../previews/spec.md), workspace autosave and the exported files follow the model. |
+| Result | Each command and each committed rename changes the model at once. Stage drawing, Mesh selection's topmost hit and keyboard traversal and the layer list follow it. The [Previews](../../../previews/spec.md), workspace autosave and the exports [ShipCAD](../../../spec.md#constraints) defines read the same model; each owns what it shows or saves of it. |
 
 ## Scenarios
 
@@ -85,7 +85,7 @@ Feature: Mesh options
     Then the order is hull, cockpit, new mesh and the new mesh is the first row of the layer list
     And the new mesh has no nodes and no faces and an identity no other element has
     And only the new mesh is selected, shown by its row and by the empty mesh marker on the stage
-    And the stage and the Previews show the same artwork as before
+    And the stage shows the same artwork as before
 
   Scenario: Add a mesh above the selected lower mesh
     Given Select Mesh is active and the order is hull, fin, cockpit
@@ -114,7 +114,7 @@ Feature: Mesh options
     And only the fin is selected and it shows under the cockpit where they overlap
     When I choose Raise
     Then the order is hull, cockpit, fin
-    And the fin shows over the cockpit on the stage and in the Previews
+    And the fin shows over the cockpit on the stage
     And a click in their overlap selects the fin
     And only the fin is selected and Raise is unavailable while Lower is available
     And every node, face and panel is as it was and the fin's nodes still come after the hull's nodes

@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-29T13:37:00Z"
+  at: "2026-12-01T19:43:01Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-29T13:04:55Z"
@@ -53,6 +53,7 @@ The collection entry supplies page identity, destination, description, source cl
 | [Typography](typography/spec.md) | Type definitions and behavior |
 | [Colour roles](colour/spec.md) | Colour definitions and behavior |
 | [Ship part artwork](artwork/spec.md) | Shared artwork marks |
+| [Ship cockpits](cockpits/spec.md) | Manufacturer SVG masters, catalog and stamp API |
 | [Identity](identity/spec.md) | Identity definitions and behavior |
 | [Actions](actions/spec.md) | Shared actions |
 | [Toolbar](toolbar/spec.md) | Compact developer-tool rail and standalone pressed tool control |

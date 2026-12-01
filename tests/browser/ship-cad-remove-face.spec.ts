@@ -135,9 +135,10 @@ test("last cut leaves usable empty node selection and permits rebuilding", async
   await page.getByRole("radio", { name: "Select Surface" }).click();
   await page.reload();
   await expect(nodes.getByRole("option")).toHaveCount(3);
+  // A restored draft opens with nothing selected.
   await expect(
     nodes.locator('[role="option"][aria-selected="true"]'),
-  ).toHaveCount(1);
+  ).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: "Grid" })).toBeChecked();
   await expect(
     page.getByRole("checkbox", { name: "Practice sky" }),

@@ -1,0 +1,175 @@
+import aegisSvg from "./aegis.svg?raw";
+import daehanSvg from "./daehan.svg?raw";
+import lhiSvg from "./lhi.svg?raw";
+
+export const COCKPIT_IDS = ["daehan", "aegis", "lhi"] as const;
+export type CockpitId = (typeof COCKPIT_IDS)[number];
+export interface CockpitViewBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+export type CockpitFootprint =
+  | { readonly kind: "circle"; readonly radius: number }
+  | {
+      readonly kind: "polygon";
+      readonly points: readonly (readonly [number, number])[];
+    };
+export interface CockpitDefinition {
+  readonly id: CockpitId;
+  readonly name: string;
+  readonly manufacturer: string;
+  readonly referenceShips: readonly string[];
+  readonly dimensions: { readonly length: number; readonly width: number };
+  readonly viewBox: CockpitViewBox;
+  readonly footprint: CockpitFootprint;
+  readonly svg: string;
+}
+
+// Intersection of adjacent outward-offset edges gives the mitered stroke boundary.
+function perimeter(
+  points: readonly (readonly [number, number])[],
+): CockpitFootprint {
+  const offset = 0.175;
+  const edges = points.map(([x, y], i) => {
+    const [nx, ny] = points[(i + 1) % points.length];
+    const dx = nx - x;
+    const dy = ny - y;
+    const length = Math.hypot(dx, dy);
+    return {
+      x: x + (dy / length) * offset,
+      y: y - (dx / length) * offset,
+      dx,
+      dy,
+    };
+  });
+  return {
+    kind: "polygon",
+    points: edges.map((edge, i) => {
+      const previous = edges[(i + edges.length - 1) % edges.length];
+      const cross = previous.dx * edge.dy - previous.dy * edge.dx;
+      const t =
+        ((edge.x - previous.x) * edge.dy - (edge.y - previous.y) * edge.dx) /
+        cross;
+      return [
+        previous.x + t * previous.dx,
+        previous.y + t * previous.dy,
+      ] as const;
+    }),
+  };
+}
+
+export const COCKPITS: Readonly<Record<CockpitId, CockpitDefinition>> = {
+  daehan: {
+    id: "daehan",
+    name: "Daehan cockpit",
+    manufacturer: "Daehan",
+    referenceShips: ["Scout"],
+    dimensions: { length: 12, width: 12 },
+    viewBox: { x: -7.5, y: -7.5, width: 15, height: 15 },
+    footprint: { kind: "circle", radius: 6.8 },
+    svg: daehanSvg,
+  },
+  aegis: {
+    id: "aegis",
+    name: "Aegis cockpit",
+    manufacturer: "Aegis",
+    referenceShips: ["XF-1"],
+    dimensions: { length: 17, width: 6 },
+    viewBox: { x: -4, y: -9.5, width: 8, height: 19 },
+    footprint: perimeter([
+      [0, -8.5],
+      [3, -2.5],
+      [3, 6.5],
+      [0, 8.5],
+      [-3, 6.5],
+      [-3, -2.5],
+    ]),
+    svg: aegisSvg,
+  },
+  lhi: {
+    id: "lhi",
+    name: "LHI cockpit",
+    manufacturer: "LHI",
+    referenceShips: ["Wasp", "Fiddler"],
+    dimensions: { length: 19.5, width: 6 },
+    viewBox: { x: -4, y: -10.5, width: 8, height: 21 },
+    footprint: perimeter([
+      [0, -9.75],
+      [3, -3.75],
+      [3, 5.25],
+      [0, 9.75],
+      [-3, 5.25],
+      [-3, -3.75],
+    ]),
+    svg: lhiSvg,
+  },
+};
+export const COCKPIT_LIST: readonly CockpitDefinition[] = COCKPIT_IDS.map(
+  (id) => COCKPITS[id],
+);
+export function isCockpitId(value: string): value is CockpitId {
+  return (COCKPIT_IDS as readonly string[]).includes(value);
+}
+export function getCockpit(id: CockpitId): CockpitDefinition {
+  return COCKPITS[id];
+}
+export interface CockpitSvgStamp {
+  readonly id: CockpitId;
+  readonly instanceId: string;
+  readonly defs: string;
+  readonly body: string;
+  readonly group: string;
+  readonly viewBox: CockpitViewBox;
+}
+let sequence = 0;
+/**
+ * Automatic IDs are unique per module instance; pass distinct instanceIds when
+ * merging fragments from separate processes. Scopes authored id="...",
+ * url(#...) and href="#..." references.
+ */
+export function toCockpitSvgStamp(
+  id: CockpitId,
+  options: { x?: number; y?: number; instanceId?: string } = {},
+): CockpitSvgStamp {
+  const cockpit = getCockpit(id);
+  const prefix = (options.instanceId ?? `cockpit-${id}`).replace(
+    /[^a-zA-Z0-9_-]/g,
+    "-",
+  );
+  const instanceId = `stamp-${prefix}-${++sequence}`;
+  const defsMatch = cockpit.svg.match(/<defs\b[^>]*>([\s\S]*?)<\/defs>/);
+  if (!defsMatch) throw new Error(`Cockpit ${id} has no definitions`);
+  let defs = defsMatch[1];
+  let body = cockpit.svg
+    .replace(/^[\s\S]*?<svg\b[^>]*>/, "")
+    .replace(/<\/svg>\s*$/, "")
+    .replace(/<defs\b[^>]*>[\s\S]*?<\/defs>/, "")
+    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/g, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .trim();
+  const ids = [...defs.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  for (const oldId of ids) {
+    const newId = `${instanceId}-${oldId}`;
+    defs = defs.replaceAll(`id="${oldId}"`, `id="${newId}"`);
+    for (const ref of [`url(#${oldId})`, `href="#${oldId}"`]) {
+      const replacement = ref.replace(`#${oldId}`, `#${newId}`);
+      defs = defs.replaceAll(ref, replacement);
+      body = body.replaceAll(ref, replacement);
+    }
+  }
+  const x = options.x ?? 0;
+  const y = options.y ?? 0;
+  if (!Number.isFinite(x) || !Number.isFinite(y))
+    throw new RangeError("Cockpit position must be finite");
+  const group = `<g data-cockpit="${id}" transform="translate(${x} ${y})">${body}</g>`;
+  return {
+    id,
+    instanceId,
+    defs: defs.trim(),
+    body,
+    group,
+    viewBox: cockpit.viewBox,
+  };
+}

@@ -1,7 +1,7 @@
 ---
 generated:
   by: claude-code/claude-fable-5-2
-  at: "2026-12-01T18:48:59Z"
+  at: "2026-12-01T19:06:00Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T17:43:24Z"
@@ -25,7 +25,7 @@ The editor writes the mesh or cockpit under the pointer as the shared [Selection
 | Shape | Two crossing straight lines forming an X: the diagonals of a square 8 CAD units wide and high centred on the CAD origin, `x = 0`, `y = 0`. One CAD unit is one line of the [Editor](../spec.md#blueprint)'s grid. Every empty mesh's marker is in that one place. |
 | View | The marker is drawn in CAD space with the other selection marks, so it pans and zooms with the model under [View](../view/spec.md) and shows whether or not the grid does. |
 | Styling | The selected styling of the selection frame, and the selected-and-hovered styling while the mesh is also the hover candidate. |
-| Not geometry | The marker is not a hit area and not part of the model: clicks and hovers on the stage pass through it, and bounds, Fit to model, the [Previews](../../previews/spec.md) and the exports ignore it. |
+| Not geometry | The marker is not a hit area and not part of the model: clicks and hovers on the stage pass through it, and the mesh's bounds and Fit to model ignore it. |
 
 Switching modes preserves the remembered mesh selection. A stage selection click focuses the Mesh stage selector. Escape there clears the selection and retains the mode and focus under the Editor rules. Escape in a focused text-entry control leaves the mesh selection as it was. [Mesh options](tool-options/spec.md) holds the commands that add a mesh and raise or lower the selected meshes and cockpits in the draw order.
 

@@ -507,6 +507,78 @@ function selectMesh(id: string) {
   selection.replace([meshRef(id)]);
   lastMeshId = id;
 }
+// The layer list: one row per mesh and cockpit, topmost first. It shares the
+// Mesh stage selector's keyboard position and the shared selection.
+let layerList = $state<HTMLElement>();
+let renamingId = $state<string | null>(null);
+const layers = $derived([...model.parts].reverse());
+const layerId = (id: string) => `layer-${domId(id)}`;
+function clickLayer(event: MouseEvent, id: string) {
+  if (event.shiftKey) {
+    selection.toggle([meshRef(id)]);
+    if (selection.isSelected(meshRef(id))) lastMeshId = id;
+  } else selectMesh(id);
+  layerList?.focus();
+}
+function hoverLayer(id: string | null) {
+  if (id) selection.setHover(meshRef(id));
+  else selection.clearHover();
+}
+function layerKey(event: KeyboardEvent) {
+  if (
+    event.target !== layerList ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey
+  )
+    return;
+  const at = model.parts.findIndex((part) => part.id === lastActiveMeshId);
+  const last = model.parts.length - 1;
+  // Rows run topmost first, so ArrowUp goes later in the model's order.
+  const target =
+    event.key === "ArrowUp"
+      ? Math.min(last, at + 1)
+      : event.key === "ArrowDown"
+        ? Math.max(0, at - 1)
+        : event.key === "Home"
+          ? last
+          : event.key === "End"
+            ? 0
+            : null;
+  if (event.key === "Enter" && lastActiveMeshId) startRename(lastActiveMeshId);
+  else if (target === null || !model.parts[target]) return;
+  else selectMesh(model.parts[target].id);
+  event.preventDefault();
+}
+// The rename field sits over its row, outside the listbox, so the listbox
+// holds only options. It is placed from the row's own box.
+let renameBox = $state({ top: 0, height: 0 });
+function startRename(id: string) {
+  const row = document.getElementById(layerId(id));
+  if (!row) return;
+  lastMeshId = id;
+  renameBox = { top: row.offsetTop, height: row.offsetHeight };
+  renamingId = id;
+}
+// Enter and Escape hand focus back to the list; a blur leaves it where the
+// user moved it.
+async function endRename(text: string | null, refocus: boolean) {
+  const id = renamingId;
+  if (id === null) return;
+  renamingId = null;
+  if (text !== null) modelState.renamePart(id, text);
+  if (!refocus) return;
+  await tick();
+  layerList?.focus();
+}
+function focusAndSelect(input: HTMLInputElement) {
+  input.focus();
+  input.select();
+}
+$effect(() => {
+  if (selection.mode !== "mesh" || addingFace) renamingId = null;
+});
 function stepMesh(delta: number) {
   const ids = listElements(model, "mesh");
   if (!ids.length) return;
@@ -1901,6 +1973,18 @@ $effect(() => {
                 {/if}
               </g>
             {/each}
+            <!-- The empty mesh markers draw over every part. -->
+            {#each meshGeometry as mesh}
+              {#if mesh.part.kind === "mesh" &&
+                !mesh.faces.length &&
+                selection.isSelected(meshRef(mesh.id))}
+                <path
+                  class="empty-marker"
+                  class:hovered={selection.isHover(meshRef(mesh.id))}
+                  d="M-4,-4L4,4M-4,4L4,-4"
+                />
+              {/if}
+            {/each}
           {/if}
         </svg>
       </div>
@@ -2113,6 +2197,68 @@ $effect(() => {
                   Lower
                 </button>
               </ActionGroup>
+              <!-- The list is a single Tab stop; rows are its options. -->
+              <div class="layers-wrap">
+                <div
+                  class="layers"
+                  role="listbox"
+                  aria-label="Meshes and cockpits"
+                  aria-multiselectable="true"
+                  tabindex="0"
+                  aria-activedescendant={lastActiveMeshId
+                    ? layerId(lastActiveMeshId)
+                    : undefined}
+                  bind:this={layerList}
+                  onkeydown={layerKey}
+                  onpointerleave={() => hoverLayer(null)}
+                >
+                  {#each layers as part (part.id)}
+                    <!-- Keys belong to the listbox; a row only takes the pointer. -->
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the listbox -->
+                    <div
+                      class="layer"
+                      id={layerId(part.id)}
+                      role="option"
+                      tabindex="-1"
+                      aria-selected={selection.isSelected(meshRef(part.id))}
+                      class:selected={selection.isSelected(meshRef(part.id))}
+                      class:hovered={selection.isHover(meshRef(part.id))}
+                      class:active={part.id === lastActiveMeshId}
+                      onclick={(event) => clickLayer(event, part.id)}
+                      ondblclick={() => startRename(part.id)}
+                      onpointerenter={() => hoverLayer(part.id)}
+                    >
+                      {part.name}
+                    </div>
+                  {/each}
+                </div>
+                {#if renamingId}
+                  <input
+                    class="rename"
+                    type="text"
+                    maxlength="32"
+                    aria-label="Name"
+                    style:top="{renameBox.top}px"
+                    style:height="{renameBox.height}px"
+                    value={model.parts.find((part) => part.id === renamingId)
+                      ?.name}
+                    {@attach focusAndSelect}
+                    onkeydown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        endRename(event.currentTarget.value, true);
+                      } else if (event.key === "Escape") {
+                        event.preventDefault();
+                        endRename(null, true);
+                      }
+                      event.stopPropagation();
+                    }}
+                    onblur={(event) =>
+                      endRename(event.currentTarget.value, false)}
+                  >
+                {/if}
+              </div>
             {:else}
               <p class="empty">No options</p>
             {/if}
@@ -2291,6 +2437,70 @@ $effect(() => {
 }
 .frame {
   stroke-dasharray: 3 3;
+}
+/* The empty mesh marker: the selection frame's selected styling. */
+.empty-marker {
+  fill: none;
+  stroke: var(--color-selected);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.empty-marker.hovered {
+  stroke: var(--color-text);
+  stroke-width: 2px;
+}
+.layers-wrap {
+  position: relative;
+  margin: var(--spacing-sm) 0 0;
+}
+.layers {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.layers:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.layer {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-left: 2px solid transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-caption);
+  cursor: default;
+  user-select: none;
+  overflow-wrap: anywhere;
+}
+.layer.hovered {
+  background: color-mix(in lch, var(--color-text) 12%, transparent);
+}
+.layer.selected {
+  background: color-mix(in lch, var(--color-selected) 18%, transparent);
+  border-left-color: var(--color-selected);
+}
+.layer.selected.hovered {
+  background: color-mix(in lch, var(--color-selected) 28%, transparent);
+}
+.layers:focus-visible .layer.active {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.rename {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-void);
+  border: 1px solid var(--color-border);
+  padding: 0 var(--spacing-xs);
+}
+.rename:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
 }
 .option {
   display: contents;

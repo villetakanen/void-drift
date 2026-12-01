@@ -45,7 +45,9 @@ test("Z height sets one node, moves mirror twins and shows Mixed", async ({
     sheet.getByRole("heading", { name: "Select Node" }),
   ).toBeVisible();
 
-  // The nose opens selected at z = 0.
+  // Nothing is selected on open; the nose is at z = 0.
+  await expect(selected).toHaveCount(0);
+  await node("nose").click();
   await expect(selected).toHaveText(["body/nose"]);
   await expect(zHeight).toHaveAttribute("aria-valuetext", "0.0 u");
   await zHeight.fill("3");
@@ -178,7 +180,8 @@ test("collapse and restore keep the tool and follow the selection", async ({
 test("Z height keeps its range keys and Escape, and S hands focus to the stage", async ({
   page,
 }) => {
-  const { zHeight, selected, rail } = await setup(page);
+  const { zHeight, selected, rail, node } = await setup(page);
+  await node("nose").click();
   await zHeight.focus();
   await page.keyboard.press("ArrowUp");
   await expect(zHeight).toHaveValue("0.5");
