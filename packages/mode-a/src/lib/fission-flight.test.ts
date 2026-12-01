@@ -195,7 +195,7 @@ describe("paid Fission flight", () => {
         rotation: 0,
       });
       sim.state.resources.power =
-        WEAPONS.reserve +
+        WEAPONS.energyFloor +
         ION_CANNON.energy +
         PARTS.fusion.energyPerIgnition / 2;
       return { sim, combat };

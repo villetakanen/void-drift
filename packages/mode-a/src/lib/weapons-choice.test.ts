@@ -43,29 +43,55 @@ describe("run-local weapons choice", () => {
     },
   );
 
-  it.each<[Loadout["hull"], boolean]>([
-    [["plasma-rifle", null, "battery"], false],
-    [["light-ion-cannon", null, "battery"], true],
-    [["ion-point-defence", "light-ion-cannon", "battery"], false],
-    [["plasma-rifle", "light-ion-cannon", "battery"], false],
-    [["rail", null, "battery"], false],
-  ])(
-    "reports emergency from the cheapest next debit for %j",
-    (hull, atReserve) => {
-      const loadout = defaultLoadout("corvette");
-      loadout.hull = hull;
-      const sim = new Simulation({
-        ...stockSettings("corvette"),
-        mode: "practice",
-        loadout,
-      });
-      sim.start();
-      sim.state.resources.power = 10.15;
-      expect(sim.weaponsEnergyEmergency).toBe(atReserve);
-      sim.state.resources.power = 10;
-      expect(sim.weaponsEnergyEmergency).toBe(hull[0] !== "rail");
-    },
-  );
+  it.each<[Loadout["hull"], number]>([
+    [["plasma-rifle", null, "battery"], 10.001],
+    [["ion-point-defence", null, "battery"], 10.1],
+    [["plasma-rifle", "light-ion-cannon", "battery"], 10.001],
+    [["rail", null, "battery"], 10],
+  ])("derives emergency from the next debit for %j", (hull, funded) => {
+    const loadout = defaultLoadout("corvette");
+    loadout.hull = hull;
+    const sim = new Simulation({
+      ...stockSettings("corvette"),
+      mode: "practice",
+      loadout,
+    });
+    sim.start();
+    sim.state.resources.power = 10;
+    expect(sim.weaponsEnergyEmergency).toBe(hull[0] !== "rail");
+    sim.state.resources.power = funded;
+    expect(sim.weaponsEnergyEmergency).toBe(false);
+  });
+
+  it("checks a fully charged rifle's release even when Off or not ready", () => {
+    const loadout = defaultLoadout("wasp");
+    loadout.hull = ["plasma-rifle", null];
+    const sim = new Simulation({
+      ...stockSettings("wasp"),
+      mode: "derelicts",
+      loadout,
+    });
+    sim.start();
+    const rifle = sim.salvage?.weapons[0];
+    if (!rifle?.plasma) throw new Error("Missing rifle");
+    rifle.plasma.phase = "charging";
+    rifle.plasma.charge = 1;
+    rifle.readyAt = Infinity;
+    expect(sim.toggleWeapons()).toBe(true);
+    sim.state.resources.power = 13.499;
+    expect(sim.weaponsEnergyEmergency).toBe(true);
+    expect(sim.toggleWeapons()).toBe(false);
+    sim.state.resources.power = 13.5;
+    expect(sim.weaponsEnergyEmergency).toBe(false);
+    expect(sim.toggleWeapons()).toBe(true);
+    sim.state.resources.power = 10.001;
+    for (const phase of ["firing", "venting"] as const) {
+      rifle.plasma.phase = phase;
+      expect(sim.weaponsEnergyEmergency).toBe(false);
+    }
+    sim.state.resources.power = 10;
+    expect(sim.weaponsEnergyEmergency).toBe(true);
+  });
 
   it.each(["ion-point-defence", "laser"] as const)(
     "locks Derelicts at entry and suppresses %s and cannon fire in Off while keeping the target",

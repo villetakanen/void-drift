@@ -252,15 +252,8 @@ export class Simulation {
   }
   get weaponsEnergyEmergency(): boolean {
     return (
-      this.salvage?.weaponsEnergyEmergency(
-        this.state.resources.power,
-        STEP / 4,
-      ) ??
-      weaponsEnergyEmergency(
-        this.state.resources.power,
-        this.playerWeaponKinds,
-        STEP / 4,
-      )
+      this.salvage?.weaponsEnergyEmergency(this.state.resources.power) ??
+      weaponsEnergyEmergency(this.state.resources.power, this.playerWeaponKinds)
     );
   }
   /** Simulation availability; the caller also respects UI pause and visibility. */

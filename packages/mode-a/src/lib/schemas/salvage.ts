@@ -315,7 +315,8 @@ export function pointDefenceDamage(distance: number) {
   return POINT_DEFENCE.bands[Math.min(3, Math.floor(distance / band))];
 }
 export const WeaponConfigSchema = z.object({
-  reserve: z.literal(10),
+  /** Absolute energy retained after any weapon debit. */
+  energyFloor: z.literal(10),
   rail: ShotSchema.extend({
     speed: z.number().positive(),
     recoilStrength: z.number().nonnegative(),
@@ -333,7 +334,7 @@ export const WeaponConfigSchema = z.object({
 });
 /** Trial tuning, separate from engine draw and saved fittings. Angles are radians. */
 export const WEAPONS = WeaponConfigSchema.parse({
-  reserve: 10,
+  energyFloor: 10,
   rail: {
     damage: 100,
     energy: 3,

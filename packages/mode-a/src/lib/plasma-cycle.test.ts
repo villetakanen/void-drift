@@ -100,33 +100,57 @@ describe("Plasma rifle charge cycle", () => {
     expect(f.resources.power).toBeCloseTo(86);
   });
 
+  it("releases after real charging at the exact funding boundary", () => {
+    const f = fixture(["plasma-rifle", null], 17);
+    for (let i = 0; i < 167; i++) f.step();
+    expect(f.rifles[0].plasma?.charge).toBeLessThan(1);
+    expect(f.system.plasmaReleases).toBe(0);
+    f.step();
+    expect(f.system.plasmaReleases).toBe(1);
+    expect(f.rifles[0].plasma?.phase).toBe("firing");
+    expect(f.resources.power).toBe(10);
+  });
+
   it("holds paid charge at the fitted reserve and debits one funded release", () => {
-    const f = fixture(["plasma-rifle", null], 12.001, 200);
+    const f = fixture(["plasma-rifle", null], 12, 200);
     const [rifle] = f.rifles;
     f.advance(0.6);
     expect(rifle.plasma?.charge).toBeCloseTo(0.4 / 0.7);
-    expect(f.resources.power).toBeCloseTo(10.001);
+    expect(f.resources.power).toBeCloseTo(10);
     f.advance(0.6);
     expect(rifle.plasma?.charge).toBeCloseTo(0.4 / 0.7);
     expect(f.system.plasmaVents).toBe(0);
 
-    f.resources.power = 11.501;
+    f.resources.power = 11.5;
     f.advance(0.3);
     expect(rifle.plasma?.charge).toBeCloseTo(1);
     expect(rifle.plasma?.phase).toBe("charging");
-    expect(f.resources.power).toBeCloseTo(10.001);
-    expect(f.system.weaponsEnergyEmergency(13.499)).toBe(true);
-    expect(f.system.weaponsEnergyEmergency(13.5)).toBe(false);
-    f.resources.power = 13.5;
+    expect(f.resources.power).toBeCloseTo(10);
+    f.resources.power = 13.499;
     f.step();
     expect(f.system.plasmaReleases).toBe(0);
-    expect(f.resources.power).toBeCloseTo(13.5);
-    f.resources.power = 13.501;
+    expect(f.resources.power).toBeCloseTo(13.499);
+    f.resources.power = 13.5;
     f.step();
     expect(f.system.plasmaReleases).toBe(1);
-    expect(f.resources.power).toBeCloseTo(10.001);
+    expect(f.resources.power).toBeCloseTo(10);
     expect(f.system.energySpent).toBeCloseTo(7);
   });
+
+  it.each([50, 100, 400])(
+    "spends only the available partial charge at capacity %s",
+    (capacity) => {
+      const f = fixture(["plasma-rifle", null], 10.01, capacity);
+      f.step();
+      expect(f.resources.power).toBe(10);
+      expect(f.system.energySpent).toBeCloseTo(0.01);
+      expect(f.rifles[0].plasma?.charge).toBeCloseTo(
+        0.01 / (PLASMA_RIFLE.chargePowerPerSecond * PLASMA_RIFLE.chargeSeconds),
+      );
+      f.step();
+      expect(f.system.energySpent).toBeCloseTo(0.01);
+    },
+  );
 
   it("does not vent or cool down when an unfunded observation ends", () => {
     const f = fixture(["plasma-rifle", null], 10);
@@ -177,7 +201,7 @@ describe("Plasma rifle charge cycle", () => {
       PLASMA_RIFLE.chargePowerPerSecond * PLASMA_RIFLE.chargeSeconds;
     const f = fixture(
       ["plasma-rifle", null],
-      WEAPONS.reserve + chargePower + 0.001,
+      WEAPONS.energyFloor + chargePower,
       capacity,
     );
     const [rifle] = f.rifles;

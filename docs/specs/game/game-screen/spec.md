@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-25T08:37:38Z"
+  at: "2026-11-30T06:46:49Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-25T09:16:37+02:00"
@@ -79,6 +79,9 @@ never the run.
   own label; no decimal values or nearest-level rounding appear. The entrance
   view at the start of a run, which is wider than `1×`, shows `1×`. The camera
   contract owns the scale and label calculation.
+- The deck's `POWER` number shows the ship's absolute energy rounded to a
+  whole number with a `%` suffix, so 300 energy reads `300%`. The power bar
+  shows the fraction of the fitted capacity instead.
 - At a safe viewport height of 700 CSS px and above, the side gutters hold
   their instruments, flaps and full-height pads without overlap.
 - Every mode uses the [paired deck flaps](../../design-system/inputs/spec.md#deck-flaps)
@@ -205,6 +208,12 @@ Scenario: Passive Auto is visibly distinct from the weapons toggle
   When I inspect or tab through the deck
   Then the paired flaps show Pause and Weapons Auto
   And Weapons has no Shift cue, action affordance or focus stop
+
+Scenario: Power number is independent of capacity
+  Given the ship holds 300 energy out of 300 capacity
+  Then POWER reads 300% and the bar is full
+  When I fly a ship with 400 capacity holding 300 energy
+  Then POWER still reads 300% and the bar is three quarters full
 
 Scenario: Only the alert shows during emergency
   Given an operable Weapons flap showing Auto or Off and the Shift cue

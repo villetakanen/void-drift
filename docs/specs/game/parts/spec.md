@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-27T07:19:32Z"
+  at: "2026-11-30T08:23:30Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-27T06:26:42Z"
@@ -59,9 +59,9 @@ The plasma rifle’s white-blue receiver is centred on its slot at the accepted 
 
 [Controls](../controls/spec.md#automatic-weapons-command) govern who can select Auto or Off and when. Auto permits automatic fire. Off treats every player weapon, including point defence, as having no targets. It prevents new shots, debits for those shots and shot cooldowns. [Target acquisition and retention](../targeting/spec.md), funded effects, [rifle venting and release](../plasma-rifle/spec.md#automatic-charge-cycle), recovery and enemy operation continue under their own rules.
 
-Defence weapons draw before guns, then slot order decides. Before each shot, charge increment or charged release, the mount needs current energy **strictly greater than 10 plus its debit**, at every capacity. Each mount checks what earlier mounts left. Failure spends nothing and starts neither a shot nor its cooldown. Engines and life support still draw.
+Defence weapons draw before guns, then slot order decides. Each weapon debit uses the energy left by earlier loads and must leave at least 10 energy on the firing ship, regardless of capacity, for players and opponents alike. Exactly 10 is allowed. An unfunded shot or launch spends nothing and starts no cooldown or reload. Life support, engines (including Fission ignition) and stabilizers keep their own energy rules.
 
-The player’s energy emergency is active only with at least one functional weapon and energy **strictly below 10 plus the cheapest next debit** among functional mounts. A fully charged weapon uses its release cost. Targets, readiness, Auto/Off and entry lock do not affect the alert.
+The player’s energy emergency is active only if at least one functional mount is fitted and none can fund its next debit while keeping the reserve. Check each mount against the same current balance without spending energy. Use the full shot cost for a light ion cannon, ion point defence turret or laser, and the full launch cost for a [Drone Launcher](../drone-launcher/spec.md). For a [plasma rifle](../plasma-rifle/spec.md#automatic-charge-cycle), check the full release cost only while it is in the charging phase at full charge; otherwise any positive energy above the reserve can fund charge. Disabled rail guns do not count. Targets, cooldown and other readiness, Auto/Off and entry lock do not affect the funding check.
 
 ## Scenarios
 
@@ -84,26 +84,49 @@ Feature: Parts
     When the defence weapon fires
     Then the gun holds fire with 10.1 energy left and starts no cooldown
 
-  Scenario Outline: The reserve and the emergency at the boundary
-    Given the only weapon is ready in Auto with a target and a shot cost of 0.2
-    When its ship has capacity <capacity> and energy <energy>
-    Then the gun <result> and the emergency before firing is <alert>
+  Scenario Outline: A shot keeps the same reserve on every ship
+    Given a <ship> ship with capacity <capacity> and an otherwise valid 0.2-energy shot
+    When the mount evaluates the shot at 10.19 energy
+    Then it spends nothing and starts no shot or cooldown
+    When the mount evaluates the shot at 10.2 energy
+    Then it fires and leaves exactly 10 energy
 
     Examples:
-      | capacity | energy | result                       | alert    |
-      | 100      | 10.19  | holds fire                   | active   |
-      | 100      | 10.2   | holds fire                   | inactive |
-      | 200      | 10.21  | fires and leaves 10.01 energy | inactive |
+      | ship     | capacity |
+      | player   | 300      |
+      | opponent | 100      |
+
+  Scenario: Life support can use the reserve
+    Given a ranked Survival ship holding 10 energy with no incoming charge
+    When life support draws its normal energy
+    Then the ship’s energy falls below 10
 
   Scenario: One affordable weapon clears the emergency even in Off
     Given two functional mounts with next costs of 0.1 and 0.2 in Off
     When the ship has 10.15 energy
     Then the cheaper mount clears its energy check and the alert stays inactive
 
-  Scenario: A charged rifle checks its release cost
-    Given the only weapon is a fully charged rifle holding a target in Auto
-    When ship energy equals 10 plus the release cost
-    Then the rifle holds its charge and the emergency is inactive
-    When energy rises above that sum
-    Then the rifle can pay for release and fire
+  Scenario Outline: Funding can clear the emergency without allowing a shot
+    Given a player ship with only a 0.2-energy cannon and <condition>
+    When its energy is 10.19
+    Then the energy emergency is active
+    When its energy reaches 10.2
+    Then the energy emergency clears and the cannon does not fire
+
+    Examples:
+      | condition               |
+      | no valid target         |
+      | the cannon cooling down |
+      | weapons Off in Practice |
+      | the arena entry lock    |
+
+  Scenario Outline: No functional mounts means no weapon energy emergency
+    Given a player ship with <fitting>
+    When the ship holds 10 energy
+    Then there is no weapon energy emergency
+
+    Examples:
+      | fitting                  |
+      | no fitted weapons        |
+      | only a disabled rail gun |
 ```

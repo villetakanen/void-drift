@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai-codex/gpt-6"
-  at: "2026-11-26T13:16:07Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-11-30T08:23:30Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-26T13:31:07Z"
@@ -26,9 +26,9 @@ The [Playground contract](../experimental/spec.md) governs ranked fitting eligib
 
 #### Automatic charge cycle
 
-Each mount starts idle. With an acquired ship or wreck it charges against that ID for 0.7 simulation seconds at 5 power/s. Defence weapons execute first; guns draw from the remaining power in fitted slot order. Each charge increment must pass the [weapon reserve rule](../parts/spec.md#weapon-operation) for its cost. Pay only for charge actually accumulated. When available power runs out, hold the accumulated charge while the same target remains eligible. Idle, holding, venting and cooldown consume zero rifle power.
+Each mount starts idle. With an acquired ship or wreck it charges against that ID for 0.7 simulation seconds at 5 power/s, in [weapon order](../parts/spec.md#weapon-operation). An idle or partly charged rifle uses only the energy above the shared weapon reserve, up to what the current step and remaining charge need. Pay only for charge actually accumulated. When available power runs out, hold the accumulated charge while the same target remains eligible. Idle, holding, venting and cooldown consume zero rifle power.
 
-On reaching full charge with the same target, hold at exactly 13.5 power and release as soon as available power exceeds 13.5. Record exactly one release per funded cycle and spend the 3.5 immediately. The firing phase lasts 0.7 s even if the target leaves. A completed firing phase opens the paired vents for 0.3 s before the 2.1 s cooldown. The complete charge and release cost 7 power.
+At full charge with the same target, hold until the full 3.5 energy release cost is affordable above the reserve. Exactly 13.5 energy funds release and leaves 10. Record exactly one release per funded cycle and spend the 3.5 immediately. The firing phase lasts 0.7 s even if the target leaves. A completed firing phase opens the paired vents for 0.3 s before the 2.1 s cooldown. The complete charge and release cost 7 power.
 
 Loss or replacement of the charging target before release starts venting. Switching [weapon operation](../parts/spec.md#weapon-operation) Off counts as target loss for an unreleased charge, including a full charge waiting for funding. It starts the same vent, with normal push and area damage. A release that is already funded finishes its firing, venting and recovery as usual. Low energy alone is not target loss and holds charge while the target remains valid and weapons are in Auto. Drain the remaining stored charge over the same 0.3 s vent cycle used after firing. A returning target cannot interrupt venting or the subsequent 2.1 s cooldown. At the end of recovery any currently eligible target can start a fresh charge. Each fitted rifle owns its timers and charge. Pausing freezes them; a fresh encounter starts idle.
 
@@ -140,7 +140,28 @@ Feature: Plasma rifle
     Given an Auto rifle is partway charged against an eligible target
     When power falls to the reserve while that target stays valid
     Then the rifle retains its charge without venting
-    And it can resume charging when power exceeds 10 plus the cost of the next charge increment
+    And it can resume charging when power rises above the reserve
+
+  Scenario: Spend only the affordable fraction of a charge step
+    Given the player's only functional weapon is a partly charged Auto rifle holding an eligible target
+    And the next charge step would cost more than 0.01 energy
+    When the mount has 10.01 energy before charging
+    Then the energy check finds charging affordable
+    And the rifle adds only the charge paid for by 0.01 energy, leaving exactly 10
+    And the energy emergency is active at the remaining 10 energy
+
+  Scenario: Full charge waits for the whole release cost
+    Given the player's only functional weapon is a fully charged Auto rifle with the same eligible target
+    When the ship holds 13.49 energy
+    Then the energy emergency is active and the rifle holds full charge without spending power
+    When the ship reaches 13.5 energy
+    Then the energy emergency clears at that balance
+    And the rifle releases once and leaves exactly 10 energy
+
+  Scenario: Venting a full charge does not require release funding
+    Given the player’s only functional weapon has just started venting a full plasma charge
+    When the energy check runs at 11 energy
+    Then the energy emergency is inactive even though the rifle cannot start another charge yet
 ```
 
 #### Acquisition examples
