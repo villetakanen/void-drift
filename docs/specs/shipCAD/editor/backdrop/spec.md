@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T18:18:00Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-12-01T04:30:30Z"
 verified: []
 ---
 
@@ -45,7 +45,7 @@ The stage draws its layers in this order:
 | Accepted files | `Choose image` accepts one PNG, JPEG or WebP file. |
 | Choosing | A readable image becomes the reference image and turns `Reference image` on. Choosing again replaces the image. |
 | Rejected file | A file of another type, or one the browser cannot decode, leaves the reference image and every switch as they were. The section shows a short error below `Choose image` and announces it to assistive technology. The next successful choice clears the error. |
-| Placement | A newly chosen image is centred on the stage origin, keeps its aspect ratio and fits inside the stage at the stage's size at that moment. That size is then fixed in CAD units: the image scales and moves with the grid and the model, so traced outlines stay aligned. Backdrop has no calibration controls. The image shows at reduced opacity, so the grid and the model stay legible over it. |
+| Placement | A newly chosen image is centred on the CAD origin, keeps its aspect ratio and is sized to fit inside the stage as the stage would show it at 8 CSS px per CAD unit, at the stage's size at that moment and whatever the current [View](../view/spec.md). That size is then fixed in CAD units: the image scales and moves with the grid and the model, so traced outlines stay aligned. Backdrop has no calibration controls. The image shows at reduced opacity, so the grid and the model stay legible over it. |
 | Privacy | The image stays in the browser. ShipCAD sends it to no server and keeps it out of the model and its exports. |
 | Page session | The reference image, its placement and the three switch states last for the page session. A reload returns the backdrop to the new-workspace values, even when [ShipCAD](../../spec.md#constraints) restores a model draft. |
 | Drawing | The stage follows the [render model](../../../game/render/spec.md): it reuses the prepared Practice sky image and the decoded reference image, and the browser scales and blends them. Nothing loops over pixels per frame. |
@@ -87,7 +87,7 @@ Feature: Backdrop
     Given no reference image is chosen and Reference image is off and disabled
     When I choose a PNG with Choose image
     Then Reference image is enabled and on
-    And the image shows centred on the stage origin, inside the stage, in its own aspect ratio, beneath the grid
+    And the image shows centred on the CAD origin, in its own aspect ratio, beneath the grid, as large as fits the stage's size at 8 CSS px per CAD unit
     When I resize the browser window
     Then the image covers the same CAD units as before, centred on the origin, and lines up with the same grid lines
     When I turn Reference image off

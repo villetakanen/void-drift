@@ -15,7 +15,7 @@ Void Drift ship designers need to author low-poly models of ship bodies, judge t
 
 ## Blueprint
 
-ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship body artwork; it does not design standalone parts, fit loadouts or tune flight. It uses model, ship body and mesh as [Model](model/spec.md) defines them. See Model also for the parts, identities and saved shape of the document being authored, [Editor](editor/spec.md) for the stage and editing workflows, including [Add Face](editor/add-face/spec.md) and [Remove Face](editor/remove-face/spec.md) for adding and deleting triangles, [Previews](previews/spec.md) for judging the current ship at game scale, and [Selection](selection/spec.md) for how nodes, surfaces, meshes and cockpits are selected, with its [Selection tools](selection/tools/spec.md) for choosing among them.
+ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship body artwork; it does not design standalone parts, fit loadouts or tune flight. It uses model, ship body and mesh as [Model](model/spec.md) defines them. See Model also for the parts, identities and saved shape of the document being authored, [Editor](editor/spec.md) for the stage and editing workflows, including [Add Face](editor/add-face/spec.md) and [Remove Face](editor/remove-face/spec.md) for adding and deleting triangles and [View](editor/view/spec.md) for zooming and panning the stage, [Previews](previews/spec.md) for judging the current ship at game scale, and [Selection](selection/spec.md) for how nodes, surfaces, meshes and cockpits are selected, with its [Selection tools](selection/tools/spec.md) for choosing among them.
 
 ### Architecture
 

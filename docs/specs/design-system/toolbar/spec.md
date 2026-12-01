@@ -1,7 +1,7 @@
 ---
 generated:
   by: claude-code/claude-fable-5-2
-  at: "2026-11-29T14:58:14Z"
+  at: "2026-12-01T04:30:30Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T12:47:25Z"
@@ -15,7 +15,7 @@ A view can need many tools available at once without letting the controls take o
 
 ## Blueprint
 
-A **ToolRail** selects one editing mode. A **ToolToggleRail** holds tools that turn on or off independently, any number on at once. A **ToolToggle** turns one tool on or off outside a rail, near the work it affects. The [Design system](../spec.md) shares the controls, not the workbench workflow.
+A **ToolRail** selects one editing mode. A **ToolToggleRail** holds tools that turn on or off independently, any number on at once. A **ToolToggle** turns one tool on or off outside a rail, near the work it affects. A **ToolButton** runs one command each time it is activated and holds no state. The [Design system](../spec.md) shares the controls, not the workbench workflow.
 
 ### Architecture
 
@@ -25,6 +25,7 @@ A **ToolRail** selects one editing mode. A **ToolToggleRail** holds tools that t
 | Mode rail | [`ToolRail.svelte`](../../../../packages/design-system/src/ToolRail.svelte) | Named vertical radio group, exclusive checked state, local focus and keyboard navigation, and tool hints. |
 | Toggle rail | [`ToolToggleRail.svelte`](../../../../packages/design-system/src/ToolToggleRail.svelte) | Named vertical group of native `aria-pressed` buttons, local focus movement and tool hints. Takes the mode rail's item shape and icon snippet, the on IDs as `pressed`, and reports `onToggle(id, nextPressed)`. Exposes `containsFocus()` to the host. |
 | Pressed tool | [`ToolToggle.svelte`](../../../../packages/design-system/src/ToolToggle.svelte) | Standalone native button with a stable accessible name and host-supplied `aria-pressed` state. |
+| Command button | `ToolButton.svelte` in `packages/design-system/src/` | Standalone native button with a stable accessible name, a host-supplied unavailable state and an activation request to the host. It has no `aria-pressed` or checked state. |
 | Workbench | For example, [ShipCAD selection tools](../../shipCAD/selection/tools/spec.md) | Supplies names, icons, availability and state. Owns placement, tool effects, focus handoff outside the controls and shortcut bindings. A shortcut on a tool advertises the key; it does not bind it. |
 | Canonical reference | [`toolbar.mdx`](../../../../packages/design-system-docs/src/content/toolbar.mdx), served at `/lab/ds/toolbar` | Demonstrates the real controls in the shared documentation layout and explains how to compose them. The overview entry follows the [Design system](../spec.md) source-file and contract reference rule. |
 
@@ -34,13 +35,14 @@ The docs package consumes the runtime controls. No control depends on docs, the 
 
 | Boundary | Rule |
 | --- | --- |
-| Density | Rail targets are 28 × 28 CSS px. Pressed tools are at least 24 CSS px on both axes. This pattern is for dense workbenches and their demonstrations under the [developer-facing application guidance](../../../DESIGN.md#developer-facing-applications). It does not change the [Actions](../actions/spec.md) minimum, replace [Choices](../choices/spec.md), or extend compact targets to player controls. |
-| Composition | A mode rail contains only named mode radios and a toggle rail only named toggles: neither holds the other's items, commands or nested groups. A toolbar may place separate named rails of either kind on one surface, separated only between nonempty rails; it does not create an ARIA toolbar or combine their state or keyboard navigation. A standalone toggle has its own native Tab stop when enabled and never joins rail navigation. |
+| Density | Rail targets are 28 × 28 CSS px. Pressed tools and command buttons are at least 24 CSS px on both axes. This pattern is for dense workbenches and their demonstrations under the [developer-facing application guidance](../../../DESIGN.md#developer-facing-applications). It does not change the [Actions](../actions/spec.md) minimum, replace [Choices](../choices/spec.md), or extend compact targets to player controls. |
+| Composition | A mode rail contains only named mode radios and a toggle rail only named toggles: neither holds the other's items, commands or nested groups. A toolbar may place separate named rails of either kind on one surface, separated only between nonempty rails; it does not create an ARIA toolbar or combine their state or keyboard navigation. A standalone toggle has its own native Tab stop when enabled and never joins rail navigation. A command button is likewise standalone: it is its own native Tab stop and sits in neither rail kind. A host may place several command buttons together in a group it names; the group adds no shared state or arrow-key navigation. |
 | Mode state | The host supplies a non-null mode. Only a matching item is checked, even when disabled. An absent ID checks nothing without changing the host value; this fallback is not a neutral mode. A host update alone neither activates a tool nor moves focus. |
 | Toggle state | The host supplies the on IDs: none, some or all. An item is on only when its ID is listed, even when disabled; a listed ID without an item turns nothing on. Being on is not a selection. A host update alone neither requests a change nor moves focus. |
 | Mode rail navigation | On entry, Tab reaches the checked enabled tool, or the first enabled tool without assigning a mode. While an enabled tool has focus, it is the sole Tab stop. Down/Right and Up/Left move focus and request the next or previous enabled mode, wrapping in rail order. Home/End go to the first/last enabled mode and request it. Focus entry alone does not activate. |
 | Toggle rail navigation | Every enabled toggle is its own Tab stop in rail order. Down/Right and Up/Left also move focus to the next or previous enabled toggle, wrapping; Home/End go to the first/last. Moving focus never toggles. |
 | Activation | Pointer, Enter and Space request the enabled mode even if already checked, or the opposite pressed state for an enabled toggle, standalone or in a rail, leaving other toggles unchanged. Disabled controls stay named and visible but do not activate. |
+| Command button | Pointer, Enter and Space each request the command once from the host; the button never appears checked, pressed or selected afterwards. An unavailable command button stays named and visible and requests nothing. One that becomes unavailable while focused keeps focus and requests nothing; otherwise an unavailable button is not a Tab stop. Hover, held, unavailable and keyboard focus states remain distinguishable. |
 | Feedback | The active mode uses the selected colour role, which marks the one selection in a rail; an on toggle never uses it. Checked, pressed, hovered, disabled and keyboard focus states remain distinguishable. Names, state and shortcut metadata do not depend on hints. Roles, names and keyboard operation are behaviour of the controls; they target no accessibility standard or assistive technology, forced colours included, under the [developer-tool scope](../../../DESIGN.md#developer-facing-applications). |
 | Toggle rail appearance | Off matches an unchecked mode tool, hover included: a muted icon, then the hover tint plate and a `--color-text` icon. On uses the checked mode tool's plate shape, `--cut-size-sm` cuts top-left and bottom-right, filled with the highest elevation `--color-elev-3` under a `--color-text` icon; hover layers the hover tint over it. Because that plate alone sits too close to a hovered off toggle, on also carries an edge mark: bracket marks `--bracket-width` thick at the plate's two square corners, top-right and bottom-left. The mark, not luminance alone, tells on from a hovered off toggle: an off toggle never shows it, hovered or not, and it never uses the selected colour role. A disabled on toggle keeps its plate and mark at the disabled opacity. Rail width and appearance inside a toolbar match the mode rail. |
 | Hints | In either rail kind, hover or focus shows the tool name and any advertised shortcut. The hint stays open when entered by pointer; a focused hint takes priority within its rail. Escape dismisses visible hints without uncovering another hint in the same rail or reopening a dismissed hint until fresh focus or hover entry there. Only the rail with the visible focused hint may consume Escape, locally. No shared exclusive window capture; hover alone never takes Escape from the focused control. |
@@ -94,6 +96,15 @@ Feature: Toolbar
     When I press Space on the checked tool
     Then the host receives another activation request for that mode without clearing it
     And the standalone tool stays pressed until I independently toggle it off
+
+  Scenario: Run commands from command buttons
+    Given a host group holds the command buttons Zoom out and Zoom in, both available
+    When I focus Zoom in and press Enter and then Space
+    Then the host receives two requests for Zoom in and the button shows no pressed or checked state
+    When the host makes Zoom in unavailable while it has focus
+    Then Zoom in stays named, visible and focused, and Enter requests nothing
+    When I press Shift+Tab and then Tab
+    Then focus moves to Zoom out and then past the unavailable Zoom in
 
   Scenario: Leave after a host selection change
     Given an enabled rail tool has focus

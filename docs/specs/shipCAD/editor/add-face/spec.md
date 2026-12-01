@@ -1,7 +1,7 @@
 ---
 generated:
   by: claude-code/claude-fable-5-2
-  at: "2026-11-30T14:01:51Z"
+  at: "2026-12-01T04:30:30Z"
 verified: []
 ---
 
@@ -33,7 +33,7 @@ Add Face is an editing tool on the Build rail. [Selection tools](../../selection
 | Third point | Makes the face, unless refused. The last two points stay pending, so the faces form a strip. |
 | `Escape` with the Add Face stage control focused | Drops the pending points. Add Face stays active. |
 | `Backspace` with the Add Face stage control focused | Drops the last pending point. |
-| Arrow keys, then `Enter` or `Space`, with the Add Face stage control focused | Arrows move a keyboard position one `0.25` step in `x` or `y`; `Enter` or `Space` places the point there as a click would. The position starts at the last pending point, or at `x = 0`, `y = 0` without one. The preview follows whichever of the pointer and the keyboard position moved last. |
+| Arrow keys, then `Enter`, with the Add Face stage control focused | Arrows move a keyboard position one `0.25` step in `x` or `y`; `Enter` places the point there as a click would. The position starts at the last pending point, or at `x = 0`, `y = 0` without one. The preview follows whichever of the pointer and the keyboard position moved last. Space places nothing: it belongs to [View](../view/spec.md). |
 
 A stage click gives focus to the Add Face stage control. A click on a point that is already pending places nothing. The stage shows the nodes as Select Node does, with the selected nodes marked, and marks the pending points distinctly from both selected nodes and the hover candidate. It shows no shoulder handle.
 

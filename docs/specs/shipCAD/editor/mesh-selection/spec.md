@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T15:49:04Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-12-01T04:30:30Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T17:43:24Z"
@@ -28,7 +28,7 @@ The stage keeps a keyboard position independently of the selected set. A stage c
 | Unmodified `ArrowRight` or `ArrowDown` | Next one from the keyboard position in source model order. |
 | Unmodified `ArrowLeft` or `ArrowUp` | Previous one from the keyboard position in source model order. |
 | `Home`, `End` | First or last one in that order, respectively. |
-| `Enter`, `Space` | The one at the keyboard position. |
+| `Enter` | The one at the keyboard position. Space selects nothing: it belongs to [View](../view/spec.md). |
 
 ## Scenarios
 
@@ -66,6 +66,6 @@ Feature: Mesh selection
     Given Select Mesh is active and I have just selected a cockpit by clicking it
     When I press Escape
     Then nothing is selected and the Mesh stage selector keeps focus in Select Mesh
-    When I press Enter or Space
+    When I press Enter
     Then only that cockpit is selected and stage focus is retained
 ```

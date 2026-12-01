@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../helpers/local-browser";
+import { stagePoint } from "./ship-cad-point";
 
 // Panels join Surface options, the shared selection, stage picking and Node
 // options. The pure panel and unit tests cannot reach the button states, the
@@ -20,11 +21,10 @@ const setup = async (page: Page) => {
     [-2.6, 11],
     [-1.3, 13.3],
   ] as const;
-  const stagePoint = async (face: number) => {
-    const box = await surfaces.boundingBox();
-    if (!box) throw new Error("surface field not laid out");
-    const [x, y] = inside[face];
-    return { x: box.width / 2 + x * 8, y: box.height / 2 + y * 8 };
+  const pointForFace = (face: number) => {
+    const point = inside[face];
+    if (!point) throw new Error(`Unknown face: ${face}`);
+    return stagePoint(surfaces, point[0], point[1]);
   };
   return {
     rail,
@@ -43,13 +43,13 @@ const setup = async (page: Page) => {
     node: (id: string) => nodes.locator(`[data-node-id="body/${id}"]`),
     pick: async (face: number, shift = false) =>
       surfaces.click({
-        position: await stagePoint(face),
+        position: await pointForFace(face),
         modifiers: shift ? ["Shift"] : [],
       }),
     hover: async (face: number) => {
       const box = await surfaces.boundingBox();
       if (!box) throw new Error("surface field not laid out");
-      const point = await stagePoint(face);
+      const point = await pointForFace(face);
       await page.mouse.move(box.x + point.x, box.y + point.y);
     },
   };

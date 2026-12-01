@@ -11,11 +11,13 @@ let {
   width,
   height,
   scale,
+  centre,
 }: {
   backdrop: BackdropState;
   width: number;
   height: number;
   scale: number;
+  centre: { x: number; y: number };
 } = $props();
 let skyCanvas = $state<HTMLCanvasElement>();
 let skyImage = $state<HTMLImageElement>();
@@ -63,8 +65,8 @@ const image = $derived(backdrop.reference ? backdrop.image : null);
       src={image.url}
       alt=""
       draggable="false"
-      style:left={`${width / 2 + image.rect.x * scale}px`}
-      style:top={`${height / 2 + image.rect.y * scale}px`}
+      style:left={`${width / 2 + (image.rect.x - centre.x) * scale}px`}
+      style:top={`${height / 2 + (image.rect.y - centre.y) * scale}px`}
       style:width={`${image.rect.width * scale}px`}
       style:height={`${image.rect.height * scale}px`}
     >
@@ -73,11 +75,15 @@ const image = $derived(backdrop.reference ? backdrop.image : null);
     <div
       class="grid"
       data-backdrop-layer="grid"
-      style:background-position={`${width / 2}px ${height / 2}px`}
+      class:minor={scale >= 8}
+      style:background-position={`${width / 2 - centre.x * scale}px ${height / 2 - centre.y * scale}px`}
       style:background-size={`${scale * 10}px ${scale * 10}px, ${scale * 10}px ${scale * 10}px, ${scale}px ${scale}px, ${scale}px ${scale}px`}
     ></div>
-    <div class="centreline"></div>
-    <div class="datum"></div>
+    <div
+      class="centreline"
+      style:left={`${width / 2 - centre.x * scale}px`}
+    ></div>
+    <div class="datum" style:top={`${height / 2 - centre.y * scale}px`}></div>
   {/if}
 </div>
 
@@ -104,6 +110,11 @@ const image = $derived(backdrop.reference ? backdrop.image : null);
   user-select: none;
 }
 .grid {
+  background-image:
+    linear-gradient(to right, var(--color-border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px);
+}
+.grid.minor {
   background-image:
     linear-gradient(to right, var(--color-border-subtle) 1px, transparent 1px),
     linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px),

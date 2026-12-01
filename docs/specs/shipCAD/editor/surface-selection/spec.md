@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T16:38:06Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-12-01T04:30:30Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -30,7 +30,9 @@ Each unit is one keyboard stop at the place of its first face in model face orde
 | `ArrowRight` or `ArrowDown` | Next stop from the keyboard position. |
 | `ArrowLeft` or `ArrowUp` | Previous stop from the keyboard position. |
 | `Home`, `End` | First or last stop, respectively. |
-| `Enter`, `Space` | Stop at the keyboard position. |
+| `Enter` | Stop at the keyboard position. |
+
+Space targets nothing: it belongs to [View](../view/spec.md).
 
 ### Select Surface
 

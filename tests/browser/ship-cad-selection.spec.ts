@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../helpers/local-browser";
+import { stagePoint } from "./ship-cad-point";
 
 // ShipCAD has one selection shared by the stage, rail and Tool options. No
 // unit test wires those surfaces together, so a surface that quietly kept its
@@ -41,7 +42,7 @@ test("every ShipCAD surface shows the one selection", async ({ page }) => {
   // Clicking inside the body on the stage selects it; Escape clears it.
   const meshes = page.getByRole("listbox", { name: "Model meshes" });
   const bodyOption = meshes.getByRole("option", { name: /^Primary body/ });
-  await meshes.click();
+  await meshes.click({ position: await stagePoint(meshes, 0, -10) });
   await expect(bodyOption).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Escape");
   await expect(bodyOption).toHaveAttribute("aria-selected", "false");
@@ -184,10 +185,8 @@ test("node selection owns stage input without leaking into body editing", async 
   await expect(selected).toHaveText(["body/nose"]);
   await expect(width).toHaveAttribute("aria-valuenow", originalWidth);
   await node("port-shoulder").click({ modifiers: ["Shift"] });
-  const box = await nodes.boundingBox();
-  if (!box) throw new Error("node field not laid out");
   // Inside the body, away from all nodes.
-  const miss = { x: box.width / 2, y: box.height / 2 - 80 };
+  const miss = await stagePoint(nodes, 0, -10);
   await nodes.click({ position: miss, modifiers: ["Shift"] });
   await expect(selected).toHaveCount(2);
   await nodes.click({ position: miss });
@@ -219,7 +218,6 @@ test("node selection owns stage input without leaking into body editing", async 
 test("surface picking keeps hover, selection and keyboard position coherent", async ({
   page,
 }) => {
-  // Keep the centreline on an integer CSS pixel for the exact seam pick.
   await page.setViewportSize({ width: 1281, height: 720 });
   await page.goto("/lab/ship-cad");
   await rail(page, "Select Surface").click();
@@ -227,15 +225,9 @@ test("surface picking keeps hover, selection and keyboard position coherent", as
   const options = surfaces.getByRole("option");
   const selected = surfaces.locator('[role="option"][aria-selected="true"]');
   const polygons = surfaces.locator("polygon");
-  const box = await surfaces.boundingBox();
-  if (!box) throw new Error("surface field not laid out");
-  const point = (x: number, y: number) => ({
-    x: box.width / 2 + x * 8,
-    y: box.height / 2 + y * 8,
-  });
   const pick = async (x: number, y: number, shift = false) =>
     surfaces.click({
-      position: point(x, y),
+      position: await stagePoint(surfaces, x, y),
       modifiers: shift ? ["Shift"] : [],
     });
   // Nose-to-spine seam: the last drawn face wins for hover and click.
@@ -281,6 +273,8 @@ test("surface picking keeps hover, selection and keyboard position coherent", as
   await surfaces.click({ position: { x: 5, y: 5 } });
   await expect(selected).toHaveCount(0);
   await page.keyboard.press(" ");
+  await expect(selected).toHaveCount(0);
+  await page.keyboard.press("Enter");
   await expect(options.last()).toHaveAttribute("aria-selected", "true");
   await rail(page, "Select Node").hover();
   await expect(surfaces.locator(".hovered")).toHaveCount(0);
@@ -304,8 +298,9 @@ test("mesh selection keeps overlapping cockpit and body independently reachable"
   const stage = page.getByRole("listbox", { name: "Model meshes" });
   const box = await stage.boundingBox();
   if (!box) throw new Error("Missing stage");
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
+  const origin = await stagePoint(stage, 0, 0);
+  const x = box.x + origin.x;
+  const y = box.y + origin.y;
   const cockpit = stage.getByRole("option", { name: "cockpit" });
   const body = stage.getByRole("option", { name: "Primary body" });
   const cockpitShape = stage.locator('[data-mesh-id="cockpit"] polygon');
@@ -321,7 +316,8 @@ test("mesh selection keeps overlapping cockpit and body independently reachable"
   await expect(cockpitShape).toHaveClass(/selected/);
   await expect(cockpitShape).not.toHaveClass(/hovered/);
   // The cockpit's empty bounding-box corner picks the body underneath.
-  await page.mouse.move(x + 2.9 * 8, y - 7.9 * 8);
+  const cockpitCorner = await stagePoint(stage, 2.9, -7.9);
+  await page.mouse.move(box.x + cockpitCorner.x, box.y + cockpitCorner.y);
   await expect(cockpitShape).not.toHaveClass(/hovered/);
   // An unrelated text control cannot dispatch the stage Escape handler.
   await page.evaluate(() => {
@@ -351,11 +347,14 @@ test("mesh selection keeps overlapping cockpit and body independently reachable"
   await page.keyboard.up("Shift");
   await expect(cockpit).toHaveAttribute("aria-selected", "false");
   await page.keyboard.press("Space");
+  await expect(cockpit).toHaveAttribute("aria-selected", "false");
+  await page.keyboard.press("Enter");
   await expect(cockpit).toHaveAttribute("aria-selected", "true");
   // An empty body bounding-box corner clears hover, Shift preserves selection,
   // and an ordinary click clears it.
-  const cornerX = x + 13 * 8;
-  const cornerY = y - 23 * 8;
+  const corner = await stagePoint(stage, 13, -23);
+  const cornerX = box.x + corner.x;
+  const cornerY = box.y + corner.y;
   await page.mouse.move(cornerX, cornerY);
   await expect(stage.locator(".hovered")).toHaveCount(0);
   await page.keyboard.down("Shift");

@@ -25,6 +25,7 @@
     "./ToolRail.svelte": "./src/ToolRail.svelte",
     "./ToolToggleRail.svelte": "./src/ToolToggleRail.svelte",
     "./ToolToggle.svelte": "./src/ToolToggle.svelte",
+    "./ToolButton.svelte": "./src/ToolButton.svelte",
     "./tool-rail": "./src/tool-rail.ts",
     "./Tray.svelte": "./src/Tray.svelte"
   },

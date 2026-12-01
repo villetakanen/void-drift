@@ -1,21 +1,22 @@
 import { expect, test } from "../helpers/local-browser";
+import { stagePoint } from "./ship-cad-point";
 
 // Guard the destructive stage workflow and remembered selection across tools.
 test("panel cuts require confirmation from the same unit", async ({ page }) => {
   await page.goto("/lab/ship-cad");
   await page.getByRole("radio", { name: "Select Surface" }).click();
   const surface = page.getByRole("listbox", { name: "Model surfaces" });
-  const box = await surface.boundingBox();
-  if (!box) throw new Error("Surface stage has no bounds");
-  const point = (x: number, y: number) => ({
-    x: box.width / 2 + x * 8,
-    y: box.height / 2 + y * 8,
+  await surface.click({ position: await stagePoint(surface, -4, -8) });
+  await surface.click({
+    position: await stagePoint(surface, -7, 4),
+    modifiers: ["Shift"],
   });
-  await surface.click({ position: point(-4, -8) });
-  await surface.click({ position: point(-7, 4), modifiers: ["Shift"] });
   await page.getByRole("button", { name: "Link", exact: true }).click();
   // Remember an unrelated face alongside the panel.
-  await surface.click({ position: point(-1.3, 13.3), modifiers: ["Shift"] });
+  await surface.click({
+    position: await stagePoint(surface, -1.3, 13.3),
+    modifiers: ["Shift"],
+  });
   const selected = surface.locator('[role="option"][aria-selected="true"]');
   await expect(selected).toHaveCount(3);
   const unrelated = await selected.last().getAttribute("id");
@@ -39,13 +40,13 @@ test("panel cuts require confirmation from the same unit", async ({ page }) => {
     remove.locator('[role="option"][aria-selected="true"]'),
   ).toHaveCount(2);
   await page.keyboard.press("Escape");
-  await remove.click({ position: point(-4, -8) });
+  await remove.click({ position: await stagePoint(remove, -4, -8) });
   await expect(remove.getByRole("option")).toHaveCount(before.length);
   await expect(
     remove.locator('[role="option"][aria-selected="true"]'),
   ).toHaveCount(2);
   await expect(remove.locator("[data-remove-face-id]")).toHaveCount(4);
-  await remove.click({ position: point(-7, 4) });
+  await remove.click({ position: await stagePoint(remove, -7, 4) });
   const after = await remove
     .getByRole("option")
     .evaluateAll((items) => items.map((item) => item.id));
@@ -109,15 +110,18 @@ test("last cut leaves usable empty node selection and permits rebuilding", async
   await page.keyboard.press("Escape");
   await page.keyboard.press("f");
   const add = page.getByRole("listbox", { name: "Add Face stage" });
-  const box = await add.boundingBox();
-  if (!box) throw new Error("Add Face stage has no bounds");
+  await page.keyboard.press("Space");
+  await expect(page.getByText("0 of 3 points")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("1 of 3 points")).toBeVisible();
+  await page.keyboard.press("Escape");
   for (const [x, y] of [
     [0, -8],
     [-8, 4],
     [8, 4],
   ]) {
     await add.click({
-      position: { x: box.width / 2 + x * 8, y: box.height / 2 + y * 8 },
+      position: await stagePoint(add, x, y),
     });
   }
   await expect(page.getByRole("radio", { name: "Remove Face" })).toBeEnabled();
@@ -146,14 +150,11 @@ test("keyboard panel cut aims at the next surviving stop", async ({ page }) => {
   await page.goto("/lab/ship-cad");
   await page.getByRole("radio", { name: "Select Surface" }).click();
   const surface = page.getByRole("listbox", { name: "Model surfaces" });
-  const box = await surface.boundingBox();
-  if (!box) throw new Error("Surface stage has no bounds");
-  const point = (x: number, y: number) => ({
-    x: box.width / 2 + x * 8,
-    y: box.height / 2 + y * 8,
+  await surface.click({ position: await stagePoint(surface, -4, -8) });
+  await surface.click({
+    position: await stagePoint(surface, -7, 4),
+    modifiers: ["Shift"],
   });
-  await surface.click({ position: point(-4, -8) });
-  await surface.click({ position: point(-7, 4), modifiers: ["Shift"] });
   await page.getByRole("button", { name: "Link", exact: true }).click();
   const ids = await surface
     .getByRole("option")
@@ -164,6 +165,8 @@ test("keyboard panel cut aims at the next surviving stop", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(remove.locator("[data-remove-face-id]")).toHaveCount(4);
   await page.keyboard.press("Space");
+  await expect(remove.getByRole("option")).toHaveCount(ids.length);
+  await page.keyboard.press("Enter");
   await expect(remove.getByRole("option")).toHaveCount(ids.length - 4);
   await expect(remove).toHaveAttribute("aria-activedescendant", ids[2]);
   await expect(

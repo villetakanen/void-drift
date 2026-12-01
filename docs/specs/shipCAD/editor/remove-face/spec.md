@@ -1,7 +1,7 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T17:13:28Z"
+  by: claude-code/claude-fable-5-2
+  at: "2026-12-01T04:30:30Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T16:50:27Z"
@@ -15,7 +15,7 @@ A ShipCAD designer uses Remove Face to cut an unlinked face or a whole panel, wi
 
 ## Blueprint
 
-Remove Face sits with [Add Face](../add-face/spec.md) on the Build rail, not on the Selection mode rail. [Selection tools](../../selection/tools/spec.md) owns its `R` shortcut, checked state and focus handoff. Remove Face owns [Editor](../spec.md) stage input while active and uses surface selection mode without activating Select Surface. Its [Tool options](../tool-options/spec.md) pane shows one line and no controls: `Click a face or panel to mark the cut, then click the same face or panel to remove it. Or aim with the arrow keys and press Enter or Space twice.`
+Remove Face sits with [Add Face](../add-face/spec.md) on the Build rail, not on the Selection mode rail. [Selection tools](../../selection/tools/spec.md) owns its `R` shortcut, checked state and focus handoff. Remove Face owns [Editor](../spec.md) stage input while active and uses surface selection mode without activating Select Surface. Its [Tool options](../tool-options/spec.md) pane shows one line and no controls: `Click a face or panel to mark the cut, then click the same face or panel to remove it. Or aim with the arrow keys and press Enter twice.`
 
 Remove Face extends Surface selection's [stage face targeting and grouping](../surface-selection/spec.md#stage-face-targeting), not its selection gestures. To cut a single face from a panel, first use [Unlink](../surface-selection/tool-options/spec.md) in Select Surface.
 
@@ -28,7 +28,7 @@ The stage marks exactly the faces in the selected unit and in its distinct mirro
 | Pointer movement or exit | Pointer aim follows the shared hover candidate's unit. Movement replaces keyboard aim even on a miss; leaving the stage drops pointer aim but keeps keyboard aim while the stage control has focus. |
 | Click | Activate the hit face's unit regardless of Shift, or clear the local selection on a miss. Clear aim and hover. |
 | Keyboard traversal | Set keyboard aim without selecting and clear pointer hover. Arrow keys step from the current aim, including pointer aim. With no aim, a forward step starts at the first stop and a backward step at the last. Stop at the ends. |
-| Keyboard activation (`Enter` or `Space`) | Activate only a keyboard-aimed unit; ignore repeat key events. After deletion, aim at the first surviving stop after the target's stop in the pre-edit order, or the nearest surviving predecessor if there is no successor. Leave it unselected. |
+| Keyboard activation (`Enter`) | Activate only a keyboard-aimed unit; ignore repeat key events. Space activates nothing: it belongs to [View](../view/spec.md). After deletion, aim at the first surviving stop after the target's stop in the pre-edit order, or the nearest surviving predecessor if there is no successor. Leave it unselected. |
 | Stage `Escape` | Clear the local selection, aim and hover without changing the model or remembered selections. Remove Face stays active and keeps stage focus. |
 
 Pointer movement and focus changes alone neither select nor delete. Losing stage focus clears keyboard aim; leaving the tool clears its local selection, aim and hover. The local selection and aim are stage state and are not saved.
@@ -98,11 +98,11 @@ Feature: Remove Face
     Then aim moves from the occluded port panel to its twin panel and then to the unlinked face without selecting or deleting anything
     When I press Home and hold Enter until it repeats
     Then the footprint marks both panels but neither is deleted
-    When I release Enter and press Space
+    When I release Enter and press it again
     Then both panels and their faces leave the model, and the unlinked face is aimed at but unselected
     When I press Enter again
     Then the unlinked face is selected but not deleted
-    When I press Escape and then Space
+    When I press Escape and then Enter
     Then the footprint and aim clear, no further face is deleted and Remove Face still has stage focus
 
   Scenario: Retarget to a distinct mirror unit

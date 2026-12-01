@@ -3,6 +3,7 @@ import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SideSheetDock from "@void-drift/design-system/SideSheetDock.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
+import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import Toolbar from "@void-drift/design-system/Toolbar.svelte";
 import ToolRail from "@void-drift/design-system/ToolRail.svelte";
 import ToolToggleRail from "@void-drift/design-system/ToolToggleRail.svelte";
@@ -15,14 +16,8 @@ import {
   assessAddFace,
   snapAddFacePosition,
 } from "../lib/add-face";
-import {
-  bodyBounds,
-  faceCentroid,
-  PRIMARY_BODY_ID,
-  screenToCad,
-} from "../lib/body";
-import { cockpitShapes } from "../lib/cockpit";
-import { fillGroups, meshOutlines, resolveFaces } from "../lib/model";
+import { faceCentroid, PRIMARY_BODY_ID } from "../lib/body";
+import { fillGroups, resolveFaces } from "../lib/model";
 import {
   type CockpitPart,
   cockpitPartSchema,
@@ -50,6 +45,16 @@ import {
   unitStop,
 } from "../lib/surface-units";
 import {
+  dragView,
+  emptyWheelZoom,
+  fitView,
+  screenToCad,
+  scrollView,
+  type View,
+  wheelZoomStep,
+  zoomView,
+} from "../lib/view";
+import {
   isEditableShortcutTarget,
   matchToolRailShortcut,
 } from "../ui/tool-rail";
@@ -65,6 +70,7 @@ import {
   ShipCadModelState,
 } from "./model-state.svelte";
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
+import { intersects, stageGeometry } from "./stage-geometry";
 
 let {
   cockpits = [],
@@ -102,7 +108,20 @@ let visiblePreviews = $state<PreviewId[]>(["1x", "2x", "4x", "8x"]);
 let toolRail: { containsFocus(): boolean; focusSelected(): void } | undefined;
 let buildRail = $state<{ containsFocus(): boolean; focusSelected(): void }>();
 let selector = $state<HTMLDivElement>();
-const editorScale = 8;
+let view = $state<View>({ level: 8, centre: { x: 0, y: 0 } });
+const editorScale = $derived(view.level);
+let fitted = false;
+let panArmed = $state(false);
+let panDrag = $state<{ id: number; x: number; y: number; start: View } | null>(
+  null,
+);
+let suppressClick = false;
+let wheelState = emptyWheelZoom();
+let pointerPosition: { clientX: number; clientY: number } | null = null;
+let pointerCandidate = false;
+// Capture release can dispatch a leave after the drag has ended.
+let deferPanLeave = false;
+let buttonsDown = 0;
 // What shows behind the model; display only, for the page session.
 const backdrop = new BackdropState();
 let stageWidth = $state(960);
@@ -177,7 +196,7 @@ const nodeRef = (id: string): ElementRef => ({ kind: "node", id });
 const surfaceRef = (id: string): ElementRef => ({ kind: "surface", id });
 const meshRef = (id: string): ElementRef => ({ kind: "mesh", id });
 // Node pick radius: 8 CSS px in CAD units.
-const nodePickRadius = 8 / editorScale;
+const nodePickRadius = $derived(8 / editorScale);
 
 // The one live selection, offered to every workbench surface.
 const selection = new ShipCadSelection(() => model, openingSelection(model));
@@ -200,20 +219,7 @@ const lastActiveMeshId = $derived(
     : model.parts[0]?.id,
 );
 // Each mesh's outlines and each cockpit's production shapes, in part order.
-const meshGeometry = $derived(
-  model.parts.map((part) => {
-    const shapes =
-      part.kind === "cockpit"
-        ? cockpitShapes(part)
-        : meshOutlines(model, part.id);
-    const points = shapes.flat();
-    return {
-      id: part.id,
-      shapes,
-      bounds: points.length ? bodyBounds(points) : null,
-    };
-  }),
-);
+const meshGeometry = $derived(stageGeometry(model, faces));
 // The stored position can name a face the model no longer has; fall back to the
 // first face then, without writing state. The position rests on the stop of
 // the face's unit: a panel's first face in model face order.
@@ -567,6 +573,7 @@ async function activateMode(next: Tool) {
   if (next === "add-face" && addingFace) return;
   if (next === "remove-face" && (buildTools[1].disabled || removingFace))
     return;
+  pointerCandidate = false;
   const focused = document.activeElement;
   const wasInRail = toolRail?.containsFocus() || buildRail?.containsFocus();
   const wasOnStage = focused === shoulderHandle || focused === selector;
@@ -639,6 +646,25 @@ $effect(() => {
   }
 });
 function windowKey(event: KeyboardEvent) {
+  if (
+    event.code === "Space" &&
+    !event.repeat &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !dragging &&
+    buttonsDown === 0
+  ) {
+    const focused = document.activeElement;
+    if (
+      focused === selector ||
+      focused === shoulderHandle ||
+      focused === document.body
+    ) {
+      panArmed = true;
+      event.preventDefault();
+    }
+  }
   if (isEditableShortcutTarget(event.target)) return;
   const next = matchToolRailShortcut(
     [...tools, ...buildTools],
@@ -650,17 +676,135 @@ function windowKey(event: KeyboardEvent) {
     activateMode(next);
   }
 }
-function stagePoint(event: MouseEvent) {
+function stagePoint(event: { clientX: number; clientY: number }) {
   if (!stageElement) return null;
   const rect = stageElement.getBoundingClientRect();
   if (!rect.width || !rect.height) return null;
   return screenToCad(
-    ((event.clientX - rect.left) * stageWidth) / rect.width,
-    ((event.clientY - rect.top) * stageHeight) / rect.height,
-    stageWidth,
-    stageHeight,
-    editorScale,
+    view,
+    { width: stageWidth, height: stageHeight },
+    {
+      x: ((event.clientX - rect.left) * stageWidth) / rect.width,
+      y: ((event.clientY - rect.top) * stageHeight) / rect.height,
+    },
   );
+}
+function refreshPointer() {
+  if (!pointerPosition || !pointerCandidate || panDrag) return;
+  const point = stagePoint(pointerPosition);
+  if (!point) return;
+  if (addingFace) setCandidate(pointAt(point, true));
+  else {
+    const hit = hitTestElement(
+      model,
+      point,
+      removingFace ? "surface" : selection.mode,
+      nodePickRadius,
+      faces,
+    );
+    if (removingFace) {
+      if (removeAimSource === "keyboard") return;
+      removeAim = hit?.id ?? null;
+      removeAimSource = hit ? "pointer" : null;
+    }
+    if (hit) selection.setHover(hit);
+    else selection.clearHover();
+  }
+}
+function setView(next: View) {
+  if (
+    next.level === view.level &&
+    next.centre.x === view.centre.x &&
+    next.centre.y === view.centre.y
+  )
+    return;
+  view = next;
+  refreshPointer();
+}
+function zoomAtCentre(direction: -1 | 1) {
+  if (dragging || panDrag) return;
+  setView(
+    zoomView(view, { width: stageWidth, height: stageHeight }, direction, {
+      x: stageWidth / 2,
+      y: stageHeight / 2,
+    }),
+  );
+}
+function wheel(event: WheelEvent) {
+  event.preventDefault();
+  if (dragging || panDrag || !stageElement) return;
+  pointerPosition = { clientX: event.clientX, clientY: event.clientY };
+  if (event.ctrlKey || event.metaKey) {
+    const result = wheelZoomStep(
+      wheelState,
+      event.deltaY,
+      event.deltaMode,
+      event.timeStamp,
+    );
+    wheelState = result.state;
+    if (result.direction) {
+      const rect = stageElement.getBoundingClientRect();
+      setView(
+        zoomView(
+          view,
+          { width: stageWidth, height: stageHeight },
+          result.direction,
+          { x: event.clientX - rect.left, y: event.clientY - rect.top },
+        ),
+      );
+    }
+  } else {
+    wheelState = emptyWheelZoom();
+    const factor =
+      event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stageHeight : 1;
+    setView(
+      scrollView(view, {
+        x: event.deltaX * factor,
+        y: event.deltaY * factor,
+      }),
+    );
+  }
+}
+function startPan(event: PointerEvent) {
+  suppressClick = false;
+  if (
+    !panArmed ||
+    event.button !== 0 ||
+    dragging ||
+    !stageElement ||
+    (event.target instanceof Element && event.target.closest(".view-controls"))
+  )
+    return;
+  panDrag = {
+    id: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    start: view,
+  };
+  stageElement.setPointerCapture(event.pointerId);
+  event.preventDefault();
+  event.stopPropagation();
+}
+function movePan(event: PointerEvent) {
+  if (!panDrag || event.pointerId !== panDrag.id) return;
+  pointerPosition = { clientX: event.clientX, clientY: event.clientY };
+  view = dragView(panDrag.start, {
+    x: event.clientX - panDrag.x,
+    y: event.clientY - panDrag.y,
+  });
+  event.stopPropagation();
+}
+function endPan(event: PointerEvent) {
+  if (!panDrag || event.pointerId !== panDrag.id) return;
+  panDrag = null;
+  suppressClick = event.type === "pointerup";
+  deferPanLeave = true;
+  pointerPosition = { clientX: event.clientX, clientY: event.clientY };
+  if (
+    !selector?.contains(document.elementFromPoint(event.clientX, event.clientY))
+  )
+    pointerCandidate = false;
+  event.stopPropagation();
 }
 function activateRemoveFace(id: string, keyboard: boolean) {
   const stop = unitStop(model, id);
@@ -698,6 +842,7 @@ function stageClick(event: MouseEvent) {
     const hit = hitTestElement(model, point, "surface", nodePickRadius, faces);
     removeAim = null;
     removeAimSource = null;
+    pointerCandidate = false;
     selection.clearHover();
     if (hit) activateRemoveFace(hit.id, false);
     else removeSelected = null;
@@ -709,9 +854,13 @@ function stageClick(event: MouseEvent) {
     keyboardPosition = { x: pos.x, y: pos.y };
     placePoint(placed);
     setCandidate(pointAt(point, true));
+    pointerPosition = { clientX: event.clientX, clientY: event.clientY };
+    pointerCandidate = true;
     selector?.focus();
     return;
   }
+  pointerPosition = { clientX: event.clientX, clientY: event.clientY };
+  pointerCandidate = true;
   const hit = hitTestElement(
     model,
     point,
@@ -750,7 +899,7 @@ function stageKey(event: KeyboardEvent) {
       removeSelected = null;
       removeAim = null;
       removeAimSource = null;
-    } else if (event.key === "Enter" || event.key === " ") {
+    } else if (event.key === "Enter") {
       event.preventDefault();
       if (event.repeat || removeAimSource !== "keyboard" || !removeAim) return;
       activateRemoveFace(removeAim, true);
@@ -781,6 +930,7 @@ function stageKey(event: KeyboardEvent) {
       removeAim = ids[at] ?? null;
       removeAimSource = removeAim ? "keyboard" : null;
     } else return;
+    pointerCandidate = false;
     selection.clearHover();
     event.preventDefault();
     return;
@@ -800,7 +950,7 @@ function stageKey(event: KeyboardEvent) {
       keyboardPosition = { x: at.x, y: at.y };
       candidate = null;
       selection.clearHover();
-    } else if (event.key === "Enter" || event.key === " ") {
+    } else if (event.key === "Enter") {
       placePoint(pointAt(keyboardPosition, false));
       setCandidate(pointAt(keyboardPosition, false));
     } else if (
@@ -824,6 +974,7 @@ function stageKey(event: KeyboardEvent) {
       });
       setCandidate(pointAt(keyboardPosition, false));
     } else return;
+    pointerCandidate = false;
     event.preventDefault();
     return;
   }
@@ -841,8 +992,7 @@ function stageKey(event: KeyboardEvent) {
   } else if (selection.mode === "surface") {
     if (event.key === "Escape") selection.clear();
     else if (!model.faces.length) return;
-    else if (event.key === "Enter" || event.key === " ")
-      selectFace(lastActiveFaceId);
+    else if (event.key === "Enter") selectFace(lastActiveFaceId);
     else if (event.key === "Home") selectFace(surfaceStops(model)[0]);
     else if (event.key === "End") selectFace(surfaceStops(model).at(-1) ?? "");
     else if (["ArrowRight", "ArrowDown"].includes(event.key)) stepFace(1);
@@ -851,8 +1001,7 @@ function stageKey(event: KeyboardEvent) {
   } else {
     if (event.key === "Escape") selection.clear();
     else if (!lastActiveMeshId) return;
-    else if (event.key === "Enter" || event.key === " ")
-      selectMesh(lastActiveMeshId);
+    else if (event.key === "Enter") selectMesh(lastActiveMeshId);
     else if (event.key === "Home" && model.parts[0])
       selectMesh(model.parts[0].id);
     else if (event.key === "End")
@@ -861,9 +1010,26 @@ function stageKey(event: KeyboardEvent) {
     else if (["ArrowLeft", "ArrowUp"].includes(event.key)) stepMesh(-1);
     else return;
   }
+  pointerCandidate = false;
+  selection.clearHover();
   event.preventDefault();
 }
 
+const outlinePaths = new WeakMap<object, Path2D>();
+function outlinePath(geometry: (typeof meshGeometry)[number]) {
+  let path = outlinePaths.get(geometry);
+  if (!path) {
+    path = new Path2D();
+    for (const loop of geometry.shapes) {
+      if (!loop.length) continue;
+      path.moveTo(loop[0].x, loop[0].y);
+      for (const point of loop.slice(1)) path.lineTo(point.x, point.y);
+      path.closePath();
+    }
+    outlinePaths.set(geometry, path);
+  }
+  return path;
+}
 function draw(
   canvas: HTMLCanvasElement,
   width: number,
@@ -882,8 +1048,19 @@ function draw(
   ctx.save();
   ctx.translate(width / 2, height / 2);
   ctx.scale(scale, scale);
+  ctx.translate(-view.centre.x, -view.centre.y);
+  // Include a CSS pixel around the view for antialiasing and seam strokes.
+  const margin = 1 / scale;
+  const visible = {
+    minX: view.centre.x - width / (2 * scale) - margin,
+    maxX: view.centre.x + width / (2 * scale) + margin,
+    minY: view.centre.y - height / (2 * scale) - margin,
+    maxY: view.centre.y + height / (2 * scale) + margin,
+  };
   // Parts draw in model order: later parts over earlier ones.
-  for (const part of model.parts) {
+  for (const geometry of meshGeometry) {
+    const { part, bounds } = geometry;
+    if (!bounds || !intersects(bounds, visible)) continue;
     if (part.kind === "cockpit") {
       ctx.save();
       ctx.translate(part.x, part.y);
@@ -892,23 +1069,19 @@ function draw(
       ctx.restore();
       continue;
     }
-    const meshFaces = faces.filter((face) => face.mesh === part.id);
+    const meshFaces = geometry.faces;
     if (!meshFaces.length) continue;
     // Fill the outline, then paint the faces only over it so their seams'
     // strokes stay inside the silhouette.
-    ctx.beginPath();
-    for (const loop of meshOutlines(model, part.id)) {
-      ctx.moveTo(loop[0].x, loop[0].y);
-      for (const point of loop.slice(1)) ctx.lineTo(point.x, point.y);
-      ctx.closePath();
-    }
+    const outline = outlinePath(geometry);
     ctx.save();
-    ctx.clip();
-    ctx.fillStyle = meshFaces[0].color;
-    ctx.fill();
+    ctx.clip(outline);
+    ctx.fillStyle = meshFaces[0].face.color;
+    ctx.fill(outline);
     ctx.lineWidth = 1 / (scale * dpr);
     ctx.lineJoin = "round";
-    for (const face of meshFaces) {
+    for (const { face, bounds: faceBounds } of meshFaces) {
+      if (!intersects(faceBounds, visible)) continue;
       ctx.beginPath();
       ctx.moveTo(face.vertices[0].x, face.vertices[0].y);
       for (const vertex of face.vertices.slice(1))
@@ -928,11 +1101,9 @@ function moveShoulder(event: PointerEvent) {
   const bounds = stageElement.getBoundingClientRect();
   if (!bounds.width) return;
   const pointerX = screenToCad(
-    ((event.clientX - bounds.left) * stageWidth) / bounds.width,
-    0,
-    stageWidth,
-    stageHeight,
-    editorScale,
+    view,
+    { width: stageWidth, height: stageHeight },
+    { x: ((event.clientX - bounds.left) * stageWidth) / bounds.width, y: 0 },
   ).x;
   modelState.setShoulderWidth(pointerX + dragOffsetCad, shoulderDrag);
 }
@@ -942,11 +1113,9 @@ function startDrag(event: PointerEvent & { currentTarget: HTMLDivElement }) {
   const bounds = stageElement.getBoundingClientRect();
   if (!bounds.width) return;
   const pointerX = screenToCad(
-    ((event.clientX - bounds.left) * stageWidth) / bounds.width,
-    0,
-    stageWidth,
-    stageHeight,
-    editorScale,
+    view,
+    { width: stageWidth, height: stageHeight },
+    { x: ((event.clientX - bounds.left) * stageWidth) / bounds.width, y: 0 },
   ).x;
   pointerId = event.pointerId;
   shoulderDrag = {};
@@ -979,11 +1148,24 @@ function shoulderKey(event: KeyboardEvent) {
 $effect(() => {
   if (!stageElement) return;
   const observer = new ResizeObserver(([entry]) => {
+    const changed =
+      stageWidth !== entry.contentRect.width ||
+      stageHeight !== entry.contentRect.height;
     stageWidth = entry.contentRect.width;
     stageHeight = entry.contentRect.height;
+    if (!fitted && stageWidth > 0 && stageHeight > 0) {
+      view = fitView(model, { width: stageWidth, height: stageHeight });
+      fitted = true;
+    }
+    if (changed) refreshPointer();
   });
   observer.observe(stageElement);
-  return () => observer.disconnect();
+  stageElement.addEventListener("wheel", wheel, { passive: false });
+  const element = stageElement;
+  return () => {
+    observer.disconnect();
+    element.removeEventListener("wheel", wheel);
+  };
 });
 $effect(() => {
   const dpr = devicePixelRatio.current ?? 1;
@@ -994,9 +1176,42 @@ $effect(() => {
 
 <svelte:window
   onkeydown={windowKey}
-  onpointermove={moveOptionDrag}
-  onpointerup={() => (optionDrag = null)}
-  onpointercancel={() => (optionDrag = null)}
+  onkeyup={(event) => {
+    if (event.code === "Space") panArmed = false;
+  }}
+  onblur={() => {
+    panArmed = false;
+    buttonsDown = 0;
+  }}
+  onpointerdown={(event) => {
+    buttonsDown = event.buttons;
+  }}
+  onpointermove={(event) => {
+    buttonsDown = event.buttons;
+    if (
+      deferPanLeave &&
+      !panDrag &&
+      !selector?.contains(event.target as Node)
+    ) {
+      deferPanLeave = false;
+      pointerCandidate = false;
+      selection.clearHover();
+      if (addingFace) candidate = null;
+      if (removingFace && removeAimSource === "pointer") {
+        removeAim = null;
+        removeAimSource = null;
+      }
+    }
+    moveOptionDrag(event);
+  }}
+  onpointerup={(event) => {
+    buttonsDown = event.buttons;
+    optionDrag = null;
+  }}
+  onpointercancel={() => {
+    buttonsDown = 0;
+    optionDrag = null;
+  }}
 />
 <WorkbenchShell>
   {#snippet toolrail()}
@@ -1092,12 +1307,30 @@ $effect(() => {
         Changes are not being saved in this browser.
       </p>
     {/if}
-    <div class="editor" bind:this={stageElement}>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class="editor"
+      bind:this={stageElement}
+      class:pan-armed={panArmed}
+      class:panning={!!panDrag}
+      onpointerdowncapture={startPan}
+      onpointermovecapture={movePan}
+      onpointerupcapture={endPan}
+      onpointercancelcapture={endPan}
+      onclickcapture={(event) => {
+        if (suppressClick) {
+          suppressClick = false;
+          event.stopPropagation();
+          event.preventDefault();
+        }
+      }}
+    >
       <BackdropLayers
         {backdrop}
         width={stageWidth}
         height={stageHeight}
         scale={editorScale}
+        centre={view.centre}
       />
       <canvas bind:this={editorCanvas} aria-hidden="true"></canvas>
       <div class="flight-previews">
@@ -1115,6 +1348,36 @@ $effect(() => {
         {/if}
       </div>
       <div class="bow" aria-hidden="true">BOW ↑</div>
+      <!-- biome-ignore lint/a11y/useSemanticElements: compact toolbar group -->
+      <div class="view-controls" role="group" aria-label="View">
+        <ToolButton
+          label="Zoom out"
+          disabled={view.level === 2}
+          onActivate={() => zoomAtCentre(-1)}
+          >−</ToolButton
+        >
+        <span aria-hidden="true">{view.level} px/u</span>
+        <span class="sr-only" aria-live="polite"
+          >Zoom {view.level} pixels per unit</span
+        >
+        <ToolButton
+          label="Zoom in"
+          disabled={view.level === 64}
+          onActivate={() => zoomAtCentre(1)}
+          >+</ToolButton
+        >
+        <ToolButton
+          label="Fit to model"
+          onActivate={() => {
+            if (!dragging && !panDrag) {
+              setView(
+                fitView(model, { width: stageWidth, height: stageHeight }),
+              );
+            }
+          }}
+          >Fit</ToolButton
+        >
+      </div>
       {#if selection.mode === "node" &&
         !addingFace &&
         !removingFace &&
@@ -1124,8 +1387,8 @@ $effect(() => {
           bind:this={shoulderHandle}
           aria-keyshortcuts="Home End"
           class:dragging
-          style:left={`calc(50% + ${shoulderNode.x * editorScale}px)`}
-          style:top={`calc(50% + ${shoulderNode.y * editorScale + 32}px)`}
+          style:left={`calc(50% + ${(shoulderNode.x - view.centre.x) * editorScale}px)`}
+          style:top={`calc(50% + ${(shoulderNode.y - view.centre.y) * editorScale + 32}px)`}
           tabindex="0"
           role="slider"
           aria-label="Shoulder half-width"
@@ -1133,7 +1396,9 @@ $effect(() => {
           aria-valuemax={X_MAX}
           aria-valuenow={shoulderWidth}
           aria-valuetext={`${shoulderWidth.toFixed(2)} CAD units from centreline`}
-          onpointerenter={() => selection.clearHover()}
+          onpointerenter={() => {
+            if (!panDrag && !deferPanLeave) selection.clearHover();
+          }}
           onpointerdown={startDrag}
           onpointermove={moveShoulder}
           onpointerup={endDrag}
@@ -1191,15 +1456,18 @@ $effect(() => {
                   ? domId(lastActiveMeshId)
                   : undefined}
         aria-keyshortcuts={addingFace
-          ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Backspace Escape"
+          ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Backspace Escape"
           : selection.mode === "node"
             ? "ArrowLeft ArrowRight Escape"
             : selection.mode === "surface"
-              ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space Escape"
-              : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space Escape"}
+              ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"
+              : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"}
         onclick={stageClick}
         onkeydown={stageKey}
         onpointermove={(event) => {
+          deferPanLeave = false;
+          pointerPosition = { clientX: event.clientX, clientY: event.clientY };
+          pointerCandidate = true;
           const point = stagePoint(event);
           if (removingFace) {
             const hit = point
@@ -1228,6 +1496,8 @@ $effect(() => {
           else selection.clearHover();
         }}
         onpointerleave={() => {
+          if (panDrag || deferPanLeave) return;
+          pointerCandidate = false;
           selection.clearHover();
           if (addingFace) candidate = null;
           if (removingFace && removeAimSource === "pointer") {
@@ -1286,7 +1556,7 @@ $effect(() => {
           aria-hidden="true"
           width="100%"
           height="100%"
-          viewBox={`${-stageWidth / editorScale / 2} ${-stageHeight / editorScale / 2} ${stageWidth / editorScale} ${stageHeight / editorScale}`}
+          viewBox={`${view.centre.x - stageWidth / editorScale / 2} ${view.centre.y - stageHeight / editorScale / 2} ${stageWidth / editorScale} ${stageHeight / editorScale}`}
         >
           <title>Model selection</title>
           {#if selection.mode === "node"}
@@ -1403,7 +1673,7 @@ $effect(() => {
                 class="centroid"
                 cx={faceCentroid(selectedFace).x}
                 cy={faceCentroid(selectedFace).y}
-                r="0.35"
+                r={2.8 / editorScale}
               />
             {/if}
           {:else}
@@ -1447,7 +1717,7 @@ $effect(() => {
               <p class="empty">
                 Click a face or panel to mark the cut, then click the same face
                 or panel to remove it. Or aim with the arrow keys and press
-                Enter or Space twice.
+                Enter twice.
               </p>
             {:else if selection.mode === "node"}
               {#each nodeOptions as option (option.axis)}
@@ -1524,7 +1794,7 @@ $effect(() => {
           stage={() => ({
             width: stageWidth,
             height: stageHeight,
-            scale: editorScale,
+            scale: 8,
           })}
         />
       </div>
@@ -1761,6 +2031,26 @@ $effect(() => {
 }
 .shoulder-handle:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
+}
+.view-controls {
+  position: absolute;
+  z-index: 3;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  color: var(--color-text);
+  background: var(--color-void);
+  font-size: var(--font-size-caption);
+}
+.editor.pan-armed,
+.editor.pan-armed :global(*) {
+  cursor: grab;
+}
+.editor.panning,
+.editor.panning :global(*) {
+  cursor: grabbing;
 }
 .flight-previews {
   position: absolute;
