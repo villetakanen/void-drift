@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T08:39:18Z"
+  at: "2026-12-02T13:29:27Z"
 verified: []
 ---
 
@@ -19,7 +19,7 @@ Visible panes overlay the editor area in a vertical column in 1×, 2×, 4×, 8×
 
 The panes show the current ship through the [game renderer](../../game/render/spec.md), with the [Practice flight sky](../../game/render/flight-sky/spec.md) as the only backdrop. The images contain just the ship and sky, without captions, editor marks or flight instruments.
 
-All four panes draw meshes and placed production cockpits in the [Model's shared layer order](../model/spec.md#constraints). Where they overlap, a mesh above a cockpit covers it and a cockpit above a mesh covers the mesh. Use the fixed production size of each [Design System cockpit master](../../design-system/cockpits/spec.md) and apply the same Mode A flight scale (`BUILD_FLIGHT_SCALE`) to the whole model. Visible panes update live as the designer adds, changes the manufacturer of, moves, reorders or removes a cockpit.
+All four panes draw meshes and placed production cockpits in the [Model's shared layer order](../model/spec.md#constraints). Where they overlap, a mesh above a cockpit covers it and a cockpit above a mesh covers the mesh. Use the fixed production size of each [Design System cockpit master](../../design-system/cockpits/spec.md) and apply the same Mode A flight scale (`BUILD_FLIGHT_SCALE`) to the whole model. Visible panes update live when the designer adds, moves, reorders or removes a cockpit, or changes its master.
 
 Each pane uses one fixed [Speed camera](../../game/camera/speed-camera/spec.md) zoom level. The scale measures displayed CSS pixels per world unit and is independent of pane dimensions, display pixel density and editor magnification.
 
@@ -50,7 +50,7 @@ Feature: Previews
 
   Scenario: Inspect cockpit edits at every flight zoom
     Given all four zoom previews are visible and Select Layer is active
-    When I add a cockpit above a mesh, change its manufacturer and drag it across the mesh
+    When I add a cockpit above a mesh, choose Aegis/Advance Mk.2 in the Cockpit control and drag the cockpit across the mesh
     Then every preview shows the chosen production master moving above the mesh at its own flight zoom
     When I raise the mesh above the cockpit
     Then the mesh covers the cockpit where they overlap in every preview

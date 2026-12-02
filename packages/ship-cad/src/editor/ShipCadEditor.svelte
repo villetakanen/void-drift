@@ -858,15 +858,21 @@ $effect(() => {
   void signature;
   cancelMeshDrag();
 });
-const manufacturers = ["Aegis", "Daehan", "LHI"];
-const manufacturer = $derived(
+const cockpitChoices: { id: CockpitId; label: string }[] = [
+  { id: "aegis", label: "Aegis" },
+  { id: "aegis-advance-mk2", label: "Aegis/Advance Mk.2" },
+  { id: "daehan", label: "Daehan" },
+  { id: "lhi", label: "LHI" },
+];
+const cockpitLabels = cockpitChoices.map((choice) => choice.label);
+const selectedCockpitLabel = $derived(
   canEditCockpits &&
     selectedCockpits.every(
       (part) => part.cockpit === selectedCockpits[0].cockpit,
     )
-    ? (manufacturers.find(
-        (name) => name.toLowerCase() === selectedCockpits[0].cockpit,
-      ) ?? "")
+    ? (cockpitChoices.find(
+        (choice) => choice.id === selectedCockpits[0].cockpit,
+      )?.label ?? "")
     : "",
 );
 const cockpitOptions = $derived(
@@ -2905,25 +2911,21 @@ $effect(() => {
                 >
               {/if}
               <h3>Cockpit</h3>
-              <div>
-                Manufacturer
-                {#if canEditCockpits && !manufacturer}
-                  <span>Mixed</span>
-                {/if}
-              </div>
+              {#if canEditCockpits && !selectedCockpitLabel}
+                <div>Mixed</div>
+              {/if}
               <SegmentedControl
-                label="Manufacturer"
-                options={manufacturers}
+                label="Cockpit"
+                options={cockpitLabels}
                 stretch
-                disabledOptions={canEditCockpits ? [] : manufacturers}
+                wrap
+                disabledOptions={canEditCockpits ? [] : cockpitLabels}
                 bind:value={
-                  () => manufacturer,
+                  () => selectedCockpitLabel,
                   (value) => {
-  if (canEditCockpits)
-    modelState.setCockpitType(
-      selectedMeshIds,
-      value.toLowerCase() as CockpitId,
-    );
+  const choice = cockpitChoices.find((item) => item.label === value);
+  if (canEditCockpits && choice)
+    modelState.setCockpitType(selectedMeshIds, choice.id);
 }
                 }
               />

@@ -39,6 +39,7 @@ h3 {
 .body {
   padding: var(--spacing-sm) var(--spacing-md);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-sm);
 }
 </style>

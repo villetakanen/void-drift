@@ -34,21 +34,25 @@ const gallerySvg = (cockpit: (typeof COCKPIT_LIST)[number], scale: number) => {
 ) : (
   <div class="gallery">
     {COCKPIT_LIST.map((cockpit) => (
-      <figure>
-        <h3>{cockpit.name}</h3>
-        <div class="samples">
-          {[8, 0.65].map((scale) => (
-            <div>
-              <div class="sample" set:html={gallerySvg(cockpit, scale)}></div>
-              <small>{scale}×</small>
-            </div>
-          ))}
-        </div>
-        <figcaption>
-          {cockpit.referenceShips.join(", ")} · {cockpit.dimensions.length} ×{" "}
-          {cockpit.dimensions.width}
-        </figcaption>
-      </figure>
+      <>
+        <figure>
+          <h3>{cockpit.name}</h3>
+          <div class="samples">
+            {[8, 0.65].map((scale) => (
+              <div>
+                <div class="sample" set:html={gallerySvg(cockpit, scale)}></div>
+                <small>{scale}×</small>
+              </div>
+            ))}
+          </div>
+          <figcaption>
+            {cockpit.referenceShips.length
+              ? `${cockpit.referenceShips.join(", ")} · `
+              : ""}
+            {cockpit.dimensions.length} × {cockpit.dimensions.width}
+          </figcaption>
+        </figure>
+      </>
     ))}
   </div>
 )}

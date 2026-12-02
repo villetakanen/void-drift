@@ -11,7 +11,7 @@ test("cockpit names, ordering and removals survive reload", async ({
   const labels = rows.locator(":scope > span:first-child");
   await page.getByRole("button", { name: "Add cockpit" }).click();
   await page
-    .getByRole("radiogroup", { name: "Manufacturer" })
+    .getByRole("radiogroup", { name: "Cockpit" })
     .getByText("Daehan")
     .click();
   await expect(
@@ -22,8 +22,8 @@ test("cockpit names, ordering and removals survive reload", async ({
   await page.getByRole("textbox", { name: "Name" }).fill("Bridge");
   await page.getByRole("textbox", { name: "Name" }).press("Enter");
   await page
-    .getByRole("radiogroup", { name: "Manufacturer" })
-    .getByText("LHI")
+    .getByRole("radiogroup", { name: "Cockpit" })
+    .getByText("Aegis/Advance Mk.2")
     .click();
   await expect(list.getByRole("option", { name: "Bridge" })).toBeVisible();
   await page.getByRole("button", { name: "Lower" }).click();
@@ -32,7 +32,9 @@ test("cockpit names, ordering and removals survive reload", async ({
   await page.getByRole("radio", { name: "Select Layer" }).click();
   await expect(labels).toHaveText(["Hull", "Bridge"]);
   await list.getByRole("option", { name: "Bridge" }).click();
-  await expect(page.getByRole("radio", { name: "LHI" })).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "Aegis/Advance Mk.2" }),
+  ).toBeChecked();
   await page.getByRole("button", { name: "Raise" }).click();
   await expect(labels).toHaveText(["Bridge", "Hull"]);
   await page.getByRole("button", { name: "Remove cockpit" }).click();
@@ -52,7 +54,7 @@ test("mixed cockpit edits cannot change a selected mesh", async ({ page }) => {
   const list = page.getByRole("listbox", { name: "Layers", exact: true });
   await page.getByRole("button", { name: "Add cockpit" }).click();
   await page
-    .getByRole("radiogroup", { name: "Manufacturer" })
+    .getByRole("radiogroup", { name: "Cockpit" })
     .getByText("Daehan")
     .click();
   await page
@@ -66,7 +68,9 @@ test("mixed cockpit edits cannot change a selected mesh", async ({ page }) => {
   await list
     .getByRole("option", { name: "Hull" })
     .click({ modifiers: ["Shift"] });
-  await expect(page.getByRole("radio", { name: "Aegis" })).toBeDisabled();
+  await expect(
+    page.getByRole("radio", { name: "Aegis", exact: true }),
+  ).toBeDisabled();
   await expect(
     page.getByRole("slider", { name: "X", exact: true }),
   ).toBeDisabled();

@@ -233,6 +233,7 @@ export type Panel = z.infer<typeof panelSchema>;
 export const FIRST_MESH_NAME = "Hull";
 export const COCKPIT_NAMES: Record<CockpitId, string> = {
   aegis: COCKPITS.aegis.name,
+  "aegis-advance-mk2": COCKPITS["aegis-advance-mk2"].name,
   daehan: COCKPITS.daehan.name,
   lhi: COCKPITS.lhi.name,
 };

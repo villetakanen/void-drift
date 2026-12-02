@@ -151,6 +151,40 @@ describe("SVG master", () => {
     },
   );
 
+  it("contains the painted Mk.2 curves and miter joins in a tight export", () => {
+    const model: Model = {
+      ...seedModel(),
+      nodes: [],
+      faces: [],
+      panels: [],
+      parts: [
+        {
+          kind: "cockpit",
+          id: "mk2",
+          name: "Mk.2",
+          cockpit: "aegis-advance-mk2",
+          x: 13,
+          y: -7,
+        },
+      ],
+    };
+    const box =
+      toSvgMaster(model)
+        .match(/viewBox="([^"]+)"/)?.[1]
+        .split(" ")
+        .map(Number) ?? [];
+    expect(box).toHaveLength(4);
+    // Cubic derivative roots plus 0.175 stroke radius bound the sides;
+    // endpoint-tangent miter intersections give the bow and stern extrema.
+    // Rounded outward independently of the catalog's sampled footprint.
+    expect(box[0]).toBeLessThanOrEqual(13 - 3.175448);
+    expect(box[0] + box[2]).toBeGreaterThanOrEqual(13 + 3.179027);
+    expect(box[1]).toBeLessThanOrEqual(-7 - 8.801852);
+    expect(box[1] + box[3]).toBeGreaterThanOrEqual(-7 + 8.710325);
+    expect(box[2]).toBeLessThan(6.7);
+    expect(box[3]).toBeLessThan(18);
+  });
+
   it("frames opposite extreme cockpit coordinates with finite dimensions", () => {
     const seed = seedModel();
     const model: Model = {

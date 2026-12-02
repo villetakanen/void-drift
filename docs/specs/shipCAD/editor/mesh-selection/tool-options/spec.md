@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T09:30:43Z"
+  at: "2026-12-02T13:29:27Z"
 verified: []
 ---
 
@@ -15,7 +15,7 @@ The stage cannot show the whole stack: a mesh covered by another, or one with no
 
 A new mesh has no faces, so nothing on the stage can be clicked to select it. Add mesh therefore both selects the mesh it makes and makes it the [active editing layer](../../spec.md#active-editing-layer). The new mesh goes directly above the selection and Raise and Lower move one step at a time, as the layer and arrange commands of Illustrator and Inkscape do.
 
-Designers can resize or shift selected hull meshes as a group without moving or resizing the cockpits placed over them.
+Designers choose a cockpit master, not just a manufacturer: Aegis has two distinct visors. Designers can resize or shift selected hull meshes as a group without moving or resizing the cockpits placed over them.
 
 ## Blueprint
 
@@ -68,7 +68,9 @@ The field accepts at most the 32 characters Model's [Name](../../../model/spec.m
 
 Cockpit options sits below the layer list and scrolls with the Layers pane above Backdrop. Enable it only for a non-empty selection of cockpits with no mesh selected. Otherwise keep its controls visible, disabled and without values.
 
-Use the Design System [Choices](../../../../design-system/choices/spec.md) `SegmentedControl` for `Manufacturer`, with `Aegis`, `Daehan` and `LHI` as its three choices. Check the shared manufacturer if all selected cockpits have it. If they differ, show `Mixed` beside the group and leave all three segments unchecked and available. When the section is disabled, leave all three unchecked and disable all three. Choosing a manufacturer updates every selected cockpit. If a cockpit's name equals its previous manufacturer's [default name](../../../model/spec.md#constraints), replace it with the new default name; otherwise keep the custom name.
+Use the Design System [Choices](../../../../design-system/choices/spec.md) `SegmentedControl`, labelled `Cockpit`, to choose a [catalog master](../../../../design-system/cockpits/spec.md#manufacturer-cockpits). Show these segments in order: `Aegis` (`aegis`), `Aegis/Advance Mk.2` (`aegis-advance-mk2`), `Daehan` (`daehan`) and `LHI` (`lhi`).
+
+When enabled, check the segment for the shared master ID if all selected cockpits use it. If the IDs differ, show `Mixed` beside the group and leave all segments unchecked and available. When disabled, leave all segments unchecked and disabled, without `Mixed`. Choosing a master updates every selected cockpit. If a cockpit's name equals its previous master's [default name](../../../model/spec.md#constraints), replace it with the new default name; otherwise keep the custom name.
 
 `X` and `Y` are range controls under Tool options' [Value shown, Edit and Keyboard rules](../../tool-options/spec.md#constraints). Each edit sets only its own axis.
 
@@ -143,9 +145,12 @@ Feature: Layers pane
     And the new layer is an Aegis cockpit named `Aegis cockpit`, centred at `x = 0`, `y = 0` with a fresh identity
     And only the new cockpit is selected and marked Editing, with the keyboard position on it
 
-  Scenario: Replace mixed manufacturers without losing a custom name
-    Given Select Layer is active with two selected cockpits named `Aegis cockpit` and `Nose glass`, of types Aegis and LHI respectively
-    Then Manufacturer shows Mixed with no segment checked
+  Scenario: Replace mixed Aegis masters without losing a custom name
+    Given Select Layer is active with an `aegis` layer named `Aegis cockpit` and an `aegis-advance-mk2` layer named `Nose glass` both selected
+    Then Cockpit shows Mixed with no segment checked
+    When I choose Aegis/Advance Mk.2
+    Then both cockpits use the `aegis-advance-mk2` master and the Aegis/Advance Mk.2 segment is checked
+    And the names are `Aegis/Advance Mk.2` and `Nose glass` respectively
     When I choose Daehan
     Then both cockpits use the Daehan master and the Daehan segment is checked
     And the names are `Daehan cockpit` and `Nose glass` respectively

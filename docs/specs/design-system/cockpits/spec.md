@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-01T19:43:01Z"
+  at: "2026-12-02T13:29:27Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-12-01T19:56:13Z"
@@ -29,8 +29,9 @@ framework-free TypeScript catalog and stamp API in
 `@void-drift/core` and Astro. Its cockpit exports also have no dependency on
 Svelte. ShipCAD and game packages, including Mode A and future modes, consume
 the SVGs and stamp data from these exports.
-Migrating existing Mode A and ShipCAD consumers is a separate integration
-step, outside the initial Design System proof of concept.
+[ShipCAD](../../shipCAD/spec.md) offers the catalog masters, including
+Aegis/Advance Mk.2. Catalog availability does not assign Mk.2 to a ship or
+migrate any existing game cockpit.
 
 Each catalog entry exposes its ID, display name, manufacturer, reference ships,
 dimensions, `viewBox`, bow-up footprint geometry for bounds and hit-testing,
@@ -50,19 +51,19 @@ consumers such as ShipCAD how to import and place SVG stamps.
 
 ### Manufacturer cockpits
 
-The catalog contains these three approved cockpits. The masters use the
-[approved cockpit material language](../../factory/cockpit-materials/spec.md).
+The masters use the [approved cockpit material language](../../factory/cockpit-materials/spec.md).
 Angles below use the material reference’s `+x`-forward Canvas convention;
 the bow-up masters preserve the appearance relative to the ship. Dimensions
 are length × width in ship-body units, before the perimeter stroke.
 
-| ID | Name | Reference ships | Geometry and material |
-| --- | --- | --- | --- |
-| `daehan` | Daehan cockpit | Scout | Round dome, `radius: 6`, with a lit gold-to-bronze collar, `collarRadius: 6.8`. Continuous green–space–gold gradient at −70° with dark radial edge roll-off. A crisp bowed dark reflection at −30° crosses both glass and collar. |
-| `aegis` | Aegis cockpit | XF-1 | Continuous visor in an elongated six-corner hexagon, 17 × 6, with no centre ridge. Continuous green–space–gold gradient at −79°; bowed blue reflection (`#427fe0`) at −39° and 32% opacity. Thin gold perimeter. |
-| `lhi` | LHI cockpit | Wasp and Fiddler | Faceted two-pane canopy, 19.5 × 6, using the Wasp outline. Both panes use green–space–gold glass, with a darker right pane and a crisp centre ridge. Straight reflection edges change direction at the ridge; the right reflection shifts aft by 13% of canopy length. Thin gold perimeter, with no gold line on the ridge. |
+| ID | Display name | Manufacturer | Reference ships | Geometry and material |
+| --- | --- | --- | --- | --- |
+| `daehan` | Daehan cockpit | Daehan | Scout | Round dome, `radius: 6`, with a lit gold-to-bronze collar, `collarRadius: 6.8`. Continuous green–space–gold gradient at −70° with dark radial edge roll-off. A crisp bowed dark reflection at −30° crosses both glass and collar. |
+| `aegis` | Aegis cockpit | Aegis | XF-1 | Continuous visor in an elongated six-corner hexagon, 17 × 6, with no centre ridge. Continuous green–space–gold gradient at −79°; bowed blue reflection (`#427fe0`) at −39° and 32% opacity. Thin gold perimeter. |
+| `aegis-advance-mk2` | Aegis/Advance Mk.2 | Aegis | None | Rounded, tapered continuous visor, 17 × 6, using the [fighter artwork](../../../../public/fighter.svg) outline. Keeps the `aegis` gradient and bowed blue reflection, with the same thin gold stroke along its outline. |
+| `lhi` | LHI cockpit | LHI | Wasp and Fiddler | Faceted two-pane canopy, 19.5 × 6, using the Wasp outline. Both panes use green–space–gold glass, with a darker right pane and a crisp centre ridge. Straight reflection edges change direction at the ridge; the right reflection shifts aft by 13% of canopy length. Thin gold perimeter, with no gold line on the ridge. |
 
-Aegis and LHI use `#bba14e` for the gold perimeter, a 0.35-unit mitered
+Both Aegis visors and LHI use `#bba14e` for the gold perimeter, a 0.35-unit mitered
 stroke. Non-manufacturer canopies remain ship-specific and black, outside the
 catalog; this includes the Mark II Escort Frigate’s bridge windows.
 
@@ -104,7 +105,7 @@ Feature: Ship cockpits
   Scenario: Inspect the manufacturer examples
     Given the cockpit documentation entry is published
     When I open /lab/ds/cockpits
-    Then I can compare all three masters at enlarged and flight scales
+    Then I can compare every catalog master, including both Aegis visors, at enlarged and flight scales
     And I can find the SVG stamp imports and the linked cockpit architecture contract
     And the Mark II Escort Frigate windows are not offered as a catalog stamp
 ```

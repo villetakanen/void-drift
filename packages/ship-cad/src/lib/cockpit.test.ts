@@ -42,6 +42,14 @@ describe("catalog footprints", () => {
   });
 });
 
+it("hits the Advance curved painted perimeter rather than its viewBox", () => {
+  const placed = { cockpit: "aegis-advance-mk2" as const, x: 0, y: 0 };
+  expect(hitCockpit(placed, { x: 0, y: -8.65 })).toBe(true);
+  expect(hitCockpit(placed, { x: 3.1, y: 5 })).toBe(true);
+  expect(hitCockpit(placed, { x: 3.3, y: 5 })).toBe(false);
+  expect(hitCockpit(placed, { x: 2, y: -7 })).toBe(false);
+});
+
 describe("cockpit model edits", () => {
   const seed = addMesh(seedModel(), [], "fin");
   it("inserts above the latest selected layer or at the end and rejects reused identities", () => {
@@ -77,6 +85,22 @@ describe("cockpit model edits", () => {
     ]);
     expect(modelSchema.safeParse(next).success).toBe(true);
     expect(setCockpitType(next, ["a"], "daehan")).toBe(next);
+  });
+  it("restores both Aegis masters and updates only default names", () => {
+    let model = addCockpit(seed, [], "a");
+    model = addCockpit(model, [], "b", "aegis-advance-mk2");
+    const saved = JSON.parse(JSON.stringify(model));
+    delete saved.parts.at(-1).name;
+    const restored = modelSchema.parse(saved);
+    expect(restored.parts.slice(-2)).toMatchObject([
+      { cockpit: "aegis", name: "Aegis cockpit" },
+      { cockpit: "aegis-advance-mk2", name: "Aegis/Advance Mk.2" },
+    ]);
+    const next = setCockpitType(restored, ["a", "b"], "daehan");
+    expect(next.parts.slice(-2)).toMatchObject([
+      { cockpit: "daehan", name: "Daehan cockpit" },
+      { cockpit: "daehan", name: "Daehan cockpit" },
+    ]);
   });
   it("snaps and clamps each axis, without changing other parts or the other axis", () => {
     const model = addCockpit(seed, [], "a");

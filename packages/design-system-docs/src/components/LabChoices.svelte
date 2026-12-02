@@ -10,6 +10,7 @@ let availability = $state("Scout");
 let two = $state("Fit all");
 let three = $state("B1");
 let stretched = $state("B2");
+let wrapped = $state("Aegis/Advance Mk.2");
 let zoom = $state("1×");
 let stabilizers = $state(true);
 let linkedEngines = $state(false);
@@ -84,6 +85,16 @@ let { label = "Choices design system" }: { label?: string } = $props();
         options={["B1", "B2", "B3"]}
         bind:value={three}
       />
+      <span class="caption">Two-column wrap · long labels</span>
+      <div style="width: 100%; max-width: 220px">
+        <SegmentedControl
+          stretch
+          wrap
+          label="Cockpit example"
+          options={["Aegis", "Aegis/Advance Mk.2", "Daehan", "LHI"]}
+          bind:value={wrapped}
+        />
+      </div>
       <span class="caption">Stretched to its container</span>
       <div style="width: 100%; max-width: 480px">
         <SegmentedControl
@@ -100,7 +111,8 @@ let { label = "Choices design system" }: { label?: string } = $props();
       <code>label</code>
       for the group. Every option has 8px inline padding;
       <code>stretch</code>
-      to fill the width. Optional
+      to fill the width; <code>wrap</code> arranges long labels in two columns.
+      Optional
       <code>details</code>
       maps option names to supporting facts;
       <code>disabledOptions</code>

@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T11:54:49Z"
+  at: "2026-12-02T13:29:27Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:56:35Z"
@@ -70,7 +70,7 @@ The Zod schemas in [`packages/ship-cad/src/lib/model-schema.ts`](../../../../pac
 | Stored facts only | The saved shape holds the stored facts in the parts table and no derived fact. |
 | Panels | The model holds its panels, each a set of two or more face identities. |
 | Node coordinates | The model accepts finite node coordinates within Body shaping's ranges and symmetry limits. Edit steps do not restrict stored coordinates: Panel flatness can set off-step heights, releasing an edge lock can leave any axis off-step, and a [mesh transform](../editor/mesh-selection/tool-options/spec.md#mesh-transform) can set off-step plan coordinates. Restore coordinates without snapping. |
-| Cockpit ID | Accept only `aegis`, `daehan` or `lhi` from the [Design System cockpit catalog](../../design-system/cockpits/spec.md). Legacy ship keys `fighter`, `scout` and `wasp` fail the model schema; reject those drafts under ShipCAD's [Opening model](../spec.md#constraints) rule. |
+| Cockpit ID | Accept only master IDs in the [Design System cockpit catalog](../../design-system/cockpits/spec.md#manufacturer-cockpits). Legacy ship keys `fighter`, `scout` and `wasp` fail the model schema; reject those drafts under ShipCAD's [Opening model](../spec.md#constraints) rule. |
 | Cockpit coordinates | The stored centre `x`, `y` is in CAD units (`-y` forward, `+x` starboard) and locates the catalog stamp's `(0, 0)` origin. Accept any finite coordinate on each axis and restore it without snapping or clamping. |
 | Names | The schema accepts a mesh or cockpit saved without a name. Restore names such parts in the model's order: the model's first mesh takes `Hull`, any other mesh takes the default name of a new mesh at that point, and a cockpit takes its default name. A saved name that breaks the Name rule fails the schema. |
 | Restore | A restore from autosave parses the saved shape, applies the Validity rule below and redraws from the result. |
@@ -81,7 +81,7 @@ The Zod schemas in [`packages/ship-cad/src/lib/model-schema.ts`](../../../../pac
 | --- | --- |
 | Identity | Meshes, cockpits, nodes and faces each have an identity: an opaque, non-empty string, unique across the whole model whatever the element's kind. It is given when the element is made and never changes or passes to another element. Moving, reshaping, linking, reordering, saving and restoring keep it. Nothing reads meaning from its text; owner, mirror twin and a face's nodes are stored facts of their own. It is never an array index or a draw order. |
 | How identities are formed | A node's or face's identity is its owning mesh's identity joined to a name unique within that mesh, such as `body/nose`. A new identity never repeats one the model has held. |
-| Name | Each mesh and cockpit has a name: a display label of 1 to 32 characters without leading or trailing whitespace. It is not the identity. Nothing refers to an element by its name, names need not be unique, and renaming changes no other fact. The seeded mesh is named `Hull`. A new mesh is named `Mesh N`, with `N` the smallest whole number from 2 up such that no mesh in the model holds the name `Mesh N`. A cockpit is first named for the production cockpit it shows: `Aegis cockpit`, `Daehan cockpit` or `LHI cockpit`. The [Layers pane](../editor/mesh-selection/tool-options/spec.md#renaming) owns renaming. |
+| Name | Each mesh and cockpit has a name: a display label of 1 to 32 characters without leading or trailing whitespace. It is not the identity. Nothing refers to an element by its name, names need not be unique, and renaming changes no other fact. The seeded mesh is named `Hull`. A new mesh is named `Mesh N`, with `N` the smallest whole number from 2 up such that no mesh in the model holds the name `Mesh N`. A cockpit's default name is its master's display name in the [Design System cockpit catalog](../../design-system/cockpits/spec.md#manufacturer-cockpits). The [Layers pane](../editor/mesh-selection/tool-options/spec.md#renaming) owns renaming. |
 | Panels have none | A panel has no identity. It is told from other panels by its faces, and nothing but the model refers to it. |
 | Reference | A reference names an element's kind (node, surface or mesh) and its identity. A face is the element of the surface kind. Meshes and cockpits are both referenced under the mesh kind. |
 | Order | The model keeps its meshes and cockpits together in one stable order, and its nodes and its faces each in one. The orders are stored. An edit to an element never moves it in that order, with one exception: the [Layers pane](../editor/mesh-selection/tool-options/spec.md)'s Raise and Lower commands move meshes and cockpits in theirs. Later elements draw over earlier ones, so a cockpit that shows above the meshes comes after them. Selection's traversal, hit-testing's topmost element and Panel flatness's node order all use this order. |
@@ -114,6 +114,12 @@ Feature: Model
     When I reopen ShipCAD
     Then the draft is restored with the mesh named Hull and the cockpit named LHI cockpit
     And every identity, position and order is as saved
+
+  Scenario: Restore both Aegis masters without substituting either
+    Given an otherwise valid saved draft has an `aegis` cockpit named `Aegis cockpit` and an unnamed `aegis-advance-mk2` cockpit
+    When I reopen ShipCAD
+    Then both layers keep their saved master IDs and show their respective artwork
+    And their layer names are `Aegis cockpit` and `Aegis/Advance Mk.2` respectively
 
   Scenario: Restore a cockpit outside the editing range and off the step
     Given a valid draft contains an `aegis` cockpit centred at `x = 100.12`, `y = -9.13`

@@ -10,7 +10,12 @@ import {
 
 describe("cockpit catalog", () => {
   it("identifies the approved manufacturers and geometry", () => {
-    expect(COCKPIT_IDS).toEqual(["daehan", "aegis", "lhi"]);
+    expect(COCKPIT_IDS).toEqual([
+      "daehan",
+      "aegis",
+      "aegis-advance-mk2",
+      "lhi",
+    ]);
     expect(
       COCKPIT_LIST.map(({ name, manufacturer, dimensions }) => [
         name,
@@ -21,6 +26,7 @@ describe("cockpit catalog", () => {
     ).toEqual([
       ["Daehan cockpit", "Daehan", 12, 12],
       ["Aegis cockpit", "Aegis", 17, 6],
+      ["Aegis/Advance Mk.2", "Aegis", 17, 6],
       ["LHI cockpit", "LHI", 19.5, 6],
     ]);
     expect(isCockpitId("aegis")).toBe(true);
