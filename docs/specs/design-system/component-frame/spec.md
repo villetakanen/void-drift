@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "claude-code/claude-fable-5-2"
-  at: "2026-11-23T07:34:50+02:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-02T04:19:23Z"
 verified: []
 ---
 
@@ -37,8 +37,8 @@ widths, and the Design system registry names its source and this contract.
   and is the named `component-frame` CSS inline-size container.
 - With `fit`, the frame takes the width of its content, up to its parent's
   width. A `fit` frame is not a size container.
-- Document prose styles of the Design system layout apply to the direct
-  children of the prose host only; framed content receives none of them.
+- The frame adds no typography. The [Typography contract](../typography/spec.md#rules)
+  governs authored prose and preserves the typography of framed live specimens.
 
 ## Contract
 

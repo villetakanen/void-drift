@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "82f62258-c17e-4d1f-b562-aae0809bff1b",
+  "recorded_at": "2026-12-02T04:38:17Z",
+  "loop": "First-mate migration of the Design System MDX collection to one fixed layout and mandatory prose typography",
+  "worked": [
+    "Separating spec ownership, implementation, and independent review kept the migration tied to the agreed behavior. The dedicated Documentation layout spec distinguished the route shell from the inner Documents grid and Typography rules.",
+    "Checking all 23 routes established shell consistency; targeted computed-style and keyboard checks established details that the structural pass alone could not show.",
+    "Review caught concrete typography regressions in Tray and Typography specimens and missing prose treatment on Weapons. A targeted follow-up checked those cases in the preview."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially described prose styling as opt-in without distinguishing current code from expected behavior, and recommended keeping the layout wrapper in the cockpit entry.",
+      "effect": "The user corrected both points before the migration was scoped.",
+      "interpretation": "I treated the existing layout prop as an authoring convention rather than asking what guarantee the collection should enforce."
+    },
+    {
+      "area": "project",
+      "observation": "The first implementation passed lint, build and the all-route structural check while leaving nested authored prose and specimen typography unresolved.",
+      "effect": "It took two focused follow-ups and targeted computed-style checks to distinguish editorial content from component UI.",
+      "interpretation": "DOM depth was an insufficient proxy for content ownership in this collection; the broad route check did not exercise style boundaries."
+    },
+    {
+      "area": "project",
+      "observation": "The Design System parent spec check reported pre-existing provenance errors in Artwork and Choices; the new layout spec check passed.",
+      "effect": "The whole Design System spec check could not be reported as passing.",
+      "interpretation": null
+    }
+  ]
+}

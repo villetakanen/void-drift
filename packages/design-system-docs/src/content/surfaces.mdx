@@ -14,9 +14,7 @@ verified: []
 ---
 
 import LabSurfaces from "../components/LabSurfaces.svelte";
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 
-<DesignSystemLayout title="Surfaces" contentClass="surfaces-guide" documentProse wide>
 
 # Surfaces
 
@@ -114,71 +112,65 @@ Use layer tokens for shared `z-index` values. To put a fill behind its label wit
 | `--layer-base` | `0` | Stage and page content. |
 | `--layer-under` | `-1` | Behind content within an isolated component. |
 
-</DesignSystemLayout>
 
 <style>{`
-.surfaces-guide .surface-example {
+.surface-example {
   padding: var(--spacing-lg);
   background: var(--color-elev-1);
 }
-.surfaces-guide :is(.panel-examples, .display-examples) {
+:is(.panel-examples, .display-examples) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--spacing-md);
 }
-.surfaces-guide .panel-examples .panel p {
+.panel-examples .panel p {
   margin-block-start: var(--spacing-xs);
 }
-.surfaces-guide .elevation-examples {
+.elevation-examples {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--spacing-md);
 }
-.surfaces-guide .elevation-examples > div {
+.elevation-examples > div {
   display: grid;
   align-content: end;
   gap: var(--spacing-xs);
   min-block-size: 8rem;
   padding: var(--spacing-md);
 }
-.surfaces-guide .cut-examples {
+.cut-examples {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: start;
   gap: var(--spacing-md);
 }
-.surfaces-guide .cut-examples .btn {
+.cut-examples .btn {
   margin-block-start: calc(64px - var(--control-min-height));
 }
-.surfaces-guide .cut-examples .cut-surface {
+.cut-examples .cut-surface {
   inline-size: 148px;
   max-inline-size: 100%;
   block-size: 64px;
 }
-.surfaces-guide :is(.cut-examples, .display-examples) p {
+:is(.cut-examples, .display-examples) p {
   margin-block-start: var(--spacing-sm);
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
 }
-.surfaces-guide .display-sample {
+.display-sample {
   block-size: 12rem;
   background: var(--surface-display);
   box-shadow: var(--shadow-display);
 }
-.surfaces-guide .backdrop-example {
+.backdrop-example {
   position: relative;
 }
-.surfaces-guide .backdrop-half {
+.backdrop-half {
   position: absolute;
   inset: 0 0 0 50%;
   background: var(--color-backdrop);
 }
-.surfaces-guide .backdrop-example p {
+.backdrop-example p {
   position: relative;
 }
-.surfaces-guide table { width: 100%; border-collapse: collapse; font-size: var(--font-size-body); }
-.surfaces-guide th, .surfaces-guide td { padding: var(--spacing-sm) var(--spacing-md); text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-border-subtle); }
-.surfaces-guide th:first-child, .surfaces-guide td:first-child { padding-left: 0; }
-.surfaces-guide th { color: var(--color-text-muted); font-weight: 400; }
-.surfaces-guide code { white-space: nowrap; }
 `}</style>

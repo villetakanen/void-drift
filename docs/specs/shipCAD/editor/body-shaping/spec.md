@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-01T17:12:03Z"
+  at: "2026-12-02T04:48:22Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -17,7 +17,7 @@ Ship designers need to shape a mesh by moving its nodes in the [Editor](../spec.
 
 With no saved workspace, the editor opens with one mirrored mesh made of triangular faces. Its outline has a recognisable nose, paired shoulders and tail.
 
-Select Node exposes a draggable starboard shoulder slider handle, a mirrored port shoulder marker and a spine marker. With the handle focused, `Home` and `End` ask for the smallest and largest distance from the centreline, respectively. Leaving Select Node for another tool cancels a shoulder drag. The handle is a dedicated geometry control. Its drag changes the shoulder pair's distance from the centreline, independently of which nodes are selected. The X, Y and Z height sliders in [Node options](../node-selection/tool-options/spec.md) edit the position of the selected nodes.
+Select Node exposes a draggable starboard shoulder slider handle, a mirrored port shoulder marker and a spine marker only for those nodes on the [active editing mesh](../spec.md#active-editing-layer). With the handle focused, `Home` and `End` ask for the smallest and largest distance from the centreline, respectively. Leaving Select Node for another tool or changing the active layer cancels a shoulder drag. The handle is a dedicated geometry control. Its drag changes the shoulder pair's distance from the centreline, independently of which nodes are selected. The X, Y and Z height sliders in [Node options](../node-selection/tool-options/spec.md) edit the position of the selected nodes.
 
 | Control or rule | Behaviour |
 | --- | --- |
@@ -47,6 +47,12 @@ Feature: Body shaping
     Given I am dragging the shoulder handle in Select Node
     When Select Surface becomes active
     Then the drag is cancelled and further pointer movement does not move the shoulders
+
+  Scenario: Change layers during a shoulder drag
+    Given I am dragging Hull's shoulder handle in Select Node
+    When I use Edit layer to activate an empty mesh
+    Then Select Node stays active and Hull's shoulder handle and geometry marks disappear
+    And further pointer movement does not move Hull's shoulders
 
   Scenario: Shape the shoulders against the grid
     Given the seeded model is open with the nose above the tail

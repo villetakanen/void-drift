@@ -11,6 +11,7 @@ import type { ToolRailItem } from "@void-drift/design-system/tool-rail";
 import { drawCockpitMaterial } from "@void-drift/mode-a";
 import { tick } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
+import { activeGeometry } from "../lib/active-geometry";
 import {
   type AddFacePoint,
   assessAddFace,
@@ -111,7 +112,6 @@ let removeSelected = $state<string | null>(null);
 let removeAim = $state<string | null>(null);
 let removeAimSource = $state<"pointer" | "keyboard" | null>(null);
 let pending = $state<AddFacePoint[]>([]);
-let targetMesh = $state<string | null>(null);
 let candidate = $state<AddFacePoint | null>(null);
 let keyboardPosition = $state({ x: 0, y: 0 });
 let operation = $state(0);
@@ -171,33 +171,58 @@ const modelState = new ShipCadModelState(
   },
 );
 const model = $derived(modelState.model);
+const openingLayer = () =>
+  model.parts.find((part) => part.kind === "mesh")?.id ??
+  model.parts[0]?.id ??
+  null;
+let activeLayerId = $state<string | null>(openingLayer());
+const activeLayer = $derived(
+  model.parts.find((part) => part.id === activeLayerId) ?? null,
+);
+const geometry = $derived(activeGeometry(model, activeLayerId));
+const layerLabels = $derived.by(() => {
+  const names = model.parts.map((part) => part.name.replace(/\s+/g, " "));
+  const reserved = new Set(names);
+  const used = new Set<string>();
+  return names.map((name) => {
+    let label = name;
+    if (used.has(label)) {
+      let suffix = 2;
+      do label = `${name} (${suffix++})`;
+      while (reserved.has(label) || used.has(label));
+    }
+    used.add(label);
+    return label;
+  });
+});
+const splitEdges = $derived(listSplitEdges(geometry));
 const removeFootprint = $derived(
-  removeSelected ? footprintOf(model, removeSelected) : new Set<string>(),
+  removeSelected ? footprintOf(geometry, removeSelected) : new Set<string>(),
 );
 const removeSelectedUnit = $derived(
-  new Set(removeSelected ? surfaceUnit(model, removeSelected) : []),
+  new Set(removeSelected ? surfaceUnit(geometry, removeSelected) : []),
 );
 const removeAimUnit = $derived(
-  new Set(removeAim ? surfaceUnit(model, removeAim) : []),
+  new Set(removeAim ? surfaceUnit(geometry, removeAim) : []),
 );
 const buildTools = $derived<readonly ToolRailItem<Tool>[]>([
   {
     id: "add-face",
     label: "Add Face",
     shortcut: "F",
-    disabled: !model.parts.some((part) => part.kind === "mesh"),
+    disabled: activeLayer?.kind !== "mesh",
   },
   {
     id: "remove-face",
     label: "Remove Face",
     shortcut: "R",
-    disabled: !model.faces.length,
+    disabled: !geometry.faces.length,
   },
   {
     id: "split-edge",
     label: "Split Edge",
     shortcut: "E",
-    disabled: !model.faces.length,
+    disabled: !geometry.faces.length,
   },
 ]);
 const toolGroups = $derived([
@@ -210,9 +235,6 @@ const shoulderWidth = $derived(modelState.shoulderWidth);
 const faces = $derived(resolveFaces(model));
 // The faces as the previews fill them: each panel as one shape.
 const previewGroups = $derived(fillGroups(model, faces));
-const shoulderNode = $derived(
-  model.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE),
-);
 // A DOM id derived from an element id by a stable, collision-free mapping:
 // every character outside letters, digits and "-" becomes _<hex>_.
 const domId = (id: string) =>
@@ -228,6 +250,26 @@ const nodePickRadius = $derived(8 / editorScale);
 const selection = new ShipCadSelection(() => model, openingSelection(model));
 setSelection(selection);
 
+const shoulderNode = $derived(
+  geometry.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE),
+);
+const geometryFaces = $derived(
+  faces.filter(
+    (face) => face.mesh === activeLayer?.id && activeLayer.kind === "mesh",
+  ),
+);
+function selectionHit(point: { x: number; y: number }) {
+  return selection.mode === "mesh"
+    ? hitTestElement(model, point, "mesh", nodePickRadius, faces)
+    : hitTestElement(
+        geometry,
+        point,
+        selection.mode,
+        nodePickRadius,
+        geometryFaces,
+      );
+}
+
 // Keyboard positions survive clearing so arrow cycling can continue.
 let lastNodeId = $state(model.nodes[0]?.id ?? "");
 const activeNodeId = $derived.by(() => {
@@ -235,7 +277,9 @@ const activeNodeId = $derived.by(() => {
     selection.mode === "node"
       ? (selection.current.at(-1)?.id ?? lastNodeId)
       : lastNodeId;
-  return model.nodes.some((node) => node.id === id) ? id : model.nodes[0]?.id;
+  return geometry.nodes.some((node) => node.id === id)
+    ? id
+    : geometry.nodes[0]?.id;
 });
 let lastFaceId = $state(faces[0]?.id ?? "");
 let lastMeshId = $state(model.parts[0]?.id ?? "");
@@ -250,9 +294,9 @@ const meshGeometry = $derived(stageGeometry(model, faces));
 // first face then, without writing state. The position rests on the stop of
 // the face's unit: a panel's first face in model face order.
 const lastActiveFaceId = $derived(
-  faces.some((face) => face.id === lastFaceId)
-    ? unitStop(model, lastFaceId)
-    : (faces[0]?.id ?? ""),
+  geometryFaces.some((face) => face.id === lastFaceId)
+    ? unitStop(geometry, lastFaceId)
+    : (geometryFaces[0]?.id ?? ""),
 );
 // Select Surface treats a panel's faces as one unit: the stage shows every
 // face of the hover candidate's unit as hovered and of the keyboard position's
@@ -260,11 +304,11 @@ const lastActiveFaceId = $derived(
 const hoveredUnit = $derived(
   new Set(
     selection.mode === "surface" && selection.hover?.kind === "surface"
-      ? surfaceUnit(model, selection.hover.id)
+      ? surfaceUnit(geometry, selection.hover.id)
       : [],
   ),
 );
-const activeUnit = $derived(new Set(surfaceUnit(model, lastActiveFaceId)));
+const activeUnit = $derived(new Set(surfaceUnit(geometry, lastActiveFaceId)));
 // A panel face's edges other than its inner edges, and the inner edges drawn
 // dashed over every face.
 const nodeById = $derived(new Map(model.nodes.map((node) => [node.id, node])));
@@ -280,11 +324,11 @@ const splitPreview = $derived(
 );
 function aimSplit(point: { x: number; y: number } | null) {
   const hit = point
-    ? hitSplitEdge(model, faces, point, 10 / editorScale)
+    ? hitSplitEdge(geometry, geometryFaces, point, 10 / editorScale)
     : null;
   splitAim = hit ? { ...hit, source: "pointer" } : null;
 }
-const panelFaceEdges = $derived(outerEdgesOfPanelFaces(model));
+const panelFaceEdges = $derived(outerEdgesOfPanelFaces(geometry));
 const edgePath = (edges: readonly { from: string; to: string }[]) =>
   edges
     .map(({ from, to }) => {
@@ -294,7 +338,7 @@ const edgePath = (edges: readonly { from: string; to: string }[]) =>
     })
     .join("");
 const innerEdgeLines = $derived(
-  innerEdges(model).map((edge) => ({
+  innerEdges(geometry).map((edge) => ({
     face: edge.faces[0],
     d: edgePath([edge]),
   })),
@@ -304,7 +348,7 @@ const selectedFaceId = $derived(
   selection.mode === "surface" ? (selection.current.at(-1)?.id ?? null) : null,
 );
 const selectedFace = $derived(
-  faces.find((face) => face.id === selectedFaceId) ?? null,
+  geometryFaces.find((face) => face.id === selectedFaceId) ?? null,
 );
 // Tool options: the active tool's name and, in Select Node, the X, Y and Z
 // height of the selected nodes.
@@ -320,13 +364,17 @@ const activeTool = $derived(
 const selectedNodeIds = $derived(
   selection.mode === "node"
     ? selection.current
-        .filter((ref) => ref.kind === "node")
+        .filter(
+          (ref) =>
+            ref.kind === "node" &&
+            geometry.nodes.some((node) => node.id === ref.id),
+        )
         .map((ref) => ref.id)
     : [],
 );
 const selectedNodes = $derived(
   selectedNodeIds.flatMap(
-    (id) => model.nodes.find((node) => node.id === id) ?? [],
+    (id) => geometry.nodes.find((node) => node.id === id) ?? [],
   ),
 );
 const anyLocked = $derived(selectedNodes.some((node) => !!node.edgeLock));
@@ -446,18 +494,20 @@ function stepOffStep(
 // Replaces the surface selection with a face's unit: the face alone, or every
 // face of its panel. The keyboard position moves to the unit's stop.
 function selectFace(id: string) {
-  selection.replace(surfaceUnit(model, id).map(surfaceRef));
-  if (selection.isSelected(surfaceRef(id))) lastFaceId = unitStop(model, id);
+  if (!geometry.faces.some((face) => face.id === id)) return;
+  selection.replace(surfaceUnit(geometry, id).map(surfaceRef));
+  if (selection.isSelected(surfaceRef(id))) lastFaceId = unitStop(geometry, id);
 }
 function stepFace(delta: number) {
-  selectFace(stepStop(model, lastActiveFaceId, delta));
+  selectFace(stepStop(geometry, lastActiveFaceId, delta));
 }
 // Shift-click on a face toggles its whole unit.
 function toggleFace(id: string) {
-  const unit = surfaceUnit(model, id).map(surfaceRef);
+  if (!geometry.faces.some((face) => face.id === id)) return;
+  const unit = surfaceUnit(geometry, id).map(surfaceRef);
   if (unit.every((ref) => selection.isSelected(ref))) selection.remove(unit);
   else selection.add(unit);
-  if (selection.isSelected(surfaceRef(id))) lastFaceId = unitStop(model, id);
+  if (selection.isSelected(surfaceRef(id))) lastFaceId = unitStop(geometry, id);
 }
 // Surface options: Link and Unlink for the selected faces, in selection order.
 // Read from the surface selection itself, which a hover change leaves as it
@@ -467,7 +517,10 @@ let lastSelectedFaceIds: string[] = [];
 const selectedFaceIds = $derived.by(() => {
   const ids =
     selection.mode === "surface"
-      ? selection.of("surface").map((ref) => ref.id)
+      ? selection
+          .of("surface")
+          .filter((ref) => geometry.faces.some((face) => face.id === ref.id))
+          .map((ref) => ref.id)
       : [];
   const same =
     ids.length === lastSelectedFaceIds.length &&
@@ -477,10 +530,10 @@ const selectedFaceIds = $derived.by(() => {
 });
 const linkStatus = $derived(
   selection.mode === "surface"
-    ? linkState(model, selectedFaceIds)
+    ? linkState(geometry, selectedFaceIds)
     : "unavailable",
 );
-const unlinkAvailable = $derived(canUnlink(model, selectedFaceIds));
+const unlinkAvailable = $derived(canUnlink(geometry, selectedFaceIds));
 // After Link the selection holds every face of the new panel.
 function chooseLink() {
   if (linkStatus !== "available") return;
@@ -497,7 +550,9 @@ const selectedMeshIds = $derived(
 const canRaise = $derived(canMove(model, selectedMeshIds, "raise"));
 const canLower = $derived(canMove(model, selectedMeshIds, "lower"));
 function chooseAddMesh() {
-  selectMesh(modelState.addMesh(selectedMeshIds));
+  const id = modelState.addMesh(selectedMeshIds);
+  selectMesh(id);
+  switchLayer(id);
 }
 function chooseMove(move: MeshMove) {
   if (canMove(model, selectedMeshIds, move))
@@ -592,6 +647,49 @@ function cancelShoulderDrag() {
   dragging = false;
   shoulderDrag = undefined;
 }
+// Layer changes do not alter whole-part selection or the current tool.
+function switchLayer(id: string | null) {
+  if (id === activeLayerId) return;
+  if (id !== null && !model.parts.some((part) => part.id === id)) return;
+  const focused = document.activeElement;
+  activeLayerId = id;
+  selection.clearGeometry();
+  lastNodeId = "";
+  lastFaceId = "";
+  cancelShoulderDrag();
+  optionDrag = null;
+  slideDrag = null;
+  pointerCandidate = false;
+  pending = [];
+  candidate = null;
+  keyboardPosition = { x: 0, y: 0 };
+  removeSelected = null;
+  removeAim = null;
+  removeAimSource = null;
+  splitAim = null;
+  if (addingFace && buildTools[0].disabled) void activateMode("node");
+  else if (removingFace && buildTools[1].disabled) void activateMode("surface");
+  else if (splittingEdge && buildTools[2].disabled) void activateMode("node");
+  void tick().then(() => {
+    if (
+      focused instanceof HTMLElement &&
+      (!focused.isConnected ||
+        focused.matches(":disabled, [inert], [hidden]") ||
+        focused.tabIndex < 0 ||
+        focused.getClientRects().length === 0)
+    )
+      selector?.focus();
+  });
+}
+$effect(() => {
+  if (
+    activeLayerId !== null &&
+    !model.parts.some((part) => part.id === activeLayerId)
+  )
+    switchLayer(openingLayer());
+  else if (activeLayerId === null && model.parts.length)
+    switchLayer(openingLayer());
+});
 function pointPosition(point: AddFacePoint) {
   if (point.kind === "position") return point;
   const node = model.nodes.find((item) => item.id === point.id);
@@ -608,17 +706,6 @@ function resolvePosition(
   );
   return node ? { kind: "node", id: node.id } : point;
 }
-function fixedMesh() {
-  const meshes = selection
-    .of("mesh")
-    .filter((ref) =>
-      model.parts.some((p) => p.kind === "mesh" && p.id === ref.id),
-    );
-  return meshes.length === 1 ? meshes[0].id : null;
-}
-function fallbackMesh() {
-  return model.parts.filter((part) => part.kind === "mesh").at(-1)?.id ?? null;
-}
 function pointAt(
   point: { x: number; y: number },
   pointer: { clientX: number; clientY: number } | null,
@@ -628,7 +715,13 @@ function pointAt(
     pointer && rect
       ? centrelineDistanceCss(pointer.clientX, rect, stageWidth, view)
       : null;
-  return addFacePointAt(point, model.nodes, targetMesh, view.level, distance);
+  return addFacePointAt(
+    point,
+    geometry.nodes,
+    activeLayerId,
+    view.level,
+    distance,
+  );
 }
 function setCandidate(point: AddFacePoint | null) {
   candidate = point;
@@ -646,12 +739,7 @@ const assessment = $derived.by(() => {
     })
   )
     return null;
-  const mesh =
-    targetMesh ??
-    (current.kind === "node"
-      ? model.nodes.find((n) => n.id === current.id)?.mesh
-      : null) ??
-    fallbackMesh();
+  const mesh = activeLayer?.kind === "mesh" ? activeLayer.id : null;
   return mesh
     ? assessAddFace(
         model,
@@ -662,10 +750,8 @@ const assessment = $derived.by(() => {
     : null;
 });
 function placePoint(point: AddFacePoint) {
-  const nodeId = point.kind === "node" ? point.id : null;
-  const mesh =
-    targetMesh ??
-    (nodeId ? (model.nodes.find((n) => n.id === nodeId)?.mesh ?? null) : null);
+  const mesh = activeLayer?.kind === "mesh" ? activeLayer.id : null;
+  if (!mesh) return;
   const resolved = pending.map((p) => resolvePosition(p, mesh));
   point = resolvePosition(point, mesh);
   const pos = pointPosition(point);
@@ -678,12 +764,9 @@ function placePoint(point: AddFacePoint) {
     return;
   if (resolved.length < 2) {
     pending = [...resolved, point];
-    targetMesh = mesh;
   } else {
-    const target = mesh ?? fallbackMesh();
-    if (!target) return;
     const result = modelState.addFace(
-      target,
+      mesh,
       [resolved[0], resolved[1], point],
       `${operationPrefix}-${operation}`,
     );
@@ -692,7 +775,6 @@ function placePoint(point: AddFacePoint) {
     pending = result.points
       .slice(1)
       .map((id) => ({ kind: "node" as const, id }));
-    targetMesh = target;
   }
   keyboardPosition = { x: pos.x, y: pos.y };
 }
@@ -718,19 +800,10 @@ async function activateMode(next: Tool) {
     removingFace = false;
   }
   if (next === "add-face") {
-    targetMesh = fixedMesh();
     const nodes = selection
       .of("node")
-      .flatMap((ref) => model.nodes.find((n) => n.id === ref.id) ?? []);
-    if (
-      nodes.length > 0 &&
-      nodes.length <= 2 &&
-      nodes.every(
-        (n) =>
-          n.mesh === nodes[0].mesh && (!targetMesh || n.mesh === targetMesh),
-      )
-    ) {
-      targetMesh ??= nodes[0].mesh;
+      .flatMap((ref) => geometry.nodes.find((n) => n.id === ref.id) ?? []);
+    if (nodes.length > 0 && nodes.length <= 2) {
       pending = nodes.map((n) => ({ kind: "node", id: n.id }));
     } else pending = [];
     const last = pending.at(-1);
@@ -743,7 +816,6 @@ async function activateMode(next: Tool) {
   } else {
     if (addingFace) {
       pending = [];
-      targetMesh = null;
       candidate = null;
       selection.clearHover();
     }
@@ -772,11 +844,10 @@ $effect(() => {
   if (addingFace && selection.mode !== "node") {
     addingFace = false;
     pending = [];
-    targetMesh = null;
     candidate = null;
     selection.clearHover();
   }
-  if (splittingEdge && (selection.mode !== "node" || !model.faces.length)) {
+  if (splittingEdge && (selection.mode !== "node" || !geometry.faces.length)) {
     splittingEdge = false;
     splitAim = null;
   }
@@ -837,13 +908,15 @@ function refreshPointer() {
     if (splitAim?.source !== "keyboard") aimSplit(point);
   } else if (addingFace) setCandidate(pointAt(point, pointerPosition));
   else {
-    const hit = hitTestElement(
-      model,
-      point,
-      removingFace ? "surface" : selection.mode,
-      nodePickRadius,
-      faces,
-    );
+    const hit = removingFace
+      ? hitTestElement(
+          geometry,
+          point,
+          "surface",
+          nodePickRadius,
+          geometryFaces,
+        )
+      : selectionHit(point);
     if (removingFace) {
       if (removeAimSource === "keyboard") return;
       removeAim = hit?.id ?? null;
@@ -914,7 +987,8 @@ function startPan(event: PointerEvent) {
     event.button !== 0 ||
     dragging ||
     !stageElement ||
-    (event.target instanceof Element && event.target.closest(".view-controls"))
+    (event.target instanceof Element &&
+      event.target.closest(".view-controls, .edit-layer"))
   )
     return;
   panDrag = {
@@ -950,23 +1024,24 @@ function endPan(event: PointerEvent) {
   event.stopPropagation();
 }
 function activateRemoveFace(id: string, keyboard: boolean) {
-  const stop = unitStop(model, id);
+  if (!geometry.faces.some((face) => face.id === id)) return;
+  const stop = unitStop(geometry, id);
   if (removeSelected !== stop) {
     removeSelected = stop;
     return;
   }
   removeSelected = null;
-  const order = surfaceStops(model);
+  const order = surfaceStops(geometry);
   const index = order.indexOf(stop);
   modelState.removeFace(id);
   selection.clearHover();
-  if (!model.faces.length) {
+  if (!geometry.faces.length) {
     removeAim = null;
     removeAimSource = null;
     void activateMode("surface");
     return;
   }
-  const surviving = new Set(model.faces.map((face) => face.id));
+  const surviving = new Set(geometry.faces.map((face) => face.id));
   removeAim = keyboard
     ? (order.slice(index + 1).find((face) => surviving.has(face)) ??
       order
@@ -982,7 +1057,7 @@ function stageClick(event: MouseEvent) {
   if (!point) return;
   if (splittingEdge) {
     selector?.focus();
-    const hit = hitSplitEdge(model, faces, point, 10 / editorScale);
+    const hit = hitSplitEdge(geometry, geometryFaces, point, 10 / editorScale);
     splitAim = hit ? { ...hit, source: "pointer" } : null;
     const success = hit && modelState.splitEdge(hit.edge, hit.ratio).ok;
     if (success) splitAim = null;
@@ -992,7 +1067,13 @@ function stageClick(event: MouseEvent) {
   }
   if (removingFace) {
     selector?.focus();
-    const hit = hitTestElement(model, point, "surface", nodePickRadius, faces);
+    const hit = hitTestElement(
+      geometry,
+      point,
+      "surface",
+      nodePickRadius,
+      geometryFaces,
+    );
     removeAim = null;
     removeAimSource = null;
     pointerCandidate = false;
@@ -1014,13 +1095,7 @@ function stageClick(event: MouseEvent) {
   }
   pointerPosition = { clientX: event.clientX, clientY: event.clientY };
   pointerCandidate = true;
-  const hit = hitTestElement(
-    model,
-    point,
-    selection.mode,
-    nodePickRadius,
-    faces,
-  );
+  const hit = selectionHit(point);
   if (hit) selection.setHover(hit);
   else selection.clearHover();
   if (!hit) {
@@ -1057,7 +1132,7 @@ function stageKey(event: KeyboardEvent) {
     } else if (
       ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)
     ) {
-      const edges = listSplitEdges(model);
+      const edges = listSplitEdges(geometry);
       const aimedEdge = splitAim?.edge;
       const index = aimedEdge
         ? edges.findIndex(
@@ -1081,8 +1156,8 @@ function stageKey(event: KeyboardEvent) {
     return;
   }
   if (removingFace) {
-    const ids = surfaceStops(model);
-    const index = removeAim ? ids.indexOf(unitStop(model, removeAim)) : -1;
+    const ids = surfaceStops(geometry);
+    const index = removeAim ? ids.indexOf(unitStop(geometry, removeAim)) : -1;
     if (event.key === "Escape") {
       removeSelected = null;
       removeAim = null;
@@ -1126,13 +1201,11 @@ function stageKey(event: KeyboardEvent) {
   if (addingFace) {
     if (event.key === "Escape") {
       pending = [];
-      targetMesh = fixedMesh();
       keyboardPosition = { x: 0, y: 0 };
       candidate = null;
       selection.clearHover();
     } else if (event.key === "Backspace") {
       pending = pending.slice(0, -1);
-      if (!pending.length) targetMesh = fixedMesh();
       const last = pending.at(-1);
       const at = last ? pointPosition(last) : { x: 0, y: 0 };
       keyboardPosition = { x: at.x, y: at.y };
@@ -1169,7 +1242,7 @@ function stageKey(event: KeyboardEvent) {
   if (selection.mode === "node") {
     if (event.key === "Escape") selection.clear();
     else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      const nodes = listElements(model, "node");
+      const nodes = listElements(geometry, "node");
       if (!nodes.length) return;
       const from = nodes.findIndex((ref) => ref.id === activeNodeId);
       const delta = event.key === "ArrowRight" ? 1 : -1;
@@ -1179,10 +1252,11 @@ function stageKey(event: KeyboardEvent) {
     } else return;
   } else if (selection.mode === "surface") {
     if (event.key === "Escape") selection.clear();
-    else if (!model.faces.length) return;
+    else if (!geometry.faces.length) return;
     else if (event.key === "Enter") selectFace(lastActiveFaceId);
-    else if (event.key === "Home") selectFace(surfaceStops(model)[0]);
-    else if (event.key === "End") selectFace(surfaceStops(model).at(-1) ?? "");
+    else if (event.key === "Home") selectFace(surfaceStops(geometry)[0]);
+    else if (event.key === "End")
+      selectFace(surfaceStops(geometry).at(-1) ?? "");
     else if (["ArrowRight", "ArrowDown"].includes(event.key)) stepFace(1);
     else if (["ArrowLeft", "ArrowUp"].includes(event.key)) stepFace(-1);
     else return;
@@ -1285,7 +1359,7 @@ function draw(
   ctx.restore();
 }
 function moveShoulder(event: PointerEvent) {
-  if (event.pointerId !== pointerId || !stageElement) return;
+  if (!shoulderNode || event.pointerId !== pointerId || !stageElement) return;
   const bounds = stageElement.getBoundingClientRect();
   if (!bounds.width) return;
   const pointerX = screenToCad(
@@ -1296,7 +1370,13 @@ function moveShoulder(event: PointerEvent) {
   modelState.setShoulderWidth(pointerX + dragOffsetCad, shoulderDrag);
 }
 function startDrag(event: PointerEvent & { currentTarget: HTMLDivElement }) {
-  if (event.button !== 0 || pointerId !== undefined || !stageElement) return;
+  if (
+    !shoulderNode ||
+    event.button !== 0 ||
+    pointerId !== undefined ||
+    !stageElement
+  )
+    return;
   event.currentTarget.focus();
   const bounds = stageElement.getBoundingClientRect();
   if (!bounds.width) return;
@@ -1319,6 +1399,7 @@ function endDrag(event: PointerEvent) {
   shoulderDrag = undefined;
 }
 function shoulderKey(event: KeyboardEvent) {
+  if (!shoulderNode) return;
   let next = shoulderWidth;
   switch (event.key) {
     case "Home":
@@ -1567,6 +1648,23 @@ $effect(() => {
         {/if}
       </div>
       <div class="bow" aria-hidden="true">BOW ↑</div>
+      <label class="edit-layer">
+        <span>Edit layer</span>
+        <select
+          aria-label="Edit layer"
+          value={activeLayerId ?? ""}
+          onchange={(event) => switchLayer(event.currentTarget.value || null)}
+        >
+          {#if !activeLayer}
+            <option value="">No active layer</option>
+          {/if}
+          {#each model.parts as part, index (part.id)}
+            <option value={part.id}>
+              {layerLabels[index]}
+            </option>
+          {/each}
+        </select>
+      </label>
       <!-- biome-ignore lint/a11y/useSemanticElements: compact toolbar group -->
       <div class="view-controls" role="group" aria-label="View">
         <ToolButton
@@ -1660,25 +1758,29 @@ $effect(() => {
         aria-multiselectable={addingFace || removingFace || splittingEdge
           ? undefined
           : "true"}
-        aria-activedescendant={addingFace || splittingEdge
-          ? undefined
-          : removingFace
-            ? removeAimSource === "keyboard" &&
-              removeAim &&
-              faces.some((face) => face.id === removeAim)
-              ? domId(removeAim)
-              : undefined
-            : selection.mode === "node"
-              ? activeNodeId
-                ? domId(activeNodeId)
+        aria-activedescendant={splittingEdge
+          ? splitAim?.source === "keyboard"
+            ? `split-edge-${splitEdges.findIndex((edge) => edge[0] === splitAim?.edge[0] && edge[1] === splitAim?.edge[1])}`
+            : undefined
+          : addingFace
+            ? undefined
+            : removingFace
+              ? removeAimSource === "keyboard" &&
+                removeAim &&
+                faces.some((face) => face.id === removeAim)
+                ? domId(removeAim)
                 : undefined
-              : selection.mode === "surface"
-                ? lastActiveFaceId
-                  ? domId(lastActiveFaceId)
+              : selection.mode === "node"
+                ? activeNodeId
+                  ? domId(activeNodeId)
                   : undefined
-                : lastActiveMeshId
-                  ? domId(lastActiveMeshId)
-                  : undefined}
+                : selection.mode === "surface"
+                  ? lastActiveFaceId
+                    ? domId(lastActiveFaceId)
+                    : undefined
+                  : lastActiveMeshId
+                    ? domId(lastActiveMeshId)
+                    : undefined}
         aria-keyshortcuts={splittingEdge
           ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape"
           : addingFace
@@ -1701,7 +1803,13 @@ $effect(() => {
           }
           if (removingFace) {
             const hit = point
-              ? hitTestElement(model, point, "surface", nodePickRadius, faces)
+              ? hitTestElement(
+                  geometry,
+                  point,
+                  "surface",
+                  nodePickRadius,
+                  geometryFaces,
+                )
               : null;
             removeAim = hit?.id ?? null;
             removeAimSource = hit ? "pointer" : null;
@@ -1713,15 +1821,7 @@ $effect(() => {
             setCandidate(point ? pointAt(point, event) : null);
             return;
           }
-          const hit = point
-            ? hitTestElement(
-                model,
-                point,
-                selection.mode,
-                nodePickRadius,
-                faces,
-              )
-            : null;
+          const hit = point ? selectionHit(point) : null;
           if (hit) selection.setHover(hit);
           else selection.clearHover();
         }}
@@ -1745,8 +1845,22 @@ $effect(() => {
           }
         }}
       >
-        {#if selection.mode === "node"}
-          {#each model.nodes as node}
+        {#if splittingEdge}
+          {#each splitEdges as edge, index}
+            <div
+              class="sr-only"
+              id={`split-edge-${index}`}
+              role="option"
+              tabindex="-1"
+              aria-selected={splitAim?.source === "keyboard" &&
+                splitAim.edge[0] === edge[0] &&
+                splitAim.edge[1] === edge[1]}
+            >
+              Edge {edge[0]} to {edge[1]}
+            </div>
+          {/each}
+        {:else if selection.mode === "node"}
+          {#each geometry.nodes as node}
             <div
               class="sr-only"
               id={domId(node.id)}
@@ -1758,7 +1872,7 @@ $effect(() => {
             </div>
           {/each}
         {:else if selection.mode === "surface"}
-          {#each faces as face, i}
+          {#each geometryFaces as face, i}
             <div
               class="sr-only"
               id={domId(face.id)}
@@ -1836,7 +1950,7 @@ $effect(() => {
               {/if}
             {/if}
           {:else if selection.mode === "node"}
-            {#each model.nodes as node}
+            {#each geometry.nodes as node}
               <circle
                 class="node"
                 data-node-id={node.id}
@@ -1909,7 +2023,7 @@ $effect(() => {
               {/if}
             {/each}
           {:else if selection.mode === "surface"}
-            {#each faces as face}
+            {#each geometryFaces as face}
               {@const selected = selection.isSelected(surfaceRef(face.id))}
               {@const active =
                 activeUnit.has(face.id) && selection.current.length === 0}
@@ -2570,6 +2684,25 @@ $effect(() => {
 }
 .shoulder-handle:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
+}
+.edit-layer {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  background: var(--color-void);
+  padding: var(--spacing-xs);
+}
+.edit-layer select {
+  max-width: 220px;
+  color: inherit;
+  background: var(--color-void);
+  border: 1px solid currentColor;
+  font: inherit;
 }
 .view-controls {
   position: absolute;

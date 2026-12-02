@@ -12,11 +12,12 @@ defines:
 spec: "docs/specs/design-system/game-field-backdrop/spec.md#architecture"
 ---
 
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 import FieldBackdrop from "@ds-host/GameFieldBackdrop";
 
-<DesignSystemLayout title="Game field backdrop" wide>
-  <section class="preview" aria-label="Game field backdrop example">
+# Game field backdrop
+
+The game field backdrop places a star field behind the flight scene.
+  <section data-specimen class="preview" aria-label="Game field backdrop example">
     <FieldBackdrop client:load />
     <div class="sample-panel panel">
       <p class="eyebrow">G CLASS / GENERATED SYSTEM</p>
@@ -25,7 +26,6 @@ import FieldBackdrop from "@ds-host/GameFieldBackdrop";
       <button type="button" class="btn btn-filled">PRESS START</button>
     </div>
   </section>
-</DesignSystemLayout>
 
 <style>{`
 .preview {

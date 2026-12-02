@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-01T19:43:01Z"
+  at: "2026-12-02T04:21:14Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-29T13:04:55Z"
@@ -48,7 +48,8 @@ The collection entry supplies page identity, destination, description, source cl
 | [Side sheet](side-sheet/spec.md) | Standard tool options and instrument overlays |
 | [Page header](page-header/spec.md) | Page identity, navigation and container adaptation |
 | [Component frame](component-frame/spec.md) | Dashed example box and width container |
-| [Documents grid](documents-grid/spec.md) | Responsive documentation layout |
+| [Documentation layout](documentation-layout/spec.md) | Collection route and shared documentation shell |
+| [Documents grid](documents-grid/spec.md) | Responsive placement inside the document |
 | [Tray](tray/spec.md) | Shared navigation component and canonical demo |
 | [Typography](typography/spec.md) | Type definitions and behavior |
 | [Colour roles](colour/spec.md) | Colour definitions and behavior |
@@ -61,10 +62,6 @@ The collection entry supplies page identity, destination, description, source cl
 | [Choice controls](choices/spec.md) | SegmentedControl, Switch and usage boundaries |
 | [Initials](initials/spec.md) | Three-letter player-tag entry |
 | [Game field backdrop](game-field-backdrop/spec.md) | Shared generated decorative field and scrim for Title Screen, Settings and Top Scores |
-
-#### Documentation navigation
-
-The Design system layout supplies the [Tray](tray/spec.md) with an `activeHref` resolved from the current path. Only Overview and published Design system destinations are eligible. The layout chooses the most specific eligible destination whose path matches exactly or is a slash-delimited prefix of the current path.
 
 #### Surfaces and layers
 
@@ -91,15 +88,6 @@ Feature: Design system
     Then Choices names the SegmentedControl and Switch source files and links their contract
     And Instrument parts at /lab/ds/instrument-parts documents instrument-scoped parts together and distinguishes shared parts from specific displays
     And Tray appears as a component at /lab/ds/tray with its current source file and contract, not as a separate design reference
-
-  Scenario: Browse Design system documentation
-    Given I am on the overview at /lab/ds
-    When I inspect the labelled tray navigation
-    Then the first link is Overview to /lab/ds, and only Overview is marked current
-    And the Components group lists the published entries in their relative display order, excluding Overview
-    And the tray contains only Overview and the Components group, with no footer links
-    When I follow Tray to /lab/ds/tray
-    Then only Tray is marked current
 
   Scenario: Publish and withdraw an MDX entry
     Given an MDX-authored entry with live examples is not required for shared-part coverage

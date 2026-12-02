@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-12-01T04:30:30Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-02T04:48:22Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -19,11 +19,11 @@ Select Surface and [Remove Face](../remove-face/spec.md) share stage face target
 
 ### Stage face targeting
 
-Pointer movement and clicks hit-test their own position against the current faces; a click never relies on the previous hover. The topmost drawn selectable face at that position wins, including where faces overlap or share an edge. On pointer movement, that individual face becomes the shared [Selection](../../selection/spec.md) hover candidate. Clear the candidate on a miss or when the pointer leaves the surface field. A stage click gives focus to the active tool's stage control and supplies the hit face, if any, as its candidate.
+Pointer movement and clicks hit-test their own position against the [active mesh](../spec.md#active-editing-layer)'s faces; a click never relies on the previous hover. The topmost drawn selectable face at that position wins, including where faces overlap or share an edge. On pointer movement, that individual face becomes the shared [Selection](../../selection/spec.md) hover candidate. Clear the candidate on a miss or when the pointer leaves the surface field. A stage click gives focus to the active tool's stage control and supplies the hit face, if any, as its candidate.
 
 Both tools target the hit face's unit: one face if it belongs to no [panel](../body-shaping/panels/spec.md), or all the faces of its panel. Distinct twin panels are separate units. A self-twin panel is one unit holding the faces of both sides.
 
-Each unit is one keyboard stop at the place of its first face in model face order; skip its other faces. Keyboard traversal can reach occluded units. The following keys act unmodified with the active tool's stage control focused and retain focus on it. They identify a target; the active tool defines what targeting does.
+Each unit of the active mesh is one keyboard stop at the place of its first face in model face order; skip its other faces. Keyboard traversal can reach occluded units. The following keys act unmodified with the active tool's stage control focused and retain focus on it. They identify a target; the active tool defines what targeting does.
 
 | Key | Target |
 | --- | --- |
@@ -36,7 +36,7 @@ Space targets nothing: it belongs to [View](../view/spec.md).
 
 ### Select Surface
 
-The [Editor stage input rules](../spec.md#blueprint) apply to the surface field. The stage distinguishes unselected, selected, hovered, and selected-and-hovered faces while keeping their shading visible. Leaving Select Surface clears its hover candidate. Switching modes preserves the remembered face selection. Mirrored faces can be selected independently under Selection. The surface selector owns the stage Escape action; Escape in a focused text-entry control leaves the face selection as it was.
+The [Editor stage input rules](../spec.md#blueprint) apply to the surface field. The stage distinguishes unselected, selected, hovered, and selected-and-hovered faces while keeping their shading visible. Leaving Select Surface clears its hover candidate. Switching modes on the same layer preserves the remembered face selection. Mirrored faces can be selected independently under Selection. The surface selector owns the stage Escape action; Escape in a focused text-entry control leaves the face selection as it was.
 
 The stage keeps a keyboard position independently of the selected set. A stage click that selects a face moves the position to its stop. Clearing or deselecting a face leaves the position in place. Both traversal and activation keys replace the current surface selection with the targeted unit and move the keyboard position to that stop.
 
@@ -47,7 +47,7 @@ Select Surface applies the Editor's selection and toggle gestures and its stage 
 | Selection | The shared Selection still holds faces. Selecting a panel adds a reference to each of its faces, in model face order; deselecting it removes them all. A face inside a panel cannot be selected on its own; Unlink is the way back to its single faces. |
 | Twin panel | Selecting a panel leaves its distinct twin panel unselected. |
 | Hover | The hover candidate stays the one face under the pointer. The stage shows every face of that face's panel as hovered. |
-| Inner edges | The stage draws each edge shared by two faces of one panel dashed, whichever of the unselected, selected and hovered states the panel is in. Every other face edge stays solid. |
+| Inner edges | The stage draws each edge shared by two faces of an active mesh panel dashed, whichever of the unselected, selected and hovered states the panel is in. Every other editing edge on the active mesh stays solid. |
 
 ## Scenarios
 

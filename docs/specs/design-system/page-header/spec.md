@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-29T12:54:22Z"
+  at: "2026-12-02T04:21:14Z"
 verified: []
 ---
 
@@ -27,10 +27,10 @@ Pages supply the sub-site name (`title`), optional `pageName`, sub-site destinat
 (`href`, defaulting to `/`), navigation label and links, and optional
 Svelte actions snippet. The header has no game state or persistence of its own.
 
-`DesignSystemLayout.astro` is the Design system's own Astro layout. It composes
-the shared header and Tray. Lab and Studies retain their independent layouts.
-DesignSystemLayout and LabLayout place the header across the full width above
-the tray, main content and any inspector. LabLayout supplies Lab identity and
+See [Documentation layout](../documentation-layout/spec.md) for the header's
+placement in the Design system shell. Lab and Studies retain their independent
+layouts. LabLayout places the header across the full width above the tray,
+main content and inspector when present. LabLayout supplies Lab identity and
 the current page name; the overview has no suffix.
 StudyLayout composes Design studies identity and the available study title,
 with peer-site navigation on the right. The sub-site name returns to the
@@ -105,8 +105,7 @@ Scenario: Browse the design system
 Scenario: Place the Design system header
   Given the Design system at a viewport of at least 1280px
   When I inspect its page header
-  Then the page header spans above both navigation and content
-  And the layout provides 8px vertical and 16px horizontal padding around the header
+  Then the layout provides 8px vertical and 16px horizontal padding around the header
   And no divider appears below the page header
   And the sub-site name uses font-size-lead
   And optional control labels use font-size-body

@@ -50,16 +50,18 @@ onMount(() => {
 });
 </script>
 
-<h2>{PARTS[id].name}</h2>
-<p>
-  {#if id === "plasma-rifle"}
-    Unlit World artwork. Housing centred on the slot; mass 24.3. No firing or
-    LFX.
-  {:else}
-    The rail is 17 units long. Its mount sits 68% of the way back from the
-    muzzle.
-  {/if}
-</p>
+<section>
+  <h2>{PARTS[id].name}</h2>
+  <p>
+    {#if id === "plasma-rifle"}
+      Unlit World artwork. Housing centred on the slot; mass 24.3. No firing or
+      LFX.
+    {:else}
+      The rail is 17 units long. Its mount sits 68% of the way back from the
+      muzzle.
+    {/if}
+  </p>
+</section>
 <div class="references">
   <figure>
     <div class="master">{@html master}</div>

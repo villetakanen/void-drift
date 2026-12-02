@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-29T12:57:20Z"
+  at: "2026-12-02T04:21:14Z"
 verified: []
 ---
 
@@ -52,10 +52,11 @@ there. Deprecated aliases remain until their last consumer migrates: `--font-fli
 
 - Page roots set the role: game pages (`body`, `.flight-page`) and the Lab shell use `ui`;
   `StudyLayout` puts `.prose` on its `main`.
-- `DesignSystemLayout` opts authored MDX documentation prose in its main content into the shared
-  prose styles. Headings, paragraphs, lists, blockquotes and other authored prose, including inline
-  links, use the shared reading treatment. Live examples and nested component UI, including
-  embedded `.astro` components, keep their own typography, as does the shell.
+- In the [Documentation layout](../documentation-layout/spec.md), all authored prose uses the
+  shared reading treatment, including headings, paragraphs, lists, blockquotes and inline links
+  in sections and supplementary asides. Live specimens, nested component UI and the shell keep
+  their own typography. The distinction is between documentation prose and specimen or UI content,
+  not between Markdown and component markup.
 - Ordinary anchors, including visited links outside prose, use `--color-action`
   through a zero-specificity default in `typography.css`. Keyboard focus uses
   the shared ring tokens. Component definitions override this default for their
@@ -83,7 +84,6 @@ there. Deprecated aliases remain until their last consumer migrates: `--font-fli
 - Shared role fonts, sizes, weights and tracking resolve from tokens.
 - Canvas font construction matches the CSS UI family.
 - Study prose retains its intended role and measure.
-- MDX documentation inherits shared prose styling from `DesignSystemLayout`.
 
 ### Regression guardrails
 
@@ -109,22 +109,17 @@ Scenario: Read a shared interface
   Then interface text uses the UI role and prose uses its prose role
 
 Scenario: Read authored MDX documentation
-  Given a Design system MDX page with authored headings, paragraphs, lists, blockquotes and links in its main content
+  Given a Design system MDX page with authored headings, paragraphs, lists, blockquotes and links, including prose in a section and an aside
   When the page renders through DesignSystemLayout
-  Then the authored prose uses the shared reading typography and its links use the shared prose link treatment
+  Then all authored prose uses the shared reading typography and its links use the shared prose link treatment
   And the Documents grid retains its dimensions, width query and placement rules
 
 Scenario: Keep examples and shell separate from document prose
-  Given a Design system MDX page with a live example and nested component UI in its main content
-  When the page renders through DesignSystemLayout
-  Then example content and nested component UI keep their own typography, including their text and links
-  And the page header, navigation and inspector keep their shell typography
-
-Scenario: Keep embedded Astro component typography
-  Given a Design system MDX entry with authored reading prose and an embedded .astro component in its main content
+  Given a Design system MDX entry with authored reading prose and a live specimen embedded using an Astro component
   When the page renders through DesignSystemLayout
   Then the authored prose uses the shared reading typography
-  And the embedded component and the shell retain their own typography
+  And the live specimen and its nested UI keep their own text and link typography
+  And the page header and navigation keep their shell typography
 
 Scenario: Match Canvas and CSS text
   Given an instrument with Canvas labels

@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-01T17:12:03Z"
+  at: "2026-12-02T04:48:22Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T16:50:27Z"
@@ -39,8 +39,8 @@ Pointer movement and focus changes alone neither select nor delete. Losing stage
 - A node qualifies if at least one deleted face uses it and no surviving face uses it. Keep nodes that were already loose and nodes that surviving faces use. To preserve [Model](../../model/spec.md#constraints)'s reciprocal mirror links, remove an off-centre twin pair only if both nodes independently qualify; otherwise keep both. This also applies when cutting a face with no twin.
 - If a qualifying node is an anchor of a surviving edge-locked node, [unlock](../body-shaping/spec.md#edge-locked-nodes) the survivor and its mirror twin without moving either, in the same edit as the deletion.
 - Keep all meshes and cockpits. Preserve surviving identities, relative order, coordinates and mirror links. Change no remembered selection except through Selection's [Validity rule](../../selection/spec.md#constraints), which prunes references to deleted faces and nodes.
-- Allow deletion through the last face of any mesh. The stage, [Previews](../../previews/spec.md), workspace autosave and exports follow the resulting model. Removed triangles leave no fill; any lower artwork shows through. An empty mesh contributes no artwork, and previews and exports never show the deletion footprint.
-- Remove Face is unavailable when the model has no faces. When deletion leaves no faces in the model, activate Select Surface with the standard focus handoff, including to its stage control when deleting from the stage. Remove Face becomes unchecked and unavailable, and `R` does nothing until there is a face again.
+- Allow deletion through the last face of the active mesh. The stage, [Previews](../../previews/spec.md), workspace autosave and exports follow the resulting model. Removed triangles leave no fill; any lower artwork shows through. An empty mesh contributes no artwork, and previews and exports never show the deletion footprint.
+- Remove Face is available only when the [active editing mesh](../spec.md#active-editing-layer) has faces. When deletion leaves no faces in that mesh, activate Select Surface with the standard focus handoff, including to its stage control when deleting from the stage. Remove Face becomes unchecked and unavailable, and `R` does nothing until there is a face again.
 
 ## Scenarios
 
@@ -49,7 +49,7 @@ Feature: Remove Face
 
   Scenario: Select and cut through the top mesh
     Given an unlinked face with a distinct twin shares an edge with another face of its upper mesh and covers a face of a lower mesh
-    And an unrelated face is selected in Select Surface
+    And the upper mesh is active and an unrelated face of that mesh is selected in Select Surface
     When I activate Remove Face and click the shared edge over the lower face
     Then the topmost hit triangle is selected only in Remove Face, the footprint marks it and its twin, and no face is deleted
     When I move the pointer off the stage
@@ -130,15 +130,16 @@ Feature: Remove Face
     Then no face is selected in Remove Face and no face is deleted
 
   Scenario: Remove the last face and build again
-    Given the model has one mesh with one self-twin face, no loose nodes and a placed cockpit
+    Given the active mesh has one self-twin face and no loose nodes, and the model has faces on another mesh and a placed cockpit
     When I select that face in Remove Face and click it again
-    Then the face and all three of its nodes leave the model, but the empty mesh remains and the cockpit stays at its position
-    And the mesh contributes no artwork and the cockpit remains visible on the stage
+    Then the face and all three of its nodes leave the model, but the empty mesh remains active
+    And the mesh contributes no artwork and the other mesh and cockpit remain visible on the stage
     And Select Surface is checked with stage focus and Remove Face is unavailable
     When I press R
     Then Select Surface stays active
     When the workspace autosaves and I reload it
     Then the same mesh still has no nodes or faces
-    When I make a face in that mesh with Add Face from three new positions
+    When I make that empty mesh active
+    And I make a face in that mesh with Add Face from three new positions
     Then Remove Face is available again
 ```

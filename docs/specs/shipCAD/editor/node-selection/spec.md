@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-29T19:58:51Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-02T04:48:22Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T16:29:54Z"
@@ -15,11 +15,11 @@ Ship designers use the [Editor](../spec.md) to locate and select individual mode
 
 ## Blueprint
 
-Select Node shows every selectable model vertex on the stage, including the nose, both shoulders and the spine vertex. Mirrored nodes can be selected independently under [Selection](../../selection/spec.md).
+Select Node shows the [active mesh](../spec.md#active-editing-layer)'s vertices on the stage, including the nose, both shoulders and the spine vertex where present. Mirrored nodes can be selected independently under [Selection](../../selection/spec.md).
 
-The [Editor stage input rules](../spec.md#blueprint) apply to the node field. Clicking and hovering both target the topmost drawn selectable node whose hit area contains the pointer. A click without a node hit counts as a miss even inside a face. Arrow keys traverse vertices in source model order, including nodes covered by others.
+The [Editor stage input rules](../spec.md#blueprint) apply to the node field. Clicking and hovering both target the topmost drawn selectable node whose hit area contains the pointer. A click without a node hit counts as a miss even inside a face. Arrow keys traverse the active mesh's vertices in source model order, including nodes covered by other artwork.
 
-As the pointer moves, the editor writes the hit node as the shared hover candidate. The stage distinguishes unselected, selected, hovered, and selected-and-hovered nodes. The candidate clears on a miss, on leaving the node field, or on leaving Select Node. Switching modes preserves the remembered node selection.
+As the pointer moves, the editor writes the hit node as the shared hover candidate. The stage distinguishes unselected, selected, hovered, and selected-and-hovered nodes. The candidate clears on a miss, on leaving the node field, or on leaving Select Node. Switching modes on the same layer preserves the remembered node selection.
 
 The node stage selector owns the stage Escape action. [Node options](tool-options/spec.md) edit the selected nodes' positions; Escape in one of them leaves the node selection as it was. [Selection tools](../../selection/tools/spec.md) govern mode shortcuts and focus handoff.
 

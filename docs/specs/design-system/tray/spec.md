@@ -29,7 +29,7 @@ resolution, sizing and scrolling.
   `groups` with their own links, and optional trailing `footerLinks`. Links have
   a label and href. Tray preserves the supplied order of links and groups and
   sets `aria-current="page"` only on links whose href equals `activeHref`.
-- The [Design system](../spec.md#documentation-navigation), [Lab](../../lab/spec.md)
+- The [Documentation layout](../documentation-layout/spec.md#architecture), [Lab](../../lab/spec.md)
   and [Field Guide](../../game/field-guide/spec.md) each supply their own
   destinations and current selection.
 - The canonical page at `/lab/ds/tray` uses Tray in a

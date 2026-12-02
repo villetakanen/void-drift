@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-01T17:12:03Z"
+  at: "2026-12-02T04:48:22Z"
 verified: []
 ---
 
@@ -13,13 +13,13 @@ To angle a new triangle off the side of a flat plate, a designer needs a node pa
 
 ## Blueprint
 
-Split Edge is a Build tool. [Selection tools](../../selection/tools/spec.md) owns its rail position, `E` shortcut, Select Node backing mode and focus handoff. Split Edge owns [Editor](../spec.md) stage input while active and is unavailable when the model has no faces.
+Split Edge is a Build tool. [Selection tools](../../selection/tools/spec.md) owns its rail position, `E` shortcut, Select Node backing mode and focus handoff. Split Edge owns [Editor](../spec.md) stage input while active and is available only when the [active editing mesh](../spec.md#active-editing-layer) has faces.
 
 ### Aim and preview
 
 An edge is the unordered pair of node identities on one side of a face. Its mirror edge uses the twin nodes, with a centreline node standing for itself. Aim is local to the tool: an edge is not a [Selection](../../selection/spec.md) element or hover candidate.
 
-Pointer aim uses [Surface selection's](../surface-selection/spec.md#stage-face-targeting) draw order, not its panel grouping. If the pointer is over a face, test the nearest edge of the topmost face there. Otherwise test the nearest edge of the topmost face with an edge within the tolerance. An edge is a hit only within a fixed tolerance in CSS px, measured to the projected segment in the current [View](../view/spec.md). Measure to the geometry even when the edge is internal to a panel and its line is not drawn. Break distance ties in the hit face's stored winding order. Re-hit-test on click rather than relying on hover. After a view change, pointer aim follows the point now under the pointer; keyboard aim stays on its edge.
+Pointer aim uses [Surface selection's](../surface-selection/spec.md#stage-face-targeting) active-mesh hit order, not its panel grouping. If the pointer is over a face of the active mesh, test the nearest edge of its topmost face there. Otherwise test the nearest edge of its topmost face with an edge within the tolerance. An edge is a hit only within a fixed tolerance in CSS px, measured to the projected segment in the current [View](../view/spec.md). Measure to the geometry even when the edge is internal to a panel and its line is not drawn. Break distance ties in the hit face's stored winding order. Re-hit-test on click rather than relying on hover. After a view change, pointer aim follows the point now under the pointer; keyboard aim stays on its edge.
 
 | Stage input | Effect |
 | --- | --- |
@@ -30,7 +30,7 @@ Pointer aim uses [Surface selection's](../surface-selection/spec.md#stage-face-t
 | Unmodified `Enter` | Split the keyboard-aimed edge; ignore key repeats. Space belongs to View. |
 | `Escape` | Clear aim without editing or leaving Split Edge. |
 
-Keyboard input applies with the Split Edge stage control focused and keeps focus there. Traverse in model face order and each face's stored winding order, visiting each edge once at its first occurrence. Stop at the ends. Keyboard aim can reach occluded edges. Losing stage focus clears keyboard aim; leaving the tool or completing a split clears aim. Aim and preview are stage state, not draft or export data.
+Keyboard input applies with the Split Edge stage control focused and keeps focus there. Traverse the active mesh's faces in model order and each face's edges in stored winding order, visiting each edge once at its first occurrence. Stop at the ends. Keyboard aim can reach occluded edges. Losing stage focus clears keyboard aim; leaving the tool or completing a split clears aim. Aim and preview are stage state, not draft or export data.
 
 Aim at the point nearest the pointer on the edge in plan, or the midpoint of the aimed edge for keyboard aim. Choose anchor order from the edge's first occurrence in traversal, using the earlier of the two edges when there is a distinct mirror edge. An edge with two free endpoints uses its endpoints in that order. A sub-edge with a locked endpoint uses that endpoint's ordered anchors; both endpoints must lie on that anchor segment. If both endpoints have locks, reuse their common anchor pair in the order stored on the first endpoint. Never anchor to a locked node. Use the same `t` with the mirrored anchors in the same order for the distinct twin, as [Model](../../model/spec.md#edge-locks) defines.
 
@@ -49,8 +49,8 @@ In one model edit, create the edge-locked node and its twin (one node for a cent
 ```gherkin
 Feature: Split Edge
 
-  Scenario: Skip Split Edge when there are no faces
-    Given the model has a mesh but no faces
+  Scenario: Skip Split Edge when only an inactive mesh has faces
+    Given the active mesh has no faces and another mesh has faces
     When I press E
     Then Split Edge stays unavailable and the active tool is unchanged
 

@@ -8,14 +8,14 @@ defines:
 spec: "docs/specs/design-system/inputs/spec.md#deck-flaps"
 ---
 
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 import DeckFlap from "@void-drift/design-system/DeckFlap.svelte";
 
 
 export const specimen = () => {};
 
-<DesignSystemLayout title="Flight controls" wide>
-  <p>Tab through the operable specimens to see keyboard focus. These examples do not issue flight commands.</p>
+# Flight controls
+
+Tab through the operable specimens to see keyboard focus. These examples do not issue flight commands.
   <div class="specimens">
     <figure>
       <DeckFlap kind="pause" onactivate={specimen} />
@@ -38,7 +38,6 @@ export const specimen = () => {};
       <figcaption>Energy emergency</figcaption>
     </figure>
   </div>
-</DesignSystemLayout>
 
 <style>{`
 .specimens {

@@ -48,10 +48,7 @@ test("a new mesh takes faces, moves under the body and survives reload", async (
     return nodes.getByRole("option").evaluateAll((o) => o.map((e) => e.id));
   };
   const built = await nodeIds();
-  expect(built.slice(0, 11).every((id) => id.startsWith("model-body_"))).toBe(
-    true,
-  );
-  expect(built.slice(11)).toHaveLength(3);
+  expect(built).toHaveLength(3);
 
   // Lower puts the new mesh under the body; autosave keeps that order.
   await page.getByRole("radio", { name: "Select Mesh" }).click();
@@ -61,7 +58,7 @@ test("a new mesh takes faces, moves under the body and survives reload", async (
   expect(after).toEqual([...before].reverse());
   await expect(lower).toHaveAttribute("aria-disabled", "true");
   const lowered = await nodeIds();
-  expect(lowered).toEqual([...built.slice(11), ...built.slice(0, 11)]);
+  expect(lowered).toEqual(built);
   await page.getByRole("radio", { name: "Select Mesh" }).click();
   await page.reload();
   await page.getByRole("radio", { name: "Select Mesh" }).click();

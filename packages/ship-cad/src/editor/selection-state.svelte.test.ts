@@ -97,6 +97,22 @@ describe("ShipCadSelection operations", () => {
     expect(selection.of("mesh")).toEqual([bodyRef]);
   });
 
+  it("clears remembered geometry and hover without changing mesh selection or mode", () => {
+    const { selection } = setup("node");
+    selection.replace([ref("node", full.nodes[0].id)]);
+    selection.setMode("surface");
+    selection.replace([faceA]);
+    selection.setMode("mesh");
+    selection.replace([bodyRef]);
+    selection.setHover(bodyRef);
+    selection.clearGeometry();
+    expect(selection.mode).toBe("mesh");
+    expect(selection.of("mesh")).toEqual([bodyRef]);
+    expect(selection.of("node")).toEqual([]);
+    expect(selection.of("surface")).toEqual([]);
+    expect(selection.hover).toBeNull();
+  });
+
   it("clears hover on a mode change, not on the same mode", () => {
     const { selection } = setup();
     selection.setHover(faceA);

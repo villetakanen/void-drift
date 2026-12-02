@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:33:54Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-02T04:50:25Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -17,18 +17,18 @@ Ship designers work on one model through several tools in [ShipCAD](../spec.md),
 
 ShipCAD has one selection. The stage, tool rail, Tool options and any later workbench surface read it and change it through the same operations, so a change made from one surface is the selection for all.
 
-This spec defines the selection: its rules, the library that implements them and the application state that holds the live selection. The [Editor](../editor/spec.md) and its mode specs decide which of the designer's actions call which operation and what the designer edits and inspects once something is selected. [Selection tools](tools/spec.md) decide when a mode is activated.
+This spec defines the selection: its rules, the library that implements them and the application state that holds the live selection. The [Editor](../editor/spec.md) and its mode specs decide which actions call which operation and what the designer edits and inspects once something is selected. The [active editing layer](../editor/spec.md#active-editing-layer) is independent of selection. [Selection tools](tools/spec.md) decide when a mode is activated.
 
 | Selection mode | Kind | Selectable elements |
 | --- | --- | --- |
-| Select Node | Node | The model's vertices, including the shoulders and the spine vertex. |
-| Select Surface | Surface | Triangular faces of the model. A face linked into a [panel](../editor/body-shaping/panels/spec.md) stays its own element; a panel is not an element or a kind. [Surface selection](../editor/surface-selection/spec.md) selects a panel by passing all its faces to an operation. |
+| Select Node | Node | Vertices of the active mesh, including its shoulders and spine vertex if present. |
+| Select Surface | Surface | Triangular faces of the active mesh. A face linked into a [panel](../editor/body-shaping/panels/spec.md) stays its own element; a panel is not an element or a kind. [Surface selection](../editor/surface-selection/spec.md) selects a panel by passing all its faces to an operation. |
 | Select Mesh | Mesh | Whole meshes and placed production cockpits. A cockpit is not a mesh; it is selected under this kind. |
 
 | Term | Rule |
 | --- | --- |
 | Selection | For each kind, a set of references to elements of that kind. It may be empty or hold any number of elements, each at most once, in the order they joined it. |
-| Current selection | The selection of the active mode's kind. Only it is shown, reported and changed. The other two are remembered unchanged, so returning to a mode restores what was selected there. |
+| Current selection | The selection of the active mode's kind. Only it is shown and reported. Selection gestures change only that kind. Returning to a mode restores what it remembers, subject to Validity and the layer-change reset. |
 | Hover candidate | At most one element of the active kind that a tool has marked as its candidate. It is separate from the selection: setting or clearing it never changes what is selected, and no operation requires it. |
 
 | Operation | Effect on the current selection |
@@ -40,6 +40,7 @@ This spec defines the selection: its rules, the library that implements them and
 | Clear | It becomes empty; the mode does not change. |
 | Set or clear hover | Changes only the hover candidate. |
 | Set mode | The given mode becomes active, so the current selection is the one remembered for its kind. No kind's selection changes. |
+| Reset for a layer change | Clears the node and surface selections and hover, regardless of the active mode. The whole-part selection stays. |
 
 ### Architecture
 
@@ -59,7 +60,7 @@ flowchart LR
     Surfaces -->|call operations| Live
     Live -->|current selection and hover candidate| Surfaces
     Live -->|state in, next state out| Ops
-    Surfaces -->|CAD point and mode| Hit
+    Surfaces -->|CAD point, mode and active layer| Hit
     Hit -->|element reference or nothing| Surfaces
     Doc -->|model changes| Live
     Ops -->|resolves references| Doc
@@ -74,7 +75,7 @@ Lives in `packages/ship-cad/src/lib/` as part of ShipCAD's [CAD logic](../spec.m
 - Zod schemas define the element reference and the selection state: the active mode, a selection per kind and the hover candidate.
 - Selection state is a plain value. Each operation takes a state and returns the next state. The library holds no state of its own and does not know which tool or surface called an operation or why.
 - It alone applies the selection rules: one kind at a time, a remembered selection per kind, and the Hover lifetime and Validity rules under Constraints. Validity is applied to a state and the model it must resolve against.
-- Hit-testing turns a CAD point and a mode into a reference to an element of that mode's kind, or nothing. Surfaces ask it; they do not decide what was hit.
+- Hit-testing turns a CAD point, a mode and the active layer into a reference to an eligible element of that mode's kind, or nothing. Surfaces ask it; they do not decide what was hit.
 - Facts about a selected element, such as its mirror pair or its panel, are computed from its reference and the model. They are not stored in the selection state.
 
 #### Application state
@@ -84,7 +85,7 @@ Lives in `packages/ship-cad/src/editor/` as part of the Svelte editor.
 - The editor holds ShipCAD's one live selection as reactive Svelte 5 Runes state. The current selection state value lives nowhere else.
 - It changes only when a library operation is applied to that value. It adds no selection rule of its own, and no surface writes to it any other way.
 - The editor offers it to every workbench surface. Each reads the current selection and hover candidate reactively and calls the operations; a surface holds no copy of either.
-- It keeps the live selection valid by applying the library's Validity rule whenever the model changes.
+- It keeps the live selection valid by applying the library's Validity rule whenever the model changes. When the active layer changes, it applies the reset operation.
 - It stays out of exported files, per Portability under Constraints.
 
 A reference names an element's kind and its stable identity within the model, as [Model](../model/spec.md#constraints) defines them. Selection refers to the model by identity and is not part of it.
@@ -100,7 +101,7 @@ The selection state records which mode is active; the tool that owns the modes d
 | Tool adoption | Every kind supports several elements under every operation. Whether a tool lets the designer select more than one, and how, is that tool's spec. |
 | Mirroring | A mirrored element and its twin are separate elements. Selecting one does not select the other. |
 | Validity | When the model changes, a reference whose element no longer exists drops out of every kind's selection and the hover candidate. References to surviving elements stay, whatever else about those elements changed. Linking and unlinking faces removes no element, so neither drops a reference. |
-| Hover lifetime | The hover candidate stays until a tool clears or replaces it, and clears when the mode changes. |
+| Hover lifetime | The hover candidate stays until a tool clears or replaces it, and clears when the mode or active layer changes. |
 | Portability | Selection and the hover candidate are not saved in the SVG master or the Markdown integration brief. |
 | Presentation | A surface that shows both draws the hover candidate distinctly from selected elements. Scale previews show neither. |
 

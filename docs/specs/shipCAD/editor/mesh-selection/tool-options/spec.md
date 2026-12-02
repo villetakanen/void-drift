@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-12-01T19:06:00Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-02T04:48:22Z"
 verified: []
 ---
 
@@ -13,7 +13,7 @@ Faces of one mesh never overlap in plan, so a ShipCAD ship gets its layers from 
 
 The stage cannot show the whole stack: a mesh covered by another, or one with no faces, has nothing to click. The list gives each mesh and cockpit a row whatever it draws, topmost first as the layers panels of Illustrator and Inkscape do, so the order can be read and any layer selected. Names tell the rows apart; they label and never identify.
 
-A new mesh has no faces, so nothing on the stage can be clicked to select it. Add mesh therefore selects the mesh it makes, which makes it the mesh [Add Face](../../add-face/spec.md) builds into. The new mesh goes directly above the selection and Raise and Lower move one step at a time, as the layer and arrange commands of Illustrator and Inkscape do.
+A new mesh has no faces, so nothing on the stage can be clicked to select it. Add mesh therefore both selects the mesh it makes and makes it the [active editing layer](../../spec.md#active-editing-layer). The new mesh goes directly above the selection and Raise and Lower move one step at a time, as the layer and arrange commands of Illustrator and Inkscape do.
 
 ## Blueprint
 
@@ -66,7 +66,7 @@ The order is the one order Model keeps for meshes and cockpits together.
 | Rule | Behaviour |
 | --- | --- |
 | Where a new mesh goes | With no mesh or cockpit selected, the new mesh goes last in the order, which is topmost. Otherwise it goes directly after the selected mesh or cockpit that is latest in the order. |
-| After Add mesh | The mesh selection becomes only the new mesh and Mesh selection's keyboard position moves to it. The new mesh has no hit area and no frame; the stage shows Mesh selection's [empty mesh marker](../spec.md#blueprint) for it. It is valid under Model's Empty mesh rule. |
+| After Add mesh | The mesh selection becomes only the new mesh and Mesh selection's keyboard position moves to it. The new mesh becomes the active editing layer independently of that selection. The new mesh has no hit area and no frame; the stage shows Mesh selection's [empty mesh marker](../spec.md#blueprint) for it. It is valid under Model's Empty mesh rule. |
 | Raise | Each selected mesh or cockpit moves to directly after the nearest unselected one after it. One with no unselected mesh or cockpit after it stays where it is, so a selected block at the end of the order stays. The selected ones keep their order among themselves, and so do the unselected ones. |
 | Lower | The mirror of Raise: each selected mesh or cockpit moves to directly before the nearest unselected one before it, and a selected block at the start of the order stays. |
 | What a move keeps | Raise and Lower change only the order. The selection, the keyboard position's mesh or cockpit, every identity, every name, every node position, every face and every panel stay as they were. A moved mesh's nodes and faces follow it under Model's [Mesh order](../../../model/spec.md#constraints) rule. |
@@ -85,6 +85,7 @@ Feature: Mesh options
     Then the order is hull, cockpit, new mesh and the new mesh is the first row of the layer list
     And the new mesh has no nodes and no faces and an identity no other element has
     And only the new mesh is selected, shown by its row and by the empty mesh marker on the stage
+    And the layer indicator identifies the new mesh as active
     And the stage shows the same artwork as before
 
   Scenario: Add a mesh above the selected lower mesh
@@ -121,12 +122,13 @@ Feature: Mesh options
 
   Scenario: Raise a selection whose top element is already topmost
     Given Select Mesh is active and the order is hull, fin, plate, cockpit
-    And the hull and the cockpit are both selected
+    And the hull and the cockpit are both selected and the plate is the active editing layer
     When I choose Raise
     Then the order is fin, hull, plate, cockpit
     When I choose Raise again
     Then the order is fin, plate, hull, cockpit
     And the hull and the cockpit are still selected and Raise is unavailable
+    And the plate is still the active editing layer
 
   Scenario: Raise two neighbours together
     Given Select Mesh is active and the order is hull, fin, plate, cockpit
@@ -164,6 +166,7 @@ Feature: Mesh options
     When I reload ShipCAD in the same browser
     Then the order is hull, new mesh, cockpit, fin
     And every mesh and cockpit has the identity it had before, and the new mesh still has no nodes and no faces
+    And the layer indicator identifies the hull, not the new mesh, as active
 
   Scenario: Read the layers topmost first
     Given the order is hull, fin, cockpit, with their default names

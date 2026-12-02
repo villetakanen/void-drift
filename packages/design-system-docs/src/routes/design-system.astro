@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 
 export async function getStaticPaths() {
   const entries = await getCollection("designSystem");
@@ -13,4 +14,8 @@ const { entry } = Astro.props;
 const { Content } = await render(entry);
 ---
 
-<Content />
+<DesignSystemLayout
+  title={entry.id === "index" ? "Design system" : entry.data.title}
+>
+  <Content />
+</DesignSystemLayout>

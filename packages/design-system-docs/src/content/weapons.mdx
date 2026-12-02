@@ -8,11 +8,12 @@ defines:
 spec: "docs/specs/design-system/artwork/spec.md#architecture"
 ---
 
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 import { launcher, master } from "@ds-host/artwork";
 import LabWeaponArtwork from "@ds-host/LabWeaponArtwork";
 
-<DesignSystemLayout title="Weapons" wide>
-  <LabWeaponArtwork id="plasma-rifle" master={master} client:load />
-  <LabWeaponArtwork id="drone-launcher" master={launcher} client:load />
-</DesignSystemLayout>
+# Weapons
+
+Inspect the plasma rifle and drone launcher artwork masters.
+
+<LabWeaponArtwork id="plasma-rifle" master={master} client:load />
+<LabWeaponArtwork id="drone-launcher" master={launcher} client:load />

@@ -11,79 +11,43 @@ defines:
 spec: "docs/specs/design-system/cockpits/spec.md#architecture"
 ---
 
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
-import { COCKPIT_LIST, toCockpitSvgStamp } from "@void-drift/design-system/cockpits";
+import CockpitGallery from "../components/CockpitGallery.astro";
 
-export const stamps = [toCockpitSvgStamp("aegis", { x: -6, instanceId: "gallery-left" }), toCockpitSvgStamp("aegis", { x: 6, instanceId: "gallery-right" })];
-export const stampMarkup = `<defs>${stamps.map((stamp) => stamp.defs).join("")}</defs>${stamps.map((stamp) => stamp.group).join("")}`;
-export const gallerySvg = (cockpit, scale) => {
-  const stamp = toCockpitSvgStamp(cockpit.id, { instanceId: `gallery-${cockpit.id}-${scale}` });
-  const { x, y, width, height } = cockpit.viewBox;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width * scale}" height="${height * scale}"><defs>${stamp.defs}</defs>${stamp.group}</svg>`;
-};
+# Cockpits
 
-<DesignSystemLayout title="Cockpits" wide>
-  <article class="cockpits">
-    <section>
-      <h2>Manufacturer glass</h2>
-      <p>Cockpits mark a ship's front and scale. The catalog names each approved cockpit for its manufacturer: Daehan's round Scout dome, Aegis's continuous XF-1 visor, and LHI's faceted Wasp and Fiddler canopy. All share green–space–gold glass; each has its own reflection and frame.</p>
-      <table>
-        <thead><tr><th>Manufacturer</th><th>Glass, reflection and frame</th></tr></thead>
-        <tbody>
-          <tr><td>Daehan</td><td>Round green–space–gold dome at −70°, with dark radial edge roll-off; a crisp bowed reflection at −30° crosses glass and gold-to-bronze collar.</td></tr>
-          <tr><td>Aegis</td><td>Continuous green–space–gold visor at −79° with no centre ridge; a bowed blue reflection at −39° and 32% opacity, with a thin gold perimeter.</td></tr>
-          <tr><td>LHI</td><td>Two green–space–gold panes with a darker right pane and crisp centre ridge; straight reflection edges change direction at the ridge, with the right reflection 13% of canopy length aft. Thin gold perimeter, no gold ridge line.</td></tr>
-        </tbody>
-      </table>
-      <p>Non-manufacturer canopies remain ship-specific. The Mark II Escort Frigate's black bridge windows are not catalog cockpits.</p>
-      <p>Place the cockpit above flat-fill body planes and beneath fittings. Manufacturer glass and its frame are a scoped exception to flat-fill rules. Masters use fixed ship-body units, centred at the placement point, with bow up (−y forward, +x starboard). They rotate with the ship in flight, not with world lighting.</p>
-    </section>
-    <section>
-      <h2>Masters</h2>
-      <p>Inspection at 8× and flight at 0.65×, in CSS pixels per ship-body unit.</p>
-      <div class="gallery">
-        {COCKPIT_LIST.map((cockpit) => (
-          <figure>
-            <h3>{cockpit.name}</h3>
-            <div class="samples">
-              {[8, 0.65].map((scale) => (
-                <div>
-                  <div class="sample" set:html={gallerySvg(cockpit, scale)}></div>
-                  <small>{scale}×</small>
-                </div>
-              ))}
-            </div>
-            <figcaption>{cockpit.referenceShips.join(", ")} · {cockpit.dimensions.length} × {cockpit.dimensions.width}</figcaption>
-          </figure>
-        ))}
-      </div>
-    </section>
-    <section>
-      <h2>Two stamps, one host</h2>
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 -10 22 20" width="176" height="160" aria-label="Two Aegis cockpit stamps" set:html={stampMarkup}></svg>
-      <p>Each stamp scopes its definitions to avoid collisions, even when the same cockpit is placed twice.</p>
-    </section>
-    <section>
-      <h2>Import and place</h2>
-      <pre><code>{`import { getCockpit, toCockpitSvgStamp } from "@void-drift/design-system/cockpits";
+## Manufacturer glass
+
+Cockpits mark a ship's front and scale. The catalog names each approved cockpit for its manufacturer: Daehan's round Scout dome, Aegis's continuous XF-1 visor, and LHI's faceted Wasp and Fiddler canopy. All share green–space–gold glass; each has its own reflection and frame.
+
+| Manufacturer | Glass, reflection and frame |
+| --- | --- |
+| Daehan | Round green–space–gold dome at −70°, with dark radial edge roll-off; a crisp bowed reflection at −30° crosses glass and gold-to-bronze collar. |
+| Aegis | Continuous green–space–gold visor at −79° with no centre ridge; a bowed blue reflection at −39° and 32% opacity, with a thin gold perimeter. |
+| LHI | Two green–space–gold panes with a darker right pane and crisp centre ridge; straight reflection edges change direction at the ridge, with the right reflection 13% of canopy length aft. Thin gold perimeter, no gold ridge line. |
+
+Non-manufacturer canopies remain ship-specific. The Mark II Escort Frigate's black bridge windows are not catalog cockpits.
+
+Place the cockpit above flat-fill body planes and beneath fittings. Manufacturer glass and its frame are a scoped exception to flat-fill rules. Masters use fixed ship-body units, centred at the placement point, with bow up (−y forward, +x starboard). They rotate with the ship in flight, not with world lighting.
+
+## Masters
+
+Inspection at 8× and flight at 0.65×, in CSS pixels per ship-body unit.
+
+<CockpitGallery />
+
+## Two stamps, one host
+
+Each stamp scopes its definitions to avoid collisions, even when the same cockpit is placed twice.
+
+<CockpitGallery duplicate />
+
+## Import and place
+
+```ts
+import { getCockpit, toCockpitSvgStamp } from "@void-drift/design-system/cockpits";
 import aegisSvg from "@void-drift/design-system/cockpits/aegis.svg?raw";
 
 const cockpit = getCockpit("aegis"); // dimensions, footprint and standalone SVG
 const stamp = toCockpitSvgStamp("aegis", { x: 12, y: -4 });
-// Add stamp.defs inside the host <defs>, and stamp.group to the host body.`}</code></pre>
-    </section>
-  </article>
-</DesignSystemLayout>
-
-<style>{`
-.cockpits { padding: var(--spacing-xl); display: grid; gap: var(--spacing-xl); color: var(--color-text); line-height: 1.6; }
-.cockpits section { max-width: 90ch; }
-.cockpits h2 { font-size: var(--font-size-heading); }
-.gallery { display: flex; flex-wrap: wrap; gap: var(--spacing-xl); }
-.gallery figure { margin: 0; padding: var(--spacing-md); border: 1px solid var(--color-border); min-width: 180px; }
-.samples { display: flex; gap: var(--spacing-lg); align-items: end; min-height: 180px; }
-.samples > div { display: grid; gap: var(--spacing-sm); justify-items: center; }
-.cockpits .sample svg { display: block; }
-.cockpits small, .cockpits figcaption { color: var(--color-text-muted); }
-.cockpits pre { overflow-x: auto; padding: var(--spacing-md); background: var(--color-elev-1); }
-`}</style>
+// Add stamp.defs inside the host <defs>, and stamp.group to the host body.
+```

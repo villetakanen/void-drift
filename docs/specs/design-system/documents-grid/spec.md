@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-22T07:41:00Z"
+  at: "2026-12-02T04:21:14Z"
 verified: []
 ---
 
@@ -18,13 +18,11 @@ its host's available width.
 ### Architecture
 
 `packages/design-system/src/styles/documents-grid.css` owns the shared CSS component.
-`packages/design-system-docs/src/layouts/DesignSystemLayout.astro` applies it once to the main
-content, on `main` or its content wrapper. Pages supply content through the
-layout. A separate inline-size query wrapper can supply the width query when
-needed. The [Typography contract](../typography/spec.md) owns the layout's
-shared prose styling for MDX documentation; this contract owns placement and
-responsive layout. See [Surfaces and layers](../surfaces/spec.md#panels) for
-panel treatment of authored asides.
+The [Documentation layout](../documentation-layout/spec.md) hosts the grid in
+its main document. A separate inline-size query wrapper can supply the width
+query when needed. [Typography](../typography/spec.md) owns shared prose
+styling. [Surfaces and layers](../surfaces/spec.md#panels) owns the panel
+treatment of document asides.
 
 The canonical reference is the MDX page at `/lab/ds/documents-grid`. The
 Design system component catalog lists it with the stylesheet and this contract.
@@ -48,15 +46,13 @@ Design system component catalog lists it with the stylesheet and this contract.
 
 ### Definition of Done
 
-- The shared layout applies the shared stylesheet to the main content across
-  Design system pages.
 - The catalog links the canonical MDX reference, names the stylesheet, and
   links this contract. The reference demonstrates the column placements and
   the source-order fallback.
 
 ### Regression guardrails
 
-- The page header, navigation, and inspector retain their shell layout.
+- The page header and navigation retain their shell layout.
 - Placement rules apply to direct children; nested content keeps the layout
   of its own component.
 

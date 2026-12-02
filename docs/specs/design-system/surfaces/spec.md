@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-22T08:54:39Z"
+  at: "2026-12-02T04:19:23Z"
 verified: []
 ---
 
@@ -62,7 +62,7 @@ fill can be translucent while the edge and shadow follow the cut:
   including its fill, cut edge, shadow and padding. Authors supply only the aside
   and its content. The [Documents grid](../documents-grid/spec.md) owns placement:
   the treatment is the same in the wide gutter and the narrow source-order stack.
-- Shell navigation and inspector rails retain their shell styling. Asides nested
+- Design system shell navigation retains its shell styling. Asides nested
   inside live examples retain their component's styling.
 
 #### Scrim (the offline feed)
@@ -147,8 +147,8 @@ Scenario: Render the canonical authored aside as a panel
   Then the aside keeps the same treatment in its source-order position
 
 Scenario: Keep automatic panel styling inside the authored document
-  Given a Design system page has shell navigation and inspector rails and a live example with a nested aside
+  Given a Design system page has shell navigation and a live example with a nested aside
   When the page renders
-  Then the rails keep their shell styling
+  Then the navigation keeps its shell styling
   And the nested aside keeps its component styling
 ```
