@@ -1,6 +1,8 @@
 <script lang="ts">
 import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
+import type { CockpitId } from "@void-drift/design-system/cockpits";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import SideSheetDock from "@void-drift/design-system/SideSheetDock.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import ToolButton from "@void-drift/design-system/ToolButton.svelte";
@@ -8,7 +10,6 @@ import Toolbar from "@void-drift/design-system/Toolbar.svelte";
 import ToolRail from "@void-drift/design-system/ToolRail.svelte";
 import ToolToggleRail from "@void-drift/design-system/ToolToggleRail.svelte";
 import type { ToolRailItem } from "@void-drift/design-system/tool-rail";
-import { drawCockpitMaterial } from "@void-drift/mode-a";
 import { tick } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
 import { activeGeometry } from "../lib/active-geometry";
@@ -17,12 +18,20 @@ import {
   assessAddFace,
   snapAddFacePosition,
 } from "../lib/add-face";
-import { faceCentroid, PRIMARY_BODY_ID } from "../lib/body";
+import { faceCentroid } from "../lib/body";
 import { canMove, type MeshMove } from "../lib/mesh-order";
+import { captureMeshBaseline, type MeshBaseline } from "../lib/mesh-transform";
 import { fillGroups, resolveFaces } from "../lib/model";
 import {
   type CockpitPart,
   cockpitPartSchema,
+  MESH_MOVE_Y_MAX,
+  MESH_MOVE_Y_MIN,
+  MESH_MOVE_Y_STEP,
+  MESH_SCALE_MAX,
+  MESH_SCALE_MIN,
+  MESH_SCALE_REST,
+  MESH_SCALE_STEP,
   MIRROR_X_MIN,
   type NodeAxis,
   X_MAX,
@@ -76,6 +85,7 @@ import { addFacePointAt, centrelineDistanceCss } from "./add-face-placement";
 import BackdropLayers from "./BackdropLayers.svelte";
 import BackdropSection from "./BackdropSection.svelte";
 import { BackdropState } from "./backdrop-state.svelte";
+import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import { openDraft, saveDraft } from "./draft-storage";
 import FlightPreview from "./FlightPreview.svelte";
 import {
@@ -98,7 +108,7 @@ type Tool = SelectionMode | "add-face" | "remove-face" | "split-edge";
 const tools: readonly ToolRailItem<Tool>[] = [
   { id: "node", label: "Select Node", shortcut: "N" },
   { id: "surface", label: "Select Surface", shortcut: "S" },
-  { id: "mesh", label: "Select Mesh", shortcut: "M" },
+  { id: "mesh", label: "Select Layer", shortcut: "M" },
 ];
 let addingFace = $state(false);
 let removingFace = $state(false);
@@ -149,11 +159,87 @@ let stageHeight = $state(640);
 let stageElement = $state<HTMLDivElement>();
 let editorCanvas = $state<HTMLCanvasElement>();
 let toolOptions = $state<HTMLDivElement>();
-let dragging = $state(false);
+let sheetDock: {
+  restore: (id: string) => void;
+  isRestoreFocused: (id: string) => boolean;
+};
+let cockpitDrag = $state<{
+  id: string;
+  pointer: number;
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
+  moved: boolean;
+} | null>(null);
+function cancelCockpitDrag() {
+  const pointer = cockpitDrag?.pointer;
+  cockpitDrag = null;
+  if (pointer !== undefined && selector?.hasPointerCapture(pointer))
+    selector.releasePointerCapture(pointer);
+}
+function startCockpitDrag(event: PointerEvent) {
+  if (
+    event.button !== 0 ||
+    event.shiftKey ||
+    panArmed ||
+    selection.mode !== "mesh" ||
+    addingFace ||
+    removingFace ||
+    splittingEdge
+  )
+    return;
+  const point = stagePoint(event);
+  const hit = point && selectionHit(point);
+  const part = model.parts.find((item) => item.id === hit?.id);
+  if (!point || part?.kind !== "cockpit") return;
+  selectMesh(part.id);
+  selector?.focus();
+  cockpitDrag = {
+    id: part.id,
+    pointer: event.pointerId,
+    x: part.x - point.x,
+    y: part.y - point.y,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false,
+  };
+  selector?.setPointerCapture(event.pointerId);
+}
+function moveCockpitDrag(event: PointerEvent) {
+  if (!cockpitDrag || cockpitDrag.pointer !== event.pointerId) return;
+  const point = stagePoint(event);
+  if (!point) return;
+  if (
+    event.clientX !== cockpitDrag.startX ||
+    event.clientY !== cockpitDrag.startY
+  )
+    cockpitDrag.moved = true;
+  if (cockpitDrag.moved)
+    modelState.moveCockpit(
+      cockpitDrag.id,
+      point.x + cockpitDrag.x,
+      point.y + cockpitDrag.y,
+    );
+}
+function endCockpitDrag(event: PointerEvent) {
+  if (!cockpitDrag || cockpitDrag.pointer !== event.pointerId) return;
+  suppressClick = event.type === "pointerup";
+  cancelCockpitDrag();
+  const inside =
+    event.type === "pointerup" &&
+    selector?.contains(document.elementFromPoint(event.clientX, event.clientY));
+  pointerCandidate = !!inside;
+  pointerPosition = inside
+    ? { clientX: event.clientX, clientY: event.clientY }
+    : null;
+  if (inside) refreshPointer();
+  else selection.clearHover();
+}
 let pointerId: number | undefined;
 let dragOffsetCad = 0;
 // The shoulder drag's edit session, from press to release.
-let shoulderDrag: NodeDrag | undefined;
+let shoulderDrag = $state<NodeDrag | undefined>();
 // The one owner of model changes: it revalidates the selection in the same
 // mutation that commits a change. The closure runs only after both exist.
 const storage = () => window.localStorage;
@@ -235,6 +321,18 @@ const shoulderWidth = $derived(modelState.shoulderWidth);
 const faces = $derived(resolveFaces(model));
 // The faces as the previews fill them: each panel as one shape.
 const previewGroups = $derived(fillGroups(model, faces));
+const previewItemsOrdered = $derived(
+  model.parts.map((part) =>
+    part.kind === "cockpit"
+      ? { kind: "cockpit" as const, part }
+      : {
+          kind: "mesh" as const,
+          groups: previewGroups.filter((group) => group[0]?.mesh === part.id),
+        },
+  ),
+);
+let cockpitImageVersion = $state(0);
+$effect(() => subscribeCockpitImages(() => cockpitImageVersion++));
 // A DOM id derived from an element id by a stable, collision-free mapping:
 // every character outside letters, digits and "-" becomes _<hex>_.
 const domId = (id: string) =>
@@ -252,6 +350,10 @@ setSelection(selection);
 
 const shoulderNode = $derived(
   geometry.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE),
+);
+const dragging = $derived(
+  cockpitDrag !== null ||
+    (shoulderNode !== undefined && shoulderDrag !== undefined),
 );
 const geometryFaces = $derived(
   faces.filter(
@@ -547,12 +649,138 @@ function chooseUnlink() {
 const selectedMeshIds = $derived(
   selection.mode === "mesh" ? selection.of("mesh").map((ref) => ref.id) : [],
 );
+const selectedCockpits = $derived(
+  model.parts.filter(
+    (part): part is CockpitPart =>
+      part.kind === "cockpit" && selectedMeshIds.includes(part.id),
+  ),
+);
+const canEditCockpits = $derived(
+  selectedCockpits.length > 0 &&
+    selectedCockpits.length === selectedMeshIds.length,
+);
+const canTransformMeshes = $derived(
+  selectedMeshIds.length > 0 &&
+    selectedCockpits.length === 0 &&
+    model.nodes.some((node) => selectedMeshIds.includes(node.mesh)),
+);
+let meshDrag: {
+  kind: "scale" | "move";
+  base: MeshBaseline;
+  ids: string[];
+  pointer: number;
+  input: HTMLInputElement;
+  cancelled: boolean;
+} | null = null;
+let meshScale = $state(MESH_SCALE_REST);
+let meshMove = $state(0);
+function endMeshDrag() {
+  if (meshDrag)
+    meshDrag.input.value = String(
+      meshDrag.kind === "scale" ? MESH_SCALE_REST : 0,
+    );
+  meshDrag = null;
+  meshScale = MESH_SCALE_REST;
+  meshMove = 0;
+}
+function cancelMeshDrag() {
+  if (meshDrag) {
+    meshDrag.cancelled = true;
+    meshDrag.input.value = String(
+      meshDrag.kind === "scale" ? MESH_SCALE_REST : 0,
+    );
+  }
+  meshScale = MESH_SCALE_REST;
+  meshMove = 0;
+}
+function startMeshDrag(event: PointerEvent, kind: "scale" | "move") {
+  if (!canTransformMeshes || !(event.target instanceof HTMLInputElement))
+    return;
+  meshDrag = {
+    kind,
+    base: captureMeshBaseline(model, selectedMeshIds),
+    ids: [...selectedMeshIds],
+    pointer: event.pointerId,
+    input: event.target,
+    cancelled: false,
+  };
+}
+function updateMeshTransform(kind: "scale" | "move", value: number) {
+  if (!canTransformMeshes || meshDrag?.cancelled) return;
+  const drag = meshDrag?.kind === kind ? meshDrag : null;
+  if (meshDrag && !drag) return;
+  const ids = drag?.ids ?? selectedMeshIds;
+  if (kind === "scale") {
+    if (drag) modelState.scaleMeshesFrom(drag.base, ids, value / 100);
+    else modelState.scaleMeshesXY(ids, value / 100);
+  } else {
+    if (drag) modelState.moveMeshesYFrom(drag.base, ids, value);
+    else modelState.moveMeshesY(ids, value);
+  }
+  if (drag) {
+    const entry = [...drag.base].find(
+      ([, node]) => kind === "move" || node.x !== 0 || node.y !== 0,
+    );
+    const before = entry?.[1];
+    const after =
+      entry && modelState.model.nodes.find((node) => node.id === entry[0]);
+    const applied =
+      before && after
+        ? kind === "move"
+          ? after.y - before.y
+          : (before.x !== 0 ? after.x / before.x : after.y / before.y) * 100
+        : value;
+    if (kind === "scale") meshScale = applied;
+    else meshMove = applied;
+  } else endMeshDrag();
+}
+$effect(() => {
+  const signature = `${activeTool.id}:${selectedMeshIds.join("|")}`;
+  void signature;
+  cancelMeshDrag();
+});
+const manufacturers = ["Aegis", "Daehan", "LHI"];
+const manufacturer = $derived(
+  canEditCockpits &&
+    selectedCockpits.every(
+      (part) => part.cockpit === selectedCockpits[0].cockpit,
+    )
+    ? (manufacturers.find(
+        (name) => name.toLowerCase() === selectedCockpits[0].cockpit,
+      ) ?? "")
+    : "",
+);
+const cockpitOptions = $derived(
+  (["x", "y"] as const).map((axis) => ({
+    axis,
+    shown: readout(
+      canEditCockpits ? selectedCockpits.map((part) => part[axis]) : [],
+      0.25,
+    ),
+    min: -64,
+    max: 64,
+  })),
+);
+function chooseRemoveCockpit() {
+  if (!canEditCockpits) return;
+  const removed = new Set(selectedMeshIds);
+  const at = model.parts.findIndex((part) => part.id === lastActiveMeshId);
+  const next =
+    model.parts.slice(at + 1).find((part) => !removed.has(part.id)) ??
+    model.parts
+      .slice(0, at)
+      .reverse()
+      .find((part) => !removed.has(part.id));
+  modelState.removeCockpits(selectedMeshIds);
+  lastMeshId = next?.id ?? "";
+  if (activeLayerId && removed.has(activeLayerId)) switchLayer(openingLayer());
+  void revealLayerPosition();
+}
 const canRaise = $derived(canMove(model, selectedMeshIds, "raise"));
 const canLower = $derived(canMove(model, selectedMeshIds, "lower"));
 function chooseAddMesh() {
   const id = modelState.addMesh(selectedMeshIds);
   selectMesh(id);
-  switchLayer(id);
 }
 function chooseMove(move: MeshMove) {
   if (canMove(model, selectedMeshIds, move))
@@ -561,17 +789,34 @@ function chooseMove(move: MeshMove) {
 function selectMesh(id: string) {
   selection.replace([meshRef(id)]);
   lastMeshId = id;
+  switchLayer(id);
 }
 // The layer list: one row per mesh and cockpit, topmost first. It shares the
 // Mesh stage selector's keyboard position and the shared selection.
 let layerList = $state<HTMLElement>();
 let renamingId = $state<string | null>(null);
 const layers = $derived([...model.parts].reverse());
-const layerId = (id: string) => `layer-${domId(id)}`;
+const layerId = (id: string) => `layer-row-${domId(id)}`;
+const layerEditingId = (id: string) => `layer-editing-${domId(id)}`;
+async function revealLayerPosition() {
+  await tick();
+  if (document.activeElement !== layerList || !lastActiveMeshId) return;
+  const row = document.getElementById(layerId(lastActiveMeshId));
+  const pane = layerList?.closest<HTMLElement>(".tool-pane");
+  if (!row || !pane) return;
+  const rowBox = row.getBoundingClientRect();
+  const paneBox = pane.getBoundingClientRect();
+  if (rowBox.top < paneBox.top) pane.scrollTop += rowBox.top - paneBox.top;
+  else if (rowBox.bottom > paneBox.bottom)
+    pane.scrollTop += rowBox.bottom - paneBox.bottom;
+}
 function clickLayer(event: MouseEvent, id: string) {
   if (event.shiftKey) {
     selection.toggle([meshRef(id)]);
-    if (selection.isSelected(meshRef(id))) lastMeshId = id;
+    if (selection.isSelected(meshRef(id))) {
+      lastMeshId = id;
+      switchLayer(id);
+    }
   } else selectMesh(id);
   layerList?.focus();
 }
@@ -588,6 +833,11 @@ function layerKey(event: KeyboardEvent) {
     event.shiftKey
   )
     return;
+  if (event.key === "Delete" || event.key === "Backspace") {
+    chooseRemoveCockpit();
+    event.preventDefault();
+    return;
+  }
   const at = model.parts.findIndex((part) => part.id === lastActiveMeshId);
   const last = model.parts.length - 1;
   // Rows run topmost first, so ArrowUp goes later in the model's order.
@@ -603,7 +853,10 @@ function layerKey(event: KeyboardEvent) {
             : null;
   if (event.key === "Enter" && lastActiveMeshId) startRename(lastActiveMeshId);
   else if (target === null || !model.parts[target]) return;
-  else selectMesh(model.parts[target].id);
+  else {
+    selectMesh(model.parts[target].id);
+    void revealLayerPosition();
+  }
   event.preventDefault();
 }
 // The rename field sits over its row, outside the listbox, so the listbox
@@ -644,11 +897,11 @@ function cancelShoulderDrag() {
   if (pointerId !== undefined && shoulderHandle?.hasPointerCapture(pointerId))
     shoulderHandle.releasePointerCapture(pointerId);
   pointerId = undefined;
-  dragging = false;
   shoulderDrag = undefined;
 }
 // Layer changes do not alter whole-part selection or the current tool.
-function switchLayer(id: string | null) {
+function switchLayer(id: string | null, handoff = true) {
+  cancelMeshDrag();
   if (id === activeLayerId) return;
   if (id !== null && !model.parts.some((part) => part.id === id)) return;
   const focused = document.activeElement;
@@ -656,10 +909,12 @@ function switchLayer(id: string | null) {
   selection.clearGeometry();
   lastNodeId = "";
   lastFaceId = "";
+  cancelCockpitDrag();
   cancelShoulderDrag();
   optionDrag = null;
   slideDrag = null;
-  pointerCandidate = false;
+  if (selection.mode !== "mesh" || addingFace || removingFace || splittingEdge)
+    pointerCandidate = false;
   pending = [];
   candidate = null;
   keyboardPosition = { x: 0, y: 0 };
@@ -672,7 +927,9 @@ function switchLayer(id: string | null) {
   else if (splittingEdge && buildTools[2].disabled) void activateMode("node");
   void tick().then(() => {
     if (
+      handoff &&
       focused instanceof HTMLElement &&
+      (document.activeElement === focused || !focused.isConnected) &&
       (!focused.isConnected ||
         focused.matches(":disabled, [inert], [hidden]") ||
         focused.tabIndex < 0 ||
@@ -785,6 +1042,7 @@ async function activateMode(next: Tool) {
   if (next === "add-face" && addingFace) return;
   if (next === "remove-face" && (buildTools[1].disabled || removingFace))
     return;
+  cancelCockpitDrag();
   pointerCandidate = false;
   splittingEdge = false;
   splitAim = null;
@@ -792,6 +1050,8 @@ async function activateMode(next: Tool) {
   const wasInRail = toolRail?.containsFocus() || buildRail?.containsFocus();
   const wasOnStage = focused === shoulderHandle || focused === selector;
   const wasInToolOptions = !!focused && !!toolOptions?.contains(focused);
+  const wasRestore = sheetDock?.isRestoreFocused("tool-options");
+  if (next === "mesh") sheetDock?.restore("tool-options");
   if (removingFace) {
     removeSelected = null;
     removeAim = null;
@@ -836,7 +1096,11 @@ async function activateMode(next: Tool) {
       ? buildRail
       : toolRail
     )?.focusSelected();
-  else if (wasOnStage || (wasInToolOptions && !focused?.isConnected))
+  else if (
+    wasOnStage ||
+    (wasInToolOptions && !focused?.isConnected) ||
+    (next === "mesh" && wasRestore && !focused?.isConnected)
+  )
     selector?.focus();
 }
 // Body editing reacts to the mode: any other mode than Node cancels a drag.
@@ -987,8 +1251,7 @@ function startPan(event: PointerEvent) {
     event.button !== 0 ||
     dragging ||
     !stageElement ||
-    (event.target instanceof Element &&
-      event.target.closest(".view-controls, .edit-layer"))
+    (event.target instanceof Element && event.target.closest(".view-controls"))
   )
     return;
   panDrag = {
@@ -1107,7 +1370,10 @@ function stageClick(event: MouseEvent) {
     if (event.shiftKey) selection.toggle([hit]);
     else selection.replace([hit]);
     if (hit.kind === "node") lastNodeId = hit.id;
-    if (hit.kind === "mesh" && selection.isSelected(hit)) lastMeshId = hit.id;
+    if (hit.kind === "mesh" && selection.isSelected(hit)) {
+      lastMeshId = hit.id;
+      switchLayer(hit.id);
+    }
   }
   selector?.focus();
 }
@@ -1261,7 +1527,9 @@ function stageKey(event: KeyboardEvent) {
     else if (["ArrowLeft", "ArrowUp"].includes(event.key)) stepFace(-1);
     else return;
   } else {
-    if (event.key === "Escape") selection.clear();
+    if (event.key === "Delete" || event.key === "Backspace")
+      chooseRemoveCockpit();
+    else if (event.key === "Escape") selection.clear();
     else if (!lastActiveMeshId) return;
     else if (event.key === "Enter") selectMesh(lastActiveMeshId);
     else if (event.key === "Home" && model.parts[0])
@@ -1273,7 +1541,7 @@ function stageKey(event: KeyboardEvent) {
     else return;
   }
   pointerCandidate = false;
-  selection.clearHover();
+  if (selection.mode !== "mesh") selection.clearHover();
   event.preventDefault();
 }
 
@@ -1324,11 +1592,7 @@ function draw(
     const { part, bounds } = geometry;
     if (!bounds || !intersects(bounds, visible)) continue;
     if (part.kind === "cockpit") {
-      ctx.save();
-      ctx.translate(part.x, part.y);
-      ctx.transform(0, -1, 1, 0, 0, 0);
-      drawCockpitMaterial(ctx, part.ship);
-      ctx.restore();
+      drawCockpit(ctx, part);
       continue;
     }
     const meshFaces = geometry.faces;
@@ -1388,14 +1652,12 @@ function startDrag(event: PointerEvent & { currentTarget: HTMLDivElement }) {
   pointerId = event.pointerId;
   shoulderDrag = {};
   dragOffsetCad = shoulderWidth - pointerX;
-  dragging = true;
   event.currentTarget.setPointerCapture(event.pointerId);
   event.preventDefault();
 }
 function endDrag(event: PointerEvent) {
   if (event.pointerId !== pointerId) return;
   pointerId = undefined;
-  dragging = false;
   shoulderDrag = undefined;
 }
 function shoulderKey(event: KeyboardEvent) {
@@ -1438,6 +1700,7 @@ $effect(() => {
 });
 $effect(() => {
   const dpr = devicePixelRatio.current ?? 1;
+  cockpitImageVersion;
   if (editorCanvas)
     draw(editorCanvas, stageWidth, stageHeight, editorScale, dpr);
 });
@@ -1451,6 +1714,7 @@ $effect(() => {
   onblur={() => {
     panArmed = false;
     buttonsDown = 0;
+    cancelMeshDrag();
   }}
   onpointerdown={(event) => {
     buttonsDown = event.buttons;
@@ -1494,11 +1758,13 @@ $effect(() => {
     }
   }}
   onpointerup={(event) => {
+    if (meshDrag?.pointer === event.pointerId) endMeshDrag();
     buttonsDown = event.buttons;
     optionDrag = null;
     slideDrag = null;
   }}
   onpointercancel={() => {
+    endMeshDrag();
     buttonsDown = 0;
     optionDrag = null;
     slideDrag = null;
@@ -1635,36 +1901,24 @@ $effect(() => {
       <canvas bind:this={editorCanvas} aria-hidden="true"></canvas>
       <div class="flight-previews">
         {#if visiblePreviews.includes("1x")}
-          <FlightPreview groups={previewGroups} zoom={0.5} height={80} />
+          <FlightPreview items={previewItemsOrdered} zoom={0.5} height={80} />
         {/if}
         {#if visiblePreviews.includes("2x")}
-          <FlightPreview groups={previewGroups} zoom={1} height={104} />
+          <FlightPreview items={previewItemsOrdered} zoom={1} height={104} />
         {/if}
         {#if visiblePreviews.includes("4x")}
-          <FlightPreview groups={previewGroups} zoom={2} height={128} />
+          <FlightPreview items={previewItemsOrdered} zoom={2} height={128} />
         {/if}
         {#if visiblePreviews.includes("8x")}
-          <FlightPreview groups={previewGroups} zoom={4} height={152} />
+          <FlightPreview items={previewItemsOrdered} zoom={4} height={152} />
         {/if}
       </div>
       <div class="bow" aria-hidden="true">BOW ↑</div>
-      <label class="edit-layer">
-        <span>Edit layer</span>
-        <select
-          aria-label="Edit layer"
-          value={activeLayerId ?? ""}
-          onchange={(event) => switchLayer(event.currentTarget.value || null)}
-        >
-          {#if !activeLayer}
-            <option value="">No active layer</option>
-          {/if}
-          {#each model.parts as part, index (part.id)}
-            <option value={part.id}>
-              {layerLabels[index]}
-            </option>
-          {/each}
-        </select>
-      </label>
+      <div class="active-layer-status" role="status">
+        {activeLayer
+          ? `Active layer: ${layerLabels[model.parts.findIndex((part) => part.id === activeLayerId)]}`
+          : "No active layer"}
+      </div>
       <!-- biome-ignore lint/a11y/useSemanticElements: compact toolbar group -->
       <div class="view-controls" role="group" aria-label="View">
         <ToolButton
@@ -1753,7 +2007,7 @@ $effect(() => {
                 ? "Model nodes"
                 : selection.mode === "surface"
                   ? "Model surfaces"
-                  : "Model meshes"}
+                  : "Layers on stage"}
         tabindex="0"
         aria-multiselectable={addingFace || removingFace || splittingEdge
           ? undefined
@@ -1792,7 +2046,15 @@ $effect(() => {
                 : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"}
         onclick={stageClick}
         onkeydown={stageKey}
+        onpointerdown={startCockpitDrag}
+        onpointerup={endCockpitDrag}
+        onpointercancel={endCockpitDrag}
+        onlostpointercapture={endCockpitDrag}
         onpointermove={(event) => {
+          if (cockpitDrag) {
+            moveCockpitDrag(event);
+            return;
+          }
           deferPanLeave = false;
           pointerPosition = { clientX: event.clientX, clientY: event.clientY };
           pointerCandidate = true;
@@ -1886,15 +2148,15 @@ $effect(() => {
             </div>
           {/each}
         {:else}
-          {#each meshGeometry as mesh}
+          {#each model.parts as part, index (part.id)}
             <div
               class="sr-only"
-              id={domId(mesh.id)}
+              id={domId(part.id)}
               role="option"
               tabindex="-1"
-              aria-selected={selection.isSelected(meshRef(mesh.id))}
+              aria-selected={selection.isSelected(meshRef(part.id))}
             >
-              {mesh.id === PRIMARY_BODY_ID ? "Primary body" : mesh.id}
+              {layerLabels[index]}
             </div>
           {/each}
         {/if}
@@ -2108,7 +2370,14 @@ $effect(() => {
     {#snippet toolOptionsContent()}
       <div class="sheet-layout" bind:this={toolOptions}>
         <div class="tool-pane">
-          <SideSheetSection title={activeTool.label}>
+          <SideSheetSection
+            title={selection.mode === "mesh" &&
+            !addingFace &&
+            !removingFace &&
+            !splittingEdge
+              ? "Layers"
+              : activeTool.label}
+          >
             {#if addingFace}
               <p class="empty">
                 {assessment && !assessment.ok
@@ -2286,13 +2555,21 @@ $effect(() => {
                 </p>
               {/if}
             {:else if selection.mode === "mesh"}
-              <ActionGroup label="Mesh options">
+              <ActionGroup label="Layers">
                 <button
                   type="button"
                   class="btn btn-normal"
                   onclick={chooseAddMesh}
                 >
                   Add mesh
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  onclick={() =>
+                    selectMesh(modelState.addCockpit(selectedMeshIds))}
+                >
+                  Add cockpit
                 </button>
                 <button
                   type="button"
@@ -2310,13 +2587,21 @@ $effect(() => {
                 >
                   Lower
                 </button>
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  aria-disabled={canEditCockpits ? undefined : "true"}
+                  onclick={chooseRemoveCockpit}
+                >
+                  Remove cockpit
+                </button>
               </ActionGroup>
               <!-- The list is a single Tab stop; rows are its options. -->
               <div class="layers-wrap">
                 <div
                   class="layers"
                   role="listbox"
-                  aria-label="Meshes and cockpits"
+                  aria-label="Layers"
                   aria-multiselectable="true"
                   tabindex="0"
                   aria-activedescendant={lastActiveMeshId
@@ -2324,6 +2609,7 @@ $effect(() => {
                     : undefined}
                   bind:this={layerList}
                   onkeydown={layerKey}
+                  onfocus={revealLayerPosition}
                   onpointerleave={() => hoverLayer(null)}
                 >
                   {#each layers as part (part.id)}
@@ -2336,6 +2622,12 @@ $effect(() => {
                       role="option"
                       tabindex="-1"
                       aria-selected={selection.isSelected(meshRef(part.id))}
+                      aria-label={layerLabels[
+                        model.parts.findIndex((item) => item.id === part.id)
+                      ]}
+                      aria-describedby={part.id === activeLayerId
+                        ? layerEditingId(part.id)
+                        : undefined}
                       class:selected={selection.isSelected(meshRef(part.id))}
                       class:hovered={selection.isHover(meshRef(part.id))}
                       class:active={part.id === lastActiveMeshId}
@@ -2343,7 +2635,16 @@ $effect(() => {
                       ondblclick={() => startRename(part.id)}
                       onpointerenter={() => hoverLayer(part.id)}
                     >
-                      {part.name}
+                      <span
+                        >{layerLabels[
+                          model.parts.findIndex((item) => item.id === part.id)
+                        ]}</span
+                      >
+                      {#if part.id === activeLayerId}
+                        <span id={layerEditingId(part.id)} class="editing"
+                          >Editing</span
+                        >
+                      {/if}
                     </div>
                   {/each}
                 </div>
@@ -2373,6 +2674,150 @@ $effect(() => {
                   >
                 {/if}
               </div>
+              <h3>Cockpit</h3>
+              <div>
+                Manufacturer
+                {#if canEditCockpits && !manufacturer}
+                  <span>Mixed</span>
+                {/if}
+              </div>
+              <SegmentedControl
+                label="Manufacturer"
+                options={manufacturers}
+                stretch
+                disabledOptions={canEditCockpits ? [] : manufacturers}
+                bind:value={
+                  () => manufacturer,
+                  (value) => {
+  if (canEditCockpits)
+    modelState.setCockpitType(
+      selectedMeshIds,
+      value.toLowerCase() as CockpitId,
+    );
+}
+                }
+              />
+              {#each cockpitOptions as option (option.axis)}
+                <div
+                  class="option"
+                  onkeydowncapture={(event) => {
+                    if (
+                      option.shown.kind !== "value" ||
+                      event.altKey ||
+                      event.ctrlKey ||
+                      event.metaKey ||
+                      event.shiftKey
+                    )
+                      return;
+                    const direction = ["ArrowUp", "ArrowRight"].includes(
+                      event.key,
+                    )
+                      ? 1
+                      : ["ArrowDown", "ArrowLeft"].includes(event.key)
+                        ? -1
+                        : 0;
+                    if (
+                      direction &&
+                      (option.shown.value < option.min ||
+                        option.shown.value > option.max)
+                    ) {
+                      event.preventDefault();
+                      if (
+                        (option.shown.value > option.max && direction < 0) ||
+                        (option.shown.value < option.min && direction > 0)
+                      )
+                        modelState.setCockpitAxis(
+                          selectedMeshIds,
+                          option.axis,
+                          option.shown.value > option.max
+                            ? option.max
+                            : option.min,
+                        );
+                    } else if (
+                      direction &&
+                      isOffStep(option.shown.value, 0.25)
+                    ) {
+                      event.preventDefault();
+                      modelState.setCockpitAxis(
+                        selectedMeshIds,
+                        option.axis,
+                        Math.min(
+                          option.max,
+                          Math.max(
+                            option.min,
+                            stepFrom(option.shown.value, 0.25, direction),
+                          ),
+                        ),
+                      );
+                    }
+                  }}
+                >
+                  <RingSlider
+                    label={option.axis.toUpperCase()}
+                    min={option.min}
+                    max={option.max}
+                    step={0.25}
+                    unit="u"
+                    digits={2}
+                    disabled={option.shown.kind === "none"}
+                    valueText={option.shown.kind === "none"
+                      ? ""
+                      : option.shown.kind === "mixed"
+                        ? "Mixed"
+                        : option.shown.value < option.min ||
+                            option.shown.value > option.max ||
+                            isOffStep(option.shown.value, 0.25)
+                          ? `${option.shown.value} u`
+                          : undefined}
+                    bind:value={
+                      () =>
+                        option.shown.kind === "none" ? 0 : option.shown.value,
+                      (value) => modelState.setCockpitAxis(selectedMeshIds, option.axis, value)
+                    }
+                  />
+                </div>
+              {/each}
+              <h3>Mesh</h3>
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <div
+                class="option"
+                onpointerdowncapture={(event) => startMeshDrag(event, "scale")}
+                onlostpointercapture={cancelMeshDrag}
+              >
+                <RingSlider
+                  label="Scale"
+                  min={MESH_SCALE_MIN}
+                  max={MESH_SCALE_MAX}
+                  step={MESH_SCALE_STEP}
+                  unit="%"
+                  disabled={!canTransformMeshes}
+                  valueText={`${Number(meshScale.toFixed(8))} %`}
+                  bind:value={
+                    () => meshScale,
+                    (value) => updateMeshTransform("scale", value)
+                  }
+                />
+              </div>
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <div
+                class="option"
+                onpointerdowncapture={(event) => startMeshDrag(event, "move")}
+                onlostpointercapture={cancelMeshDrag}
+              >
+                <RingSlider
+                  label="Move Y"
+                  min={MESH_MOVE_Y_MIN}
+                  max={MESH_MOVE_Y_MAX}
+                  step={MESH_MOVE_Y_STEP}
+                  unit="u"
+                  disabled={!canTransformMeshes}
+                  valueText={`${Number(meshMove.toFixed(8))} u`}
+                  bind:value={
+                    () => meshMove,
+                    (value) => updateMeshTransform("move", value)
+                  }
+                />
+              </div>
             {:else}
               <p class="empty">No options</p>
             {/if}
@@ -2389,6 +2834,7 @@ $effect(() => {
       </div>
     {/snippet}
     <SideSheetDock
+      bind:this={sheetDock}
       sheets={[
         {
           id: "tool-options",
@@ -2580,6 +3026,8 @@ $effect(() => {
   outline-offset: -2px;
 }
 .layer {
+  display: flex;
+  align-items: baseline;
   padding: var(--spacing-xs) var(--spacing-sm);
   border-left: 2px solid transparent;
   color: var(--color-text);
@@ -2685,24 +3133,22 @@ $effect(() => {
 .shoulder-handle:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
 }
-.edit-layer {
+.editing {
+  margin-inline-start: auto;
+  padding-inline-start: var(--spacing-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+}
+.active-layer-status {
   position: absolute;
   z-index: 3;
-  top: 12px;
-  left: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  left: 16px;
+  bottom: 56px;
+  padding: var(--spacing-xs);
   color: var(--color-text);
   background: var(--color-void);
-  padding: var(--spacing-xs);
-}
-.edit-layer select {
-  max-width: 220px;
-  color: inherit;
-  background: var(--color-void);
-  border: 1px solid currentColor;
-  font: inherit;
+  font-size: var(--font-size-caption);
+  pointer-events: none;
 }
 .view-controls {
   position: absolute;

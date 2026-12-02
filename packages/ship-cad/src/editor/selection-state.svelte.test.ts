@@ -97,7 +97,7 @@ describe("ShipCadSelection operations", () => {
     expect(selection.of("mesh")).toEqual([bodyRef]);
   });
 
-  it("clears remembered geometry and hover without changing mesh selection or mode", () => {
+  it("clears remembered geometry while preserving mesh selection and hover", () => {
     const { selection } = setup("node");
     selection.replace([ref("node", full.nodes[0].id)]);
     selection.setMode("surface");
@@ -110,7 +110,13 @@ describe("ShipCadSelection operations", () => {
     expect(selection.of("mesh")).toEqual([bodyRef]);
     expect(selection.of("node")).toEqual([]);
     expect(selection.of("surface")).toEqual([]);
+    expect(selection.hover).toEqual(bodyRef);
+    selection.setMode("surface");
+    selection.setHover(faceA);
+    selection.clearGeometry();
     expect(selection.hover).toBeNull();
+    expect(selection.mode).toBe("surface");
+    expect(selection.of("mesh")).toEqual([bodyRef]);
   });
 
   it("clears hover on a mode change, not on the same mode", () => {
@@ -199,8 +205,8 @@ describe("ShipCadModelState", () => {
     );
     state.setShoulderWidth(999);
     state.setNodeAxis(["body/spine"], "z", 3.2);
-    expect(state.shoulderWidth).toBe(28);
-    const seed = seedModel(28);
+    expect(state.shoulderWidth).toBe(64);
+    const seed = seedModel(64);
     expect(state.model).toEqual({
       ...seed,
       nodes: seed.nodes.map((node) =>
@@ -255,7 +261,7 @@ describe("ShipCadModelState", () => {
       kind: "cockpit" as const,
       id: "cockpit",
       name: "Cockpit",
-      ship: "fighter" as const,
+      cockpit: "aegis" as const,
       x: 0,
       y: 18,
     };

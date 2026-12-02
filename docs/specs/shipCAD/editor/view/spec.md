@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-01T12:12:17Z"
+  at: "2026-12-02T09:30:43Z"
 verified: []
 ---
 
@@ -45,12 +45,12 @@ A zoom step at `2` or `64` that would leave the range changes nothing.
 | --- | --- |
 | Arming | Holding Space arms pan while focus is on a stage control, on the shoulder handle or on no control, with no pointer button down and without Ctrl, ⌘ or Alt. Key repeat changes nothing. Releasing Space, or the window losing focus, disarms it. |
 | Other controls | With focus in a text field, select, button, switch, slider, rail tool, file input or any other control, Space keeps that control's meaning and never arms pan. |
-| Stage controls | Space has no other action on a stage control. [Add Face](../add-face/spec.md), [Remove Face](../remove-face/spec.md), [Surface selection](../surface-selection/spec.md) and [Mesh selection](../mesh-selection/spec.md) activate from the keyboard with `Enter` alone. |
+| Stage controls | Space has no other action on a stage control. [Add Face](../add-face/spec.md), [Remove Face](../remove-face/spec.md), [Surface selection](../surface-selection/spec.md) and [Layer selection](../mesh-selection/spec.md) activate from the keyboard with `Enter` alone. |
 | Pan drag | While pan is armed, a left press anywhere on the stage, including on a node, a face or the shoulder handle, starts a pan drag. The press, the movement and the release are View input only: they select, place, mark, remove and drag nothing, and they change neither the hover candidate nor focus. |
 | Ending | The pan drag ends when the button is released or the pointer is cancelled, and the view stays where it is. Releasing Space during the drag does not end it. |
 | Cursor | Over the stage the cursor is `grab` while pan is armed and `grabbing` during a pan drag. Otherwise View leaves the cursor to the active tool. |
 
-A [shoulder drag](../body-shaping/spec.md) in progress holds the view: Space does not arm pan, and wheel and pinch change nothing until the drag ends. Wheel and pinch also change nothing during a pan drag.
+A [shoulder drag](../body-shaping/spec.md) or [cockpit drag](../mesh-selection/spec.md#cockpit-drag) in progress holds the view: Space does not arm pan, and wheel and pinch change nothing until the drag ends. Wheel and pinch also change nothing during a pan drag.
 
 ### View controls
 
@@ -81,7 +81,7 @@ A model with no nodes and no cockpits fits to level `8` with the view centre at 
 | Page session | The view lasts for the page session. It is in neither the model draft nor `localStorage`, and a reload returns to the opening view of the restored model. |
 | View only | A view change changes neither the model, the [Selection](../../selection/spec.md), the mode, the active tool, pending points, the Backdrop settings nor the draft. |
 | No following | Only View input, the View controls, a stage resize and opening the editor change the view. Selecting, keyboard traversal and model edits never move it, including when their target is outside the stage. |
-| View centre bounds | The view centre stays inside [Body shaping](../body-shaping/spec.md)'s signed `x` and `y` node ranges, so part of the space a node can occupy is always on the stage. A pan stops at the bound on each axis independently. A zoom whose anchor would carry the view centre past a bound stops the centre at the bound. |
+| View centre bounds | The view centre stays inside [Body shaping](../body-shaping/spec.md#blueprint)'s signed node bounds (`-64` to `64` CAD units on each axis), so part of the space a node can occupy is always on the stage. A pan stops at the bound on each axis independently. A zoom whose anchor would carry the view centre past a bound stops the centre at the bound. |
 | Stage resize | A change in the stage's size, including from collapsing or restoring the [Tool options](../tool-options/spec.md) sheet, keeps the level and the view centre. It does not fit again. |
 | Constant screen size | Node marks, selection and hover marks, pending-point marks, Add Face's preview lines, grid and centreline line widths, node hit areas and the shoulder handle with its offset from the node are sized in CSS px and are the same at every level. Faces, meshes and cockpits are hit by their drawn shape in the current view. |
 | Pointer state | After a view change, whatever follows the pointer matches the CAD point now under it: the hover candidate, Add Face's preview and Remove Face's pointer aim. Keyboard positions and keyboard aim are CAD positions and stay where they are. |
@@ -139,9 +139,9 @@ Feature: View
     And the page did not scroll
 
   Scenario: Stop a pan at the edge of the node ranges
-    Given the level is 8 and the view centre is x = 0, y = 30
-    When I scroll down by 400 CSS px
-    Then the view centre is x = 0, y = 32
+    Given the level is 8 and the view centre is x = 60, y = 62
+    When I scroll right and down by 24 CSS px on each axis
+    Then the view centre is x = 63, y = 64
 
   Scenario: Pan with Space and a left-drag
     Given Select Node is active with the nose selected and the stage selector focused
@@ -205,9 +205,9 @@ Feature: View
       | -10   | 10    | -11.5 | 11.5  | 32    | 0        |
 
   Scenario: Open with a cockpit beyond the node ranges
-    Given the saved model contains only a fighter cockpit placed at x = 100, y = -100
+    Given the saved model contains only an Aegis cockpit placed at x = 100, y = -100
     When I open ShipCAD with a stage 1200 CSS px wide and 900 CSS px high
-    Then the level is 4 and the view centre is x = 28, y = -32
+    Then the level is 8 and the view centre is x = 64, y = -64
 
   Scenario: Fit an empty model
     Given the model has one empty mesh, no nodes and no cockpits

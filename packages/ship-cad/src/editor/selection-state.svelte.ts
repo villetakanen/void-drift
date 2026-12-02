@@ -99,7 +99,7 @@ export class ShipCadSelection {
     this.#apply((state) => ({
       ...state,
       selections: { ...state.selections, node: [], surface: [] },
-      hover: null,
+      hover: state.hover?.kind === "mesh" ? state.hover : null,
     }));
   }
   setHover(element: ElementRef) {

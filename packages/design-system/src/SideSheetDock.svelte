@@ -31,6 +31,13 @@ let entries = $derived(
     return { sheet, state, panelId: `${uid}-${encodeURIComponent(sheet.id)}` };
   }),
 );
+export function isRestoreFocused(id: string) {
+  return states.get(id)?.restore === document.activeElement;
+}
+export function restore(id: string) {
+  const state = states.get(id);
+  if (state) state.open = true;
+}
 function setOpen(state: SheetState, open: boolean) {
   state.open = open;
   tick().then(() => {

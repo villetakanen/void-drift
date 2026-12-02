@@ -1,8 +1,70 @@
 import { describe, expect, it, vi } from "vitest";
+import { captureMeshBaseline } from "../lib/mesh-transform";
 import { createSelectionState } from "../lib/selection";
 import { listSplitEdges } from "../lib/split-edge";
 import { ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection } from "./selection-state.svelte";
+
+describe("Mesh transform commits", () => {
+  it("uses drag snapshots, revalidates and saves each change", () => {
+    const changed = vi.fn();
+    const saved = vi.fn();
+    const state = new ShipCadModelState(changed, [], null, saved);
+    const base = state.model;
+    const baseline = captureMeshBaseline(base, ["body"]);
+    state.scaleMeshesFrom(baseline, ["body"], 1.5);
+    state.scaleMeshesFrom(baseline, ["body"], 1.25);
+    expect(state.model.nodes[0].y).toBe(base.nodes[0].y * 1.25);
+    state.scaleMeshesXY(["body"], 1.05);
+    const movedBase = state.model;
+    const movedBaseline = captureMeshBaseline(movedBase, ["body"]);
+    state.moveMeshesYFrom(movedBaseline, ["body"], 2);
+    state.moveMeshesYFrom(movedBaseline, ["body"], -1);
+    expect(state.model.nodes[0].y).toBe(movedBase.nodes[0].y - 1);
+    state.moveMeshesY(["body"], 0.25);
+    expect(state.model.nodes[0].y).toBe(movedBase.nodes[0].y - 0.75);
+    expect(changed).toHaveBeenCalledTimes(6);
+    expect(saved).toHaveBeenCalledTimes(6);
+  });
+});
+
+it("preserves intervening layer edits during a transform", () => {
+  const state = new ShipCadModelState(() => {});
+  const cockpit = state.addCockpit([]);
+  const baseline = captureMeshBaseline(state.model, ["body"]);
+  state.scaleMeshesFrom(baseline, ["body"], 1.1);
+  state.renamePart("body", "Renamed");
+  state.moveMeshes(["body"], "raise");
+  state.scaleMeshesFrom(baseline, ["body"], 1.2);
+  expect(state.model.parts.map((part) => part.id)).toEqual([cockpit, "body"]);
+  expect(state.model.parts.find((part) => part.id === "body")?.name).toBe(
+    "Renamed",
+  );
+});
+
+describe("Cockpit model commits", () => {
+  it("commits edits and skips no-ops", () => {
+    const changed = vi.fn();
+    const saved = vi.fn();
+    const state = new ShipCadModelState(changed, [], null, saved);
+    const id = state.addCockpit(["body"]);
+    expect(id).toMatch(/^cockpit-/);
+    state.setCockpitType([id], "lhi");
+    state.setCockpitAxis([id], "x", 1.1);
+    state.moveCockpit(id, -2.1, 50);
+    expect(state.model.parts.find((part) => part.id === id)).toMatchObject({
+      cockpit: "lhi",
+      name: "LHI cockpit",
+      x: -2,
+      y: 50,
+    });
+    state.removeCockpits([id]);
+    expect(state.model.parts.some((part) => part.id === id)).toBe(false);
+    state.removeCockpits([id]);
+    expect(changed).toHaveBeenCalledTimes(5);
+    expect(saved).toHaveBeenCalledTimes(5);
+  });
+});
 
 describe("Split Edge model commit", () => {
   it("prunes replaced faces, saves edits, and preserves selection on slide and unlock", () => {

@@ -20,13 +20,13 @@ describe("Add Face placement", () => {
         for (const distance of [7.9, 8]) {
           expect(
             addFacePointAt(
-              { x: (sign * distance) / level, y: 32.4 },
+              { x: (sign * distance) / level, y: 64.4 },
               [],
               null,
               level,
               distance,
             ),
-          ).toEqual({ kind: "position", x: 0, y: 32 });
+          ).toEqual({ kind: "position", x: 0, y: 64 });
         }
         const x = (sign * 8.1) / level;
         expect(addFacePointAt({ x, y: 0 }, [], null, level, 8.1)).toEqual({

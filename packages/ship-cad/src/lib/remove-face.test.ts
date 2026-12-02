@@ -130,7 +130,7 @@ describe("remove face", () => {
           kind: "cockpit" as const,
           id: "cockpit",
           name: "Cockpit",
-          ship: "fighter" as const,
+          cockpit: "aegis" as const,
           x: 0,
           y: 0,
         },
@@ -152,7 +152,7 @@ describe("remove face", () => {
     expect(result.nodes).toEqual([]);
     expect(meshOutlines(result, "m")).toEqual([]);
     expect(fillGroups(result, resolveFaces(result))).toEqual([]);
-    expect(hitTestElement(result, { x: 0, y: -15 }, "mesh", 1)).toEqual({
+    expect(hitTestElement(result, { x: 0, y: 0 }, "mesh", 1)).toEqual({
       kind: "mesh",
       id: "cockpit",
     });

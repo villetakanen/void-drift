@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T04:48:22Z"
+  at: "2026-12-02T09:30:43Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -22,21 +22,23 @@ Draw the model on an edge-to-edge bow-up stage over a one-CAD-unit grid aligned 
 | CAD | `x` crosses the ship with negative port, positive starboard and `x = 0` at the centreline. Negative `y` is forward (bow, up on screen) and positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
 | Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit equals one game ship unit. |
 
-The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Mesh selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the right-docked pane of options for the active tool. [Backdrop](backdrop/spec.md) owns the last section of that pane's sheet and the stage layers behind the model: the grid, the reference image and the Practice sky.
+The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the right-docked pane of options for the active tool. [Backdrop](backdrop/spec.md) owns the last section of that pane's sheet and the stage layers behind the model: the grid, the reference image and the Practice sky.
 
 ### Active editing layer
 
-The active editing layer is one mesh or placed cockpit, identified by its stable [part ID](../model/spec.md#constraints), or none if the model has no parts. On open or reload, activate the first mesh in model order (`Hull` in the seed), even if it is empty; if there is no mesh, activate the first cockpit. The active layer is workspace state, not part of the autosaved model or either export.
+The active editing layer is one mesh or placed cockpit, identified by its stable [part ID](../model/spec.md#constraints), or none if the model has no parts. On open, reload or removal of the active cockpit, activate the first mesh in model order (`Hull` in the seed), even if it is empty; if there is no mesh, activate the first cockpit. The active layer is workspace state, not part of the autosaved model or either export.
 
-The workspace shows the active layer's name, or that there is no active layer, both visibly and to assistive technology. An explicit `Edit layer` action works by pointer or keyboard from every tool, even with Tool options collapsed. It can activate any part, including a covered or empty mesh, without relying on a stage hit. Its choices remain distinguishable when names repeat. Choosing the already active layer does not reset editing state. A newly added mesh becomes active. Renaming, reordering, changing tools and selecting or deselecting whole parts do not change the active layer.
+[Layer selection](mesh-selection/spec.md#blueprint) sets the editing target. Renaming, reordering and switching or reactivating tools do not change the active layer.
 
-Only the active mesh supplies geometry editing marks, pointer hits and hover targets, keyboard stops, accessible geometry options and mutation targets. This includes the shoulder handle and markers, node and lock edits, panels, and Add Face, Remove Face and Split Edge. If a cockpit is active or there is no active part, there are no mesh geometry targets and no Build tool is available. `Edit layer` does not add cockpit editing controls.
+The editor shows the active layer's editable name as a visible, noninteractive status on the stage, accessible to assistive technology. For duplicate names, use the same distinguishing label as the [layer options](mesh-selection/tool-options/spec.md#layer-list). With no active layer, show `No active layer`. The status stays visible across tools, including when Tool options is collapsed. There is no separate editing-target picker or dropdown.
 
-Changing to a different layer clears both remembered geometry selections (nodes and faces), hover, geometry keyboard positions, unfinished geometry gestures, tool-local aim and pending confirmations. Completed edits stay; switching back does not restore the old geometry selection or tool-local state. The whole-part selection and its keyboard position are unaffected by a layer change itself.
+For Select Node, Select Surface and the Build tools, only the active mesh supplies geometry editing marks, pointer hits and hover targets, keyboard stops, accessible geometry options and mutation targets. This includes the shoulder handle and markers, node and lock edits, panels, and Add Face, Remove Face and Split Edge. If a cockpit is active or there is no active part, there are no mesh geometry targets and no Build tool is available. The Layers pane's [cockpit options](mesh-selection/tool-options/spec.md#cockpit-options) and [mesh transforms](mesh-selection/tool-options/spec.md#mesh-transform) follow the current layer selection, not the active editing layer.
 
-Keep the current tool when it remains available on the new layer. If a Build tool becomes unavailable, activate its backing selection tool as defined by [Selection tools](../selection/tools/spec.md). Keep focus on the initiating control if it remains focusable, or return focus to `Edit layer` if the action's chooser closes. If the change instead removes a focused geometry control, move focus to the current tool's stage control, or to `Edit layer` if no stage control is focusable.
+Changing to a different layer clears both remembered geometry selections (nodes and faces), geometry hover, geometry keyboard positions, unfinished geometry gestures, tool-local aim and pending confirmations. Completed edits stay; switching back does not restore the old geometry selection or tool-local state. The change itself leaves whole-layer selection, hover and keyboard position to their normal rules.
 
-The active layer does not filter the stage's model artwork, the [Previews](../previews/spec.md), either export, or [Fit to model](view/spec.md#fit-to-model). [Mesh selection](mesh-selection/spec.md) still targets whole parts across the model, including multiselect and [Raise and Lower](mesh-selection/tool-options/spec.md).
+Keep the current tool when it remains available on the new layer. If a Build tool becomes unavailable, activate its backing selection tool as defined by [Selection tools](../selection/tools/spec.md). A layer selection follows its normal stage or list focus rules; activation causes no additional focus handoff. Otherwise, keep focus on the initiating control if it remains focusable. If the change removes a focused geometry control, move focus to the current tool's stage control.
+
+The active layer does not filter the stage's model artwork, the [Previews](../previews/spec.md), either export, or [Fit to model](view/spec.md#fit-to-model). [Layer selection](mesh-selection/spec.md) still targets whole layers across the model, including multiselect and [Raise and Lower](mesh-selection/tool-options/spec.md).
 
 ### Stage selection input
 
@@ -52,7 +54,7 @@ These stage input rules apply only while a selection tool is active. Each Build 
 | Escape with the active stage selector focused | Clear the current selection and retain focus on the selector. |
 | Pointer moves or leaves | Set the hover candidate to the element under the pointer, or clear it over empty space or when the pointer leaves. |
 
-Stage selection clicks give focus to the stage selector. In Select Surface these inputs treat the faces of a panel as one element, as [Surface selection](surface-selection/spec.md) defines. Selection gestures leave the mode and the remembered selections for the other kinds unchanged. The stage marks each selected element and distinguishes the hover candidate.
+Stage selection clicks give focus to the stage selector. In Select Surface these inputs treat the faces of a panel as one element, as [Surface selection](surface-selection/spec.md) defines. Selection gestures leave the mode unchanged. They leave the remembered selections for the other kinds unchanged unless the editing target changes and resets geometry selection. The stage marks each selected element and distinguishes the hover candidate.
 
 ## Scenarios
 
@@ -69,24 +71,36 @@ Feature: Editor
   Scenario Outline: Open with an active layer independent of selection
     Given <opening model>
     When I open ShipCAD
-    Then the layer indicator shows <active layer>
-    And Select Node is active and nothing is selected
+    Then Select Node is active and nothing is selected
+    And the stage status names <editing row>
+    When I activate Select Layer
+    Then the Layers list marks <editing row> as Editing
+    And nothing is selected
 
     Examples:
-      | opening model                                  | active layer      |
+      | opening model                                  | editing row       |
       | no saved draft                                 | Hull              |
       | a saved draft ordered cockpit, empty mesh, fin | the empty mesh    |
       | a saved draft with two cockpits and no meshes   | the first cockpit |
-      | a saved draft with no parts                    | no active layer   |
 
-  Scenario: Edit a covered mesh without leaving Select Surface
+  Scenario: Open with no layers
+    Given a saved draft with no parts
+    When I open ShipCAD
+    Then Select Node is active with no geometry targets and no Build tool available
+    And the stage status shows `No active layer`
+    When I activate Select Layer
+    Then the Layers list is empty with no Editing row
+
+  Scenario: Edit a covered mesh
     Given Hull is active and draws over a fin
     And both the node and face selections contain Hull geometry
-    When I use Edit layer from the keyboard to activate the fin
-    Then the indicator identifies the fin and Select Surface stays active
+    When I activate Select Layer and select the fin in the Layers list by keyboard
+    And I return to Select Surface
+    Then no face is selected
     And Hull still draws over the fin but its faces are not marked, hovered, hit, traversed or offered as accessible options
     And a click over a covered face of the fin targets that face
-    When I use Edit layer to return to Hull and then switch to Select Node
+    When I return to Select Layer and select Hull in the Layers list
+    And I return to Select Surface and then Select Node
     Then no Hull node or face selection returns
 
   Scenario: Fit and hand off the whole ship while editing one layer
@@ -98,15 +112,17 @@ Feature: Editor
 
   Scenario: Leave an unfinished cut when activating a cockpit
     Given Remove Face has marked a cut on Hull and a cockpit is placed above it
-    When I activate the cockpit using Edit layer
+    When I activate Select Layer and select the cockpit in the Layers list
     Then the cut mark and aim disappear without cutting Hull
-    And Select Surface becomes active, with no mesh geometry target and no Build tool available
-    And focus stays on Edit layer or returns to it from the chooser
-    When I activate Hull and use Remove Face to click the same face once
+    And Select Layer remains active, with no Build tool available
+    When I activate Select Surface
+    Then there are no mesh geometry targets
+    When I return to Select Layer and select Hull
+    And I use Remove Face to click the same face once
     Then the face is marked for removal but is not deleted
 
   Scenario: Navigate the current selection with the keyboard
-    Given the stage selector has focus in Select Node, Select Surface or Select Mesh
+    Given the stage selector has focus in Select Node, Select Surface or Select Layer
     And one element is selected with a successor in the source model's order for that kind
     When I press ArrowRight without modifiers
     Then the selection moves to that successor even if it is to the left on the stage

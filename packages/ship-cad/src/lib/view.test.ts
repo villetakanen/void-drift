@@ -49,8 +49,8 @@ describe("view transforms and input", () => {
     expect(zoomed.level).toBe(16);
     expect(screenToCad(zoomed, stage, anchor)).toEqual({ x: 10, y: -4 });
     expect(zoomView(view, stage, -1, { x: 1200, y: 800 }).centre).toEqual({
-      x: -28,
-      y: -32,
+      x: -64,
+      y: -50,
     });
     const max: View = { level: 64, centre: { x: 3, y: 4 } };
     expect(zoomView(max, stage, 1, anchor)).toBe(max);
@@ -66,9 +66,9 @@ describe("view transforms and input", () => {
     expect(
       scrollView({ ...view, centre: { x: 0, y: 30 } }, { x: -400, y: 400 })
         .centre,
-    ).toEqual({ x: -28, y: 32 });
+    ).toEqual({ x: -50, y: 64 });
     expect(dragView(view, { x: -80, y: 16 }).centre).toEqual({ x: 10, y: -2 });
-    expect(dragView(view, { x: -800, y: 0 }).centre.x).toBe(28);
+    expect(dragView(view, { x: -800, y: 0 }).centre.x).toBe(64);
     expect(dragView(view, { x: -80, y: 0 }).centre.x).toBe(10);
   });
   it("accumulates pixel wheel events, resets on reversal or pause, and caps each event", () => {
@@ -121,31 +121,31 @@ describe("fit", () => {
       kind: "cockpit" as const,
       id: "cockpit",
       name: "Cockpit",
-      ship: "fighter" as const,
+      cockpit: "aegis" as const,
       x: 100,
       y: -100,
     };
     expect(fitView({ ...empty, parts: [cockpit] }, stage).centre).toEqual({
-      x: 28,
-      y: -32,
+      x: 64,
+      y: -64,
     });
   });
   it("tests padding against the clamped centre and falls back when necessary", () => {
-    const model = { ...empty, nodes: [node(40, 0), node(50, 0)] };
+    const model = { ...empty, nodes: [node(76, 0), node(86, 0)] };
     expect(fitView(model, { width: 300, height: 300 })).toEqual({
       level: 4,
-      centre: { x: 28, y: 0 },
+      centre: { x: 64, y: 0 },
     });
     expect(fitView(model, { width: 100, height: 100 }).level).toBe(2);
   });
-  it.each(["fighter", "scout", "wasp"] as const)(
+  it.each(["aegis", "daehan", "lhi"] as const)(
     "includes the drawn %s cockpit and unused nodes",
-    (ship) => {
+    (cockpitId) => {
       const cockpit = {
         kind: "cockpit" as const,
         id: "cockpit",
         name: "Cockpit",
-        ship,
+        cockpit: cockpitId,
         x: 12,
         y: 8,
       };

@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T04:50:25Z"
+  at: "2026-12-02T08:21:56Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -17,18 +17,18 @@ Ship designers work on one model through several tools in [ShipCAD](../spec.md),
 
 ShipCAD has one selection. The stage, tool rail, Tool options and any later workbench surface read it and change it through the same operations, so a change made from one surface is the selection for all.
 
-This spec defines the selection: its rules, the library that implements them and the application state that holds the live selection. The [Editor](../editor/spec.md) and its mode specs decide which actions call which operation and what the designer edits and inspects once something is selected. The [active editing layer](../editor/spec.md#active-editing-layer) is independent of selection. [Selection tools](tools/spec.md) decide when a mode is activated.
+This spec defines the selection: its rules, the library that implements them and the application state that holds the live selection. The [Editor](../editor/spec.md) and its mode specs decide which actions call which operation and what the designer edits and inspects once something is selected. The editor sets the [active editing layer](../editor/spec.md#active-editing-layer) under the [Layer selection rules](../editor/mesh-selection/spec.md#blueprint), separately from the remembered selections. [Selection tools](tools/spec.md) decide when a mode is activated.
 
-| Selection mode | Kind | Selectable elements |
+| Selection tool | Selection kind | Selectable elements |
 | --- | --- | --- |
 | Select Node | Node | Vertices of the active mesh, including its shoulders and spine vertex if present. |
 | Select Surface | Surface | Triangular faces of the active mesh. A face linked into a [panel](../editor/body-shaping/panels/spec.md) stays its own element; a panel is not an element or a kind. [Surface selection](../editor/surface-selection/spec.md) selects a panel by passing all its faces to an operation. |
-| Select Mesh | Mesh | Whole meshes and placed production cockpits. A cockpit is not a mesh; it is selected under this kind. |
+| Select Layer | Mesh | Whole [layers](../editor/mesh-selection/spec.md): meshes and placed production cockpits. |
 
 | Term | Rule |
 | --- | --- |
 | Selection | For each kind, a set of references to elements of that kind. It may be empty or hold any number of elements, each at most once, in the order they joined it. |
-| Current selection | The selection of the active mode's kind. Only it is shown and reported. Selection gestures change only that kind. Returning to a mode restores what it remembers, subject to Validity and the layer-change reset. |
+| Current selection | The selection of the active mode's kind. Only it is shown and reported. Selection gestures operate on that kind. Returning to a mode restores what it remembers, subject to Validity and the layer-change reset. |
 | Hover candidate | At most one element of the active kind that a tool has marked as its candidate. It is separate from the selection: setting or clearing it never changes what is selected, and no operation requires it. |
 
 | Operation | Effect on the current selection |
@@ -40,7 +40,7 @@ This spec defines the selection: its rules, the library that implements them and
 | Clear | It becomes empty; the mode does not change. |
 | Set or clear hover | Changes only the hover candidate. |
 | Set mode | The given mode becomes active, so the current selection is the one remembered for its kind. No kind's selection changes. |
-| Reset for a layer change | Clears the node and surface selections and hover, regardless of the active mode. The whole-part selection stays. |
+| Reset for a layer change | Clears the node and surface selections and any node or surface hover candidate, regardless of the active mode. The whole-layer selection and any layer hover candidate stay. |
 
 ### Architecture
 
@@ -101,7 +101,7 @@ The selection state records which mode is active; the tool that owns the modes d
 | Tool adoption | Every kind supports several elements under every operation. Whether a tool lets the designer select more than one, and how, is that tool's spec. |
 | Mirroring | A mirrored element and its twin are separate elements. Selecting one does not select the other. |
 | Validity | When the model changes, a reference whose element no longer exists drops out of every kind's selection and the hover candidate. References to surviving elements stay, whatever else about those elements changed. Linking and unlinking faces removes no element, so neither drops a reference. |
-| Hover lifetime | The hover candidate stays until a tool clears or replaces it, and clears when the mode or active layer changes. |
+| Hover lifetime | The hover candidate stays until a tool clears or replaces it or the mode changes. Changing the active layer clears only geometry hover. |
 | Portability | Selection and the hover candidate are not saved in the SVG master or the Markdown integration brief. |
 | Presentation | A surface that shows both draws the hover candidate distinctly from selected elements. Scale previews show neither. |
 
@@ -142,7 +142,7 @@ Feature: Selection
     Then the same three nodes are the selection and no face is shown as selected
 
   Scenario: See a change made from one surface on all others
-    Given Select Mesh is active with the primary mesh selected
+    Given Select Layer is active with the primary mesh selected
     When one workbench surface removes the mesh from the selection
     Then every workbench surface shows no selected mesh or cockpit
     When a different surface replaces the selection with the mesh

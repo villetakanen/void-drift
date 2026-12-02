@@ -1,3 +1,8 @@
+import {
+  COCKPIT_IDS,
+  COCKPITS,
+  type CockpitId,
+} from "@void-drift/design-system/cockpits";
 import { z } from "zod";
 
 export const HEIGHT_MIN = -12;
@@ -15,12 +20,24 @@ export const SLIDE_PERCENT_STEP = 5;
 // X is a node's distance from the centreline. A mirrored node keeps at least
 // MIRROR_X_MIN from it; a centreline node stays at x = 0.
 export const X_MIN = 0;
-export const X_MAX = 28;
+export const X_MAX = 64;
 export const X_STEP = 0.25;
 export const MIRROR_X_MIN = 0.25;
-export const Y_MIN = -32;
-export const Y_MAX = 32;
+export const Y_MIN = -64;
+export const Y_MAX = 64;
 export const Y_STEP = 0.25;
+export const COCKPIT_X_MIN = -X_MAX;
+export const COCKPIT_X_MAX = X_MAX;
+export const COCKPIT_Y_MIN = Y_MIN;
+export const COCKPIT_Y_MAX = Y_MAX;
+export const COCKPIT_STEP = 0.25;
+export const MESH_SCALE_MIN = 50;
+export const MESH_SCALE_MAX = 200;
+export const MESH_SCALE_STEP = 5;
+export const MESH_SCALE_REST = 100;
+export const MESH_MOVE_Y_MIN = -64;
+export const MESH_MOVE_Y_MAX = 64;
+export const MESH_MOVE_Y_STEP = 0.25;
 
 // A node's height: any finite z inside the range. The 0.5 step is a rule for
 // the values an edit sets, not for what the model can hold.
@@ -66,7 +83,7 @@ export const meshPartSchema = z.object({
 });
 export type MeshPart = z.infer<typeof meshPartSchema>;
 
-export const cockpitShipSchema = z.enum(["fighter", "scout", "wasp"]);
+export const cockpitIdSchema = z.enum(COCKPIT_IDS);
 
 // A placed production cockpit. It is drawn into the ship body but is not a
 // mesh and has no nodes or faces.
@@ -75,13 +92,13 @@ export const cockpitPartSchema = z.object({
   id: elementIdSchema,
   name: partNameSchema,
   // The production cockpit it shows.
-  ship: cockpitShipSchema,
+  cockpit: cockpitIdSchema,
   x: z.number().finite(),
   y: z.number().finite(),
 });
 export type CockpitPart = z.infer<typeof cockpitPartSchema>;
 // What drawing and hit-testing need of a placed cockpit.
-export type PlacedCockpit = Pick<CockpitPart, "ship" | "x" | "y">;
+export type PlacedCockpit = Pick<CockpitPart, "cockpit" | "x" | "y">;
 
 // Meshes and cockpits share one draw order, so they are one list of parts.
 export const modelPartSchema = z.discriminatedUnion("kind", [
@@ -127,13 +144,10 @@ export const panelSchema = z.object({
 export type Panel = z.infer<typeof panelSchema>;
 
 export const FIRST_MESH_NAME = "Hull";
-export const COCKPIT_NAMES: Record<
-  z.infer<typeof cockpitShipSchema>,
-  string
-> = {
-  fighter: "Aegis cockpit",
-  scout: "Daehan cockpit",
-  wasp: "LHI cockpit",
+export const COCKPIT_NAMES: Record<CockpitId, string> = {
+  aegis: COCKPITS.aegis.name,
+  daehan: COCKPITS.daehan.name,
+  lhi: COCKPITS.lhi.name,
 };
 
 // The default name of a new mesh: `Mesh N` for the smallest N from 2 up that no
@@ -170,9 +184,11 @@ function nameUnnamedParts(value: unknown): unknown {
       held.add(name);
       return { ...part, name };
     }
-    const ship = (part as { ship?: unknown }).ship;
-    return typeof ship === "string" && ship in COCKPIT_NAMES
-      ? { ...part, name: COCKPIT_NAMES[ship as keyof typeof COCKPIT_NAMES] }
+    const cockpit = cockpitIdSchema.safeParse(
+      (part as { cockpit?: unknown }).cockpit,
+    );
+    return cockpit.success
+      ? { ...part, name: COCKPIT_NAMES[cockpit.data] }
       : part;
   });
   return { ...(value as object), parts: next };

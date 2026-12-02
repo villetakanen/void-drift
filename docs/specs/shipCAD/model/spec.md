@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-12-01T18:48:59Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-02T09:30:43Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:56:35Z"
@@ -22,6 +22,9 @@ Those consumers stay consistent only if they agree on what the parts are, how a 
 | Ship body | The ship as the game draws it: its facets, each with a facet class, and the cockpits and other things drawn into it. The look is fake 3D: a facet's class stands for its virtual angle, and its colour comes from a colour map by class, not from 3D lighting. |
 | Model | ShipCAD's editable document that produces the ship body. It adds what only editing needs, such as nodes, mirror twins, panels, identities and order. |
 | Mesh | ShipCAD's word for a shape in the model with its own nodes and triangular faces. |
+| Layer | A mesh or a placed production cockpit in the model's draw order. A cockpit is not a mesh. |
+
+[Mesh stamps](mesh-stamps/spec.md) belong to a host mesh's artwork, not to the model's stack as separate layers.
 
 The model holds these parts.
 
@@ -29,7 +32,7 @@ The model holds these parts.
 | --- | --- | --- | --- |
 | Model | The whole document. It produces one ship body. | The workspace, which holds one. | Its meshes, cockpits, nodes, faces and panels, each in order. |
 | Mesh | A shape with its own nodes and triangular faces, such as the wings. It is drawn into the ship body, over or under the other meshes. | The model. | Identity and name. |
-| Cockpit | A placed production cockpit. It is drawn into the ship body but is not a mesh and has no nodes or faces. A model holds any number of cockpits, including none. | The model. | Identity, name, the production cockpit it shows and its `x` and `y`. |
+| Cockpit | A placed production cockpit. It is drawn into the ship body but is not a mesh and has no nodes or faces. A model holds any number of cockpits, including none. | The model. | Identity, name, Design System cockpit ID and centre position `x`, `y`. |
 | Node | A vertex of a mesh. | One mesh. | Identity, owning mesh, mirror twin (none for a centreline node), position `x`, `y`, `z`, and an optional edge lock. |
 | Face | A triangle spanning three nodes of one mesh. | The same mesh as its nodes. | Identity, owning mesh and its three nodes by identity, in outward `+z` winding. |
 | Panel | Faces of one mesh linked to stay in one plane. A flatness rule for editing; the ship body carries no panel. | The model. | The identities of its faces. |
@@ -45,7 +48,7 @@ Faces are stored and are not regenerated from the nodes by a rule. A stored face
 | A face's mirror twin | The face of the same mesh whose nodes are the twins of its nodes, a centreline node standing for itself. |
 | A panel's plane and its twin panel | Its faces and their twins, under [Panels](../editor/body-shaping/panels/spec.md). |
 | A node's panels | The panels of the faces it is a vertex of. |
-| Artwork outlines and bounds | The mesh's surviving faces and their nodes' positions, and the production cockpit geometry. Nodes that no face uses do not contribute to the artwork. |
+| Artwork outlines and bounds | The mesh's surviving faces and their nodes' positions, and the catalog's bow-up cockpit footprint translated to the stored centre. Nodes that no face uses do not contribute to the artwork. |
 
 Derived facts are never saved; they are recomputed from the stored facts.
 
@@ -64,8 +67,10 @@ The Zod schemas in [`packages/ship-cad/src/lib/model-schema.ts`](../../../../pac
 | Saved shape | Workspace autosave holds the model in this shape and restores it through the same schema. The SVG master and the integration brief are written from the model and never read back; the SVG master holds artwork and no model data. |
 | Stored facts only | The saved shape holds the stored facts in the parts table and no derived fact. |
 | Panels | The model holds its panels, each a set of two or more face identities. |
-| Coordinates | The model accepts finite coordinates within Body shaping's ranges and symmetry limits. Edit steps do not restrict stored coordinates: Panel flatness can set exact heights, and releasing an edge lock can leave a node off-step on any axis. Restore coordinates without snapping. |
-| Names | The schema accepts a mesh or cockpit saved without a name, because drafts saved before names existed hold none. Restore names such parts in the model's order: the model's first mesh takes `Hull`, any other mesh takes the default name of a new mesh at that point, and a cockpit takes its default name. A saved name that breaks the Name rule fails the schema. |
+| Node coordinates | The model accepts finite node coordinates within Body shaping's ranges and symmetry limits. Edit steps do not restrict stored coordinates: Panel flatness can set off-step heights, releasing an edge lock can leave any axis off-step, and a [mesh transform](../editor/mesh-selection/tool-options/spec.md#mesh-transform) can set off-step plan coordinates. Restore coordinates without snapping. |
+| Cockpit ID | Accept only `aegis`, `daehan` or `lhi` from the [Design System cockpit catalog](../../design-system/cockpits/spec.md). Legacy ship keys `fighter`, `scout` and `wasp` fail the model schema; reject those drafts under ShipCAD's [Opening model](../spec.md#constraints) rule. |
+| Cockpit coordinates | The stored centre `x`, `y` is in CAD units (`-y` forward, `+x` starboard) and locates the catalog stamp's `(0, 0)` origin. Accept any finite coordinate on each axis and restore it without snapping or clamping. |
+| Names | The schema accepts a mesh or cockpit saved without a name. Restore names such parts in the model's order: the model's first mesh takes `Hull`, any other mesh takes the default name of a new mesh at that point, and a cockpit takes its default name. A saved name that breaks the Name rule fails the schema. |
 | Restore | A restore from autosave parses the saved shape, applies the Validity rule below and redraws from the result. |
 
 ### Constraints
@@ -74,11 +79,11 @@ The Zod schemas in [`packages/ship-cad/src/lib/model-schema.ts`](../../../../pac
 | --- | --- |
 | Identity | Meshes, cockpits, nodes and faces each have an identity: an opaque, non-empty string, unique across the whole model whatever the element's kind. It is given when the element is made and never changes or passes to another element. Moving, reshaping, linking, reordering, saving and restoring keep it. Nothing reads meaning from its text; owner, mirror twin and a face's nodes are stored facts of their own. It is never an array index or a draw order. |
 | How identities are formed | A node's or face's identity is its owning mesh's identity joined to a name unique within that mesh, such as `body/nose`. A new identity never repeats one the model has held. |
-| Name | Each mesh and cockpit has a name: a display label of 1 to 32 characters without leading or trailing whitespace. It is not the identity. Nothing refers to an element by its name, names need not be unique, and renaming changes no other fact. The seeded mesh is named `Hull`. A new mesh is named `Mesh N`, with `N` the smallest whole number from 2 up such that no mesh in the model holds the name `Mesh N`. A cockpit is first named for the production cockpit it shows: `Aegis cockpit`, `Daehan cockpit` or `LHI cockpit`. [Mesh options](../editor/mesh-selection/tool-options/spec.md#renaming) owns renaming. |
+| Name | Each mesh and cockpit has a name: a display label of 1 to 32 characters without leading or trailing whitespace. It is not the identity. Nothing refers to an element by its name, names need not be unique, and renaming changes no other fact. The seeded mesh is named `Hull`. A new mesh is named `Mesh N`, with `N` the smallest whole number from 2 up such that no mesh in the model holds the name `Mesh N`. A cockpit is first named for the production cockpit it shows: `Aegis cockpit`, `Daehan cockpit` or `LHI cockpit`. The [Layers pane](../editor/mesh-selection/tool-options/spec.md#renaming) owns renaming. |
 | Panels have none | A panel has no identity. It is told from other panels by its faces, and nothing but the model refers to it. |
 | Reference | A reference names an element's kind (node, surface or mesh) and its identity. A face is the element of the surface kind. Meshes and cockpits are both referenced under the mesh kind. |
-| Order | The model keeps its meshes and cockpits together in one stable order, and its nodes and its faces each in one. The orders are stored. An edit to an element never moves it in that order, with one exception: [Mesh options](../editor/mesh-selection/tool-options/spec.md)' Raise and Lower commands move meshes and cockpits in theirs. Later elements draw over earlier ones, so a cockpit that shows above the meshes comes after them. Selection's traversal, hit-testing's topmost element and Panel flatness's node order all use this order. |
-| Empty mesh | A mesh can hold no faces, and a node can belong to no face. A model with no faces is valid if it meets the other validity rules. [Remove Face](../editor/remove-face/spec.md) can leave a mesh in this state, and Mesh options adds a mesh with no nodes and no faces. |
+| Order | The model keeps its meshes and cockpits together in one stable order, and its nodes and its faces each in one. The orders are stored. An edit to an element never moves it in that order, with one exception: the [Layers pane](../editor/mesh-selection/tool-options/spec.md)'s Raise and Lower commands move meshes and cockpits in theirs. Later elements draw over earlier ones, so a cockpit that shows above the meshes comes after them. Selection's traversal, hit-testing's topmost element and Panel flatness's node order all use this order. |
+| Empty mesh | A mesh can hold no faces, and a node can belong to no face. A model with no faces is valid if it meets the other validity rules. [Remove Face](../editor/remove-face/spec.md) can leave a mesh in this state, and the Layers pane's `Add mesh` command adds a mesh with no nodes and no faces. |
 | Mesh order | A mesh's nodes and faces sit together in the model's order, as one run of nodes and one run of faces. The runs come in the order of their meshes, so when a mesh moves in the mesh-and-cockpit order its runs move with it and the order inside each run stays. [Body shaping](../editor/body-shaping/spec.md) owns the order of the seeded mesh, whose first node is the nose. |
 | Validity | In any model: identities are unique; every node and face names a mesh in the model; a face's three nodes are different nodes of its own mesh; a node's mirror twin is a node of the same mesh that names it back; and every [panel](../editor/body-shaping/panels/spec.md) holds two or more faces of one mesh, shares no face with another panel, has its twin panel and is flat. Locks and their positions meet the [Edge locks](#edge-locks) rules. Positions also meet Body shaping's Symmetry, Ranges and Valid shape rules. A model that breaks any of these is not restored. |
 
@@ -102,10 +107,20 @@ Feature: Model
     And each face's shade step, each face's mirror twin and each panel's twin panel are computed from the restored nodes, faces and panels
 
   Scenario: Restore a draft saved without names
-    Given a saved draft holds one mesh and a Wasp cockpit, neither with a name, and is otherwise valid
+    Given a saved draft holds one mesh and an `lhi` cockpit, neither with a name, and is otherwise valid
     When I reopen ShipCAD
     Then the draft is restored with the mesh named Hull and the cockpit named LHI cockpit
     And every identity, position and order is as saved
+
+  Scenario: Restore a cockpit outside the editing range and off the step
+    Given a valid draft contains an `aegis` cockpit centred at `x = 100.12`, `y = -9.13`
+    When I reopen ShipCAD
+    Then the cockpit's centre remains at those exact coordinates
+
+  Scenario: Reject a legacy cockpit draft
+    Given storage is accessible and an otherwise valid draft contains a cockpit with the old ship key `wasp`
+    When I open ShipCAD
+    Then ShipCAD removes that draft and opens the seeded model without saving it
 
   Scenario: Reject a saved name that is too long
     Given a saved draft holds a mesh whose name is 33 characters long
@@ -122,6 +137,12 @@ Feature: Model
     When I reopen ShipCAD
     Then the same nodes are edge-locked to the same ordered anchors at the same ratio
     And both nodes are at their exact positions along the anchor segments
+
+  Scenario: Restore scaled mesh coordinates without snapping
+    Given I have scaled the seeded Hull to 105% and the workspace has autosaved
+    When I reload ShipCAD in the same browser
+    Then the wing tips are at `x = ±7.35`, `y = 13.65`
+    And the nose is at `y = -25.2`
 
   Scenario: Reject a saved lock with a locked anchor
     Given a saved draft contains an edge lock that uses another edge-locked node as an anchor

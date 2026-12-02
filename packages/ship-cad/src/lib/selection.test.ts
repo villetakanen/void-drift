@@ -624,7 +624,7 @@ describe("placed cockpit mesh selection", () => {
     kind: "cockpit" as const,
     id: "cockpit",
     name: "Cockpit",
-    ship: "fighter" as const,
+    cockpit: "aegis" as const,
     x: 0,
     y: 18,
   };
@@ -632,14 +632,14 @@ describe("placed cockpit mesh selection", () => {
   it("picks production silhouette above the body but misses its empty bounding corner", () => {
     expect(modelSchema.safeParse(withCockpit).success).toBe(true);
     expect(validateModel(withCockpit).valid).toBe(true);
-    // Gold trim extends 0.175 units beyond the fighter glass polygon.
-    expect(hitTestElement(withCockpit, { x: 3.1, y: 3 }, "mesh", 1)).toEqual(
+    // Gold trim extends beyond the Aegis glass polygon.
+    expect(hitTestElement(withCockpit, { x: 3.1, y: 18 }, "mesh", 1)).toEqual(
       ref("mesh", "cockpit"),
     );
-    expect(hitTestElement(withCockpit, { x: 0, y: 0 }, "mesh", 1)).toEqual(
+    expect(hitTestElement(withCockpit, { x: 0, y: 18 }, "mesh", 1)).toEqual(
       ref("mesh", "cockpit"),
     );
-    expect(hitTestElement(withCockpit, { x: 2.9, y: -7.9 }, "mesh", 1)).toEqual(
+    expect(hitTestElement(withCockpit, { x: 2.9, y: 10 }, "mesh", 1)).toEqual(
       ref("mesh", "body"),
     );
     expect(listElements(withCockpit, "mesh")).toEqual([

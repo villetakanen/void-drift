@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T04:50:25Z"
+  at: "2026-12-02T08:39:18Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T14:20:50Z"
@@ -15,7 +15,7 @@ Void Drift ship designers need to author low-poly models of ship bodies, judge t
 
 ## Blueprint
 
-ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship body artwork; it does not design standalone parts, fit loadouts or tune flight. It uses model, ship body and mesh as [Model](model/spec.md) defines them. See Model also for the parts, identities and saved shape of the document being authored, [Editor](editor/spec.md) for the stage and editing workflows, including [Add Face](editor/add-face/spec.md), [Remove Face](editor/remove-face/spec.md) and [Split Edge](editor/split-edge/spec.md) for building and cutting triangles, and [View](editor/view/spec.md) for zooming and panning the stage, [Previews](previews/spec.md) for judging the current ship at game scale, and [Selection](selection/spec.md) for how nodes, surfaces, meshes and cockpits are selected, with its [Selection tools](selection/tools/spec.md) for choosing among them.
+ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship body artwork; it does not design standalone parts, fit loadouts or tune flight. It uses model, ship body, mesh and layer as [Model](model/spec.md) defines them. See Model also for the parts, identities and saved shape of the document being authored, [Editor](editor/spec.md) for the stage and editing workflows, including [Add Face](editor/add-face/spec.md), [Remove Face](editor/remove-face/spec.md) and [Split Edge](editor/split-edge/spec.md) for building and cutting triangles, and [View](editor/view/spec.md) for zooming and panning the stage, [Previews](previews/spec.md) for judging the current ship at game scale, and [Selection](selection/spec.md) for how nodes, surfaces and whole layers are selected, with its [Selection tools](selection/tools/spec.md) for choosing among them.
 
 ### Architecture
 
@@ -28,7 +28,8 @@ flowchart LR
     Shell["apps/web · Astro shell"] -->|lists the integration| Route
     Editor -->|composes shared UI| DS["Design system"]
     Editor <-->|saves and restores the model draft| Local["Browser localStorage"]
-    CAD -->|reads production references| Mode["@void-drift/mode-a"]
+    CAD -->|reads cockpit masters and footprints| Catalog["@void-drift/design-system/cockpits"]
+    CAD -->|reads flight scale, Practice sky and fleet references| Mode["@void-drift/mode-a"]
     CAD -->|exports| SVG["Self-contained SVG master"]
     CAD -->|exports| Brief["Markdown integration brief"]
 ```
@@ -40,8 +41,8 @@ flowchart LR
 | Svelte editor | `packages/ship-cad/src/editor/` | Owns editing and model autosave. |
 | CAD logic | `packages/ship-cad/src/lib/` | Owns model geometry, artwork colormaps, selection rules and hit-testing, validation and file export. Does not import Svelte or Astro. |
 | Workbench UI | `packages/ship-cad/src/ui/` | May hold domain-free primitives built strictly with Svelte 5 Runes and `@void-drift/design-system` CSS tokens, with no ShipCAD domain imports, so they can be promoted cleanly to `@void-drift/design-system`. |
-| [Design system](../design-system/spec.md) | Shared UI boundary, independent of the game engine and Astro host | Owns the tokens, surfaces and controls ShipCAD composes. |
-| Game library | `packages/mode-a` | Owns production fleet art, cockpit references, flight scale and any ship later integrated into the game. |
+| [Design system](../design-system/spec.md) | Shared UI boundary, independent of the game engine and Astro host | Owns the tokens, surfaces and controls ShipCAD composes, and supplies the three approved bow-up [cockpit masters and footprints](../design-system/cockpits/spec.md) from `@void-drift/design-system/cockpits`. |
+| Game library | `packages/mode-a` | Supplies flight scale, Practice sky and production fleet references. Owns any ship later integrated into the game. |
 
 `apps/web` declares `@void-drift/ship-cad` as a `workspace:*` dependency and adds the package's integration to its Astro configuration. The route, the editor and the CAD logic live in that one pnpm workspace package. ShipCAD has no separate deployment.
 
@@ -79,8 +80,8 @@ Feature: ShipCAD
     Given this browser has no ShipCAD draft for this origin
     When I open /lab/ship-cad
     Then the seeded model opens with Select Node active and no node selected
-    When I activate Select Surface and then Select Mesh
-    Then no face and no mesh or cockpit is selected
+    When I activate Select Surface and then Select Layer
+    Then no face and no layer is selected
 
   Scenario: Author a model from a sketch
     Given I have a reference sketch behind the bow-up grid
@@ -89,11 +90,10 @@ Feature: ShipCAD
     And ShipCAD shades their faces automatically rather than asking me to paint each face
     And the sketch is visible for tracing but is not part of the model
 
-  Scenario: Place a production cockpit
-    Given I am editing a layered model
-    When I add an Aegis, Daehan or LHI cockpit
-    Then it appears above the model's meshes at its production size and orientation
-    And the LHI option uses the Wasp cockpit only
+  Scenario: Author with a production cockpit
+    Given I am editing a layered model in Select Layer
+    When I add a cockpit and choose LHI as its manufacturer
+    Then the stage shows the Design System LHI master in the cockpit's layer at its fixed production size and bow-up orientation
     And I can move or remove the cockpit but cannot scale or rotate it
 
   Scenario: Inspect the model beside the fleet

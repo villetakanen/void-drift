@@ -138,13 +138,11 @@ test("each tool shows its own options and keeps the node selection", async ({
   ).toHaveText(["Link", "Unlink"]);
   await expect(sheet.getByText("No options")).toHaveCount(0);
   await expect(zHeight).toHaveCount(0);
-  await rail("Select Mesh").click();
+  await rail("Select Layer").click();
+  await expect(sheet.getByRole("heading", { name: "Layers" })).toBeVisible();
   await expect(
-    sheet.getByRole("heading", { name: "Select Mesh" }),
-  ).toBeVisible();
-  await expect(
-    sheet.getByRole("group", { name: "Mesh options" }).getByRole("button"),
-  ).toHaveText(["Add mesh", "Raise", "Lower"]);
+    sheet.getByRole("group", { name: "Layers" }).getByRole("button"),
+  ).toHaveText(["Add mesh", "Add cockpit", "Raise", "Lower", "Remove cockpit"]);
   await expect(sheet.getByText("No options")).toHaveCount(0);
   await rail("Select Node").click();
   await expect(selected).toHaveText(["body/nose", "body/spine"]);
@@ -172,9 +170,33 @@ test("collapse and restore keep the tool and follow the selection", async ({
   await node("spine").click();
   await restore.click();
   await expect(zHeight).toHaveAttribute("aria-valuetext", "-2.0 u");
-  await expect(
-    page.getByRole("button", { name: "Collapse Tool options" }),
-  ).toBeFocused();
+  const collapse = page.getByRole("button", { name: "Collapse Tool options" });
+  await expect(collapse).toBeFocused();
+  await collapse.click();
+  await page.keyboard.press("m");
+  const layersStage = page.getByRole("listbox", { name: "Layers on stage" });
+  await expect(layersStage).toBeFocused();
+  await expect(collapse).toBeVisible();
+  const layers = page.getByRole("listbox", { name: "Layers", exact: true });
+  await expect(layers.getByRole("option", { selected: true })).toHaveCount(0);
+  const position = await layers.getAttribute("aria-activedescendant");
+  await collapse.click();
+  await page.keyboard.press("m");
+  await expect(layersStage).toBeFocused();
+  await expect(layers).toHaveAttribute(
+    "aria-activedescendant",
+    position as string,
+  );
+  await expect(layers.getByRole("option", { selected: true })).toHaveCount(0);
+  await collapse.click();
+  await rail("Select Layer").click();
+  await expect(rail("Select Layer")).toBeFocused();
+  await expect(collapse).toBeVisible();
+  await collapse.click();
+  await layersStage.focus();
+  await page.keyboard.press("m");
+  await expect(layersStage).toBeFocused();
+  await expect(collapse).toBeVisible();
 });
 
 test("Z height keeps its range keys and Escape, and S hands focus to the stage", async ({
@@ -252,7 +274,7 @@ test("X applies the closest valid position", async ({ page }) => {
   const box = await x.boundingBox();
   if (!box) throw new Error("X not laid out");
   await page.mouse.click(
-    box.x + 8 + ((box.width - 16) * 9) / 28,
+    box.x + 8 + ((box.width - 16) * 9) / 64,
     box.y + box.height / 2,
   );
   await expect(x).toHaveAttribute("aria-valuetext", "6.75 u");

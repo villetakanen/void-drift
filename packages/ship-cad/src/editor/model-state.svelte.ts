@@ -1,11 +1,24 @@
+import type { CockpitId } from "@void-drift/design-system/cockpits";
 import { type AddFacePoint, assessAddFace } from "../lib/add-face";
 import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
+import {
+  addCockpit,
+  moveCockpit,
+  removeCockpits,
+  setCockpitAxis,
+  setCockpitType,
+} from "../lib/cockpit";
 import {
   addMesh,
   type MeshMove,
   moveMeshes,
   renamePart,
 } from "../lib/mesh-order";
+import {
+  type MeshBaseline,
+  moveMeshesY,
+  scaleMeshesXY,
+} from "../lib/mesh-transform";
 import type { CockpitPart, Model, NodeAxis } from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
 import { editNodeAxis, setNodeSlide, unlockNodes } from "../lib/node-position";
@@ -126,6 +139,44 @@ export class ShipCadModelState {
     const id = `mesh-${crypto.randomUUID()}`;
     this.#commit(addMesh(this.#model, selected, id));
     return id;
+  }
+
+  addCockpit(selected: readonly string[], cockpit?: CockpitId): string {
+    const id = `cockpit-${crypto.randomUUID()}`;
+    this.#commit(addCockpit(this.#model, selected, id, cockpit));
+    return id;
+  }
+
+  setCockpitType(ids: readonly string[], cockpit: CockpitId) {
+    this.#commit(setCockpitType(this.#model, ids, cockpit));
+  }
+
+  setCockpitAxis(ids: readonly string[], axis: "x" | "y", value: number) {
+    this.#commit(setCockpitAxis(this.#model, ids, axis, value));
+  }
+
+  moveCockpit(id: string, x: number, y: number) {
+    this.#commit(moveCockpit(this.#model, id, x, y));
+  }
+
+  removeCockpits(ids: readonly string[]) {
+    this.#commit(removeCockpits(this.#model, ids));
+  }
+
+  scaleMeshesXY(ids: readonly string[], factor: number) {
+    this.#commit(scaleMeshesXY(this.#model, ids, factor));
+  }
+
+  scaleMeshesFrom(base: MeshBaseline, ids: readonly string[], factor: number) {
+    this.#commit(scaleMeshesXY(this.#model, ids, factor, base));
+  }
+
+  moveMeshesY(ids: readonly string[], delta: number) {
+    this.#commit(moveMeshesY(this.#model, ids, delta));
+  }
+
+  moveMeshesYFrom(base: MeshBaseline, ids: readonly string[], delta: number) {
+    this.#commit(moveMeshesY(this.#model, ids, delta, base));
   }
 
   // Raise or Lower: moves the selected meshes and cockpits one step.

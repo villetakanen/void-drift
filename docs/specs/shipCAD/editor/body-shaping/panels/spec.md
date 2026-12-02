@@ -54,7 +54,7 @@ Feature: Panels
     Then those two faces are a panel and their starboard twins are its twin panel
     And no node moves and the same two faces are selected
     And each panel's faces show one shade step
-    And Select Node, Select Mesh, the previews and the exported SVG artwork show no edge between the faces of a panel
+    And Select Node, Select Layer, the previews and the exported SVG artwork show no edge between the faces of a panel
 
   Scenario: Move the other faces onto the first-selected face's plane
     Given the seeded model with the nose at `z = 6` and every other node at `z = 0`

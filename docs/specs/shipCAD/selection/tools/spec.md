@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-01T17:12:03Z"
+  at: "2026-12-02T07:54:46Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T14:20:50Z"
@@ -11,7 +11,7 @@ verified:
 
 ## Context
 
-Ship designers choose whether they are working on a model's nodes, surfaces, or whole meshes and cockpits in [ShipCAD](../../spec.md), from the tool rail or the keyboard, without losing what they had selected in the other two.
+Ship designers choose whether they are working on a model's nodes, surfaces, or whole layers in [ShipCAD](../../spec.md), from the tool rail or the keyboard, without losing what they had selected in the other two.
 
 ## Blueprint
 
@@ -21,12 +21,12 @@ The selection tools are one feature: three mode tools that each do one thing to 
 | --- | --- | --- | --- | --- |
 | Selection mode | 1 | Select Node | Select Node, active in the [opening selection](../../spec.md#constraints) | `N` |
 | Selection mode | 2 | Select Surface | Select Surface | `S` |
-| Selection mode | 3 | Select Mesh | Select Mesh | `M` |
+| Selection mode | 3 | Select Layer | Whole-layer selection | `M` |
 | Build | 1 | [Add Face](../../editor/add-face/spec.md) | Select Node | `F` |
 | Build | 2 | [Remove Face](../../editor/remove-face/spec.md) | Select Surface | `R` |
 | Build | 3 | [Split Edge](../../editor/split-edge/spec.md) | Select Node | `E` |
 
-The tool surface has one active tool: a selection tool or a Build tool. A Build tool sets the mode in the table, which supplies its current selection and the kind of its hover candidate, but does not activate the corresponding selection tool. Where a ShipCAD spec says Select Node, Select Surface or Select Mesh is active, it means the tool, not just the mode.
+The tool surface has one active tool: a selection tool or a Build tool. A Build tool sets the mode in the table, which supplies its current selection and the kind of its hover candidate, but does not activate the corresponding selection tool. Where a ShipCAD spec says Select Node, Select Surface or Select Layer is active, it means the tool, not just the mode.
 
 The [Editor](../../editor/spec.md) and its mode specs own stage gestures, hover, clearing the selection and what the designer can select, edit and inspect in each mode.
 
@@ -51,7 +51,7 @@ Each icon is crisp inline geometric SVG drawn in the editor; ShipCAD loads no ic
 | Re-activation | Activating the tool that is already active changes neither the mode nor any selection. |
 | Shortcuts | `N`, `S`, `M`, `F`, `R` and `E` activate their tool from anywhere in the window, in either letter case. They are always on. |
 | Shortcut skips | A shortcut does nothing when the key event targets a text-entry control (an input other than range, button, checkbox or radio; a textarea; a select; contenteditable content), when Ctrl, Meta or Alt is held, when the key is auto-repeating, or when its tool is unavailable. Range, button, checkbox and radio inputs do not block it. |
-| Focus handoff | After activation: if focus was in either rail, it is on the chosen tool; if focus was on a stage control, it moves to the chosen tool's stage control; if focus was on a [Tool options](../../editor/tool-options/spec.md) control that the tool change removes, it moves to the chosen tool's stage control; anywhere else, focus stays where it was. |
+| Focus handoff | After activation: if focus was in either rail, it is on the chosen tool; if focus was on a stage control, it moves to the chosen tool's stage control; if focus was on a [Tool options](../../editor/tool-options/spec.md#constraints) control that activation removes, including its Restore control when Select Layer opens the sheet, it moves to the chosen tool's stage control; anywhere else, focus stays where it was. |
 
 ## Scenarios
 
@@ -61,7 +61,7 @@ Feature: Selection tools
   Scenario: Open on Select Node
     Given no mode has been chosen
     When the editor opens with ShipCAD's opening selection
-    Then the Selection mode rail lists Select Node, Select Surface and Select Mesh in that order with Select Node checked
+    Then the Selection mode rail lists Select Node, Select Surface and Select Layer in that order with Select Node checked
     And the Build rail below it lists Add Face, Remove Face and Split Edge in that order, all unchecked
 
   Scenario: Switch modes from the rail and the keyboard
@@ -69,26 +69,26 @@ Feature: Selection tools
     When I choose Select Surface on the rail
     Then Select Surface alone is active and checked
     When I press m
-    Then Select Mesh alone is active and checked
+    Then Select Layer alone is active and checked
     When I press N
     Then Select Node alone is active and checked
 
   Scenario: Return to what was selected in a mode
     Given Select Surface is active with two faces selected
-    When I activate Select Mesh and then Select Surface
+    When I activate Select Layer and then Select Surface
     Then the same two faces are the current selection
 
   Scenario: Activate a mode with nothing remembered
     Given Select Node is active and no face, mesh or cockpit is selected
     When I activate Select Surface
     Then Select Surface is active and no face is selected
-    When I activate Select Mesh
-    Then Select Mesh is active and no mesh or cockpit is selected
+    When I activate Select Layer
+    Then Select Layer is active and no layer is selected
 
   Scenario: Re-activate the active tool
-    Given Select Mesh is active and the selection has been cleared
-    When I activate Select Mesh again on the rail or press M
-    Then Select Mesh remains active and no mesh or cockpit is selected
+    Given Select Layer is active and the selection has been cleared
+    When I activate Select Layer again on the rail or press M
+    Then Select Layer remains active and no layer is selected
 
   Scenario: Follow a mode set from another surface
     Given Select Node is checked on the rail
@@ -130,8 +130,8 @@ Feature: Selection tools
     Then Select Node remains active
     When I press S with a range input focused
     Then Select Surface is active
-    When I hold N until it repeats and choose Select Mesh on the rail while still holding it
-    Then Select Mesh remains active
+    When I hold N until it repeats and choose Select Layer on the rail while still holding it
+    Then Select Layer remains active
 
   Scenario: Hand focus to the chosen tool or stage control
     Given Select Node is active
@@ -143,6 +143,8 @@ Feature: Selection tools
     Then focus is on the Add Face stage control
     When I press M while the Tool options collapse button has focus
     Then focus stays on that collapse button
+    When I collapse Tool options and press M with its Restore control focused
+    Then Tool options opens and focus moves to the Layers on stage selector
 
   Scenario: Move focus from a Tool options control the mode change removes
     Given Select Node is active with a node selected and the Z height slider focused

@@ -160,7 +160,7 @@ describe("validateModel", () => {
           kind: "cockpit",
           id: "a",
           name: "Cockpit",
-          ship: "fighter",
+          cockpit: "aegis",
           x: 0,
           y: 4,
         },
@@ -168,7 +168,7 @@ describe("validateModel", () => {
           kind: "cockpit",
           id: "b",
           name: "Cockpit",
-          ship: "scout",
+          cockpit: "daehan",
           x: 0,
           y: 10,
         },
@@ -204,7 +204,7 @@ describe("validateModel", () => {
           kind: "cockpit",
           id: id("nose"),
           name: "Cockpit",
-          ship: "wasp",
+          cockpit: "lhi",
           x: 0,
           y: 0,
         },
@@ -221,7 +221,7 @@ describe("validateModel", () => {
           kind: "cockpit",
           id: "body",
           name: "Cockpit",
-          ship: "fighter",
+          cockpit: "aegis",
           x: 0,
           y: 0,
         },
@@ -303,7 +303,7 @@ describe("validateModel", () => {
     expect(issues(withNodes(seed, { [id("nose")]: { x: 1 } }))).toEqual([
       `Centreline node off the centreline: ${id("nose")}`,
     ]);
-    expect(issues(withNodes(seed, { [id("nose")]: { y: -32.25 } }))).toEqual([
+    expect(issues(withNodes(seed, { [id("nose")]: { y: -64.25 } }))).toEqual([
       `Node out of range: ${id("nose")}`,
     ]);
     expect(issues(withNodes(seed, { [id("nose")]: { y: -24.1 } }))).toEqual([]);

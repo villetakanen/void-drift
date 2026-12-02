@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T04:48:22Z"
+  at: "2026-12-02T09:30:43Z"
 verified: []
 ---
 
@@ -37,7 +37,7 @@ Add Face is an editing tool on the Build rail. [Selection tools](../../selection
 | `Backspace` with the Add Face stage control focused | Drops the last pending point. |
 | Arrow keys, then `Enter`, with the Add Face stage control focused | Arrows move a keyboard position one `0.25` step in `x` or `y`; `Enter` places the point using normal position snapping and node reuse, without the wider pointer snap. The position starts at the last pending point, or at `x = 0`, `y = 0` without one. The preview follows whichever of the pointer and the keyboard position moved last. Space places nothing: it belongs to [View](../view/spec.md). |
 
-Normal position snapping rounds `x` and `y` to `0.25`-unit steps and clamps them to [Body shaping](../body-shaping/spec.md)'s ranges. After normal or centreline snapping, reuse the topmost drawn eligible node whose `x` and `y` exactly match the snapped position. As with direct hits, only the target mesh's nodes qualify. If no eligible node matches, use a new position at `z = 0`. The wider snap applies only to Add Face pointer placement and its preview; it changes neither the grid display nor other tools.
+Normal position snapping rounds `x` and `y` to `0.25`-unit steps and clamps both to [Body shaping](../body-shaping/spec.md#blueprint)'s signed bounds of `-64` to `64` CAD units. After normal or centreline snapping, reuse the topmost drawn eligible node whose `x` and `y` exactly match the snapped position. As with direct hits, only the target mesh's nodes qualify. If no eligible node matches, use a new position at `z = 0`. The wider snap applies only to Add Face pointer placement and its preview; it changes neither the grid display nor other tools.
 
 A stage click gives focus to the Add Face stage control. A click on a point that is already pending places nothing. The stage shows the nodes as Select Node does, with the selected nodes marked, and marks the pending points distinctly from both selected nodes and the hover candidate. It shows no shoulder handle.
 
@@ -138,8 +138,8 @@ Feature: Add Face
   Scenario Outline: Keep the screen-space snap and range clamp across zoom levels
     Given Add Face is active with the port transom pending at a view level of <level> CSS px per CAD unit
     And the view is panned so the aft limit is in view
-    When I point at `x = 0.2`, `y = 32.4` on empty stage, <distance> CSS px horizontally from the centreline
-    Then the preview ends at `x = <snapped x>`, `y = 32`
+    When I point at `x = 0.2`, `y = 64.4` on empty stage, <distance> CSS px horizontally from the centreline
+    Then the preview ends at `x = <snapped x>`, `y = 64`
 
     Examples:
       | level | distance | snapped x |
@@ -161,7 +161,8 @@ Feature: Add Face
     Then no face is made and Tool options showed `This face already exists.`
 
   Scenario: Add to the active mesh regardless of whole-part selection
-    Given the lower mesh is active and only the upper mesh is in the remembered whole-part selection
+    Given I selected the upper mesh, then Shift-added and Shift-removed the lower mesh
+    And the lower mesh is active with only the upper mesh selected
     When I activate Add Face and click where a node of each mesh overlaps
     Then the lower mesh's node is the pending point
     When I click a node of the upper mesh clear of every lower-mesh node
@@ -169,8 +170,9 @@ Feature: Add Face
 
   Scenario: Start a new strip after changing layers
     Given Add Face is active with two points pending on Hull and an empty fin mesh in the model
-    When I use Edit layer to activate the fin
-    Then Add Face stays active with zero points and no preview or hover mark
+    When I activate Select Layer and select the fin in the Layers list
+    And I return to Add Face
+    Then Add Face has zero points and no preview or hover mark
     When I place three valid new points
     Then the nodes and faces are added only to the fin
 

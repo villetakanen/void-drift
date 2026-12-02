@@ -16,7 +16,7 @@ it("selects only the active mesh even under overlapping artwork", () => {
         kind: "cockpit" as const,
         id: "cockpit",
         name: "Cockpit",
-        ship: "fighter" as const,
+        cockpit: "aegis" as const,
         x: 0,
         y: 0,
       },

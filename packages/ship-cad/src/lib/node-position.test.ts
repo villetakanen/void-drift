@@ -90,8 +90,8 @@ describe("setNodeAxis", () => {
     expect(at(set(["nose"], "z", 1.3), "nose").z).toBe(1.5);
     expect(at(set(["nose"], "z", 99), "nose").z).toBe(12);
     expect(at(set(["nose"], "z", -99), "nose").z).toBe(-12);
-    expect(at(set(["nose"], "y", -99), "nose").y).toBe(-32);
-    expect(at(set(["port-shoulder"], "x", 99), "port-shoulder").x).toBe(-28);
+    expect(at(set(["nose"], "y", -99), "nose").y).toBe(-64);
+    expect(at(set(["port-shoulder"], "x", 99), "port-shoulder").x).toBe(-64);
     expect(at(set(["port-shoulder"], "x", 10.1), "port-shoulder").x).toBe(-10);
   });
 

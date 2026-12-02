@@ -10,7 +10,7 @@ const cockpit = {
   kind: "cockpit",
   id: "cp",
   name: "Cockpit",
-  ship: "fighter",
+  cockpit: "aegis",
   x: 0,
   y: 0,
 } as const;

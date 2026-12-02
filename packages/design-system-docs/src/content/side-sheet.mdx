@@ -65,7 +65,7 @@ The host owns layout, available size, values, validation and effects. Set `--sid
 | Expanded | The named collapse button exposes `aria-expanded="true"` and `aria-controls`; the body scrolls independently. |
 | Collapsed | The named restore button exposes `aria-expanded="false"` and `aria-controls`; mounted content is hidden and excluded from Tab navigation. |
 
-Activating collapse moves focus to restore; activating restore focuses collapse. For standalone `SideSheet`, a host collapse that hides focused content also moves focus to restore, while a host-driven restore does not move focus. `SideSheetDock` owns its state; `initialOpen` sets only the initial state for each ID. Tab moves normally between the workspace and sheets, and Enter and Space activate the native buttons. There is no backdrop or focus trap; workspace interaction does not collapse sheets. Each control keeps its own keyboard behaviour.
+Activating collapse moves focus to restore; activating restore focuses collapse. For standalone `SideSheet`, a host collapse that hides focused content also moves focus to restore, while a host-driven restore does not move focus. `SideSheetDock` owns its state; `initialOpen` sets only the initial state for each ID. Its `restore(id)` instance method opens a sheet without moving focus; `isRestoreFocused(id)` reports whether that sheet's restore control has focus. Tab moves normally between the workspace and sheets, and Enter and Space activate the native buttons. There is no backdrop or focus trap; workspace interaction does not collapse sheets. Each control keeps its own keyboard behaviour.
 
 ## Consumed tokens
 

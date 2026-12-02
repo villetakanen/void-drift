@@ -1,0 +1,126 @@
+import { COCKPIT_IDS, getCockpit } from "@void-drift/design-system/cockpits";
+import { describe, expect, it } from "vitest";
+import { seedModel } from "./body";
+import {
+  addCockpit,
+  cockpitShapes,
+  hitCockpit,
+  moveCockpit,
+  removeCockpits,
+  setCockpitAxis,
+  setCockpitType,
+} from "./cockpit";
+import { addMesh } from "./mesh-order";
+import { modelSchema } from "./model-schema";
+
+describe("catalog footprints", () => {
+  it.each(COCKPIT_IDS)("translates and hits %s", (id) => {
+    const placed = { cockpit: id, x: 11, y: -7 };
+    const footprint = getCockpit(id).footprint;
+    const [shape] = cockpitShapes(placed);
+    expect(hitCockpit(placed, { x: 11, y: -7 })).toBe(true);
+    expect(hitCockpit(placed, { x: 30, y: 30 })).toBe(false);
+    if (footprint.kind === "circle") {
+      expect(shape).toHaveLength(64);
+      expect(shape[0]).toEqual({ x: 11 + footprint.radius, y: -7 });
+      const angle = Math.PI / 64;
+      expect(
+        hitCockpit(placed, {
+          x: 11 + (footprint.radius - 0.0001) * Math.cos(angle),
+          y: -7 + (footprint.radius - 0.0001) * Math.sin(angle),
+        }),
+      ).toBe(true);
+      expect(
+        hitCockpit(placed, { x: 11 + footprint.radius + 0.001, y: -7 }),
+      ).toBe(false);
+    } else {
+      expect(shape).toEqual(
+        footprint.points.map(([x, y]) => ({ x: x + 11, y: y - 7 })),
+      );
+      expect(hitCockpit(placed, shape[0])).toBe(true);
+    }
+  });
+});
+
+describe("cockpit model edits", () => {
+  const seed = addMesh(seedModel(), [], "fin");
+  it("inserts above the latest selected layer or at the end and rejects reused identities", () => {
+    const model = addCockpit(seed, ["fin", "body"], "c");
+    expect(model.parts.map((p) => p.id)).toEqual(["body", "fin", "c"]);
+    expect(
+      addCockpit(seed, ["body"], "c", "lhi").parts.map((p) => p.id),
+    ).toEqual(["body", "c", "fin"]);
+    expect(addCockpit(seed, [], "c").parts[2]).toEqual({
+      kind: "cockpit",
+      id: "c",
+      cockpit: "aegis",
+      name: "Aegis cockpit",
+      x: 0,
+      y: 0,
+    });
+    for (const id of ["", "body", seed.nodes[0].id, seed.faces[0].id])
+      expect(() => addCockpit(seed, [], id)).toThrow();
+  });
+  it("changes default names but preserves custom names and ignores meshes", () => {
+    let model = addCockpit(seed, [], "a");
+    model = addCockpit(model, [], "b", "lhi");
+    model = {
+      ...model,
+      parts: model.parts.map((p) =>
+        p.id === "b" ? { ...p, name: "Nose glass" } : p,
+      ),
+    };
+    const next = setCockpitType(model, ["a", "b", "body", "unknown"], "daehan");
+    expect(next.parts.slice(-2)).toMatchObject([
+      { cockpit: "daehan", name: "Daehan cockpit" },
+      { cockpit: "daehan", name: "Nose glass" },
+    ]);
+    expect(modelSchema.safeParse(next).success).toBe(true);
+    expect(setCockpitType(next, ["a"], "daehan")).toBe(next);
+  });
+  it("snaps and clamps each axis, without changing other parts or the other axis", () => {
+    const model = addCockpit(seed, [], "a");
+    const x = setCockpitAxis(model, ["a", "body"], "x", -100);
+    expect(x.parts.at(-1)).toMatchObject({ x: -64, y: 0 });
+    const y = setCockpitAxis(x, ["a"], "y", 1.13);
+    expect(y.parts.at(-1)).toMatchObject({ x: -64, y: 1.25 });
+    const moved = moveCockpit(y, "a", 100, -100);
+    expect(moved.parts.at(-1)).toMatchObject({ x: 64, y: -64 });
+    expect(moveCockpit(moved, "unknown", 0, 0)).toBe(moved);
+    expect(() => setCockpitAxis(model, ["a"], "x", NaN)).toThrow();
+    expect(() => moveCockpit(model, "a", 0, Infinity)).toThrow();
+    expect(modelSchema.safeParse(moved).success).toBe(true);
+  });
+  it("removes only named cockpits", () => {
+    const model = addCockpit(addCockpit(seed, [], "a"), [], "b");
+    const next = removeCockpits(model, ["a", "body", "missing"]);
+    expect(next.parts.map((p) => p.id)).toEqual(["body", "fin", "b"]);
+    expect(removeCockpits(next, ["body"])).toBe(next);
+  });
+  it("restores finite off-range positions but rejects legacy ship drafts", () => {
+    const model = addCockpit(seed, [], "a");
+    const part = model.parts.at(-1);
+    expect(
+      modelSchema
+        .parse({
+          ...model,
+          parts: [
+            ...model.parts.slice(0, -1),
+            { ...part, x: 100.12, y: -9.13 },
+          ],
+        })
+        .parts.at(-1),
+    ).toMatchObject({ x: 100.12, y: -9.13 });
+    for (const ship of ["fighter", "scout", "wasp"]) {
+      expect(
+        modelSchema.safeParse({
+          ...model,
+          parts: [
+            ...model.parts.slice(0, -1),
+            { kind: "cockpit", id: "a", ship, x: 0, y: 0 },
+          ],
+        }).success,
+      ).toBe(false);
+    }
+  });
+});

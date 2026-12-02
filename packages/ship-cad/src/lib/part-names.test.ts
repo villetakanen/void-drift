@@ -29,16 +29,16 @@ describe("default names", () => {
 });
 
 describe("restore without names", () => {
-  it("names the first mesh Hull, others by default and cockpits by ship", () => {
+  it("names the first mesh Hull, others by default and cockpits by manufacturer", () => {
     const seed = seedModel();
     const saved = unnamed(seed);
     saved.parts.push(
       { kind: "mesh", id: "fin" },
       { kind: "mesh", id: "plate", name: "Mesh 2" },
       { kind: "mesh", id: "tail" },
-      { kind: "cockpit", id: "c1", ship: "wasp", x: 0, y: 0 },
-      { kind: "cockpit", id: "c2", ship: "fighter", x: 0, y: 0 },
-      { kind: "cockpit", id: "c3", ship: "scout", x: 0, y: 0 },
+      { kind: "cockpit", id: "c1", cockpit: "lhi", x: 0, y: 0 },
+      { kind: "cockpit", id: "c2", cockpit: "aegis", x: 0, y: 0 },
+      { kind: "cockpit", id: "c3", cockpit: "daehan", x: 0, y: 0 },
     );
     const model = modelSchema.parse(saved);
     expect(model.parts.map((part) => [part.id, part.name])).toEqual([

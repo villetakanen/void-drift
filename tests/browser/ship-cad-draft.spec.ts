@@ -41,11 +41,11 @@ test("fixture and failed writes leave the previous draft intact", async ({
   const before = await page.evaluate((key) => localStorage.getItem(key), key);
   expect(before).toBeTruthy();
   await page.goto("/lab/ship-cad-selection-fixture/");
-  await page.getByRole("radio", { name: "Select Mesh" }).click();
+  await page.getByRole("radio", { name: "Select Layer" }).click();
   await expect(
     page
-      .getByRole("listbox", { name: "Model meshes" })
-      .getByRole("option", { name: "cockpit", exact: true }),
+      .getByRole("listbox", { name: "Layers on stage" })
+      .getByRole("option", { name: "Aegis cockpit", exact: true }),
   ).toHaveCount(1);
   await page.getByRole("radio", { name: "Select Node" }).click();
   await page.getByRole("slider", { name: "Shoulder half-width" }).press("Home");

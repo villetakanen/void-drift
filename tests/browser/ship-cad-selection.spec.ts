@@ -21,7 +21,7 @@ test("every ShipCAD surface shows the one selection", async ({ page }) => {
   const toolbar = page.getByRole("group", { name: "ShipCAD tools" });
   const modes = toolbar.getByRole("radiogroup", { name: "Selection mode" });
   await expect(modes).toHaveCount(1);
-  const names = ["Select Node", "Select Surface", "Select Mesh"];
+  const names = ["Select Node", "Select Surface", "Select Layer"];
   await expect(modes.getByRole("radio")).toHaveCount(names.length);
   for (const [index, name] of names.entries())
     await expect(modes.getByRole("radio").nth(index)).toHaveAccessibleName(
@@ -36,24 +36,24 @@ test("every ShipCAD surface shows the one selection", async ({ page }) => {
 
   await rail("Select Surface").click();
   await expect(selectedIn("Model surfaces")).toHaveCount(0);
-  await rail("Select Mesh").click();
-  await expect(selectedIn("Model meshes")).toHaveCount(0);
+  await rail("Select Layer").click();
+  await expect(selectedIn("Layers on stage")).toHaveCount(0);
 
   // Clicking inside the body on the stage selects it; Escape clears it.
-  const meshes = page.getByRole("listbox", { name: "Model meshes" });
-  const bodyOption = meshes.getByRole("option", { name: /^Primary body/ });
+  const meshes = page.getByRole("listbox", { name: "Layers on stage" });
+  const bodyOption = meshes.getByRole("option", { name: "Hull" });
   await meshes.click({ position: await stagePoint(meshes, 0, -10) });
   await expect(bodyOption).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Escape");
   await expect(bodyOption).toHaveAttribute("aria-selected", "false");
 
-  // Re-activating the active Select Mesh tool, on the rail or with M,
+  // Re-activating the active Select Layer tool, on the rail or with M,
   // changes no selection.
-  await rail("Select Mesh").click();
-  await expect(rail("Select Mesh")).toBeChecked();
+  await rail("Select Layer").click();
+  await expect(rail("Select Layer")).toBeChecked();
   await expect(bodyOption).toHaveAttribute("aria-selected", "false");
   await page.keyboard.press("m");
-  await expect(rail("Select Mesh")).toBeChecked();
+  await expect(rail("Select Layer")).toBeChecked();
   await expect(bodyOption).toHaveAttribute("aria-selected", "false");
 
   // A surface selection survives a visit to Select Node.
@@ -76,7 +76,7 @@ test("every ShipCAD surface shows the one selection", async ({ page }) => {
 const rail = (page: Page, name: string) =>
   page.getByRole("radio", { name, exact: true });
 const checkedOnly = async (page: Page, name: string) => {
-  for (const other of ["Select Node", "Select Surface", "Select Mesh"])
+  for (const other of ["Select Node", "Select Surface", "Select Layer"])
     await expect(rail(page, other)).toBeChecked({ checked: other === name });
 };
 
@@ -88,7 +88,7 @@ test("modes switch from the rail and the keyboard, and keep their selections", a
   await rail(page, "Select Surface").click();
   await checkedOnly(page, "Select Surface");
   await page.keyboard.press("m");
-  await checkedOnly(page, "Select Mesh");
+  await checkedOnly(page, "Select Layer");
   await page.keyboard.press("N");
   await checkedOnly(page, "Select Node");
 
@@ -99,7 +99,7 @@ test("modes switch from the rail and the keyboard, and keep their selections", a
   await surfaces.focus();
   await page.keyboard.press("End");
   await expect(lastFace).toHaveAttribute("aria-selected", "true");
-  await rail(page, "Select Mesh").click();
+  await rail(page, "Select Layer").click();
   await rail(page, "Select Surface").click();
   await expect(lastFace).toHaveAttribute("aria-selected", "true");
 });
@@ -121,7 +121,7 @@ test("a mode shortcut hands focus to the chosen tool or stage control", async ({
   const collapse = page.getByRole("button", { name: "Collapse Tool options" });
   await collapse.focus();
   await page.keyboard.press("M");
-  await checkedOnly(page, "Select Mesh");
+  await checkedOnly(page, "Select Layer");
   await expect(collapse).toBeFocused();
 });
 
@@ -294,16 +294,18 @@ test("mesh selection keeps overlapping cockpit and body independently reachable"
   page,
 }) => {
   await page.goto("/lab/ship-cad-selection-fixture");
-  await rail(page, "Select Mesh").click();
-  const stage = page.getByRole("listbox", { name: "Model meshes" });
+  await rail(page, "Select Layer").click();
+  const stage = page.getByRole("listbox", { name: "Layers on stage" });
   const box = await stage.boundingBox();
   if (!box) throw new Error("Missing stage");
   const origin = await stagePoint(stage, 0, 0);
   const x = box.x + origin.x;
   const y = box.y + origin.y;
-  const cockpit = stage.getByRole("option", { name: "cockpit" });
-  const body = stage.getByRole("option", { name: "Primary body" });
+  const cockpit = stage.getByRole("option", { name: "Aegis cockpit" });
+  const body = stage.getByRole("option", { name: "Hull" });
   const cockpitShape = stage.locator('[data-mesh-id="cockpit"] polygon');
+  const status = page.getByRole("status").filter({ hasText: "Active layer:" });
+  await expect(status).toHaveText("Active layer: Hull");
   await expect(cockpitShape).not.toHaveClass(/selected|hovered/);
   await page.mouse.move(x, y);
   await expect(cockpitShape).toHaveClass(/hovered/);
@@ -311,6 +313,12 @@ test("mesh selection keeps overlapping cockpit and body independently reachable"
   await page.mouse.click(x, y);
   await expect(cockpit).toHaveAttribute("aria-selected", "true");
   await expect(cockpitShape).toHaveClass(/selected/);
+  await expect(cockpitShape).toHaveClass(/hovered/);
+  await expect(status).toHaveText("Active layer: Aegis cockpit");
+  // Panning after selecting must re-hit-test the stationary pointer.
+  await page.mouse.wheel(0, 80);
+  await expect(cockpitShape).not.toHaveClass(/hovered/);
+  await page.mouse.wheel(0, -80);
   await expect(cockpitShape).toHaveClass(/hovered/);
   await page.mouse.move(box.x - 10, box.y + 5);
   await expect(cockpitShape).toHaveClass(/selected/);
@@ -332,13 +340,16 @@ test("mesh selection keeps overlapping cockpit and body independently reachable"
   await page.keyboard.press("ArrowUp");
   await expect(body).toHaveAttribute("aria-selected", "true");
   await expect(cockpit).toHaveAttribute("aria-selected", "false");
+  await expect(status).toHaveText("Active layer: Hull");
   await page.keyboard.down("Shift");
   await page.mouse.click(x, y);
   await page.keyboard.up("Shift");
   await expect(stage.locator(".frame")).toHaveCount(2);
+  await expect(status).toHaveText("Active layer: Aegis cockpit");
   await expect(body).toHaveAttribute("aria-selected", "true");
   await expect(cockpit).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Escape");
+  await expect(status).toHaveText("Active layer: Aegis cockpit");
   await page.keyboard.press("Enter");
   await expect(cockpit).toHaveAttribute("aria-selected", "true");
   // Shift-deselecting the last mesh keeps the keyboard position.
@@ -346,6 +357,7 @@ test("mesh selection keeps overlapping cockpit and body independently reachable"
   await page.mouse.click(x, y);
   await page.keyboard.up("Shift");
   await expect(cockpit).toHaveAttribute("aria-selected", "false");
+  await expect(status).toHaveText("Active layer: Aegis cockpit");
   await page.keyboard.press("Space");
   await expect(cockpit).toHaveAttribute("aria-selected", "false");
   await page.keyboard.press("Enter");
@@ -368,7 +380,8 @@ test("mesh selection keeps overlapping cockpit and body independently reachable"
   await page.mouse.move(x, y);
   await expect(cockpitShape).toHaveClass(/hovered/);
   await rail(page, "Select Surface").click();
-  await rail(page, "Select Mesh").click();
+  await expect(status).toHaveText("Active layer: Aegis cockpit");
+  await rail(page, "Select Layer").click();
   await expect(cockpit).toHaveAttribute("aria-selected", "true");
   await expect(stage.locator(".hovered")).toHaveCount(0);
 });

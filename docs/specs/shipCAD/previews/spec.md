@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:33:54Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-02T08:39:18Z"
 verified: []
 ---
 
@@ -18,6 +18,8 @@ A separate Zoom previews [ToolToggleRail](../../design-system/toolbar/spec.md) s
 Visible panes overlay the editor area in a vertical column in 1×, 2×, 4×, 8× order, with equal widths and differing heights. The first visible pane starts at the top right, 16 CSS px below the editor's top edge, with 8 CSS px between adjacent visible panes.
 
 The panes show the current ship through the [game renderer](../../game/render/spec.md), with the [Practice flight sky](../../game/render/flight-sky/spec.md) as the only backdrop. The images contain just the ship and sky, without captions, editor marks or flight instruments.
+
+All four panes draw meshes and placed production cockpits in the [Model's shared layer order](../model/spec.md#constraints). Where they overlap, a mesh above a cockpit covers it and a cockpit above a mesh covers the mesh. Use the fixed production size of each [Design System cockpit master](../../design-system/cockpits/spec.md) and apply the same Mode A flight scale (`BUILD_FLIGHT_SCALE`) to the whole model. Visible panes update live as the designer adds, changes the manufacturer of, moves, reorders or removes a cockpit.
 
 Each pane uses one fixed [Speed camera](../../game/camera/speed-camera/spec.md) zoom level. The scale measures displayed CSS pixels per world unit and is independent of pane dimensions, display pixel density and editor magnification.
 
@@ -43,8 +45,17 @@ Feature: Previews
     Given all four zoom previews are visible in Select Node
     When I change the model's geometry
     Then all four previews show the model and its updated shading live at their respective scales
-    When I switch to Select Surface and then Select Mesh
+    When I switch to Select Surface and then Select Layer
     Then all four previews remain visible without selection or hover marks
+
+  Scenario: Inspect cockpit edits at every flight zoom
+    Given all four zoom previews are visible and Select Layer is active
+    When I add a cockpit above a mesh, change its manufacturer and drag it across the mesh
+    Then every preview shows the chosen production master moving above the mesh at its own flight zoom
+    When I raise the mesh above the cockpit
+    Then the mesh covers the cockpit where they overlap in every preview
+    When I select and remove the cockpit
+    Then no preview shows the cockpit
 
   Scenario: Hide and restore one zoom preview
     Given all four zoom previews are visible

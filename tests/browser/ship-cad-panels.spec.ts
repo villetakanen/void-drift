@@ -82,7 +82,7 @@ test("Surface options link and unlink the selection and follow it", async ({
   // Only Select Surface draws inner edges.
   await s.rail("Select Node").click();
   await expect(s.innerEdges).toHaveCount(0);
-  await s.rail("Select Mesh").click();
+  await s.rail("Select Layer").click();
   await expect(s.innerEdges).toHaveCount(0);
   await s.rail("Select Surface").click();
   await expect(s.innerEdges).toHaveCount(2);

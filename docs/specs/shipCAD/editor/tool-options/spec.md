@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-12-01T18:38:27Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-02T08:21:56Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -15,13 +15,13 @@ Tool options is the pane of the [Editor](../spec.md)'s right-docked side sheet. 
 
 ## Blueprint
 
-The `Tool options` sheet occupies the [right-hand Standard dock](../../../design-system/side-sheet/spec.md#standard) and collapses to the dock's shared restore toolbar. The options pane fills the space above [Backdrop](../backdrop/spec.md), the sheet's last section. When its options overflow, the pane scrolls on its own and Backdrop stays at the bottom. The pane is titled with the active tool, as [Selection tools](../../selection/tools/spec.md) define it, and holds that tool's options.
+The `Tool options` sheet occupies the [right-hand Standard dock](../../../design-system/side-sheet/spec.md#standard) and collapses to the dock's shared restore toolbar. The options pane fills the space above [Backdrop](../backdrop/spec.md), the sheet's last section. When its options overflow, the pane scrolls on its own and Backdrop stays at the bottom. The pane holds the active tool's options. Its section title matches the [active tool name](../../selection/tools/spec.md), except that Select Layer uses `Layers`.
 
 | Active tool | Pane content |
 | --- | --- |
 | Select Node | [Node options](../node-selection/tool-options/spec.md). |
 | Select Surface | [Surface options](../surface-selection/tool-options/spec.md). |
-| Select Mesh | [Mesh options](../mesh-selection/tool-options/spec.md). |
+| Select Layer | The [Layers pane](../mesh-selection/tool-options/spec.md). |
 | Add Face | The status line [Add Face](../add-face/spec.md#constraints) defines. |
 | Remove Face | The instruction line [Remove Face](../remove-face/spec.md#blueprint) defines. |
 | Split Edge | The instruction or refusal line [Split Edge](../split-edge/spec.md#aim-and-preview) defines. |
@@ -32,11 +32,11 @@ The option rules hold for every tool's option that edits the selected elements. 
 
 | Rule | Behaviour |
 | --- | --- |
-| Shared selection | The pane reads the active mode and the current [Selection](../../selection/spec.md) and changes neither. It follows them whichever workbench surface sets them. |
+| Shared selection | The pane follows the active mode and current [Selection](../../selection/spec.md) whichever workbench surface sets them. Pane inputs change the selection only as their tool specs define, and do not change the mode. |
 | Value shown | With one element selected, or several that share the value, an option shows that value. With selected elements at differing values, it shows `Mixed` in place of a number and its knob sits at their mean, snapped to the option's step with halves rounding up; keyboard steps start from there. With nothing selected, the option stays in the pane, disabled and without a value. |
 | Edit | Changing an option sets every selected element to the option's one value as it moves. The stage and [Previews](../../previews/spec.md) follow each change. |
 | Keyboard | A range option keeps its native keys: arrow keys move by its step, and `Home` and `End` go to its limits. Those keys and `Escape` in an option change neither the mode nor the selection. Mode shortcuts still act from a range option; [Selection tools](../../selection/tools/spec.md) own the focus handoff when the mode change removes the focused option. |
-| Collapsed sheet | The pane hides and returns with the sheet. On restore it shows the options for the tool and selection current at that moment. |
+| Collapsed sheet | The pane hides and returns with the sheet. On restore it shows the options for the tool and selection current at that moment. Explicit activation or reactivation of Select Layer on the rail or with `M` restores the sheet under the normal [focus handoff](../../selection/tools/spec.md#constraints), without changing the active editing layer, the remembered layer selection or its keyboard position. The shared `Restore Tool options` control also restores the sheet. |
 
 ## Scenarios
 
@@ -48,8 +48,8 @@ Feature: Tool options
     Then the pane is titled Select Node, holds the Node options and fills the sheet above Backdrop
     When I choose Select Surface on the rail
     Then the pane is titled Select Surface and holds the Surface options
-    When I choose Select Mesh on the rail
-    Then the pane is titled Select Mesh and holds the Mesh options
+    When I choose Select Layer on the rail
+    Then the section title is Layers and the pane shows the layer list and commands
     And the pane still fills the sheet above Backdrop, which stays at the bottom
     When I choose Select Node on the rail
     Then the same two nodes are selected and the Node options show their values
@@ -67,4 +67,28 @@ Feature: Tool options
     Then the spine node is selected and Tool options stays collapsed
     When I restore Tool options from the toolbar
     Then the pane shows the Node options with the spine node's values
+
+  Scenario: Read the editing target while changing layers with Tool options collapsed
+    Given Select Layer has stage focus, Hull is active and Tool options is collapsed
+    When I select the fin on the stage with the keyboard
+    Then the status names the fin, the stage keeps focus and Tool options stays collapsed
+    When I press N
+    Then Select Node offers only the fin's nodes and the status still names the fin
+    And Tool options stays collapsed
+
+  Scenario: Open Layers by changing tools with the keyboard
+    Given Select Surface has stage focus, Tool options is collapsed and the remembered layer selection holds two layers
+    When I press M
+    Then Tool options opens on Layers with the same two layers selected
+    And focus moves to the Layers on stage selector
+
+  Scenario: Open Layers by reactivating Select Layer
+    Given Select Layer is active with two layers selected and Tool options is collapsed
+    When I choose Select Layer again on the rail
+    Then Tool options opens on Layers with the same two layers selected
+    And focus is on Select Layer in the rail
+    When I collapse Tool options, focus the stage selector and press M
+    Then Tool options opens on Layers with the same selection and stage focus is retained
+    When I collapse Tool options again and use the shared Restore Tool options control
+    Then Tool options opens on Layers with neither the selection nor the active editing layer changed
 ```

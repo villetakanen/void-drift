@@ -17,7 +17,7 @@ const pos = (x: number, y: number): AddFacePoint => ({
 
 describe("Add Face", () => {
   it("snaps and clamps positions", () => {
-    expect(snapAddFacePosition({ x: 0.2, y: 40 })).toEqual({ x: 0.25, y: 32 });
+    expect(snapAddFacePosition({ x: 0.2, y: 70 })).toEqual({ x: 0.25, y: 64 });
   });
   it("adds a detached mirrored pair, retaining point identities and winding", () => {
     const model = seedModel();
