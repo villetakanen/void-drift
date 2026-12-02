@@ -15,11 +15,22 @@ import {
   renamePart,
 } from "../lib/mesh-order";
 import {
+  addMeshStamp,
+  type MeshStampPatch,
+  removeMeshStamp,
+  updateMeshStamp,
+} from "../lib/mesh-stamps";
+import {
   type MeshBaseline,
   moveMeshesY,
   scaleMeshesXY,
 } from "../lib/mesh-transform";
-import type { CockpitPart, Model, NodeAxis } from "../lib/model-schema";
+import type {
+  CockpitPart,
+  MeshStamp,
+  Model,
+  NodeAxis,
+} from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
 import { editNodeAxis, setNodeSlide, unlockNodes } from "../lib/node-position";
 import type { FlatnessChoice } from "../lib/panel-flatness";
@@ -139,6 +150,22 @@ export class ShipCadModelState {
     const id = `mesh-${crypto.randomUUID()}`;
     this.#commit(addMesh(this.#model, selected, id));
     return id;
+  }
+
+  addMeshStamp(meshId: string, input: Omit<MeshStamp, "id">): string | null {
+    const id = `stamp-${crypto.randomUUID()}`;
+    const next = addMeshStamp(this.#model, meshId, { ...input, id });
+    if (next === this.#model) return null;
+    this.#commit(next);
+    return id;
+  }
+
+  updateMeshStamp(meshId: string, id: string, patch: MeshStampPatch): void {
+    this.#commit(updateMeshStamp(this.#model, meshId, id, patch));
+  }
+
+  removeMeshStamp(meshId: string, id: string): void {
+    this.#commit(removeMeshStamp(this.#model, meshId, id));
   }
 
   addCockpit(selected: readonly string[], cockpit?: CockpitId): string {

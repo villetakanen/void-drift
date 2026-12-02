@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T09:30:43Z"
+  at: "2026-12-02T10:22:12Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:56:35Z"
@@ -11,7 +11,7 @@ verified:
 
 ## Context
 
-The model is the editable document a designer authors in [ShipCAD](../spec.md). It is the source of the ship body: the ship as the game draws it. The model holds what is drawn, which is meshes and placed production cockpits, and adds what only editing needs, such as nodes, mirror twins, panels, identities and order. Everything else in ShipCAD reads or refers to the model. [Selection](../selection/spec.md) refers to its elements, [Panels](../editor/body-shaping/panels/spec.md) refer to its faces, workspace autosave saves and restores it, and the SVG master, which is the ship body's artwork, and the Markdown integration brief are exported from it.
+The model is the editable document a designer authors in [ShipCAD](../spec.md). It is the source of the ship body: the ship as the game draws it. The model holds what is drawn: meshes, their stamps and placed production cockpits. It adds what only editing needs, such as nodes, mirror twins, panels, identities and order. Everything else in ShipCAD reads or refers to the model. [Selection](../selection/spec.md) refers to its elements, [Panels](../editor/body-shaping/panels/spec.md) refer to its faces, workspace autosave saves and restores it, and the SVG master, which is the ship body's artwork, and the Markdown integration brief are exported from it.
 
 Those consumers stay consistent only if they agree on what the parts are, how a part is told from another, in what order the parts come and which facts are saved. This spec is that one definition. The editing rules stay with the specs that own them.
 
@@ -31,7 +31,8 @@ The model holds these parts.
 | Part | What it is | Belongs to | Stored facts |
 | --- | --- | --- | --- |
 | Model | The whole document. It produces one ship body. | The workspace, which holds one. | Its meshes, cockpits, nodes, faces and panels, each in order. |
-| Mesh | A shape with its own nodes and triangular faces, such as the wings. It is drawn into the ship body, over or under the other meshes. | The model. | Identity and name. |
+| Mesh | A shape with its own nodes and triangular faces, such as the wings. It is drawn into the ship body, over or under the other meshes. | The model. | Identity, name and its stamps in draw order. |
+| Mesh stamp | Imported artwork drawn on its host's surfaces. | One mesh. | The artwork itself, without an external asset dependency, and its centre in CAD `x`, `y`, rotation and size. |
 | Cockpit | A placed production cockpit. It is drawn into the ship body but is not a mesh and has no nodes or faces. A model holds any number of cockpits, including none. | The model. | Identity, name, Design System cockpit ID and centre position `x`, `y`. |
 | Node | A vertex of a mesh. | One mesh. | Identity, owning mesh, mirror twin (none for a centreline node), position `x`, `y`, `z`, and an optional edge lock. |
 | Face | A triangle spanning three nodes of one mesh. | The same mesh as its nodes. | Identity, owning mesh and its three nodes by identity, in outward `+z` winding. |
@@ -48,6 +49,7 @@ Faces are stored and are not regenerated from the nodes by a rule. A stored face
 | A face's mirror twin | The face of the same mesh whose nodes are the twins of its nodes, a centreline node standing for itself. |
 | A panel's plane and its twin panel | Its faces and their twins, under [Panels](../editor/body-shaping/panels/spec.md). |
 | A node's panels | The panels of the faces it is a vertex of. |
+| A mesh stamp's surface alignment | Its saved placement and the host mesh's current surfaces under [Mesh stamps](mesh-stamps/spec.md). |
 | Artwork outlines and bounds | The mesh's surviving faces and their nodes' positions, and the catalog's bow-up cockpit footprint translated to the stored centre. Nodes that no face uses do not contribute to the artwork. |
 
 Derived facts are never saved; they are recomputed from the stored facts.
@@ -83,6 +85,7 @@ The Zod schemas in [`packages/ship-cad/src/lib/model-schema.ts`](../../../../pac
 | Panels have none | A panel has no identity. It is told from other panels by its faces, and nothing but the model refers to it. |
 | Reference | A reference names an element's kind (node, surface or mesh) and its identity. A face is the element of the surface kind. Meshes and cockpits are both referenced under the mesh kind. |
 | Order | The model keeps its meshes and cockpits together in one stable order, and its nodes and its faces each in one. The orders are stored. An edit to an element never moves it in that order, with one exception: the [Layers pane](../editor/mesh-selection/tool-options/spec.md)'s Raise and Lower commands move meshes and cockpits in theirs. Later elements draw over earlier ones, so a cockpit that shows above the meshes comes after them. Selection's traversal, hit-testing's topmost element and Panel flatness's node order all use this order. |
+| Stamp order | Draw each mesh's stamps over its faces in the mesh's saved stamp order, later stamps over earlier ones. Draw the stamped mesh as one layer in the model's order. |
 | Empty mesh | A mesh can hold no faces, and a node can belong to no face. A model with no faces is valid if it meets the other validity rules. [Remove Face](../editor/remove-face/spec.md) can leave a mesh in this state, and the Layers pane's `Add mesh` command adds a mesh with no nodes and no faces. |
 | Mesh order | A mesh's nodes and faces sit together in the model's order, as one run of nodes and one run of faces. The runs come in the order of their meshes, so when a mesh moves in the mesh-and-cockpit order its runs move with it and the order inside each run stays. [Body shaping](../editor/body-shaping/spec.md) owns the order of the seeded mesh, whose first node is the nose. |
 | Validity | In any model: identities are unique; every node and face names a mesh in the model; a face's three nodes are different nodes of its own mesh; a node's mirror twin is a node of the same mesh that names it back; and every [panel](../editor/body-shaping/panels/spec.md) holds two or more faces of one mesh, shares no face with another panel, has its twin panel and is flat. Locks and their positions meet the [Edge locks](#edge-locks) rules. Positions also meet Body shaping's Symmetry, Ranges and Valid shape rules. A model that breaks any of these is not restored. |

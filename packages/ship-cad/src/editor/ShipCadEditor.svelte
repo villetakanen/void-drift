@@ -20,6 +20,7 @@ import {
 } from "../lib/add-face";
 import { faceCentroid } from "../lib/body";
 import { canMove, type MeshMove } from "../lib/mesh-order";
+import { projectMeshStamp } from "../lib/mesh-stamp-projection";
 import { captureMeshBaseline, type MeshBaseline } from "../lib/mesh-transform";
 import { fillGroups, resolveFaces } from "../lib/model";
 import {
@@ -66,6 +67,7 @@ import {
   surfaceUnit,
   unitStop,
 } from "../lib/surface-units";
+import { toSvgMaster } from "../lib/svg-master";
 import {
   dragView,
   emptyWheelZoom,
@@ -88,6 +90,7 @@ import { BackdropState } from "./backdrop-state.svelte";
 import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import { openDraft, saveDraft } from "./draft-storage";
 import FlightPreview from "./FlightPreview.svelte";
+import { importStamp } from "./import-stamp";
 import {
   type NodeDrag,
   SHOULDER_HANDLE_NODE,
@@ -96,6 +99,7 @@ import {
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
 import { hitSplitEdge } from "./split-edge-placement";
 import { intersects, stageGeometry } from "./stage-geometry";
+import { StampImages } from "./stamp-images";
 
 let {
   cockpits = [],
@@ -319,6 +323,25 @@ const toolGroups = $derived([
 const shoulderWidth = $derived(modelState.shoulderWidth);
 // Every face with its derived vertices, side, shade step and colour.
 const faces = $derived(resolveFaces(model));
+// Match the SVG master's ordered per-mesh faces, independently of fill grouping.
+const projectedStamps = $derived.by(() => {
+  const result = new Map<
+    string,
+    { dataUrl: string; pieces: ReturnType<typeof projectMeshStamp> }[]
+  >();
+  for (const part of model.parts) {
+    if (part.kind !== "mesh" || !part.stamps?.length) continue;
+    const meshFaces = faces.filter((face) => face.mesh === part.id);
+    result.set(
+      part.id,
+      part.stamps.map((stamp) => ({
+        dataUrl: stamp.dataUrl,
+        pieces: projectMeshStamp(meshFaces, stamp),
+      })),
+    );
+  }
+  return result;
+});
 // The faces as the previews fill them: each panel as one shape.
 const previewGroups = $derived(fillGroups(model, faces));
 const previewItemsOrdered = $derived(
@@ -328,9 +351,105 @@ const previewItemsOrdered = $derived(
       : {
           kind: "mesh" as const,
           groups: previewGroups.filter((group) => group[0]?.mesh === part.id),
+          stamps: projectedStamps.get(part.id) ?? [],
         },
   ),
 );
+const stampImages = new StampImages();
+let stampVersion = $state(0);
+let selectedStampId = $state<string | null>(null);
+let stampError = $state("");
+let importGeneration = 0;
+let editorMounted = true;
+const selectedStamp = $derived(
+  activeLayer?.kind === "mesh"
+    ? activeLayer.stamps?.find((stamp) => stamp.id === selectedStampId)
+    : undefined,
+);
+$effect(() => {
+  stampImages.retain(
+    model.parts.flatMap((part) =>
+      part.kind === "mesh"
+        ? (part.stamps ?? []).map((stamp) => stamp.dataUrl)
+        : [],
+    ),
+  );
+});
+$effect(() => {
+  const unsubscribe = stampImages.subscribe(() => stampVersion++);
+  return () => {
+    editorMounted = false;
+    importGeneration++;
+    unsubscribe();
+    stampImages.clear();
+  };
+});
+async function chooseStamp(event: Event) {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file || activeLayer?.kind !== "mesh" || !geometryFaces.length) return;
+  const meshId = activeLayer.id;
+  const generation = ++importGeneration;
+  stampError = "";
+  try {
+    const image = await importStamp(file);
+    if (!editorMounted) return;
+    const relevant = () =>
+      generation === importGeneration &&
+      activeLayerId === meshId &&
+      selection.mode === "mesh";
+    const face = resolveFaces(model, meshId)[0];
+    if (!face) {
+      if (relevant()) stampError = "Could not add artwork to this mesh.";
+      return;
+    }
+    const centre = faceCentroid(face);
+    const xs = face.vertices.map((v) => v.x);
+    const ys = face.vertices.map((v) => v.y);
+    const size = Math.max(
+      0.5,
+      Math.min(
+        Math.max(...xs) - Math.min(...xs),
+        Math.max(...ys) - Math.min(...ys),
+      ) * 0.6,
+    );
+    const ratio = image.width / image.height;
+    const id = modelState.addMeshStamp(meshId, {
+      name:
+        file.name.replace(/\s+/g, " ").trim().slice(0, 32).trim() || "Artwork",
+      dataUrl: image.dataUrl,
+      x: centre.x,
+      y: centre.y,
+      width: size * Math.min(1, ratio),
+      height: size * Math.min(1, 1 / ratio),
+      rotation: 0,
+    });
+    if (relevant()) {
+      if (id) selectedStampId = id;
+      else stampError = "Could not add artwork to this mesh.";
+    }
+  } catch {
+    if (
+      editorMounted &&
+      generation === importGeneration &&
+      activeLayerId === meshId &&
+      selection.mode === "mesh"
+    )
+      stampError =
+        "Could not import this PNG or SVG. Check its format and size.";
+  }
+}
+function downloadMaster() {
+  const url = URL.createObjectURL(
+    new Blob([toSvgMaster(model)], { type: "image/svg+xml" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "ship.svg";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 let cockpitImageVersion = $state(0);
 $effect(() => subscribeCockpitImages(() => cockpitImageVersion++));
 // A DOM id derived from an element id by a stable, collision-free mapping:
@@ -906,6 +1025,9 @@ function switchLayer(id: string | null, handoff = true) {
   if (id !== null && !model.parts.some((part) => part.id === id)) return;
   const focused = document.activeElement;
   activeLayerId = id;
+  importGeneration++;
+  selectedStampId = null;
+  stampError = "";
   selection.clearGeometry();
   lastNodeId = "";
   lastFaceId = "";
@@ -1036,6 +1158,7 @@ function placePoint(point: AddFacePoint) {
   keyboardPosition = { x: pos.x, y: pos.y };
 }
 async function activateMode(next: Tool) {
+  if (next !== "mesh") importGeneration++;
   if (next === "split-edge" && (buildTools[2].disabled || splittingEdge))
     return;
   if (next === "add-face" && buildTools[0].disabled) return;
@@ -1619,6 +1742,7 @@ function draw(
       ctx.stroke();
     }
     ctx.restore();
+    stampImages.draw(ctx, projectedStamps.get(part.id) ?? []);
   }
   ctx.restore();
 }
@@ -1701,6 +1825,7 @@ $effect(() => {
 $effect(() => {
   const dpr = devicePixelRatio.current ?? 1;
   cockpitImageVersion;
+  stampVersion;
   if (editorCanvas)
     draw(editorCanvas, stageWidth, stageHeight, editorScale, dpr);
 });
@@ -1901,16 +2026,40 @@ $effect(() => {
       <canvas bind:this={editorCanvas} aria-hidden="true"></canvas>
       <div class="flight-previews">
         {#if visiblePreviews.includes("1x")}
-          <FlightPreview items={previewItemsOrdered} zoom={0.5} height={80} />
+          <FlightPreview
+            {stampImages}
+            {stampVersion}
+            items={previewItemsOrdered}
+            zoom={0.5}
+            height={80}
+          />
         {/if}
         {#if visiblePreviews.includes("2x")}
-          <FlightPreview items={previewItemsOrdered} zoom={1} height={104} />
+          <FlightPreview
+            {stampImages}
+            {stampVersion}
+            items={previewItemsOrdered}
+            zoom={1}
+            height={104}
+          />
         {/if}
         {#if visiblePreviews.includes("4x")}
-          <FlightPreview items={previewItemsOrdered} zoom={2} height={128} />
+          <FlightPreview
+            {stampImages}
+            {stampVersion}
+            items={previewItemsOrdered}
+            zoom={2}
+            height={128}
+          />
         {/if}
         {#if visiblePreviews.includes("8x")}
-          <FlightPreview items={previewItemsOrdered} zoom={4} height={152} />
+          <FlightPreview
+            {stampImages}
+            {stampVersion}
+            items={previewItemsOrdered}
+            zoom={4}
+            height={152}
+          />
         {/if}
       </div>
       <div class="bow" aria-hidden="true">BOW ↑</div>
@@ -2674,6 +2823,96 @@ $effect(() => {
                   >
                 {/if}
               </div>
+              <h3>Artwork</h3>
+              <label class="stamp-picker"
+                >Import PNG or SVG
+                <input
+                  type="file"
+                  accept="image/png,image/svg+xml,.png,.svg"
+                  disabled={activeLayer?.kind !== "mesh" ||
+                    !geometryFaces.length}
+                  onchange={chooseStamp}
+                >
+              </label>
+              {#if stampError}
+                <p class="refusal" role="status">{stampError}</p>
+              {/if}
+              {#if activeLayer?.kind === "mesh" && activeLayer.stamps?.length}
+                <label class="stamp-field"
+                  >Stamp
+                  <select
+                    value={selectedStampId ?? ""}
+                    onchange={(event) =>
+                      (selectedStampId = event.currentTarget.value || null)}
+                  >
+                    <option value="">Select artwork</option>
+                    {#each activeLayer.stamps as stamp (stamp.id)}
+                      <option value={stamp.id}>{stamp.name}</option>
+                    {/each}
+                  </select>
+                </label>
+              {/if}
+              {#if selectedStamp && activeLayer?.kind === "mesh"}
+                {#each [
+                  ["x", "X"],
+                  ["y", "Y"],
+                  ["rotation", "Rotation (clockwise °)"],
+                  ["width", "Width"],
+                  ["height", "Height"],
+                ] as const as [key, label]}
+                  <label class="stamp-field"
+                    >{label}
+                    <input
+                      type="number"
+                      step="any"
+                      min={key === "width" || key === "height"
+                        ? 0.01
+                        : undefined}
+                      value={selectedStamp[key]}
+                      onchange={(event) => {
+                        const value = event.currentTarget.valueAsNumber;
+                        if (
+                          Number.isFinite(value) &&
+                          activeLayer?.kind === "mesh"
+                        )
+                          modelState.updateMeshStamp(
+                            activeLayer.id,
+                            selectedStamp.id,
+                            {
+                              [key]: value,
+                            },
+                          );
+                        event.currentTarget.value = String(selectedStamp[key]);
+                      }}
+                    >
+                  </label>
+                {/each}
+                <ActionGroup label="Artwork options"
+                  ><button
+                    type="button"
+                    class="btn btn-normal"
+                    onclick={() => {
+                      if (activeLayer?.kind === "mesh")
+                        modelState.removeMeshStamp(
+                          activeLayer.id,
+                          selectedStamp.id,
+                        );
+                      selectedStampId = null;
+                    }}
+                  >
+                    Remove artwork
+                  </button></ActionGroup
+                >
+              {/if}
+              <ActionGroup label="Export"
+                ><button
+                  type="button"
+                  class="btn btn-normal"
+                  onclick={downloadMaster}
+                >
+                  Download SVG master
+                </button></ActionGroup
+              >
               <h3>Cockpit</h3>
               <div>
                 Manufacturer
@@ -2847,6 +3086,18 @@ $effect(() => {
   {/snippet}
 </WorkbenchShell>
 <style>
+.stamp-picker,
+.stamp-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-block: var(--spacing-sm);
+}
+.stamp-field input,
+.stamp-field select,
+.stamp-picker input {
+  max-width: 100%;
+}
 .storage-warning {
   position: absolute;
   z-index: 10;

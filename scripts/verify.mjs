@@ -1,23 +1,18 @@
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import {
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readlinkSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
 
 import { verificationUrls } from "../packages/core/src/lib/schemas/verification-ports.mjs";
+import { fingerprint } from "./verification-source.mjs";
 import { runBackend } from "./verify-backend.mjs";
 import { selectSteps } from "./verify-selection.mjs";
 
 const modes = { "--quick": "quick", "--changed": "changed" };
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && !modes[args[0]])) {
-  throw new Error("Usage: node scripts/verify.mjs [--quick | --changed]");
+const failFast = args[0] === "--changed" && args[1] === "--fail-fast";
+if (args.length > (failFast ? 2 : 1) || (args.length && !modes[args[0]])) {
+  throw new Error(
+    "Usage: node scripts/verify.mjs [--quick | --changed [--fail-fast]]",
+  );
 }
 const mode = modes[args[0]] ?? "full";
 const browserUrls = verificationUrls();
@@ -38,33 +33,6 @@ function git(...args) {
   if (result.status !== 0)
     throw new Error(result.stderr || "Git evidence unavailable");
   return result.stdout.trimEnd();
-}
-
-function fingerprint() {
-  const hash = createHash("sha256");
-  const files = git(
-    "ls-files",
-    "-z",
-    "--cached",
-    "--others",
-    "--exclude-standard",
-  )
-    .split("\0")
-    .filter(Boolean);
-  for (const file of [...new Set(files)].sort()) {
-    hash.update(file).update("\0");
-    try {
-      if (lstatSync(file).isSymbolicLink()) {
-        hash.update("<symlink>").update(readlinkSync(file));
-      } else {
-        hash.update(readFileSync(file));
-      }
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-      hash.update("<deleted>");
-    }
-  }
-  return hash.digest("hex");
 }
 
 function list(...args) {
@@ -105,7 +73,7 @@ const report = {
   revision: git("rev-parse", "HEAD"),
   branch: git("branch", "--show-current"),
   workingTree: git("status", "--short"),
-  sourceFingerprint: fingerprint(),
+  sourceFingerprint: fingerprint(git),
   node: process.version,
   platform: `${process.platform}/${process.arch}`,
   steps: [],
@@ -126,6 +94,12 @@ for (const name of selectedSteps) {
     const backend = await runBackend(directory);
     report.backendLifecycle = backend.lifecycle;
     report.steps.push(...backend.steps);
+    if (
+      failFast &&
+      (backend.lifecycle.status !== "passed" ||
+        backend.steps.some((step) => step.status !== "passed"))
+    )
+      break;
     continue;
   }
   console.log(`Running ${name}…`);
@@ -153,12 +127,17 @@ for (const name of selectedSteps) {
   };
   report.steps.push(step);
   console.log(`${step.status.toUpperCase()}: ${name} (${log})`);
+  if (failFast && step.status !== "passed") break;
 }
 
+report.notRunSteps = selectedSteps.filter(
+  (name) => !report.steps.some((step) => step.command === `pnpm run ${name}`),
+);
 report.finishedAt = new Date().toISOString();
-report.sourceUnchanged = fingerprint() === report.sourceFingerprint;
+report.sourceUnchanged = fingerprint(git) === report.sourceFingerprint;
 report.selectedChecksPassed =
   report.sourceUnchanged &&
+  report.notRunSteps.length === 0 &&
   (report.backendLifecycle?.status ?? "passed") === "passed" &&
   report.steps.every((step) => step.status === "passed");
 report.passed = mode === "full" && report.selectedChecksPassed;

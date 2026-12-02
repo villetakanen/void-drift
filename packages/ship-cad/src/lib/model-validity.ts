@@ -4,6 +4,7 @@ import {
   HEIGHT_MIN,
   MIRROR_X_MIN,
   type Model,
+  modelElements,
   X_MAX,
   Y_MAX,
   Y_MIN,
@@ -20,7 +21,7 @@ export type ModelValidity = { valid: boolean; issues: string[] };
 function structureIssues(model: Model): string[] {
   const issues: string[] = [];
   const seen = new Set<string>();
-  for (const { id } of [...model.parts, ...model.nodes, ...model.faces]) {
+  for (const { id } of modelElements(model)) {
     if (seen.has(id)) issues.push(`Duplicate identity: ${id}`);
     seen.add(id);
   }

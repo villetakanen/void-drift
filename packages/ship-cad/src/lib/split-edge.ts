@@ -1,4 +1,10 @@
-import type { Model, ModelFace, ModelNode, Vertex } from "./model-schema";
+import {
+  type Model,
+  type ModelFace,
+  type ModelNode,
+  modelElements,
+  type Vertex,
+} from "./model-schema";
 import { validateModel } from "./model-validity";
 
 export type SplitEdge = readonly [string, string];
@@ -120,9 +126,7 @@ export function previewSplitEdge(
     });
   if (!candidates.length)
     return refuse("No on-step position fits between these endpoints.");
-  const used = new Set(
-    [...model.parts, ...model.nodes, ...model.faces].map((item) => item.id),
-  );
+  const used = new Set(modelElements(model).map((item) => item.id));
   const mesh = a.mesh;
   const pointAt = (start: ModelNode, end: ModelNode, t: number): Vertex => ({
     x: start.x + t * (end.x - start.x),

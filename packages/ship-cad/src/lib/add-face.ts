@@ -3,6 +3,7 @@ import {
   type Model,
   type ModelFace,
   type ModelNode,
+  modelElements,
   X_MAX,
   X_STEP,
   Y_MAX,
@@ -70,9 +71,7 @@ export function assessAddFace(
   if (!model.parts.some((part) => part.kind === "mesh" && part.id === mesh))
     throw new RangeError(`Unknown mesh: ${mesh}`);
   if (!token) throw new RangeError("An identity token is required");
-  const used = new Set(
-    [...model.parts, ...model.nodes, ...model.faces].map((item) => item.id),
-  );
+  const used = new Set(modelElements(model).map((item) => item.id));
   let serial = 0;
   const id = () => {
     const next = `${mesh}/${token}/${++serial}`;

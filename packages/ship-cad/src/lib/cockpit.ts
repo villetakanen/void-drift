@@ -10,6 +10,7 @@ import {
   cockpitIdSchema,
   cockpitPartSchema,
   type Model,
+  modelElements,
   type PlacedCockpit,
 } from "./model-schema";
 
@@ -72,11 +73,7 @@ export function addCockpit(
   cockpit: CockpitId = "aegis",
 ): Model {
   if (!id) throw new RangeError("An identity is required");
-  if (
-    [...model.parts, ...model.nodes, ...model.faces].some(
-      (item) => item.id === id,
-    )
-  )
+  if (modelElements(model).some((item) => item.id === id))
     throw new RangeError(`Identity already in use: ${id}`);
   cockpitIdSchema.parse(cockpit);
   const part = cockpitPartSchema.parse({

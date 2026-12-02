@@ -75,11 +75,98 @@ export const partNameSchema = z
     message: "A name has no leading or trailing whitespace",
   });
 
+// Local draft limits for import controls. Length includes the data URL prefix;
+// dimensions are positive CAD units, rotation is clockwise degrees.
+export const MESH_STAMP_DATA_URL_MAX = 2_000_000;
+export const MESH_STAMP_ASSET_BUDGET = 3_000_000;
+export const MESH_STAMP_COUNT_MAX = 100;
+export const MESH_STAMP_SIZE_MAX = 10000;
+// Check the PNG container, not image pixels or CRCs; decoding remains the browser's job.
+function isPngDataUrl(url: string): boolean {
+  const prefix = "data:image/png;base64,";
+  if (!url.startsWith(prefix)) return false;
+  const encoded = url.slice(prefix.length);
+  if (
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
+      encoded,
+    )
+  )
+    return false;
+  try {
+    const bytes = atob(encoded);
+    if (btoa(bytes) !== encoded || bytes.slice(0, 8) !== "\x89PNG\r\n\x1a\n")
+      return false;
+    const u32 = (i: number) =>
+      bytes.charCodeAt(i) * 0x1000000 +
+      (bytes.charCodeAt(i + 1) << 16) +
+      (bytes.charCodeAt(i + 2) << 8) +
+      bytes.charCodeAt(i + 3);
+    let offset = 8;
+    let imageData = false;
+    let first = true;
+    while (offset + 12 <= bytes.length) {
+      const length = u32(offset);
+      const type = bytes.slice(offset + 4, offset + 8);
+      const end = offset + 12 + length;
+      if (end > bytes.length) return false;
+      if (first) {
+        if (
+          type !== "IHDR" ||
+          length !== 13 ||
+          !u32(offset + 8) ||
+          !u32(offset + 12)
+        )
+          return false;
+        const depth = bytes.charCodeAt(offset + 16);
+        const color = bytes.charCodeAt(offset + 17);
+        const depths: Record<number, number[]> = {
+          0: [1, 2, 4, 8, 16],
+          2: [8, 16],
+          3: [1, 2, 4, 8],
+          4: [8, 16],
+          6: [8, 16],
+        };
+        if (
+          !depths[color]?.includes(depth) ||
+          bytes.charCodeAt(offset + 18) !== 0 ||
+          bytes.charCodeAt(offset + 19) !== 0 ||
+          bytes.charCodeAt(offset + 20) > 1
+        )
+          return false;
+        first = false;
+      } else if (type === "IHDR") return false;
+      if (type === "IDAT" && length > 0) imageData = true;
+      if (type === "IEND")
+        return length === 0 && imageData && end === bytes.length;
+      offset = end;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+export const meshStampSchema = z.object({
+  id: elementIdSchema,
+  name: partNameSchema,
+  dataUrl: z
+    .string()
+    .max(MESH_STAMP_DATA_URL_MAX)
+    .refine(isPngDataUrl, "Expected an embedded PNG"),
+  x: z.number().finite(),
+  y: z.number().finite(),
+  width: z.number().finite().positive().max(MESH_STAMP_SIZE_MAX),
+  height: z.number().finite().positive().max(MESH_STAMP_SIZE_MAX),
+  rotation: z.number().finite(),
+});
+export type MeshStamp = z.infer<typeof meshStampSchema>;
+
 // A mesh: a shape with its own nodes and triangular faces.
 export const meshPartSchema = z.object({
   kind: z.literal("mesh"),
   id: elementIdSchema,
   name: partNameSchema,
+  stamps: z.array(meshStampSchema).max(MESH_STAMP_COUNT_MAX).optional(),
 });
 export type MeshPart = z.infer<typeof meshPartSchema>;
 
@@ -202,5 +289,36 @@ const storedModelSchema = z.object({
   faces: z.array(modelFaceSchema),
   panels: z.array(panelSchema),
 });
-export const modelSchema = z.preprocess(nameUnnamedParts, storedModelSchema);
+export const modelSchema = z.preprocess(
+  nameUnnamedParts,
+  storedModelSchema.refine(
+    (model) => stampAssetLength(model) <= MESH_STAMP_ASSET_BUDGET,
+    "Stamp assets exceed the draft budget",
+  ),
+);
 export type Model = z.infer<typeof storedModelSchema>;
+
+export function modelElements(model: Model): { id: string }[] {
+  return [
+    ...model.parts,
+    ...model.nodes,
+    ...model.faces,
+    ...model.parts.flatMap((part) =>
+      part.kind === "mesh" ? (part.stamps ?? []) : [],
+    ),
+  ];
+}
+
+export function stampAssetLength(model: Model): number {
+  return model.parts.reduce(
+    (total, part) =>
+      total +
+      (part.kind === "mesh"
+        ? (part.stamps ?? []).reduce(
+            (sum, stamp) => sum + stamp.dataUrl.length,
+            0,
+          )
+        : 0),
+    0,
+  );
+}

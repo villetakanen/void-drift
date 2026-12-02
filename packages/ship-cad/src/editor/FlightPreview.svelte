@@ -11,6 +11,7 @@ import type { ResolvedFace } from "../lib/model";
 import type { PlacedCockpit } from "../lib/model-schema";
 import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
+import type { ProjectedStamp, StampImages } from "./stamp-images";
 
 // Faces in fill groups: a panel's faces fill as one shape, so no inner edge
 // shows.
@@ -18,13 +19,21 @@ let {
   items,
   zoom,
   height,
+  stampImages,
+  stampVersion,
 }: {
   items: (
-    | { kind: "mesh"; groups: ResolvedFace[][] }
+    | {
+        kind: "mesh";
+        groups: ResolvedFace[][];
+        stamps: readonly ProjectedStamp[];
+      }
     | { kind: "cockpit"; part: PlacedCockpit }
   )[];
   zoom: number;
   height: number;
+  stampImages: StampImages;
+  stampVersion: number;
 } = $props();
 let imageVersion = $state(0);
 $effect(() => subscribeCockpitImages(() => imageVersion++));
@@ -50,6 +59,7 @@ $effect(() => {
   const dpr = devicePixelRatio.current ?? 1;
   const currentItems = items;
   imageVersion;
+  stampVersion;
   if (!sky || !world || !fx || !lfx) return;
   const canvases = [sky, world, fx, lfx];
   for (const canvas of canvases) {
@@ -101,6 +111,7 @@ $effect(() => {
           ctx.fillStyle = group[0].color;
           ctx.fill();
         }
+        stampImages.draw(ctx, item.stamps);
       }
     },
   };

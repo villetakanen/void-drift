@@ -282,7 +282,16 @@ commit, and the worktree is then removed. (Decision of 2026-11-08.)
 
 ## Commit messages
 
-Follow `.agents/skills/commit-messages/SKILL.md` before committing.
+Follow the [commit-messages skill](../.agents/skills/commit-messages/SKILL.md).
+For a scripted save point, run `pnpm git:keeper checkpoint`, review the diff
+against the reported base, then run
+`pnpm git:keeper commit <checkpoint-ref> <message-file>` with a plain-text message
+file outside the checkout. The command checks the message first and skips later
+verification stages after a failure. Retry a message-only failure with the same
+checkpoint ref; the command reuses a passing report only for the same branch,
+base and snapshot. Full verification still runs every stage.
+`pnpm git:keeper push <refs/heads/branch> <commit-oid>` is a separate operation.
+
 `pnpm install` installs the Lefthook hooks through the prepare script.
 Run `pnpm exec lefthook install` if lifecycle scripts were disabled.
 The pre-commit hook runs `biome check --staged` on staged files: it rejects

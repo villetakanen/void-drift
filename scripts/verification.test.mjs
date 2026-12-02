@@ -17,6 +17,7 @@ import { selectSteps } from "./verify-selection.mjs";
 
 const runner = resolve("scripts/verify.mjs");
 const backendRunner = resolve("scripts/verify-backend.mjs");
+const verificationSource = resolve("scripts/verification-source.mjs");
 
 function trial(t, args, overrides = {}, fixtureSource) {
   const cwd = mkdtempSync(join(tmpdir(), "void-drift-verify-"));
@@ -268,6 +269,7 @@ test("a command error fails even when the child exits zero", (t) => {
       ),
     )
     .replace('"./verify-backend.mjs"', JSON.stringify(backendRunner))
+    .replace('"./verification-source.mjs"', JSON.stringify(verificationSource))
     .replace(
       '"./verify-selection.mjs"',
       JSON.stringify(resolve("scripts/verify-selection.mjs")),

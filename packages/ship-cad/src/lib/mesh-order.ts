@@ -1,6 +1,7 @@
 import {
   type Model,
   type ModelPart,
+  modelElements,
   NAME_MAX,
   newMeshName,
 } from "./model-schema";
@@ -45,11 +46,7 @@ export function addMesh(
   id: string,
 ): Model {
   if (!id) throw new RangeError("An identity is required");
-  if (
-    [...model.parts, ...model.nodes, ...model.faces].some(
-      (item) => item.id === id,
-    )
-  )
+  if (modelElements(model).some((item) => item.id === id))
     throw new RangeError(`Identity already in use: ${id}`);
   const chosen = new Set(selected);
   const last = model.parts.findLastIndex((part) => chosen.has(part.id));
