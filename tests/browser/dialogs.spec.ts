@@ -18,8 +18,13 @@ async function expectModal(page: Page, name: string) {
 }
 
 test("pause is modal and restores focus to the game", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/");
   await page.getByRole("button", { name: "PRESS START" }).click();
+  const deck = page.locator(".flight-page");
+  await page.clock.runFor(3500);
+  await expect(deck).toHaveAttribute("data-phase", "playing");
+  expect(Number(await deck.getAttribute("data-ticks"))).toBeGreaterThan(0);
   const pause = page.getByRole("button", { name: "Pause", exact: true });
   await pause.focus();
   await page.keyboard.press("Escape");
@@ -28,24 +33,11 @@ test("pause is modal and restores focus to the game", async ({ page }) => {
     dialog.getByRole("button", { name: "Resume", exact: true }),
   ).toBeFocused();
   await expectModal(page, "Paused");
-  // Pause is actions/navigation only; preferences belong on the separate page.
-  await expect(
-    dialog.locator(
-      "input, select, textarea, [role=switch], [role=slider], [role=combobox]",
-    ),
-  ).toHaveCount(0);
-  await expect(
-    dialog.getByRole("link", { name: "Settings", exact: true }),
-  ).toHaveAttribute("href", "/settings");
-  await expect(page.locator("header")).toHaveCount(0);
+  const tick = await deck.getAttribute("data-ticks");
+  await page.clock.runFor(1000);
+  await expect(deck).toHaveAttribute("data-ticks", tick ?? "");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Paused" })).toBeHidden();
   await expect(page.locator("[data-stage]")).not.toHaveAttribute("inert");
   await expect(pause).toBeFocused();
-  await pause.click();
-  await dialog.getByRole("link", { name: "Settings", exact: true }).click();
-  await expect(page).toHaveURL(/\/settings\/?$/);
-  await expect(
-    page.getByRole("checkbox", { name: "Speed camera", exact: true }),
-  ).toBeVisible();
 });

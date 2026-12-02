@@ -52,6 +52,12 @@ export async function smokeArtifact(directory, evidenceDirectory) {
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    page.on("requestfailed", (request) => {
+      if (new URL(request.url()).origin === url)
+        errors.push(
+          `Failed request: ${request.url()} (${request.failure()?.errorText})`,
+        );
+    });
     page.on("response", (response) => {
       if (response.url().startsWith(url) && response.status() >= 400)
         errors.push(
@@ -63,19 +69,36 @@ export async function smokeArtifact(directory, evidenceDirectory) {
         ? route.continue()
         : route.abort(),
     );
+    await page.clock.install();
     await page.goto(url);
     await page.getByRole("button", { name: "PRESS START" }).click();
     const deck = page.locator(".flight-page");
     await expect(deck).toHaveAttribute("data-phase", "playing");
     await expect(deck).toHaveAttribute("data-status", "PLAYING");
-    const y = await deck.getAttribute("data-y");
+    const power = page.getByRole("progressbar", { name: "Power" });
+    const start = Number(await power.getAttribute("value"));
+    const startTicks = Number(await deck.getAttribute("data-ticks"));
+    await page.clock.runFor(500);
+    const idle = Number(await power.getAttribute("value"));
+    const idleTicks = Number(await deck.getAttribute("data-ticks"));
     await page.keyboard.down("ArrowUp");
     // Forward lights both burn pads.
     await expect(page.locator('[data-pad="leftLower"]')).toHaveAttribute(
       "data-lit",
       "true",
     );
-    await expect(deck).not.toHaveAttribute("data-y", y ?? "");
+    await page.clock.runFor(500);
+    const thrust = Number(await power.getAttribute("value"));
+    const thrustTicks = Number(await deck.getAttribute("data-ticks"));
+    assert(
+      idleTicks > startTicks && thrustTicks > idleTicks,
+      "Flight must advance",
+    );
+    assert(
+      (idle - thrust) / (thrustTicks - idleTicks) >
+        (start - idle) / (idleTicks - startTicks),
+      "Thrust must draw more power than idle",
+    );
     await page.keyboard.up("ArrowUp");
     await page.getByRole("button", { name: "Pause", exact: true }).click();
     await expect(

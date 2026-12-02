@@ -58,7 +58,9 @@ test("corrupt browser storage recovers to flyable defaults", async ({
   await expect(
     page.getByRole("tab", { name: "Wasp", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
-  await expect(
-    page.getByRole("button", { name: "Practice", exact: true }),
-  ).toBeEnabled();
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
+  await expect(page.locator(".flight-page")).toHaveAttribute(
+    "data-status",
+    "PLAYING",
+  );
 });

@@ -25,7 +25,7 @@ test("blocked startup keeps edits session-only and warns", async ({ page }) => {
   ).toBeVisible();
   const handle = page.getByRole("slider", { name: "Shoulder half-width" });
   const initial = await handle.getAttribute("aria-valuenow");
-  await handle.press("Home");
+  await handle.press("End");
   expect(await handle.getAttribute("aria-valuenow")).not.toBe(initial);
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(
     before,
@@ -60,7 +60,10 @@ test("fixture and failed writes leave the previous draft intact", async ({
     };
   }, key);
   await page.goto("/lab/ship-cad");
-  await page.getByRole("slider", { name: "Shoulder half-width" }).press("End");
+  const handle = page.getByRole("slider", { name: "Shoulder half-width" });
+  const initial = await handle.getAttribute("aria-valuenow");
+  await handle.press("End");
+  expect(await handle.getAttribute("aria-valuenow")).not.toBe(initial);
   await expect(
     page.getByRole("status").filter({ hasText: "Changes are not being saved" }),
   ).toBeVisible();

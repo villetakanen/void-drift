@@ -5,30 +5,6 @@ import {
 import { expect, test } from "../helpers/local-browser";
 import { expectLit, padPoint } from "../helpers/thrust-pads";
 
-test("title starts a stock Wasp and keyboard controls reach flight", async ({
-  page,
-}) => {
-  await page.clock.install();
-  await page.goto("/");
-  const deck = page.locator(".flight-page");
-  await page.getByRole("button", { name: "PRESS START" }).click();
-  await expect(deck).toHaveAttribute("data-phase", "playing", {
-    timeout: 10_000,
-  });
-  const y = await deck.getAttribute("data-y");
-  await page.keyboard.down("ArrowUp");
-  await expectLit(deck, "LR");
-  await page.clock.runFor(120);
-  await expect(deck).not.toHaveAttribute("data-y", y ?? "");
-  await page.keyboard.up("ArrowUp");
-  await expectLit(deck, null);
-  await page.getByRole("button", { name: "Pause", exact: true }).click();
-  const tick = await deck.getAttribute("data-ticks");
-  await page.clock.runFor(1000);
-  await expect(deck).toHaveAttribute("data-ticks", tick ?? "");
-  await page.getByRole("button", { name: "Resume", exact: true }).click();
-});
-
 test("landscape thrust pads support simultaneous activation, cancellation and focus loss", async ({
   newLocalContext,
 }) => {
@@ -46,15 +22,32 @@ test("landscape thrust pads support simultaneous activation, cancellation and fo
     "playing",
     { timeout: 10_000 },
   );
+  const stage = await page.locator("[data-stage]").boundingBox();
+  if (!stage) throw new Error("Stage missing");
+  const client = await context.newCDPSession(page);
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [
+      { x: stage.x + stage.width * 0.4, y: stage.y + stage.height / 2, id: 1 },
+      { x: stage.x + stage.width * 0.6, y: stage.y + stage.height / 2, id: 2 },
+    ],
+  });
+  const deck = page.locator(".flight-page");
+  const ticks = Number(await deck.getAttribute("data-ticks"));
+  await page.clock.runFor(300);
+  await expect(deck).not.toHaveAttribute("data-ticks", String(ticks));
+  await expectLit(deck, null);
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
   const left = page.locator('.thrust-pads[data-side="left"]');
   const a = await padPoint(page, "leftUpper"),
     b = await padPoint(page, "rightUpper");
-  const deck = page.locator(".flight-page");
   const power = page.getByRole("progressbar", { name: "Power" });
   const beforePower = Number(await power.getAttribute("value"));
   const beforeTicks = Number(await deck.getAttribute("data-ticks"));
   const beforeY = await deck.getAttribute("data-y");
-  const client = await context.newCDPSession(page);
   await client.send("Input.dispatchTouchEvent", {
     type: "touchStart",
     touchPoints: [

@@ -33,6 +33,7 @@ test("a viewport narrower than 4:3 freezes the countdown and requires fresh inpu
   await expect(deck).toHaveAttribute("data-phase", "playing", {
     timeout: 10_000,
   });
+  await expectLit(deck, null);
   await page.keyboard.up("ArrowUp");
   await page.keyboard.down("ArrowUp");
   await expectLit(deck, "LR");
@@ -53,6 +54,9 @@ test("launch narrower than 4:3 is blocked and backgrounding requires deliberate 
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.getByRole("button", { name: "Resume", exact: true }).click();
   await page.clock.runFor(3500);
+  const deck = page.locator(".flight-page");
+  await expect(deck).toHaveAttribute("data-phase", "playing");
+  expect(Number(await deck.getAttribute("data-ticks"))).toBeGreaterThan(0);
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", {
       configurable: true,
@@ -60,7 +64,6 @@ test("launch narrower than 4:3 is blocked and backgrounding requires deliberate 
     });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  const deck = page.locator(".flight-page");
   const tick = await deck.getAttribute("data-ticks");
   await page.clock.runFor(10000);
   await expect(deck).toHaveAttribute("data-ticks", tick ?? "");

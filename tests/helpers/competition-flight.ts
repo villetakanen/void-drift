@@ -23,10 +23,11 @@ export function competitionFlightResult(
       ? gameSettings(chassis).loadout
       : defaultLoadout(chassis);
   if (!loadout) throw new Error("A ranked flight has a loadout.");
+  if (chassis === "scout") loadout.hull[0] = "battery";
   const simulation = new Simulation({
     ...(chassis === "wasp"
       ? gameSettings(chassis)
-      : { ...stockSettings(chassis), loadout: defaultLoadout(chassis) }),
+      : { ...stockSettings(chassis), loadout }),
     arrival: true,
     seed,
     experimental,

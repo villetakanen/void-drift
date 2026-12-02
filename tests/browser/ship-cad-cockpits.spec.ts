@@ -48,35 +48,31 @@ test("cockpit names, ordering and removals survive reload", async ({
   await expect(labels).toHaveText(["Hull"]);
 });
 
-test("mixed cockpit edits cannot change a selected mesh", async ({ page }) => {
+test("Delete preserves both parts of a mixed layer selection", async ({
+  page,
+}) => {
   await page.goto("/lab/ship-cad");
   await page.getByRole("radio", { name: "Select Layer" }).click();
+  await page.getByRole("button", { name: "Add cockpit" }).click();
   const list = page.getByRole("listbox", { name: "Layers", exact: true });
-  await page.getByRole("button", { name: "Add cockpit" }).click();
-  await page
-    .getByRole("radiogroup", { name: "Cockpit" })
-    .getByText("Daehan")
-    .click();
-  await page
-    .getByRole("slider", { name: "X", exact: true })
-    .press("ArrowRight");
-  await page.getByRole("button", { name: "Add cockpit" }).click();
-  await list
-    .getByRole("option", { name: "Daehan cockpit" })
-    .click({ modifiers: ["Shift"] });
-  await expect(page.getByText("Mixed", { exact: true })).toHaveCount(2);
-  await list
-    .getByRole("option", { name: "Hull" })
-    .click({ modifiers: ["Shift"] });
-  await expect(
-    page.getByRole("radio", { name: "Aegis", exact: true }),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole("slider", { name: "X", exact: true }),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "Remove cockpit" }),
-  ).toHaveAttribute("aria-disabled", "true");
+  const cockpit = list.getByRole("option", { name: "Aegis cockpit" });
+  const hull = list.getByRole("option", { name: "Hull" });
+  const draft = () =>
+    page.evaluate(() => localStorage.getItem("void-drift.ship-cad.model"));
+  await expect.poll(draft).toContain("cockpit");
+  const before = await draft();
+  await cockpit.click();
+  await hull.click({ modifiers: ["Shift"] });
+  await expect(cockpit).toHaveAttribute("aria-selected", "true");
+  await expect(hull).toHaveAttribute("aria-selected", "true");
+  await list.press("Delete");
+  await expect(cockpit).toBeVisible();
+  await expect(hull).toBeVisible();
+  await page.reload();
+  await page.getByRole("radio", { name: "Select Layer" }).click();
+  await expect(cockpit).toBeVisible();
+  await expect(hull).toBeVisible();
+  expect(await draft()).toBe(before);
 });
 
 test("switching tools cancels a live cockpit drag", async ({ page }) => {
@@ -92,9 +88,10 @@ test("switching tools cancels a live cockpit drag", async ({ page }) => {
   await page.mouse.move(box.x + box.width / 2 + 24, box.y + box.height / 2);
   const x = page.getByRole("slider", { name: "X", exact: true });
   await expect(x).not.toHaveValue("0");
+  const midpoint = await x.inputValue();
   await page.keyboard.press("n");
   await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2);
   await page.mouse.up();
   await page.getByRole("radio", { name: "Select Layer" }).click();
-  await expect(x).toHaveValue("3");
+  await expect(x).toHaveValue(midpoint);
 });

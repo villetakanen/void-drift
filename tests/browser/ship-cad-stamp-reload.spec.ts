@@ -12,7 +12,6 @@ test("imported artwork remains visible after reopening the draft", async ({
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect width="100" height="50" fill="red"/></svg>',
     ),
   });
-  await expect(page.getByLabel("Rotation (clockwise °)")).toBeVisible();
   const redPixels = () =>
     page.locator(".editor > canvas").evaluate((canvas: HTMLCanvasElement) => {
       const pixels = canvas

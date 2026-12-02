@@ -68,7 +68,8 @@ changes against HEAD:
 | Only documents (`docs/`, agent skills and instructions, top-level Markdown)     | `check:repo`, `lint`                      | 6 s          |
 | Anything else                                                                   | adds `check:types`, `test`                | 25 s         |
 | Design System docs (`packages/design-system-docs/`)                             | adds `build`                             |              |
-| Browser tests, their helpers, `playwright.config.ts`                            | adds `build`, `test:browser`              | 2 min        |
+| Browser tests and their helpers                                                 | adds `build`, `test:browser`              | 2 min        |
+| `playwright.config.ts`, `packages/core/src/lib/schemas/verification-ports.mjs`  | adds `build`, `test:browser`, `test:rules`, `test:competition` |              |
 | Firestore rules/indexes, Firebase config or client, leaderboard schema, Firebase tests and their shared helpers | adds `test:rules`, `test:competition` (Java emulators) | 1.5 min |
 
 Full `pnpm verify` stays a release gate. A changed-mode report is partial

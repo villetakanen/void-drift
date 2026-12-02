@@ -45,7 +45,6 @@ test("Add Face preview follows view changes and a clamped pan before placement",
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/lab/ship-cad");
-  await page.getByRole("checkbox", { name: "Grid" }).uncheck();
   await page.getByRole("radio", { name: "Add Face", exact: true }).click();
   const stage = page.getByRole("listbox", { name: "Add Face stage" });
   await stage.focus();

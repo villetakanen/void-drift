@@ -309,6 +309,7 @@ test("changed paths select the checks that fit them", () => {
   const journeys = select("tests/browser/alpha.spec.ts");
   const browserConfig = select("playwright.config.ts");
   const competitionConfig = select("playwright.firebase.config.ts");
+  const ports = select("packages/core/src/lib/schemas/verification-ports.mjs");
 
   assert.deepEqual(select(), []);
   assert.deepEqual(documents, ["check:repo", "lint"]);
@@ -319,13 +320,15 @@ test("changed paths select the checks that fit them", () => {
     assert(firebaseTest.includes(name));
     assert(firebaseHelper.includes(name));
     assert(competitionConfig.includes(name));
-    assert(!browserConfig.includes(name));
+    assert(browserConfig.includes(name));
+    assert(ports.includes(name));
     assert(!code.includes(name));
     assert(!browserHelper.includes(name));
   }
   for (const name of ["build", "test:browser"]) {
     assert(journeys.includes(name));
     assert(browserConfig.includes(name));
+    assert(ports.includes(name));
     assert(!code.includes(name));
   }
   for (const selection of [documents, code, backend, journeys])

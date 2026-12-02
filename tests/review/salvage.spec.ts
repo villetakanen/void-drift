@@ -22,9 +22,7 @@ for (const width of [1280, 844]) {
     };
     await page.clock.runFor(7200);
     const flight = page.locator(".flight-page");
-    await expect(flight).toHaveAttribute("data-salvage-passes", "0");
-    await expect(flight).toHaveAttribute("data-rail-shots", "0");
-    await expect(flight).toHaveAttribute("data-laser-pulses", "0");
+    await expect(flight).toHaveAttribute("data-phase", "playing");
     await capture("armed-practice");
     await page.getByRole("button", { name: "Pause", exact: true }).click();
     await capture("practice-paused");

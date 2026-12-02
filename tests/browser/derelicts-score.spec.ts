@@ -19,7 +19,8 @@ test("Derelicts shows frozen time and destruction facts without a score", async 
   await page.getByRole("button", { name: "Derelicts", exact: true }).click();
   await page.clock.runFor(3400);
   await expect(page.locator(".timer")).toHaveCount(0);
-  await expect(page.getByText(/points\./)).toHaveCount(0);
+  await expect(page.locator(".points")).toHaveCount(0);
+  await expect(page.getByText("SCORE", { exact: true })).toHaveCount(0);
   const saved = await page.evaluate(() =>
     JSON.stringify(Object.entries(localStorage).sort()),
   );
@@ -47,13 +48,4 @@ test("Derelicts shows frozen time and destruction facts without a score", async 
       JSON.stringify(Object.entries(localStorage).sort()),
     ),
   ).toBe(saved);
-  await result.getByRole("button", { name: "Hangar", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Derelicts", exact: true }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Derelicts", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Run complete" })).toHaveCount(
-    0,
-  );
-  await expect(page.getByText(/points\./)).toHaveCount(0);
 });

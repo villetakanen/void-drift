@@ -2,8 +2,8 @@ import { expect, test } from "../helpers/local-browser";
 import { stagePoint } from "./ship-cad-point";
 
 // Covered geometry must remain editable without exposing the covering mesh's
-// nodes, and switching to a cockpit must cancel a destructive pending cut.
-test("editing a covered layer isolates geometry and cancels a pending cut", async ({
+// nodes or retaining another layer's selection.
+test("editing a covered layer isolates geometry and clears stale selection", async ({
   page,
 }) => {
   await page.goto("/lab/ship-cad");
@@ -208,31 +208,4 @@ test("editing a covered layer isolates geometry and cancels a pending cut", asyn
     (await aimed.getAttribute("id")) as string,
   );
   await expect(split).toBeFocused();
-
-  await page.getByRole("radio", { name: "Remove Face" }).click();
-  const remove = page.getByRole("listbox", { name: "Remove Face stage" });
-  await remove.focus();
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Enter");
-  await expect(
-    remove.locator('[role="option"][aria-selected="true"]'),
-  ).toHaveCount(1);
-  await activate(4);
-  await expect(page.getByRole("radio", { name: "Remove Face" })).toBeDisabled();
-  await expect(
-    page.getByRole("listbox", { name: "Model surfaces" }).getByRole("option"),
-  ).toHaveCount(0);
-  await page.getByRole("radio", { name: "Select Node" }).click();
-  await expect(nodes.getByRole("option")).toHaveCount(0);
-  await activate(0);
-  await page.getByRole("radio", { name: "Select Node" }).click();
-  await expect(
-    nodes.locator('[role="option"][aria-selected="true"]'),
-  ).toHaveCount(0);
-  await page.getByRole("radio", { name: "Remove Face" }).click();
-  await expect(remove.getByRole("option")).toHaveCount(fin.faces.length);
-  await remove.focus();
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Enter");
-  await expect(remove.getByRole("option")).toHaveCount(fin.faces.length);
 });

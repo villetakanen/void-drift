@@ -1,4 +1,8 @@
 import type { Page } from "@playwright/test";
+import {
+  buildStats,
+  defaultLoadout,
+} from "../../packages/mode-a/src/lib/schemas/loadout";
 import { chooseShip, enablePreviewContent } from "../helpers/hangar";
 import { expect, test } from "../helpers/local-browser";
 
@@ -45,6 +49,11 @@ test("a fresh device flies its fitted Wasp, and Hangar changes survive a reload"
   await expect(flight).toHaveAttribute("data-chassis", "scout");
   await expect(flight).toHaveAttribute("data-ranked", "true");
   await expect(flight).toHaveAttribute("data-launch-source", "title");
+  const fitted = defaultLoadout("scout");
+  fitted.hull[0] = "battery";
+  await expect(
+    page.getByRole("progressbar", { name: "Power" }),
+  ).toHaveAttribute("max", String(buildStats(fitted).capacity));
 });
 
 test("turning Experimental Off preserves a preview ship and blocks both launch sources", async ({

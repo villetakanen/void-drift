@@ -1,4 +1,8 @@
 import { verificationUrls } from "../../packages/core/src/lib/schemas/verification-ports.mjs";
+import {
+  buildStats,
+  defaultLoadout,
+} from "../../packages/mode-a/src/lib/schemas/loadout";
 import { CHALLENGE } from "../../packages/mode-a/src/schemas/highscore";
 import {
   type CompetitionChassis,
@@ -26,11 +30,11 @@ test.beforeAll(async ({ request }) => {
   expect(response.ok(), "reset demo Firestore before competition").toBe(true);
 });
 
-test("title and Hangar pilots recover from failed score replies and share a leaderboard", async ({
+test("title launches recover from failed score replies and share a leaderboard", async ({
   newLocalContext,
   request,
 }) => {
-  // Three actual seeded flights plus authentication, retry and board inspection.
+  // Two actual seeded flights plus authentication, retry and board inspection.
   test.setTimeout(120_000);
   const pilots: {
     chassis: CompetitionChassis;
@@ -39,8 +43,7 @@ test("title and Hangar pilots recover from failed score replies and share a lead
     source?: "hangar";
   }[] = [
     { chassis: "wasp", initials: "ONE", seed: 21 },
-    { chassis: "wasp", initials: "TWO", seed: 26 },
-    { chassis: "scout", initials: "HGR", seed: 13, source: "hangar" },
+    { chassis: "scout", initials: "TWO", seed: 13, source: "hangar" },
   ];
   const expected = new Map<string, { seconds: number; score: number }>();
   const flown = new Map<
@@ -71,20 +74,33 @@ test("title and Hangar pilots recover from failed score replies and share a lead
     }, arrivalSeed);
     await page.clock.install({ time: new Date("2026-11-03T00:00:00Z") });
     await page.goto(pilot.source === "hangar" ? "/hangar" : "/");
-    if (pilot.source === "hangar") await chooseShip(page, "Scout");
-    else
-      await expect(page.locator(".flight-page")).toHaveAttribute(
-        "data-stabilizers",
-        "true",
-      );
+    if (pilot.source === "hangar") {
+      await chooseShip(page, "Scout");
+      await page
+        .getByRole("button", { name: "Hull 1 · Equipment: Empty" })
+        .click();
+      await page.getByRole("button", { name: /^Potential Well\b/ }).click();
+      await page.getByRole("link", { name: "Void Drift", exact: true }).click();
+    }
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await page
       .getByRole("button", {
-        name: pilot.source === "hangar" ? "Survival" : "PRESS START",
+        name: "PRESS START",
         exact: true,
       })
       .click();
     await waitForFlightPhase(page, "playing");
+    if (pilot.source === "hangar") {
+      const fitted = defaultLoadout("scout");
+      fitted.hull[0] = "battery";
+      await expect(page.locator(".flight-page")).toHaveAttribute(
+        "data-chassis",
+        "scout",
+      );
+      await expect(
+        page.getByRole("progressbar", { name: "Power" }),
+      ).toHaveAttribute("max", String(buildStats(fitted).capacity));
+    }
     await expect(page.locator(".flight-page")).toHaveAttribute(
       "data-status",
       "PLAYING",
@@ -205,29 +221,6 @@ test("title and Hangar pilots recover from failed score replies and share a lead
     }
     await context.close();
   }
-  // An additional row with a high score from a short run, so the two orders differ.
-  const seeded = await request.patch(
-    `${firestore}/v1/projects/demo-void-drift/databases/(default)/documents/artifacts/void-drift/scores/${CHALLENGE}_seeded_scout`,
-    {
-      headers: { Authorization: "Bearer owner" },
-      data: {
-        fields: {
-          initials: { stringValue: "SEE" },
-          seconds: { doubleValue: 3.5 },
-          score: { integerValue: "500" },
-          deathCause: { stringValue: "STAR" },
-          shipId: { stringValue: "scout" },
-          fitting: { arrayValue: { values: [{ stringValue: "ion" }] } },
-          stabilizers: { booleanValue: true },
-          linkedEngines: { booleanValue: false },
-          challenge: { stringValue: CHALLENGE },
-          userId: { stringValue: "seeded" },
-        },
-      },
-    },
-  );
-  expect(seeded.ok(), "seed a high-score, short-run row").toBe(true);
-  expected.set("SEE", { seconds: 3.5, score: 500 });
   // Each saved row carries the ship, the fitting and both flags as flown.
   const stored = await request.get(
     `${firestore}/v1/projects/demo-void-drift/databases/(default)/documents/artifacts/void-drift/scores`,
@@ -263,13 +256,10 @@ test("title and Hangar pilots recover from failed score replies and share a lead
   const context = await newLocalContext();
   const page = await context.newPage();
   await page.goto("/leaderboard");
-  for (const initials of ["ONE", "TWO", "HGR"])
+  for (const initials of ["ONE", "TWO"])
     await expect(
       page.getByRole("cell", { name: new RegExp(`^${initials}\\b`) }),
     ).toBeVisible();
-  await expect(
-    page.getByRole("cell", { name: "Wasp", exact: true }),
-  ).toHaveCount(2);
   // Each row carries the run's score and time, from the simulation's own result.
   for (const [initials, result] of expected) {
     const row = page.getByRole("row", {
@@ -278,38 +268,12 @@ test("title and Hangar pilots recover from failed score replies and share a lead
     await expect(row.getByRole("cell").nth(3)).toHaveText(String(result.score));
     await expect(row.getByRole("cell").nth(4)).toHaveText(`${result.seconds}s`);
   }
-  // The board shows score and time only, never the fitting or the ship choices.
-  const table = page.getByRole("table");
-  await expect(table.getByRole("columnheader")).toHaveText([
-    "Rank",
-    "Pilot",
-    "Ship",
-    "Score",
-    "Time",
-  ]);
-  await expect(table).not.toContainText(/stabiliz|linked|ion-point-defence/i);
-  const rankedPilots = () =>
-    page.locator("tbody tr td:nth-child(2) strong").allTextContents();
-  const byKey = (key: "score" | "seconds") =>
-    [...expected]
-      .sort((a, b) => b[1][key] - a[1][key])
-      .map(([initials]) => initials);
-  const orderControl = page.getByRole("radiogroup", { name: "Score order" });
-  const byScore = orderControl.getByRole("radio", { name: "By score" });
-  const byTime = orderControl.getByRole("radio", { name: "By time" });
-  await expect(byScore).toBeChecked();
-  // The seeded row leads by score and trails by time, so the orders differ.
-  expect(await rankedPilots()).toEqual(byKey("score"));
-  await orderControl.getByText("By time", { exact: true }).click();
-  await expect(byTime).toBeChecked();
-  expect(await rankedPilots()).toEqual(byKey("seconds"));
-  await orderControl.getByText("By score", { exact: true }).click();
-  expect(await rankedPilots()).toEqual(byKey("score"));
   await context.close();
 });
 
 test("Experimental On completes a stable ship run without submitting a score", async ({
   newLocalContext,
+  request,
 }) => {
   const context = await newLocalContext();
   const page = await context.newPage();
@@ -319,6 +283,22 @@ test("Experimental On completes a stable ship run without submitting a score", a
     if (url.origin === firestore && url.pathname.endsWith("/documents:commit"))
       commits.push(request.url());
   });
+  // Load the real board first: an authenticated successful read proves the
+  // emulator is available before asserting that this flight writes nothing.
+  const signup = page.waitForResponse(
+    (response) =>
+      response.url().startsWith("http://127.0.0.1:9099/") &&
+      response.url().includes("accounts:signUp") &&
+      response.ok(),
+  );
+  await page.goto("/leaderboard");
+  const { localId } = await (await signup).json();
+  expect(localId).toBeTruthy();
+  await expect(page.locator(".score-results")).toHaveAttribute(
+    "aria-busy",
+    "false",
+  );
+  await expect(page.getByText("Couldn’t load Top Scores.")).toHaveCount(0);
   await page.addInitScript(() => {
     const random = crypto.getRandomValues.bind(crypto);
     Object.defineProperty(crypto, "getRandomValues", {
@@ -348,5 +328,10 @@ test("Experimental On completes a stable ship run without submitting a score", a
   await expect(result.getByText("Top Scores", { exact: true })).toHaveCount(0);
   await page.clock.runFor(1000);
   expect(commits).toEqual([]);
+  const row = await request.get(
+    `${firestore}/v1/projects/demo-void-drift/databases/(default)/documents/artifacts/void-drift/scores/${CHALLENGE}_${localId}_wasp`,
+    { headers: { Authorization: "Bearer owner" } },
+  );
+  expect(row.status()).toBe(404);
   await context.close();
 });

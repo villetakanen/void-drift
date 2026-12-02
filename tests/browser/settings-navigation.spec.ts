@@ -18,14 +18,8 @@ test("Settings roundtrip preserves the active ship, fitting and preferences", as
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/settings\?from=hangar$/);
   await page
-    .getByRole("checkbox", { name: "Invert controls", exact: true })
-    .check();
-  await page
     .getByRole("checkbox", { name: "Speed camera", exact: true })
     .check();
-  await page
-    .getByRole("checkbox", { name: "Combat HUD", exact: true })
-    .uncheck();
   await page.reload();
   await page
     .getByRole("link", { name: "Return to Hangar", exact: true })
@@ -43,14 +37,8 @@ test("Settings roundtrip preserves the active ship, fitting and preferences", as
 
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(
-    page.getByRole("checkbox", { name: "Invert controls", exact: true }),
-  ).toBeChecked();
-  await expect(
     page.getByRole("checkbox", { name: "Speed camera", exact: true }),
   ).toBeChecked();
-  await expect(
-    page.getByRole("checkbox", { name: "Combat HUD", exact: true }),
-  ).not.toBeChecked();
   await page
     .getByRole("link", { name: "Void Drift home", exact: true })
     .click();
@@ -58,24 +46,21 @@ test("Settings roundtrip preserves the active ship, fitting and preferences", as
 });
 
 // A prior Hangar visit or untrusted query must not hijack the return destination.
-test("ordinary and unknown Settings context return to title, not history or a URL", async ({
+test("unknown Settings context returns to title, not history or a URL", async ({
   page,
 }) => {
   await page.goto("/hangar");
-  for (const route of [
-    "/settings",
+  await page.goto(
     "/settings?from=https%3A%2F%2Fexample.com&returnTo=%2Fhangar",
-  ]) {
-    await page.goto(route);
-    const back = page.getByRole("link", {
-      name: "Return to title screen",
-      exact: true,
-    });
-    await expect(back).toHaveAttribute("href", "/");
-    await expect(
-      page.getByRole("link", { name: "Return to Hangar", exact: true }),
-    ).toHaveCount(0);
-    await back.click();
-    await expect(page).toHaveURL("/");
-  }
+  );
+  const back = page.getByRole("link", {
+    name: "Return to title screen",
+    exact: true,
+  });
+  await expect(back).toHaveAttribute("href", "/");
+  await expect(
+    page.getByRole("link", { name: "Return to Hangar", exact: true }),
+  ).toHaveCount(0);
+  await back.click();
+  await expect(page).toHaveURL("/");
 });

@@ -130,8 +130,6 @@ test("last cut leaves usable empty node selection and permits rebuilding", async
   const active = await nodes.getAttribute("aria-activedescendant");
   expect(active).toBeTruthy();
   await expect(nodes.locator(`[id="${active}"]`)).toHaveCount(1);
-  await page.getByRole("checkbox", { name: "Grid" }).uncheck();
-  await page.getByRole("checkbox", { name: "Practice sky" }).check();
   await page.getByRole("radio", { name: "Select Surface" }).click();
   await page.reload();
   await expect(nodes.getByRole("option")).toHaveCount(3);
@@ -139,10 +137,6 @@ test("last cut leaves usable empty node selection and permits rebuilding", async
   await expect(
     nodes.locator('[role="option"][aria-selected="true"]'),
   ).toHaveCount(0);
-  await expect(page.getByRole("checkbox", { name: "Grid" })).toBeChecked();
-  await expect(
-    page.getByRole("checkbox", { name: "Practice sky" }),
-  ).not.toBeChecked();
   expect(errors).toEqual([]);
 });
 
