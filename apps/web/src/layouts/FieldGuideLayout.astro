@@ -103,17 +103,4 @@ main :global(ul),
 main :global(ol) {
   margin-block: var(--spacing-md);
 }
-@media (max-width: 700px) {
-  .guide-grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-    grid-template-areas: "header" "nav" "main";
-    height: auto;
-    min-height: 100dvh;
-    overflow: visible;
-  }
-  .nav-rail {
-    border-right: 0;
-  }
-}
 </style>
