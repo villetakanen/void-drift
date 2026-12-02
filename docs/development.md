@@ -53,8 +53,15 @@ place. Run it before `pnpm lint` instead of calling Biome directly.
 
 ### Which checks to run
 
-Before a commit, run `pnpm verify:changed`. It reads every path that differs from
-HEAD and selects the checks that fit, through the same recorded runner:
+Commit normally. Lefthook checks the staged files and message on commit. On
+push, it runs `verify:changed` in a temporary checkout of the exact outgoing
+commit, comparing it with the destination's advertised tip. If that tip is
+unavailable locally or the destination is new, all paths count as changed.
+A failed check blocks the push without touching the shared working tree.
+Push logs and reports stay under `artifacts/pre-push/`.
+
+Run `pnpm verify:changed` manually to use the same selection on working-tree
+changes against HEAD:
 
 | Changed paths                                                                   | Checks                                    | Typical time |
 | ------------------------------------------------------------------------------- | ----------------------------------------- | ------------ |
@@ -64,9 +71,8 @@ HEAD and selects the checks that fit, through the same recorded runner:
 | Browser tests, their helpers, `playwright.config.ts`                            | adds `build`, `test:browser`              | 2 min        |
 | Firestore rules/indexes, Firebase config or client, leaderboard schema, Firebase tests and their shared helpers | adds `test:rules`, `test:competition` (Java emulators) | 1.5 min |
 
-Full `pnpm verify` is for a release, following the Release section. Do not run it,
-or the emulator and browser suites, for a commit that `verify:changed` did not
-select them for. A changed-mode report is partial verification, like a quick run.
+Full `pnpm verify` stays a release gate. A changed-mode report is partial
+verification, like a quick run.
 For spec edits, run `pnpm check:specs docs/specs/<feature>`. The current
 `write-spec` template uses Context, Blueprint and Scenarios as its three H2
 sections. The checker also supports the previous lean format and the
@@ -89,10 +95,10 @@ lifecycle failure fails full verification. Test data is cleared between the suit
 `pnpm test:backend` runs this combined backend check alone; `test:rules` and
 `test:competition` remain independent focused commands.
 
-Offline browser tests use the running development server on port 4321. In the
-shared Mac checkout, run `pnpm dev:ensure` before verification. Elsewhere,
-start the preview for the checkout under test; set `PLAYWRIGHT_PORT` if the
-preview listens on another port. Keep the source unchanged during verification.
+During a push, Playwright starts an isolated preview of the outgoing commit.
+For manual offline browser checks, run `pnpm dev:ensure` in the shared Mac
+checkout (port 4321). Elsewhere, start the preview for the checkout under test
+and set `PLAYWRIGHT_PORT` if needed. Keep that source unchanged during verification.
 
 Competition owns its server on port 4323 (`PLAYWRIGHT_FIREBASE_PORT`).
 It uses a separate Vite cache and disables hot reload. Port overrides must be
@@ -283,23 +289,11 @@ commit, and the worktree is then removed. (Decision of 2026-11-08.)
 ## Commit messages
 
 Follow the [commit-messages skill](../.agents/skills/commit-messages/SKILL.md).
-For a scripted save point, run `pnpm git:keeper checkpoint`, review the diff
-against the reported base, then run
-`pnpm git:keeper commit <checkpoint-ref> <message-file>` with a plain-text message
-file outside the checkout. The command checks the message first and skips later
-verification stages after a failure. Retry a message-only failure with the same
-checkpoint ref; the command reuses a passing report only for the same branch,
-base and snapshot. Full verification still runs every stage.
-`pnpm git:keeper push <refs/heads/branch> <commit-oid>` is a separate operation.
-
-`pnpm install` installs the Lefthook hooks through the prepare script.
-Run `pnpm exec lefthook install` if lifecycle scripts were disabled.
-The pre-commit hook runs `biome check --staged` on staged files: it rejects
-formatting, import-order and lint findings before they reach verification and
-never writes to source.
-The hook runs commitlint using `commitlint.config.mjs`; it rejects malformed
-messages without changing files. It checks syntax, not whether the selected type
-or breaking-change declaration accurately describes the diff.
+`pnpm install` installs the Lefthook hooks through the prepare script. Run
+`pnpm exec lefthook install` to install or refresh them in an existing checkout.
+`pre-commit` checks staged formatting, import order and lint with Biome.
+`commit-msg` runs commitlint: it checks syntax, not whether the type or breaking
+change describes the diff. Neither hook writes to source.
 
 `pnpm check:commits` checks all commits after adoption baseline
 `841c975deee6f53db6b663f6a08047f8f8704e06` through HEAD. Older history is
@@ -308,7 +302,6 @@ commits that bypassed local hooks. The only exception after the baseline is
 `80ad5972c6b096087f584d0fe90d113e44ed2a72`, the 0.7.2 merge commit with an
 overlong body line. Both its parents and subsequent commits are checked.
 A shallow checkout must fetch the missing history before this check can pass.
-The hook does not run the full game suite, bump versions, tag, or publish.
 
 ## Button study promotion — 2026-10-28
 

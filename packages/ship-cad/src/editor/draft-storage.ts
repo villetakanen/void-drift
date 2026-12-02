@@ -1,5 +1,6 @@
 import { type Model, modelSchema } from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
+import { serializeModel } from "../lib/saved-model";
 
 export const DRAFT_KEY = "void-drift.ship-cad.model";
 type StorageAccess = () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -39,9 +40,9 @@ export function openDraft(storage: StorageAccess): {
 
 export function saveDraft(storage: StorageAccess, model: Model): boolean {
   try {
-    const parsed = modelSchema.safeParse(model);
-    if (!parsed.success || !validateModel(parsed.data).valid) return false;
-    storage().setItem(DRAFT_KEY, JSON.stringify(parsed.data));
+    const serialized = serializeModel(model);
+    if (serialized === null) return false;
+    storage().setItem(DRAFT_KEY, serialized);
     return true;
   } catch {
     return false;

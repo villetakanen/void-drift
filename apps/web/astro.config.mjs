@@ -141,7 +141,9 @@ export default defineConfig({
         )
       : undefined,
     server: {
-      strictPort: process.env.VOID_DRIFT_SHARED_PREVIEW === "1",
+      strictPort:
+        Boolean(verificationPort) ||
+        process.env.VOID_DRIFT_SHARED_PREVIEW === "1",
       ...(verificationPort && { hmr: false }),
     },
     resolve: {

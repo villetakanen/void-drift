@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "7fc94e36-4b43-468e-b3a1-42c2ccf53035",
+  "recorded_at": "2026-12-02T12:59:06Z",
+  "loop": "Diagnose git-keeper latency and move outgoing verification to Lefthook",
+  "worked": [
+    "Retained timings and commit receipts separated one costly browser pass from avoidable repeats after commit-message failures. That gave the user a concrete account of the delay.",
+    "The final split put staged-file and message checks on commit and outgoing verification on push. The push gate checks the advertised outgoing OID in a temporary checkout rather than testing edits from other sessions.",
+    "Regression tests with real Git and Lefthook covered a pushed OID different from local HEAD, preservation of staged and unstaged work, rejection on a failed check, and a new destination. A separate disposable-remote push passed repo checks, lint, types, unit tests, build and all 78 browser tests. No project commit or push was made."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially scripted checkpointing, preflight and verification reuse without questioning why verification ran before a local commit. The user had to clarify that saving locally should be simple and that preventing a broken push was the goal.",
+      "effect": "I implemented and then removed the checkpoint wrapper. The first fix addressed duplicated verification but left the ordinary commit path slow and elaborate.",
+      "interpretation": "I treated the existing gate placement as a constraint. Asking which operation needed the stronger guarantee would likely have resolved the mismatch earlier."
+    },
+    {
+      "area": "context",
+      "observation": "I also framed the alternative as quick commits versus release verification and mentioned hosted CI. The user distinguished routine pushes from rare merges to main and asked why CI needed hosting.",
+      "effect": "The discussion took extra turns before we agreed on a local pre-push hook; no hosted service was needed for the requested workflow.",
+      "interpretation": "My framing did not keep local commits, ordinary pushes and releases separate enough."
+    },
+    {
+      "area": "project",
+      "observation": "The first real push smoke failed in check:repo: child verification fixtures inherited the push evidence directory and wrote reports outside their fixture paths. Isolated fixture tests had passed. A retry also caught a formatting change at pre-commit.",
+      "effect": "The smoke push was blocked as designed, but needed another run. I scoped report redirection to outgoing comparison runs and formatted the change; the subsequent smoke passed.",
+      "interpretation": "The fixture tests exercised the hook and runner with stubbed commands, so they did not expose the nested invocation of the real repository checks. The disposable-remote smoke covered that integration boundary."
+    }
+  ]
+}

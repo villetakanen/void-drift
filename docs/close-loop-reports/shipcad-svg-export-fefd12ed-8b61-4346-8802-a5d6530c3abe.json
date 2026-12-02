@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "fefd12ed-8b61-4346-8802-a5d6530c3abe",
+  "recorded_at": "2026-12-02T12:58:47Z",
+  "loop": "First-mate specification and delivery of ShipCAD whole-model SVG export",
+  "worked": [
+    "Tracing the existing button and comparing it with the page header produced a concrete interaction the designer could approve.",
+    "The approval gate kept implementation behind the verified spec. Delegated browser verification exercised a real keyboard download after autosave failed, and independent code review found export cases the initial checks missed."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I first put the export contract in the ShipCAD root spec. The dedicated draft still led with format mechanics, proposed a model version prematurely, made claims about reopening files, and did not say where the button lived.",
+      "effect": "The designer had to ask repeatedly where the feature was specified and what the experience was. Editorial compression alone did not settle the missing interaction.",
+      "interpretation": "I treated the output contract as most of the feature and deferred tracing the control a designer actually uses."
+    },
+    {
+      "area": "project",
+      "observation": "The initial exporter did not account for XML-forbidden characters in otherwise valid model strings or drawing precision at extreme admitted coordinates.",
+      "effect": "Independent review prompted several corrections and focused regressions after the ordinary download path already passed. Very small features at opposite astronomical extremes may still be indistinguishable in a full-span view.",
+      "interpretation": "The saved model permits values a standalone SVG cannot express literally or display at every scale. Exact recoverability and visual framing needed separate checks."
+    },
+    {
+      "area": "harness",
+      "observation": "The reviewer dispatch for the UI discovery returned EHOSTUNREACH; a subsequent architect dispatch succeeded.",
+      "effect": "I rerouted that assignment and continued without changing the requested scope.",
+      "interpretation": null
+    }
+  ]
+}

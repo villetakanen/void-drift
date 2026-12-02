@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T08:39:18Z"
+  at: "2026-12-02T11:54:49Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T14:20:50Z"
@@ -55,7 +55,7 @@ flowchart LR
 | Opening model | ShipCAD restores a valid draft exactly, including valid empty meshes, adding only the [default names](model/spec.md#architecture) Model gives parts saved without one. It removes a readable stored draft that fails JSON parsing, the [model schema or Model's validity rules](model/spec.md#architecture). If no draft can be restored, ShipCAD opens the [seeded model](editor/body-shaping/spec.md) without saving it. |
 | Storage failure | A failed read does not establish that a draft is invalid and does not trigger removal. If reading, removing or writing the draft fails, the designer can keep editing and ShipCAD tells them their changes are not being saved. |
 | Opening selection | Select Node opens active with nothing selected: no node, surface, mesh or cockpit, whether the model is seeded or restored. This is independent of the Editor's [opening layer](editor/spec.md#active-editing-layer). [Selection](selection/spec.md) defines the modes and the selection kept for each kind. |
-| Portability | The SVG master is export only and carries the rendered artwork, readable in a standalone SVG viewer. |
+| Portability | [SVG master](export/spec.md) defines the whole-model SVG download. |
 | Runtime isolation | Game routes and packages do not import ShipCAD code or colormap tables, and player-facing bundles do not ship either. Game integration is a reviewed source change, not a runtime import. |
 | Shell boundary | `apps/web` holds no ShipCAD source file; removing the integration entry and the dependency removes ShipCAD from the site. |
 | Developer-tool support | ShipCAD follows the [developer-facing application guidance](../../DESIGN.md#developer-facing-applications). |
@@ -139,6 +139,5 @@ Feature: ShipCAD
     Given my model is ready for review
     When I export its SVG master and Markdown integration brief from the same draft
     Then both describe the same model for reviewed source integration
-    And the SVG master shows the artwork in a standalone SVG viewer
     And exporting does not change the game or register a playable ship
 ```

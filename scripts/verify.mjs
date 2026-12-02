@@ -1,20 +1,31 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
 
 import { verificationUrls } from "../packages/core/src/lib/schemas/verification-ports.mjs";
 import { fingerprint } from "./verification-source.mjs";
 import { runBackend } from "./verify-backend.mjs";
 import { selectSteps } from "./verify-selection.mjs";
 
-const modes = { "--quick": "quick", "--changed": "changed" };
-const args = process.argv.slice(2);
-const failFast = args[0] === "--changed" && args[1] === "--fail-fast";
-if (args.length > (failFast ? 2 : 1) || (args.length && !modes[args[0]])) {
+const { values } = parseArgs({
+  options: {
+    quick: { type: "boolean" },
+    changed: { type: "boolean" },
+    "fail-fast": { type: "boolean" },
+    base: { type: "string" },
+  },
+});
+const { base, "fail-fast": failFast } = values;
+if (
+  (values.changed && values.quick) ||
+  ((base !== undefined || failFast) && !values.changed)
+)
   throw new Error(
-    "Usage: node scripts/verify.mjs [--quick | --changed [--fail-fast]]",
+    "Use --base and --fail-fast only with --changed, not --quick.",
   );
-}
-const mode = modes[args[0]] ?? "full";
+if (base !== undefined && !/^(?:empty|[0-9a-f]{40}|[0-9a-f]{64})$/.test(base))
+  throw new Error("--base requires a full commit OID or 'empty'.");
+const mode = values.changed ? "changed" : values.quick ? "quick" : "full";
 const browserUrls = verificationUrls();
 const allSteps = [
   "check:repo",
@@ -41,16 +52,32 @@ function list(...args) {
     .filter(Boolean);
 }
 
-// Every path that differs from HEAD: staged, unstaged, deleted and untracked.
-const changedPaths =
-  mode === "changed"
-    ? [
-        ...new Set([
-          ...list("diff", "--name-only", "--no-renames", "-z", "HEAD"),
-          ...list("ls-files", "-z", "--others", "--exclude-standard"),
-        ]),
-      ].sort()
-    : undefined;
+const revision = git("rev-parse", "HEAD");
+const workingTree = git("status", "--short");
+if (base && workingTree)
+  throw new Error("Outgoing verification needs a clean checkout.");
+
+function changes() {
+  if (base === "empty")
+    return list("ls-tree", "-r", "--name-only", "-z", revision).sort();
+  if (base)
+    return list(
+      "diff",
+      "--name-only",
+      "--no-renames",
+      "-z",
+      base,
+      revision,
+      "--",
+    ).sort();
+  return [
+    ...new Set([
+      ...list("diff", "--name-only", "--no-renames", "-z", "HEAD"),
+      ...list("ls-files", "-z", "--others", "--exclude-standard"),
+    ]),
+  ].sort();
+}
+const changedPaths = mode === "changed" ? changes() : undefined;
 const selectedSteps =
   mode === "quick"
     ? ["check:repo", "lint", "check:types", "test"]
@@ -58,7 +85,10 @@ const selectedSteps =
       ? selectSteps(changedPaths, allSteps)
       : allSteps;
 
-const root = "artifacts/verification";
+const root =
+  base && process.env.VOID_DRIFT_PUSH_EVIDENCE
+    ? `${process.env.VOID_DRIFT_PUSH_EVIDENCE}/verification`
+    : "artifacts/verification";
 mkdirSync(root, { recursive: true });
 const directory = mkdtempSync(
   `${root}/${new Date().toISOString().replaceAll(":", "-")}-`,
@@ -70,9 +100,10 @@ const report = {
   browserUrls,
   skippedSteps: allSteps.filter((name) => !selectedSteps.includes(name)),
   startedAt: new Date().toISOString(),
-  revision: git("rev-parse", "HEAD"),
+  revision,
+  comparisonBase: base,
   branch: git("branch", "--show-current"),
-  workingTree: git("status", "--short"),
+  workingTree,
   sourceFingerprint: fingerprint(git),
   node: process.version,
   platform: `${process.platform}/${process.arch}`,
@@ -85,7 +116,7 @@ console.log(
 if (mode === "changed")
   console.log(
     changedPaths.length === 0
-      ? "Nothing differs from HEAD; no checks selected."
+      ? "No changed paths; no checks selected."
       : `${changedPaths.length} changed path(s) select: ${selectedSteps.join(", ")}`,
   );
 for (const name of selectedSteps) {
@@ -134,7 +165,10 @@ report.notRunSteps = selectedSteps.filter(
   (name) => !report.steps.some((step) => step.command === `pnpm run ${name}`),
 );
 report.finishedAt = new Date().toISOString();
-report.sourceUnchanged = fingerprint(git) === report.sourceFingerprint;
+report.sourceUnchanged =
+  fingerprint(git) === report.sourceFingerprint &&
+  (!base ||
+    (git("rev-parse", "HEAD") === revision && !git("status", "--short")));
 report.selectedChecksPassed =
   report.sourceUnchanged &&
   report.notRunSteps.length === 0 &&

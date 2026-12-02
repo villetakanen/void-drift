@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T10:22:12Z"
+  at: "2026-12-02T11:54:49Z"
 verified: []
 ---
 
@@ -21,7 +21,7 @@ On the bow-up stage, a face-on facet shows the stamp at the designer's position,
 
 When face geometry changes, the stamp keeps its centre at the same CAD `x`, `y` on the host mesh. ShipCAD recalculates alignment against the current surfaces. [View](../../editor/view/spec.md) pans and magnifies the stamped mesh as a whole; it does not change the stamp's placement, rotation, size or surface alignment.
 
-[Flight previews](../../previews/spec.md) and the [standalone SVG master](../../spec.md#constraints) draw stamps in [model order](../spec.md#constraints) at their conformed alignment. The SVG master carries the rendered artwork, not editable stamp data.
+[Flight previews](../../previews/spec.md) draw stamps in [model order](../spec.md#constraints) at their conformed alignment. See [SVG master](../../export/spec.md) for the standalone export.
 
 ## Scenarios
 

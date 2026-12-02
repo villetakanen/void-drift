@@ -61,6 +61,21 @@ describe("projectMeshStamp", () => {
     ridge.transform[0] += 0.1;
     expect(groupMeshStampPieces([pieces[0], ridge, pieces[1]])).toHaveLength(3);
   });
+  it("projects extreme finite rotations like their reduced angle", () => {
+    const f = face(
+      "flat",
+      ["a", "b", "c"],
+      [p(-10, -10), p(10, -10), p(0, 10)],
+    );
+    for (const rotation of [1e308, -1e308, Number.MAX_VALUE]) {
+      const pieces = projectMeshStamp([f], { ...stamp, rotation });
+      expect(pieces.length).toBeGreaterThan(0);
+      expect(pieces).toEqual(
+        projectMeshStamp([f], { ...stamp, rotation: rotation % 360 }),
+      );
+    }
+  });
+
   it("keeps a flat rotated image undistorted and centered", () => {
     const f = face(
       "flat",

@@ -227,7 +227,10 @@ export function projectMeshStamp(
       }
     }
   }
-  const angle = (stamp.rotation * Math.PI) / 180;
+  const angle =
+    ((Math.abs(stamp.rotation) > 1e15 ? stamp.rotation % 360 : stamp.rotation) *
+      Math.PI) /
+    180;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const toImage = (p: Point): Point => ({

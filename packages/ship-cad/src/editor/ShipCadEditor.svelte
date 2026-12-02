@@ -440,7 +440,7 @@ async function chooseStamp(event: Event) {
         "Could not import this PNG or SVG. Check its format and size.";
   }
 }
-function downloadMaster() {
+export function downloadMaster() {
   const url = URL.createObjectURL(
     new Blob([toSvgMaster(model)], { type: "image/svg+xml" }),
   );
@@ -2904,15 +2904,6 @@ $effect(() => {
                   </button></ActionGroup
                 >
               {/if}
-              <ActionGroup label="Export"
-                ><button
-                  type="button"
-                  class="btn btn-normal"
-                  onclick={downloadMaster}
-                >
-                  Download SVG master
-                </button></ActionGroup
-              >
               <h3>Cockpit</h3>
               <div>
                 Manufacturer
