@@ -2,7 +2,7 @@
 import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import Tray from "@void-drift/design-system/Tray.svelte";
-import { readDesignSystemEntries } from "../entries";
+import { groupDesignSystemEntries, readDesignSystemEntries } from "../entries";
 import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
 import "@void-drift/design-system/styles/buttons.css";
@@ -26,9 +26,12 @@ const activeHref = designSystemPages
   .map((page) => page.href)
   .filter(covers)
   .sort((a, b) => b.length - a.length)[0];
-const componentLinks = designSystemPages
-  .filter((page) => page.href !== "/lab/ds")
-  .map(({ href, title }) => ({ href, label: title }));
+const groups = groupDesignSystemEntries(designSystemPages).map(
+  ({ label, entries }) => ({
+    label,
+    links: entries.map(({ href, title }) => ({ href, label: title })),
+  }),
+);
 ---
 
 <!doctype html>
@@ -62,7 +65,7 @@ const componentLinks = designSystemPages
         <Tray
           label={section}
           links={[{ href: "/lab/ds", label: "Overview" }]}
-          groups={[{ label: "Components", links: componentLinks }]}
+          groups={groups}
           activeHref={activeHref}
         />
       </aside>
@@ -125,19 +128,23 @@ const componentLinks = designSystemPages
 }
 
 /* Tables are authored document content, not specimen UI. */
-.documents-grid__content > :global(table) {
+.documents-grid__content > :global(table:not([data-specimen])) {
   width: 100%;
   border-collapse: collapse;
 }
-.documents-grid__content > :global(table) :global(th),
-.documents-grid__content > :global(table) :global(td) {
+.documents-grid__content > :global(table:not([data-specimen])) :global(th),
+.documents-grid__content > :global(table:not([data-specimen])) :global(td) {
   padding: var(--spacing-sm) var(--spacing-md);
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--color-border-subtle);
 }
-.documents-grid__content > :global(table) :global(th:first-child),
-.documents-grid__content > :global(table) :global(td:first-child) {
+.documents-grid__content
+  > :global(table:not([data-specimen]))
+  :global(th:first-child),
+.documents-grid__content
+  > :global(table:not([data-specimen]))
+  :global(td:first-child) {
   padding-left: 0;
 }
 

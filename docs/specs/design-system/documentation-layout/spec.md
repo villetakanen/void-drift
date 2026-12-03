@@ -1,8 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-02T04:21:14Z"
-verified: []
+  at: "2026-12-03T10:37:24Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-03T10:45:37Z"
 ---
 
 # Documentation layout
@@ -20,6 +22,14 @@ The [Design system](../spec.md) collection route wraps each rendered MDX entry, 
 The shell applies the shared [Documents grid](../documents-grid/spec.md) once to `main` or its content wrapper. The grid governs placement within the document, not the shell. The shell applies [Typography’s prose rules](../typography/spec.md#rules) on every page, without opt-in.
 
 The layout supplies Tray’s `activeHref` from the current path. It selects the most specific eligible destination that matches the path exactly or as a slash-delimited prefix. Only Overview and published Design system destinations are eligible.
+
+The overview catalog and Tray group published entries by collection metadata. Entries without
+an explicit category stay in Components, except Overview, which is the standalone first Tray
+link. Game art is separate from Components and includes [Facet shade ramps](../facet-shade-ramps/spec.md).
+Entries retain their relative display order within each group. The Lab index lists
+published entries in its Design system section.
+
+The overview catalog and Tray list [Color Token](../color-token/spec.md) under Helpers.
 
 ### Constraints
 
@@ -42,8 +52,18 @@ Feature: Documentation layout
     Given I am on the overview at /lab/ds
     When I inspect the labelled tray navigation
     Then the first link is Overview to /lab/ds, and only Overview is marked current
-    And the Components group lists the published entries in their relative display order, excluding Overview
-    And the tray contains only Overview and the Components group, with no footer links
+    And the Components group lists its published entries, excluding Overview
+    And the tray has no footer links
     When I follow Tray to /lab/ds/tray
     Then only Tray is marked current
+
+  Scenario: Find Facet shade ramps
+    Given Facet shade ramps is published in the collection
+    When I browse the overview catalog and the Design system Tray
+    Then both list Facet shade ramps under Game art, not Components
+    And other published entries retain their grouping and relative order
+    When I browse the Lab index
+    Then its Design system section lists Facet shade ramps
+    When I follow the Facet shade ramps link in the Tray
+    Then only that link is marked current and /lab/ds/lch-colour-scales opens in the shared documentation layout
 ```

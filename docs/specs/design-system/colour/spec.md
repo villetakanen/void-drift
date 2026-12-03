@@ -1,25 +1,27 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.1-terra"
-  at: "2026-11-29T07:50:50Z"
-verified: []
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-03T07:55:18Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-03T08:19:09Z"
 ---
 
 # Colour roles
 
-## Blueprint
-
-### Context
+## Context
 
 Colour roles distinguish identity, action, selection and information across CSS and Canvas.
 
+## Blueprint
+
 ### Architecture
 
-**Owner:** `@void-drift/design-system` tokens and Canvas role mirror.
-**Documentation:** `/lab/ds/tokens`. See the [Design system](../spec.md) for its package boundary.
+**Semantic roles:** `@void-drift/design-system` tokens and Canvas role mirror.
+**Role reference:** `/lab/ds/tokens`. See the [Design system](../spec.md) for its package boundary.
 
-Every colour value is written in `lch()`. Components, layouts and canvas name a role, never a
-literal and never the palette name behind it.
+Literal role values use `lch()`. Components, layouts and Canvas name a role, never a
+literal and never the palette name behind it, when rendering interface colours.
 
 #### Brand and its aliases
 
@@ -93,8 +95,10 @@ Its values mirror resolved tokens; contract checks detect drift. The builder pas
 #### Game and status colours
 
 Planets, stars, particles, ion beams, plumes, ship and engine art, orbits and the arena keep their
-own values in the renderers; they are game data, not roles. Engine identity colours live in
-`ENGINE_ACCENT` (`@void-drift/mode-a`). Token-defined game colours are `--color-resource-hull`,
+game-specific colour values in the renderers; they are game data, not roles. The Design System's
+[Facet shade ramps](../facet-shade-ramps/spec.md) are shared art definitions, not interface roles or
+replacements for feature-specific palettes. Engine identity
+colours live in `ENGINE_ACCENT` (`@void-drift/mode-a`). Token-defined game colours are `--color-resource-hull`,
 `-power`, `-warning`, `-danger` and the status colours `--color-android-green`,
 `--color-caution-tape` and `--color-red`. `--color-resource-power` aliases brand for its current power role.
 
@@ -114,26 +118,15 @@ text-muted, `--color-void-light` → elev-1, `--color-overlay` → glass,
 
 ### Constraints
 
-- Interface colors name semantic roles from shared tokens.
-- Canvas uses the checked role mirror.
-- Game artwork retains its own material and effect palettes.
+- Interface colours use semantic roles from shared tokens. Informational text uses text roles; interaction and selection use their respective roles.
+- Canvas uses the checked role mirror. Token changes preserve Canvas and theme-colour parity.
+- Text meets the documented contrast requirements on each surface. Muted body text on elevation 3 uses the full-strength text role.
 
-## Contract
-
-### Definition of Done
-
-- CSS roles and their Canvas mirror agree.
-- Informational text uses text roles; interaction and selection use their respective roles.
-- Text contrast meets the documented requirements on each surface.
-
-### Regression guardrails
-
-- Token changes retain Canvas parity and theme-color parity.
-- Muted body text on elevation 3 uses the full-strength text role.
-
-### Scenarios
+## Scenarios
 
 ```gherkin
+Feature: Colour roles
+
 Scenario: Identify a correctable blocking condition
   Given an action is error-blocked by a prerequisite
   When its alert tint and status feedback render

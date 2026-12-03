@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-02T04:21:14Z"
+  at: "2026-12-03T10:35:04Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-29T13:04:55Z"
+    at: "2026-12-03T11:02:07Z"
 ---
 
 # Design system
@@ -41,7 +41,7 @@ flowchart LR
     Shell -->|owns navigation| LabRail
 ```
 
-The collection entry supplies page identity, destination, description, source classification (production or record), source files, contract reference and display order. No separate routing, catalog or navigation inventories enumerate the same pages. Docs never import back into `apps/web`; the runtime library and game do not depend on docs. The [workspace boundary](../../ARCHITECTURE.md#workspace-structure) governs dependencies.
+The collection entry supplies page identity, destination, description, source classification (production or record), source files, contract reference, display order and any documentation category. No separate routing, catalog or navigation inventories enumerate the same pages. Docs never import back into `apps/web`; the runtime library and game do not depend on docs. The [workspace boundary](../../ARCHITECTURE.md#workspace-structure) governs dependencies.
 
 | Child contract | Scope |
 | --- | --- |
@@ -52,7 +52,10 @@ The collection entry supplies page identity, destination, description, source cl
 | [Documents grid](documents-grid/spec.md) | Responsive placement inside the document |
 | [Tray](tray/spec.md) | Shared navigation component and canonical demo |
 | [Typography](typography/spec.md) | Type definitions and behavior |
-| [Colour roles](colour/spec.md) | Colour definitions and behavior |
+| [Colour roles](colour/spec.md) | Semantic CSS and Canvas colour roles |
+| [Facet shade ramps](facet-shade-ramps/spec.md) | Shared game art shade tokens and their live reference |
+| [Color Token](color-token/spec.md) | Reusable colour swatch for documentation |
+| [TokenTable](token-table/spec.md) | Reusable token table for documentation |
 | [Ship part artwork](artwork/spec.md) | Shared artwork marks |
 | [Ship cockpits](cockpits/spec.md) | Manufacturer SVG masters, catalog and stamp API |
 | [Identity](identity/spec.md) | Identity definitions and behavior |
@@ -73,7 +76,7 @@ The [Surfaces and layers contract](surfaces/spec.md) governs shared dialog appea
 - `/lab/ds` is the canonical overview. Every app-wide shared part has one canonical page at `/lab/ds/<name>`; instrument-scoped parts share one page. Every shared input and stylesheet is covered. The overview lists every page with its real defining files and current contract section. A part absent from the overview does not exist: work needing it raises the gap instead of rebuilding it locally.
 - Historical Design System addresses are unsupported: do not serve the docs or issue redirects at those addresses. Keep their content and live examples in the Design System layout under `/lab/ds`, with the same slugs.
 - Components and Canvas use shared token roles. Interface information uses text roles; identity, actions and selection use their matching roles. The Canvas role and typography API is framework-free. Canvas mirrors match the corresponding CSS tokens. The shell’s `theme-color` matches the CSS `--color-void` token.
-- Screens compose shared primitives; hosts own content and layout, while game artwork and physics values retain their game-owned definitions. Feature specs use current shared names rather than local replacements. Shared controls and stateful consumers retain their specified keyboard, pointer and touch behavior.
+- Screens compose shared primitives; hosts own content and layout, while [game-specific artwork](colour/spec.md#game-and-status-colours) and physics values retain their game-owned definitions. Feature specs use current shared names rather than local replacements. Shared controls and stateful consumers retain their specified keyboard, pointer and touch behavior.
 - Documentation and examples are not reachable from the player entry. Study-local decisions and historical records retain their own scope. Changing appearance preserves authored data and gameplay state.
 - Changing a shared definition is design work: update the definition, this contract and its live design-system reference together.
 
