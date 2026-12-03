@@ -184,7 +184,9 @@ export function seedModel(
     nodes: nodes.map((node) => scoped(mesh, node)) as ModelFace["nodes"],
   }));
   return {
-    parts: [{ kind: "mesh", id: mesh, name: FIRST_MESH_NAME }],
+    parts: [
+      { kind: "mesh", id: mesh, name: FIRST_MESH_NAME, colormap: "ship" },
+    ],
     nodes,
     faces,
     panels: [],

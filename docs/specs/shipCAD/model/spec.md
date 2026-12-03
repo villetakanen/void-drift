@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T13:29:27Z"
+  at: "2026-12-03T05:09:09Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:56:35Z"
@@ -31,7 +31,7 @@ The model holds these parts.
 | Part | What it is | Belongs to | Stored facts |
 | --- | --- | --- | --- |
 | Model | The whole document. It produces one ship body. | The workspace, which holds one. | Its meshes, cockpits, nodes, faces and panels, each in order. |
-| Mesh | A shape with its own nodes and triangular faces, such as the wings. It is drawn into the ship body, over or under the other meshes. | The model. | Identity, name and its stamps in draw order. |
+| Mesh | A shape with its own nodes and triangular faces, such as the wings. It is drawn into the ship body, over or under the other meshes. | The model. | Identity, name, colormap ID and its stamps in draw order. |
 | Mesh stamp | Imported artwork drawn on its host's surfaces. | One mesh. | The artwork itself, without an external asset dependency, and its centre in CAD `x`, `y`, rotation and size. |
 | Cockpit | A placed production cockpit. It is drawn into the ship body but is not a mesh and has no nodes or faces. A model holds any number of cockpits, including none. | The model. | Identity, name, Design System cockpit ID and centre position `x`, `y`. |
 | Node | A vertex of a mesh. | One mesh. | Identity, owning mesh, mirror twin (none for a centreline node), position `x`, `y`, `z`, and an optional edge lock. |
@@ -45,7 +45,7 @@ Faces are stored and are not regenerated from the nodes by a rule. A stored face
 | Derived fact | Computed from |
 | --- | --- |
 | A face's vertex positions, normal and side | Its nodes' positions. |
-| A face's shade step and colour | The shade step is the face's facet class under ShipCAD's fixed light, and the colour is that class's entry in the colour map. [Body shaping](../editor/body-shaping/spec.md) owns the shading rule. |
+| A face's shade step and colour | The shade step is the face's facet class under ShipCAD's fixed light. Its fill is that step's entry in the owning mesh's colormap. [Body shaping](../editor/body-shaping/spec.md) owns the shading rule. |
 | A face's mirror twin | The face of the same mesh whose nodes are the twins of its nodes, a centreline node standing for itself. |
 | A panel's plane and its twin panel | Its faces and their twins, under [Panels](../editor/body-shaping/panels/spec.md). |
 | A node's panels | The panels of the faces it is a vertex of. |
@@ -53,6 +53,21 @@ Faces are stored and are not regenerated from the nodes by a rule. A stored face
 | Artwork outlines and bounds | The mesh's surviving faces and their nodes' positions, and the catalog's bow-up cockpit footprint translated to the stored centre. Nodes that no face uses do not contribute to the artwork. |
 
 Derived facts are never saved; they are recomputed from the stored facts.
+
+### Mesh colormaps
+
+Each mesh has one fixed ramp from the CAD-only [colormap catalog](../../../../packages/ship-cad/src/lib/colormaps.ts). [Color](../editor/color/spec.md) sets the ID for a whole mesh; faces and panels have no overrides. Colormaps affect mesh face fills, not cockpit or stamp artwork.
+
+| ID | Name | Artwork | Authored format |
+| --- | --- | --- | --- |
+| `ship` | Ship | Hull whites and cyan-slates; retain the existing catalog ramp. | LCH |
+| `weapon` | Weapon | Gunmetal blacks. | LCH |
+| `equipment` | Equipment | Chartreuse yellows. | LCH |
+| `adv-mk2` | ADVmk.2 | Oxidized verdigris ablative ceramic armor. | OKLCH |
+
+The `weapon` and `equipment` columns in the [draft LCH tables](../../../epics/shipCAD/02-lighting-and-colormaps.md#draft-11-step-tables-0-brightest--10-darkest) are the initial art reference for those ramps. The CAD catalog owns the values; [Body shaping](../editor/body-shaping/spec.md#blueprint) owns how ShipCAD chooses a shade step.
+
+The seeded Hull and each new mesh start with `ship`, regardless of the active or selected layer's colormap.
 
 ### Edge locks
 
@@ -73,6 +88,7 @@ The Zod schemas in [`packages/ship-cad/src/lib/model-schema.ts`](../../../../pac
 | Cockpit ID | Accept only master IDs in the [Design System cockpit catalog](../../design-system/cockpits/spec.md#manufacturer-cockpits). Legacy ship keys `fighter`, `scout` and `wasp` fail the model schema; reject those drafts under ShipCAD's [Opening model](../spec.md#constraints) rule. |
 | Cockpit coordinates | The stored centre `x`, `y` is in CAD units (`-y` forward, `+x` starboard) and locates the catalog stamp's `(0, 0)` origin. Accept any finite coordinate on each axis and restore it without snapping or clamping. |
 | Names | The schema accepts a mesh or cockpit saved without a name. Restore names such parts in the model's order: the model's first mesh takes `Hull`, any other mesh takes the default name of a new mesh at that point, and a cockpit takes its default name. A saved name that breaks the Name rule fails the schema. |
+| Colormap ID | Accept only the [catalog IDs](#mesh-colormaps). Restore a mesh saved without a colormap as `ship`; an explicit unknown ID fails the schema. |
 | Restore | A restore from autosave parses the saved shape, applies the Validity rule below and redraws from the result. |
 
 ### Constraints
@@ -114,6 +130,22 @@ Feature: Model
     When I reopen ShipCAD
     Then the draft is restored with the mesh named Hull and the cockpit named LHI cockpit
     And every identity, position and order is as saved
+
+  Scenario: Restore a legacy mesh alongside an explicit colormap
+    Given an otherwise valid saved draft has a mesh with colormap `weapon` followed by a mesh saved without a colormap
+    When I reopen ShipCAD and inspect the meshes in Color
+    Then the first mesh uses `weapon` and the second uses `ship`
+
+  Scenario: Start a new mesh without inheriting color
+    Given Select Layer is active with a mesh using `weapon` selected
+    When I choose Add mesh and then activate Color
+    Then the new empty mesh is selected and Ship is checked
+    And the original mesh still uses `weapon`
+
+  Scenario: Reject an explicit unknown colormap ID
+    Given an otherwise valid saved draft has a mesh with colormap `custom`
+    When I reopen ShipCAD
+    Then ShipCAD rejects the draft under the model schema instead of substituting `ship`
 
   Scenario: Restore both Aegis masters without substituting either
     Given an otherwise valid saved draft has an `aegis` cockpit named `Aegis cockpit` and an unnamed `aegis-advance-mk2` cockpit

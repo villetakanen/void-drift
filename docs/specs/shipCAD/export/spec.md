@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T12:27:02Z"
+  at: "2026-12-03T05:09:09Z"
 verified:
   - by: human:ville-takanen
     at: "2026-12-02T12:33:41Z"
@@ -23,7 +23,9 @@ Clicking the button or activating it with Enter or Space starts one browser down
 
 The self-contained SVG master shows the whole draft bow-up in a standalone SVG viewer, following [model draw order](../model/spec.md#constraints) and the [mesh-stamp drawing rules](../model/mesh-stamps/spec.md#blueprint). The artwork and metadata both come from the same live draft at activation, even if autosave fails; export does not depend on browser storage.
 
-The root `<svg>` has exactly one direct SVG `<metadata>` child with `id="shipcad-model"`. Its XML-decoded text parses directly as JSON to the complete, unversioned canonical [saved model](../model/spec.md#architecture) of that same draft, with no wrapper or loss.
+Mesh artwork carries resolved fills from each mesh's current [colormap](../model/spec.md#mesh-colormaps) in the catalog's authored format, without color-space conversion. SVG grouping and attributes outside model metadata need not encode colormap IDs.
+
+The root `<svg>` has exactly one direct SVG `<metadata>` child with `id="shipcad-model"`. Its XML-decoded text parses directly as JSON to the complete, unversioned canonical [saved model](../model/spec.md#architecture) of that same draft, including every mesh's colormap ID, with no wrapper or loss.
 
 ## Scenarios
 
@@ -42,6 +44,19 @@ Feature: SVG export
     Then the browser starts one download named `ship.svg` without a ShipCAD dialog
     And the SVG shows both Hull and the cockpit at its new position, which the model metadata also records
     And Select Surface stays active on Hull, the same face stays selected and Tool options stays collapsed
+
+  Scenario: Download the fills and colormap IDs of the live draft
+    Given I changed a hull from Ship to Weapon in Color and the browser refused to save
+    And an empty mesh uses Equipment
+    When I click Download SVG
+    Then the hull geometry carries resolved Weapon fills
+    And the canonical metadata records `weapon` for the hull and `equipment` for the empty mesh
+
+  Scenario: Preserve authored fill formats in one SVG
+    Given a Ship hull and an ADVmk.2 armor mesh both have faces
+    When I click Download SVG
+    Then the hull faces carry resolved `lch(...)` fills and the armor faces carry resolved `oklch(...)` fills
+    And the canonical metadata records `ship` for the hull and `adv-mk2` for the armor mesh
 
   Scenario: Preserve invisible facts and XML-sensitive text
     Given a valid draft contains an empty mesh, a stamp that projects onto no face, the name `A & <B> ]]> 🚀` and an opaque ID containing U+0001

@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T13:29:27Z"
+  at: "2026-12-02T19:39:13Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T14:20:50Z"
@@ -52,7 +52,7 @@ flowchart LR
 | --- | --- |
 | Draft scope | ShipCAD keeps one active [model](model/spec.md) draft in `localStorage` for this origin in the same browser. The draft contains only the model, not the [active editing layer](editor/spec.md#active-editing-layer), selection, tool state or [Backdrop](editor/backdrop/spec.md#constraints). Autosave has no accounts, draft management or cross-tab merging. |
 | Autosave | ShipCAD saves accepted model changes automatically, including the first accepted edit after a rejected draft is discarded. |
-| Opening model | ShipCAD restores a valid draft exactly, including valid empty meshes, adding only the [default names](model/spec.md#architecture) Model gives parts saved without one. It removes a readable stored draft that fails JSON parsing, the [model schema or Model's validity rules](model/spec.md#architecture). If no draft can be restored, ShipCAD opens the [seeded model](editor/body-shaping/spec.md) without saving it. |
+| Opening model | ShipCAD restores a valid draft exactly, including valid empty meshes, applying only [Model's defaults](model/spec.md#architecture) for missing part names and mesh colormap IDs. It removes a readable stored draft that fails JSON parsing, the [model schema or Model's validity rules](model/spec.md#architecture). If no draft can be restored, ShipCAD opens the [seeded model](editor/body-shaping/spec.md) without saving it. |
 | Storage failure | A failed read does not establish that a draft is invalid and does not trigger removal. If reading, removing or writing the draft fails, the designer can keep editing and ShipCAD tells them their changes are not being saved. |
 | Opening selection | Select Node opens active with nothing selected: no node, surface, mesh or cockpit, whether the model is seeded or restored. This is independent of the Editor's [opening layer](editor/spec.md#active-editing-layer). [Selection](selection/spec.md) defines the modes and the selection kept for each kind. |
 | Portability | [SVG master](export/spec.md) defines the whole-model SVG download. |

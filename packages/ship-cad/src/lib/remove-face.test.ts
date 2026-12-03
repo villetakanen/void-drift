@@ -125,7 +125,12 @@ describe("remove face", () => {
     ];
     const model = {
       parts: [
-        { kind: "mesh" as const, id: "m", name: "Mesh" },
+        {
+          kind: "mesh" as const,
+          id: "m",
+          name: "Mesh",
+          colormap: "ship" as const,
+        },
         {
           kind: "cockpit" as const,
           id: "cockpit",
@@ -177,7 +182,14 @@ describe("remove face", () => {
       node("loose", 0, 8, null),
     ];
     const model = {
-      parts: [{ kind: "mesh" as const, id: "m", name: "Mesh" }],
+      parts: [
+        {
+          kind: "mesh" as const,
+          id: "m",
+          name: "Mesh",
+          colormap: "ship" as const,
+        },
+      ],
       nodes,
       faces: [
         {
@@ -240,7 +252,14 @@ describe("remove face", () => {
       { id: "unused-r", mesh: "m", x: 28, y: 0, z: 0, mirror: "unused-l" },
     );
     const model = {
-      parts: [{ kind: "mesh" as const, id: "m", name: "Mesh" }],
+      parts: [
+        {
+          kind: "mesh" as const,
+          id: "m",
+          name: "Mesh",
+          colormap: "ship" as const,
+        },
+      ],
       nodes,
       faces,
       panels: [],
@@ -282,7 +301,14 @@ describe("remove face", () => {
       nodes: [a, b, c] as [string, string, string],
     });
     const withPanel = {
-      parts: [{ kind: "mesh" as const, id: "m", name: "Mesh" }],
+      parts: [
+        {
+          kind: "mesh" as const,
+          id: "m",
+          name: "Mesh",
+          colormap: "ship" as const,
+        },
+      ],
       nodes: [
         node("c", 0, -6, null),
         node("l", -2, -4, "r"),

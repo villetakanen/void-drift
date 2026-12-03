@@ -330,7 +330,7 @@ describe("stable identities", () => {
     expect(model.nodes).toHaveLength(11);
     expect(model.faces).toHaveLength(10);
     expect(model.parts).toEqual([
-      { kind: "mesh", id: PRIMARY_BODY_ID, name: "Hull" },
+      { kind: "mesh", id: PRIMARY_BODY_ID, name: "Hull", colormap: "ship" },
     ]);
     for (const kind of ["node", "surface", "mesh"] as const) {
       const list = ids(listElements(model, kind));
@@ -629,6 +629,15 @@ describe("placed cockpit mesh selection", () => {
     y: 18,
   };
   const withCockpit = { ...model, parts: [...model.parts, cockpit] };
+  it("can pick only mesh bodies underneath a cockpit", () => {
+    expect(
+      hitTestElement(withCockpit, { x: 0, y: 18 }, "mesh", 1, undefined, true),
+    ).toEqual(ref("mesh", "body"));
+    const cockpitOnly = { ...withCockpit, faces: [] };
+    expect(
+      hitTestElement(cockpitOnly, { x: 0, y: 18 }, "mesh", 1, undefined, true),
+    ).toBeNull();
+  });
   it("picks production silhouette above the body but misses its empty bounding corner", () => {
     expect(modelSchema.safeParse(withCockpit).success).toBe(true);
     expect(validateModel(withCockpit).valid).toBe(true);

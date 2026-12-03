@@ -24,7 +24,12 @@ const node = (mesh: string, name: string) => ({
 });
 const make = (meshes: string[], withCockpit = true): Model => ({
   parts: [
-    ...meshes.map((id) => ({ kind: "mesh" as const, id, name: id })),
+    ...meshes.map((id) => ({
+      kind: "mesh" as const,
+      id,
+      name: id,
+      colormap: "ship" as const,
+    })),
     ...(withCockpit ? [cockpit] : []),
   ],
   nodes: meshes.map((m) => node(m, "n")),

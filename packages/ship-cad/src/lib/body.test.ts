@@ -184,7 +184,9 @@ describe("seeded model", () => {
   it("stores the seeded mesh, its nodes from the nose and its faces", () => {
     const model = seedModel();
     expect(modelSchema.parse(model)).toEqual(model);
-    expect(model.parts).toEqual([{ kind: "mesh", id: "body", name: "Hull" }]);
+    expect(model.parts).toEqual([
+      { kind: "mesh", id: "body", name: "Hull", colormap: "ship" },
+    ]);
     expect(model.panels).toEqual([]);
     expect(model.nodes[0].id).toBe("body/nose");
     expect(model.nodes.at(-1)?.id).toBe("body/spine");

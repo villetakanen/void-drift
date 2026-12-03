@@ -5,6 +5,33 @@ import { listSplitEdges } from "../lib/split-edge";
 import { ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection } from "./selection-state.svelte";
 
+describe("Colormap commits", () => {
+  it("changes selected meshes including empty ones, skips cockpits and no-ops", () => {
+    const changed = vi.fn();
+    const saved = vi.fn();
+    const state = new ShipCadModelState(changed, [], null, saved);
+    const empty = state.addMesh([]);
+    const cockpit = state.addCockpit([]);
+    const before = state.model;
+    changed.mockClear();
+    saved.mockClear();
+    state.setColormap(["body", empty, cockpit, "missing"], "equipment");
+    expect(
+      state.model.parts
+        .filter((part) => part.kind === "mesh")
+        .map((part) => part.colormap),
+    ).toEqual(["equipment", "equipment"]);
+    expect(state.model.nodes).toBe(before.nodes);
+    expect(state.model.faces).toBe(before.faces);
+    expect(state.model.parts.find((part) => part.id === cockpit)).toBe(
+      before.parts.find((part) => part.id === cockpit),
+    );
+    state.setColormap(["body", empty], "equipment");
+    expect(changed).toHaveBeenCalledOnce();
+    expect(saved).toHaveBeenCalledOnce();
+  });
+});
+
 describe("Mesh transform commits", () => {
   it("uses drag snapshots, revalidates and saves each change", () => {
     const changed = vi.fn();

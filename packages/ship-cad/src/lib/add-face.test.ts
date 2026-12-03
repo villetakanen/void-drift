@@ -102,7 +102,12 @@ describe("Add Face", () => {
     const model = {
       ...body,
       parts: [
-        { kind: "mesh" as const, id: "empty", name: "Mesh" },
+        {
+          kind: "mesh" as const,
+          id: "empty",
+          name: "Mesh",
+          colormap: "ship" as const,
+        },
         ...body.parts,
       ],
     };

@@ -161,11 +161,20 @@ export const meshStampSchema = z.object({
 });
 export type MeshStamp = z.infer<typeof meshStampSchema>;
 
+export const colormapIdSchema = z.enum([
+  "ship",
+  "weapon",
+  "equipment",
+  "adv-mk2",
+]);
+export type ColormapId = z.infer<typeof colormapIdSchema>;
+
 // A mesh: a shape with its own nodes and triangular faces.
 export const meshPartSchema = z.object({
   kind: z.literal("mesh"),
   id: elementIdSchema,
   name: partNameSchema,
+  colormap: colormapIdSchema.default("ship"),
   stamps: z.array(meshStampSchema).max(MESH_STAMP_COUNT_MAX).optional(),
 });
 export type MeshPart = z.infer<typeof meshPartSchema>;

@@ -267,7 +267,7 @@ describe("Constraints order", () => {
       mirror: null,
     });
     const square: Model = {
-      parts: [{ kind: "mesh", id: "m", name: "Mesh" }],
+      parts: [{ kind: "mesh", id: "m", name: "Mesh", colormap: "ship" }],
       nodes: [
         node("a", 0, 0),
         node("b", 10, 0),

@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T09:30:43Z"
+  at: "2026-12-03T05:09:09Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -28,7 +28,7 @@ Select Node exposes a draggable starboard shoulder slider handle, a mirrored por
 | Valid shape | No face folds or collapses to zero area in plan, no two faces of one mesh overlap in plan, and every panel is flat with its nodes inside the ranges. Only shared area is overlap: faces of one mesh may touch at nodes and anywhere along their edges. Faces of different meshes may overlap, which is how meshes layer. A direct coordinate edit that asks for a value breaking this, or one outside the ranges and symmetry limits, applies the closest valid on-step value to the request. Nodes edited together by such an edit all take the closest on-step value that is valid as their shared value, whatever values they started from. |
 | Shoulder drag | Move the shoulder pair horizontally in or out, keeping `y` fixed, and `z` fixed unless a panel sets it, live on both sides. The handle follows the starboard shoulder's `x` and `y`, offset from the node so the node stays selectable, and edits the same distance the X slider shows for a shoulder, snapped to `0.25`-unit steps while dragging and under the same symmetry, range and valid-shape limits. It has no limits of its own. |
 | Mirrored faces | Every edit, including [Add Face](../add-face/spec.md) and [Remove Face](../remove-face/spec.md), preserves symmetry and outward `+z` winding and normals on the surviving faces. Where faces meet at `x = 0`, edits keep their shared seam gap-free; Remove Face can open part of the centreline by taking faces away. Recalculate normals and palette steps from the edited geometry. |
-| Shading | Shade each mirrored face from its surface normal against a fixed directional upper-left (port-forward-above) light using the 11-step `ship` LCH ramp, `0` brightest to `10` darkest. A flat face at `z = 0` uses step `5`; no intermediate colors, manual per-face overrides, light rotation or complex multi-term scoring constants. |
+| Shading | Derive each face's shade step solely from its surface normal against the fixed directional upper-left (port-forward-above) light. Use one of 11 discrete steps, `0` brightest to `10` darkest, in the [mesh's colormap ramp](../../model/spec.md#mesh-colormaps). A flat face at any height uses step `5`. There are no intermediate colors, height bias, manual per-face overrides, light rotation or complex multi-term scoring constants. |
 
 ### Edge-locked nodes
 

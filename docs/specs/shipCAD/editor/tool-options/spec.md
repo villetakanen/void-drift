@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T08:21:56Z"
+  at: "2026-12-02T19:39:13Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -22,6 +22,7 @@ The `Tool options` sheet occupies the [right-hand Standard dock](../../../design
 | Select Node | [Node options](../node-selection/tool-options/spec.md). |
 | Select Surface | [Surface options](../surface-selection/tool-options/spec.md). |
 | Select Layer | The [Layers pane](../mesh-selection/tool-options/spec.md). |
+| Color | The [mesh layer list and colormap chooser](../color/spec.md). |
 | Add Face | The status line [Add Face](../add-face/spec.md#constraints) defines. |
 | Remove Face | The instruction line [Remove Face](../remove-face/spec.md#blueprint) defines. |
 | Split Edge | The instruction or refusal line [Split Edge](../split-edge/spec.md#aim-and-preview) defines. |
@@ -51,6 +52,9 @@ Feature: Tool options
     When I choose Select Layer on the rail
     Then the section title is Layers and the pane shows the layer list and commands
     And the pane still fills the sheet above Backdrop, which stays at the bottom
+    When I choose Color on the rail
+    Then the pane is titled Color and holds the mesh layer list and colormap chooser instead of the Layers commands and controls
+    And Color uses the same sheet above Backdrop
     When I choose Select Node on the rail
     Then the same two nodes are selected and the Node options show their values
 

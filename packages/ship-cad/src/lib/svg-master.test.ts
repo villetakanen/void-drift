@@ -69,6 +69,7 @@ describe("SVG master", () => {
         ...seed.parts,
         {
           kind: "mesh",
+          colormap: "ship",
           id: "empty\u0001\uFFFE\uFFFF",
           name: "A & <B> ]]> 🚀",
           stamps: [

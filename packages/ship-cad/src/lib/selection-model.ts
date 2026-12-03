@@ -62,11 +62,13 @@ export function hitTestElement(
   mode: ElementKind,
   nodeTolerance: number,
   faces?: readonly ResolvedFace[],
+  meshesOnly = false,
 ): ElementRef | null {
   if (mode === "mesh") {
     const resolved = faces ?? resolveFaces(model);
     for (let i = model.parts.length - 1; i >= 0; i--) {
       const part = model.parts[i];
+      if (meshesOnly && part.kind !== "mesh") continue;
       if (
         part.kind === "cockpit"
           ? hitCockpit(part, point)

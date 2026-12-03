@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { shipColors } from "./colormaps";
+import { colormaps, shipColors } from "./colormaps";
 import type {
   CockpitPart,
   MeshPart,
@@ -43,7 +43,7 @@ export type ResolvedFace = {
   side: "port" | "starboard" | "centre";
   // The facet class under ShipCAD's fixed light: 0 brightest to 10 darkest.
   shade: number;
-  color: (typeof shipColors)[number];
+  color: string;
 };
 
 // Unit vector pointing port, forward and above (normalized from -2, -1, 2).
@@ -139,9 +139,16 @@ export function resolveFaces(model: Model, mesh?: string): ResolvedFace[] {
     const plane = flatPlane(model, panel, nodes);
     if (plane) for (const id of panel.faces) planes.set(id, plane);
   }
+  const ramps = new Map(
+    meshesOf(model).map((part) => [part.id, colormaps[part.colormap].colors]),
+  );
   return model.faces
     .filter((face) => mesh === undefined || face.mesh === mesh)
-    .map((face) => resolveFace(face, nodes, planes.get(face.id) ?? null));
+    .map((face) => {
+      const resolved = resolveFace(face, nodes, planes.get(face.id) ?? null);
+      const ramp = ramps.get(face.mesh);
+      return ramp ? { ...resolved, color: ramp[resolved.shade] } : resolved;
+    });
 }
 
 // Resolved faces grouped for filling as one shape: each panel's faces at the

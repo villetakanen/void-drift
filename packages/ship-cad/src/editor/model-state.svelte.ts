@@ -27,6 +27,7 @@ import {
 } from "../lib/mesh-transform";
 import type {
   CockpitPart,
+  ColormapId,
   MeshStamp,
   Model,
   NodeAxis,
@@ -150,6 +151,29 @@ export class ShipCadModelState {
     const id = `mesh-${crypto.randomUUID()}`;
     this.#commit(addMesh(this.#model, selected, id));
     return id;
+  }
+
+  setColormap(ids: readonly string[], colormap: ColormapId) {
+    const selected = new Set(ids);
+    if (
+      !this.#model.parts.some(
+        (part) =>
+          part.kind === "mesh" &&
+          selected.has(part.id) &&
+          part.colormap !== colormap,
+      )
+    )
+      return;
+    this.#commit({
+      ...this.#model,
+      parts: this.#model.parts.map((part) =>
+        part.kind === "mesh" &&
+        selected.has(part.id) &&
+        part.colormap !== colormap
+          ? { ...part, colormap }
+          : part,
+      ),
+    });
   }
 
   addMeshStamp(meshId: string, input: Omit<MeshStamp, "id">): string | null {

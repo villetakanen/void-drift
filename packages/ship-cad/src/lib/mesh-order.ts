@@ -56,6 +56,7 @@ export function addMesh(
     {
       kind: "mesh",
       id,
+      colormap: "ship",
       name: newMeshName(
         model.parts.flatMap((part) => (part.kind === "mesh" ? part.name : [])),
       ),

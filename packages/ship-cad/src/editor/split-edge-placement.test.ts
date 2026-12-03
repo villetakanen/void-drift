@@ -4,7 +4,7 @@ import type { Model } from "../lib/model-schema";
 import { hitSplitEdge } from "./split-edge-placement";
 
 const model: Model = {
-  parts: [{ kind: "mesh", id: "m", name: "Mesh" }],
+  parts: [{ kind: "mesh", id: "m", name: "Mesh", colormap: "ship" }],
   nodes: [
     { id: "a", mesh: "m", x: 0, y: 0, z: 0, mirror: null },
     { id: "b", mesh: "m", x: 10, y: 0, z: 0, mirror: null },

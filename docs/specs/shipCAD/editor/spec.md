@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T09:30:43Z"
+  at: "2026-12-02T19:39:13Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -22,13 +22,13 @@ Draw the model on an edge-to-edge bow-up stage over a one-CAD-unit grid aligned 
 | CAD | `x` crosses the ship with negative port, positive starboard and `x = 0` at the centreline. Negative `y` is forward (bow, up on screen) and positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
 | Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit equals one game ship unit. |
 
-The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the right-docked pane of options for the active tool. [Backdrop](backdrop/spec.md) owns the last section of that pane's sheet and the stage layers behind the model: the grid, the reference image and the Practice sky.
+The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and sets their colormaps. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the right-docked pane of options for the active tool. [Backdrop](backdrop/spec.md) owns the last section of that pane's sheet and the stage layers behind the model: the grid, the reference image and the Practice sky.
 
 ### Active editing layer
 
 The active editing layer is one mesh or placed cockpit, identified by its stable [part ID](../model/spec.md#constraints), or none if the model has no parts. On open, reload or removal of the active cockpit, activate the first mesh in model order (`Hull` in the seed), even if it is empty; if there is no mesh, activate the first cockpit. The active layer is workspace state, not part of the autosaved model or either export.
 
-[Layer selection](mesh-selection/spec.md#blueprint) sets the editing target. Renaming, reordering and switching or reactivating tools do not change the active layer.
+[Layer selection](mesh-selection/spec.md#blueprint) sets the editing target in Select Layer and [Color](color/spec.md#select-meshes). Renaming, reordering and switching or reactivating tools do not change the active layer.
 
 The editor shows the active layer's editable name as a visible, noninteractive status on the stage, accessible to assistive technology. For duplicate names, use the same distinguishing label as the [layer options](mesh-selection/tool-options/spec.md#layer-list). With no active layer, show `No active layer`. The status stays visible across tools, including when Tool options is collapsed. There is no separate editing-target picker or dropdown.
 
@@ -42,7 +42,7 @@ The active layer does not filter the stage's model artwork, the [Previews](../pr
 
 ### Stage selection input
 
-These stage input rules apply only while a selection tool is active. Each Build tool owns stage input while active. Under every tool, [View](view/spec.md) owns wheel and pinch input on the stage and left-drags made with Space held; those are not clicks or pointer moves under the rules below.
+These stage input rules apply while Select Node, Select Surface, Select Layer or Color is active. Each Build tool owns stage input while active. Under every tool, [View](view/spec.md) owns wheel and pinch input on the stage and left-drags made with Space held; those are not clicks or pointer moves under the rules below.
 
 | Stage input | Effect |
 | --- | --- |

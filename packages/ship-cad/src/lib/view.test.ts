@@ -16,7 +16,7 @@ import {
 const stage = { width: 1200, height: 800 };
 const view: View = { level: 8, centre: { x: 0, y: 0 } };
 const empty: Model = {
-  parts: [{ kind: "mesh", id: "body", name: "Mesh" }],
+  parts: [{ kind: "mesh", id: "body", name: "Mesh", colormap: "ship" }],
   nodes: [],
   faces: [],
   panels: [],

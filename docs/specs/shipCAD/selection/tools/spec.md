@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T07:54:46Z"
+  at: "2026-12-02T19:39:13Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T14:20:50Z"
@@ -15,18 +15,19 @@ Ship designers choose whether they are working on a model's nodes, surfaces, or 
 
 ## Blueprint
 
-The selection tools are one feature: three mode tools that each do one thing to the [Selection](../spec.md) model, which is to call its Set mode operation. Activating a tool changes no kind's selection, so the current selection becomes whatever the model remembers for that mode, including nothing.
+Select Node, Select Surface and Select Layer call Set mode on the [Selection](../spec.md) model. Activating any of them makes the remembered selection for its mode current without editing it.
 
 | Rail | Order | Tool | Mode set | Shortcut |
 | --- | --- | --- | --- | --- |
 | Selection mode | 1 | Select Node | Select Node, active in the [opening selection](../../spec.md#constraints) | `N` |
 | Selection mode | 2 | Select Surface | Select Surface | `S` |
 | Selection mode | 3 | Select Layer | Whole-layer selection | `M` |
+| Selection mode | 4 | [Color](../../editor/color/spec.md) | Whole-layer selection, scoped to meshes | None |
 | Build | 1 | [Add Face](../../editor/add-face/spec.md) | Select Node | `F` |
 | Build | 2 | [Remove Face](../../editor/remove-face/spec.md) | Select Surface | `R` |
 | Build | 3 | [Split Edge](../../editor/split-edge/spec.md) | Select Node | `E` |
 
-The tool surface has one active tool: a selection tool or a Build tool. A Build tool sets the mode in the table, which supplies its current selection and the kind of its hover candidate, but does not activate the corresponding selection tool. Where a ShipCAD spec says Select Node, Select Surface or Select Layer is active, it means the tool, not just the mode.
+The tool surface has one active tool. Color and the Build tools set their backing mode as shown in the table, which supplies their current selection and the kind of their hover candidate, without activating the corresponding Select tool. Where a ShipCAD spec says Select Node, Select Surface or Select Layer is active, it means the tool, not just the mode.
 
 The [Editor](../../editor/spec.md) and its mode specs own stage gestures, hover, clearing the selection and what the designer can select, edit and inspect in each mode.
 
@@ -38,7 +39,7 @@ The [Editor](../../editor/spec.md) and its mode specs own stage gestures, hover,
 | [Toolbar controls](../../../design-system/toolbar/spec.md) | Own the grouped surface, the rail's exclusive checked state, rail navigation, hints and feedback. |
 | ShipCAD editor | Places one Toolbar surface in the left dock holding the selection tools as a rail named Selection mode and, directly below it, the editing tools as a separate rail named Build. Holds the active tool and supplies it to both rails. Supplies each tool's name, icon, availability, checked state and advertised shortcut; binds the shortcuts; hands focus off after activation. |
 
-Each rail checks the active tool when it holds that tool and checks nothing otherwise, so one tool is checked across both rails. While a selection tool is active, the active tool is read from the model's active mode: whichever workbench surface sets the mode, the Selection mode rail shows it. While a Build tool is active the Selection mode rail checks nothing, even though the model has an active selection mode.
+Each rail checks the active tool when it holds that tool and checks nothing otherwise, so one tool is checked across both rails. Select Node, Select Surface and Select Layer reflect the active mode when neither Color nor a Build tool is active. When Color is active, the Selection mode rail checks Color, not Select Layer. While a Build tool is active the Selection mode rail checks nothing, even though the model has an active selection mode.
 
 Each icon is crisp inline geometric SVG drawn in the editor; ShipCAD loads no icon font.
 
@@ -46,8 +47,8 @@ Each icon is crisp inline geometric SVG drawn in the editor; ShipCAD loads no ic
 
 | Boundary | Rule |
 | --- | --- |
-| One effect | Activation from a rail or a shortcut makes the tool the active tool, calls Set mode and calls no other selection operation. An empty remembered selection stays empty. |
-| One active tool | Activating a different tool leaves the old one, including when both use the same selection mode. A mode set from another workbench surface makes that mode's selection tool active. Leaving a Build tool changes no kind's remembered selection; the Build tool owns what else it drops. |
+| Selection on activation | Activation from a rail or a shortcut makes the tool active and calls Set mode. An empty remembered selection stays empty. Color also applies its [mesh-only entry rule](../../editor/color/spec.md#select-meshes). |
+| One active tool | Activating a different tool leaves the old one, including when both use the same selection mode. A mode set from another workbench surface makes that mode's Select tool active. Leaving a Build tool changes no kind's remembered selection; the Build tool owns what else it drops. |
 | Re-activation | Activating the tool that is already active changes neither the mode nor any selection. |
 | Shortcuts | `N`, `S`, `M`, `F`, `R` and `E` activate their tool from anywhere in the window, in either letter case. They are always on. |
 | Shortcut skips | A shortcut does nothing when the key event targets a text-entry control (an input other than range, button, checkbox or radio; a textarea; a select; contenteditable content), when Ctrl, Meta or Alt is held, when the key is auto-repeating, or when its tool is unavailable. Range, button, checkbox and radio inputs do not block it. |
@@ -61,7 +62,7 @@ Feature: Selection tools
   Scenario: Open on Select Node
     Given no mode has been chosen
     When the editor opens with ShipCAD's opening selection
-    Then the Selection mode rail lists Select Node, Select Surface and Select Layer in that order with Select Node checked
+    Then the Selection mode rail lists Select Node, Select Surface, Select Layer and Color in that order with Select Node checked
     And the Build rail below it lists Add Face, Remove Face and Split Edge in that order, all unchecked
 
   Scenario: Switch modes from the rail and the keyboard
@@ -115,6 +116,12 @@ Feature: Selection tools
     When I press S
     Then Select Surface alone is checked with stage focus and the same face selected
     And Tool options shows Link and Unlink again
+
+  Scenario: Switch between Color and Select Layer in the same mode
+    Given Color is active with one mesh selected and stage focus
+    When I press M
+    Then Select Layer alone is checked and the Layers on stage selector has focus
+    And the same mesh is selected and Tool options shows Layers
 
   Scenario: Switch from Select Node to Split Edge without changing the backing selection
     Given Select Node has stage focus with two nodes selected and the model has faces
