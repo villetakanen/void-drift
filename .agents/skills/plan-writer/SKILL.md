@@ -6,8 +6,6 @@ description: Write or update a planning document in docs/plans/ that maps a topi
 
 A plan is a map, not the territory. It records what we know about a topic, what it touches and what is still open, so that later specs, steering, prompts and tasks are well informed. It holds no tasks and settles nothing. Implementation happens elsewhere.
 
-Example of a good plan: [ship parts territory](../../../docs/plans/2026-11-24-ship-parts-territory.md).
-
 1. Read [Writing](../../../docs/WRITING.md) and `docs/plans/AGENTS.md`, then the code, specs and pages the topic touches. Every claim about the present is checked against them and cites a path.
 2. Name it `docs/plans/YYYY-MM-DD-topic.md`. Open by saying it is an open planning document, its start date, and that it settles nothing unless a point is marked agreed with a date.
 3. Shape it to fit the topic. Plans usually cover:
