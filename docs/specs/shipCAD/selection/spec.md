@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T19:39:13Z"
+  at: "2026-12-04T08:40:17Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -87,7 +87,7 @@ Lives in `packages/ship-cad/src/editor/` as part of the Svelte editor.
 - It changes only when a library operation is applied to that value. It adds no selection rule of its own, and no surface writes to it any other way.
 - The editor offers it to every workbench surface. Each reads the current selection and hover candidate reactively and calls the operations; a surface holds no copy of either.
 - It keeps the live selection valid by applying the library's Validity rule whenever the model changes. When the active layer changes, it applies the reset operation.
-- It stays out of exported files, per Portability under Constraints.
+- It stays out of the SVG master, per Portability under Constraints.
 
 A reference names an element's kind and its stable identity within the model, as [Model](../model/spec.md#constraints) defines them. Selection refers to the model by identity and is not part of it.
 
@@ -103,7 +103,7 @@ The selection state records which mode is active; the tool that owns the modes d
 | Mirroring | A mirrored element and its twin are separate elements. Selecting one does not select the other. |
 | Validity | When the model changes, a reference whose element no longer exists drops out of every kind's selection and the hover candidate. References to surviving elements stay, whatever else about those elements changed. Linking and unlinking faces removes no element, so neither drops a reference. |
 | Hover lifetime | The hover candidate stays until a tool clears or replaces it or the mode changes. Changing the active layer clears only geometry hover. |
-| Portability | Selection and the hover candidate are not saved in the SVG master or the Markdown integration brief. |
+| Portability | The [SVG master](../export/spec.md) does not record selection or the hover candidate. |
 | Presentation | A surface that shows both draws the hover candidate distinctly from selected elements. Scale previews show neither. |
 
 ## Scenarios
@@ -174,7 +174,7 @@ Feature: Selection
     Then only the other face remains selected and there is no hover candidate
 
   Scenario: Export without the selection
-    Given several faces are selected
-    When the SVG master and the Markdown integration brief are exported
-    Then neither file carries the selection or the hover candidate
+    Given several faces are selected and another face is the hover candidate
+    When I activate Download SVG
+    Then the SVG carries neither the selection nor the hover candidate
 ```

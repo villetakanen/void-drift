@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T09:30:43Z"
+  at: "2026-12-04T08:40:17Z"
 verified: []
 ---
 
@@ -48,7 +48,7 @@ A stage click gives focus to the Add Face stage control. A click on a point that
 | Winding | The face and its twin store their nodes in outward `+z` winding, whatever order the points were placed in. |
 | Heights and panels | Adding a face moves no node. The new faces join no [panel](../body-shaping/panels/spec.md). |
 | Identity and order | New nodes and faces take fresh identities under Model's [identity rules](../../model/spec.md#constraints). They join the end of the target mesh's run in the model's node and face order, in the order made, each twin directly after its original. |
-| Result | The new faces are shaded at once under Body shaping's Shading rule. The stage, the [Previews](../../previews/spec.md), workspace autosave and the exported files follow the model. The Previews and the exports never show the preview or the pending points. |
+| Result | The new faces are shaded at once under Body shaping's Shading rule. The stage, the [Previews](../../previews/spec.md), workspace autosave and the [SVG master](../../export/spec.md) follow the model. Neither the Previews nor the SVG master shows the preview or the pending points. |
 | Selection | Making faces changes no kind's remembered selection. Placing points does not select, deselect or clear. Leaving Add Face drops the pending points and clears its hover candidate. A layer change also drops pending points and the preview, even if Add Face stays active. |
 
 ### Constraints

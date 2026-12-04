@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T19:39:13Z"
+  at: "2026-12-04T08:40:17Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T11:18:08Z"
@@ -26,7 +26,7 @@ The editor binds its surfaces to the shared [Selection](../selection/spec.md). [
 
 ### Active editing layer
 
-The active editing layer is one mesh or placed cockpit, identified by its stable [part ID](../model/spec.md#constraints), or none if the model has no parts. On open, reload or removal of the active cockpit, activate the first mesh in model order (`Hull` in the seed), even if it is empty; if there is no mesh, activate the first cockpit. The active layer is workspace state, not part of the autosaved model or either export.
+The active editing layer is one mesh or placed cockpit, identified by its stable [part ID](../model/spec.md#constraints), or none if the model has no parts. On open, reload or removal of the active cockpit, activate the first mesh in model order (`Hull` in the seed), even if it is empty; if there is no mesh, activate the first cockpit. The active layer is workspace state, not part of the autosaved model or the [SVG master](../export/spec.md).
 
 [Layer selection](mesh-selection/spec.md#blueprint) sets the editing target in Select Layer and [Color](color/spec.md#select-meshes). Renaming, reordering and switching or reactivating tools do not change the active layer.
 
@@ -38,7 +38,7 @@ Changing to a different layer clears both remembered geometry selections (nodes 
 
 Keep the current tool when it remains available on the new layer. If a Build tool becomes unavailable, activate its backing selection tool as defined by [Selection tools](../selection/tools/spec.md). A layer selection follows its normal stage or list focus rules; activation causes no additional focus handoff. Otherwise, keep focus on the initiating control if it remains focusable. If the change removes a focused geometry control, move focus to the current tool's stage control.
 
-The active layer does not filter the stage's model artwork, the [Previews](../previews/spec.md), either export, or [Fit to model](view/spec.md#fit-to-model). [Layer selection](mesh-selection/spec.md) still targets whole layers across the model, including multiselect and [Raise and Lower](mesh-selection/tool-options/spec.md).
+The active layer does not filter the stage's model artwork, the [Previews](../previews/spec.md), the SVG master or [Fit to model](view/spec.md#fit-to-model). [Layer selection](mesh-selection/spec.md) still targets whole layers across the model, including multiselect and [Raise and Lower](mesh-selection/tool-options/spec.md).
 
 ### Stage selection input
 
@@ -105,10 +105,10 @@ Feature: Editor
 
   Scenario: Fit and hand off the whole ship while editing one layer
     Given an empty fin mesh is active and the model also contains Hull and a placed cockpit
-    When I choose Fit to model and export the SVG master and Markdown integration brief
+    When I choose Fit to model and then activate Download SVG
     Then the fit includes Hull and the cockpit
     And the stage artwork and previews still show Hull and the cockpit
-    And both exports describe the full model without recording the active layer
+    And the SVG describes the full model without recording the active layer or stage view
 
   Scenario: Leave an unfinished cut when activating a cockpit
     Given Remove Face has marked a cut on Hull and a cockpit is placed above it

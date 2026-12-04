@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T04:48:22Z"
+  at: "2026-12-04T08:40:17Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-30T16:50:27Z"
@@ -39,7 +39,7 @@ Pointer movement and focus changes alone neither select nor delete. Losing stage
 - A node qualifies if at least one deleted face uses it and no surviving face uses it. Keep nodes that were already loose and nodes that surviving faces use. To preserve [Model](../../model/spec.md#constraints)'s reciprocal mirror links, remove an off-centre twin pair only if both nodes independently qualify; otherwise keep both. This also applies when cutting a face with no twin.
 - If a qualifying node is an anchor of a surviving edge-locked node, [unlock](../body-shaping/spec.md#edge-locked-nodes) the survivor and its mirror twin without moving either, in the same edit as the deletion.
 - Keep all meshes and cockpits. Preserve surviving identities, relative order, coordinates and mirror links. Change no remembered selection except through Selection's [Validity rule](../../selection/spec.md#constraints), which prunes references to deleted faces and nodes.
-- Allow deletion through the last face of the active mesh. The stage, [Previews](../../previews/spec.md), workspace autosave and exports follow the resulting model. Removed triangles leave no fill; any lower artwork shows through. An empty mesh contributes no artwork, and previews and exports never show the deletion footprint.
+- Allow deletion through the last face of the active mesh. The stage, [Previews](../../previews/spec.md), workspace autosave and the [SVG master](../../export/spec.md) follow the resulting model. Removed triangles leave no fill; any lower artwork shows through. An empty mesh contributes no artwork. Neither the previews nor the SVG master shows the deletion footprint.
 - Remove Face is available only when the [active editing mesh](../spec.md#active-editing-layer) has faces. When deletion leaves no faces in that mesh, activate Select Surface with the standard focus handoff, including to its stage control when deleting from the stage. Remove Face becomes unchecked and unavailable, and `R` does nothing until there is a face again.
 
 ## Scenarios

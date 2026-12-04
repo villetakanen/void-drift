@@ -1,0 +1,21 @@
+---
+generated:
+  by: "openai-codex/gpt-6.1-terra"
+  at: "2026-12-04T08:48:49Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-04T08:48:49Z"
+---
+
+# ShipCAD model integration guide
+
+ShipCAD hands off artwork for a reviewed source change; exporting does not register a ship. The only export is a self-contained SVG, not a generated Markdown brief. Game code must not import ShipCAD at runtime. See the [ShipCAD boundary](specs/shipCAD/spec.md) and [export contract](specs/shipCAD/export/spec.md).
+
+1. Start the local site using the [development setup](development.md#setup), open `/lab/ship-cad`, review the draft and its flight previews, then choose **Download SVG** in the header. Keep the downloaded `ship.svg` for review; it contains the live draft even if autosave failed.
+2. Open the SVG in a standalone viewer and inspect its silhouette, layers, cockpit, stamps and colors. Also inspect its source: the root SVG has a direct `<metadata id="shipcad-model">` child. Parse its XML-decoded text as JSON, not the raw escaped XML. Compare the embedded model's meshes, order, nodes, faces, panels, cockpit placements and stamps with the artwork; empty meshes and editing relationships may not be visible. The [model schema](../packages/ship-cad/src/lib/model-schema.ts) defines the fields; the [export implementation](../packages/ship-cad/src/lib/svg-master.ts) and its [tests](../packages/ship-cad/src/lib/svg-master.test.ts) show how the file is made. Do not treat the SVG viewBox as the model origin: it is artwork bounds.
+3. Review the intended integration against the [ships spec](specs/game/ships/spec.md) and the existing Mode A source before editing. For an existing example, compare [FIGHTER geometry](../packages/mode-a/src/lib/fighter.ts) with `buildMounts` and `drawBuild` in the [build renderer](../packages/mode-a/src/lib/build-renderer.ts): fittings, hull and cockpit are composed in source, not loaded from a ShipCAD file. Inspect [flight-frame](../packages/mode-a/src/lib/flight-frame.ts) and the [render model](specs/game/render/spec.md) for the flight path. Preserve layer order and assess how facets, colormaps, cockpits and stamps can be represented; unsupported artwork needs a case-by-case decision, not an assumed automatic conversion.
+4. Check coordinates and registration against the target source. ShipCAD uses bow-up CAD coordinates (`-y` forward, `+x` starboard); FIGHTER uses ship-local `+x` forward. A clockwise quarter-turn maps CAD `(x, y)` to `(-y, x)` before any chosen offset; check the target hull's origin and mounts rather than centering on the SVG bounds. ShipCAD's [flight preview](../packages/ship-cad/src/editor/FlightPreview.svelte) applies Mode A's `BUILD_FLIGHT_SCALE` (0.65); [drawBuild](../packages/mode-a/src/lib/build-renderer.ts) applies its supplied scale after translation and rotation. Compare the actual caller and intended dimensions before choosing a conversion: the preview scale is not a blanket instruction to bake 0.65 into source geometry. Review mounts, exhaust, collision and cockpit alignment with the artwork.
+5. For a playable hull, review the [chassis and loadout schema](../packages/mode-a/src/lib/schemas/loadout.ts), [ship identities](../packages/mode-a/src/lib/config.ts), mounts and consumers, not just the drawing. A new hull or other product integration requires an applicable, current verified spec or a human waiver before implementation; this guide does not settle missing or stale product decisions. Update schemas first if data shapes or validation change. Do not add an importer or runtime ShipCAD dependency.
+6. Review the source diff and test the actual affected paths: compare the result in Hangar and flight at intended scale, including fittings and alignment, and add or run relevant geometry and behavior tests. Follow the [verification runbook](development.md#which-checks-to-run), including `pnpm verify:changed` and any focused tests appropriate to the change. Automated checks and visual inspection answer different questions.
+
+This is a source-review route, not a demonstrated end-to-end conversion recipe: no real exported model integration example is asserted here. Resolve conversion and product gaps for the specific change before implementing it.

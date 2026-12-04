@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T13:29:27Z"
+  at: "2026-12-04T08:40:17Z"
 verified: []
 ---
 
@@ -104,7 +104,7 @@ The order is the one order Model keeps for meshes and cockpits together.
 | Raise | Each selected mesh or cockpit moves to directly after the nearest unselected one after it. One with no unselected mesh or cockpit after it stays where it is, so a selected block at the end of the order stays. The selected ones keep their order among themselves, and so do the unselected ones. |
 | Lower | The mirror of Raise: each selected mesh or cockpit moves to directly before the nearest unselected one before it, and a selected block at the start of the order stays. |
 | What a move keeps | Raise and Lower change only the order. The selection, the keyboard position's mesh or cockpit, every identity, every name, every node position, every face and every panel stay as they were. A moved mesh's nodes and faces follow it under Model's [Mesh order](../../../model/spec.md#constraints) rule. |
-| Result | Layer commands, cockpit option edits, mesh transforms and each committed rename change the model at once. Stage drawing, layer selection's topmost hit and keyboard traversal, and the layer list follow it. The [Previews](../../../previews/spec.md), workspace autosave and the exports [ShipCAD](../../../spec.md#constraints) defines read the same model; each owns what it shows or saves of it. |
+| Result | Layer commands, cockpit option edits, mesh transforms and each committed rename change the model at once. Stage drawing, layer selection's topmost hit and keyboard traversal, and the layer list follow it. The [Previews](../../../previews/spec.md), workspace autosave and the [SVG master](../../../export/spec.md) read the same model; each owns what it shows or saves of it. |
 
 ## Scenarios
 

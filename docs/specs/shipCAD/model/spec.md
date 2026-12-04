@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-04T05:02:57Z"
+  at: "2026-12-04T08:40:17Z"
 verified:
   - by: human:ville-takanen
     at: "2026-12-04T05:08:55Z"
@@ -11,7 +11,7 @@ verified:
 
 ## Context
 
-The model is the editable document a designer authors in [ShipCAD](../spec.md). It is the source of the ship body: the ship as the game draws it. The model holds what is drawn: meshes, their stamps and placed production cockpits. It adds what only editing needs, such as nodes, mirror twins, panels, identities and order. Everything else in ShipCAD reads or refers to the model. [Selection](../selection/spec.md) refers to its elements, [Panels](../editor/body-shaping/panels/spec.md) refer to its faces, workspace autosave saves and restores it, and the [SVG master](../export/spec.md) and the Markdown integration brief are exported from it.
+The model is the editable document a designer authors in [ShipCAD](../spec.md). It is the source of the ship body: the ship as the game draws it. The model holds what is drawn: meshes, their stamps and placed production cockpits. It adds what only editing needs, such as nodes, mirror twins, panels, identities and order. Everything else in ShipCAD reads or refers to the model. [Selection](../selection/spec.md) refers to its elements, [Panels](../editor/body-shaping/panels/spec.md) refer to its faces, workspace autosave saves and restores it, and the [SVG master](../export/spec.md) embeds it.
 
 Those consumers stay consistent only if they agree on what the parts are, how a part is told from another, in what order the parts come and which facts are saved. This spec is that one definition. The editing rules stay with the specs that own them.
 
@@ -83,7 +83,7 @@ The Zod schemas in [`packages/ship-cad/src/lib/model-schema.ts`](../../../../pac
 
 | Subject | The schema's shape |
 | --- | --- |
-| Saved shape | Workspace autosave holds the model in this shape and restores it through the same schema. ShipCAD does not read back the Markdown integration brief. |
+| Saved shape | Workspace autosave holds the model in this shape and restores it through the same schema. |
 | Stored facts only | The saved shape holds the stored facts in the parts table and no derived fact. |
 | Panels | The model holds its panels, each a set of two or more face identities. |
 | Node coordinates | The model accepts finite node coordinates within Body shaping's ranges and symmetry limits. Edit steps do not restrict stored coordinates: Panel flatness can set off-step heights, releasing an edge lock can leave any axis off-step, and a [mesh transform](../editor/mesh-selection/tool-options/spec.md#mesh-transform) can set off-step plan coordinates. Restore coordinates without snapping. |
@@ -206,6 +206,6 @@ Feature: Model
 
   Scenario: Export without changing the model
     Given a draft with a panel and a placed cockpit
-    When I export the SVG master and the Markdown integration brief
+    When I activate Download SVG
     Then the model has the same meshes, cockpits, nodes, faces and panels as before
 ```
