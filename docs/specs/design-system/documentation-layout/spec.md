@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-03T10:37:24Z"
+  at: "2026-12-03T12:16:40Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-12-03T10:45:37Z"
@@ -23,13 +23,12 @@ The shell applies the shared [Documents grid](../documents-grid/spec.md) once to
 
 The layout supplies Tray’s `activeHref` from the current path. It selects the most specific eligible destination that matches the path exactly or as a slash-delimited prefix. Only Overview and published Design system destinations are eligible.
 
-The overview catalog and Tray group published entries by collection metadata. Entries without
-an explicit category stay in Components, except Overview, which is the standalone first Tray
-link. Game art is separate from Components and includes [Facet shade ramps](../facet-shade-ramps/spec.md).
-Entries retain their relative display order within each group. The Lab index lists
-published entries in its Design system section.
-
-The overview catalog and Tray list [Color Token](../color-token/spec.md) under Helpers.
+The Tray groups published references by collection category. Entries without an explicit
+category appear in Components, except Overview, the standalone first Tray link.
+[Facet shade ramps](../facet-shade-ramps/spec.md) appears under Game art, separate from
+Components. [Color Token](../color-token/spec.md) appears under Helpers. Entries retain their
+relative display order within each group. The Lab index lists published entries in its
+Design system section.
 
 ### Constraints
 
@@ -59,8 +58,8 @@ Feature: Documentation layout
 
   Scenario: Find Facet shade ramps
     Given Facet shade ramps is published in the collection
-    When I browse the overview catalog and the Design system Tray
-    Then both list Facet shade ramps under Game art, not Components
+    When I browse the Design system Tray
+    Then it lists Facet shade ramps under Game art, not Components
     And other published entries retain their grouping and relative order
     When I browse the Lab index
     Then its Design system section lists Facet shade ramps

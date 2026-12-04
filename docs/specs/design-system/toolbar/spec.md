@@ -1,7 +1,7 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-12-01T04:30:30Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-03T12:16:40Z"
 verified:
   - by: human:ville-takanen
     at: "2026-11-29T12:47:25Z"
@@ -27,7 +27,7 @@ A **ToolRail** selects one editing mode. A **ToolToggleRail** holds tools that t
 | Pressed tool | [`ToolToggle.svelte`](../../../../packages/design-system/src/ToolToggle.svelte) | Standalone native button with a stable accessible name and host-supplied `aria-pressed` state. |
 | Command button | `ToolButton.svelte` in `packages/design-system/src/` | Standalone native button with a stable accessible name, a host-supplied unavailable state and an activation request to the host. It has no `aria-pressed` or checked state. |
 | Workbench | For example, [ShipCAD selection tools](../../shipCAD/selection/tools/spec.md) | Supplies names, icons, availability and state. Owns placement, tool effects, focus handoff outside the controls and shortcut bindings. A shortcut on a tool advertises the key; it does not bind it. |
-| Canonical reference | [`toolbar.mdx`](../../../../packages/design-system-docs/src/content/toolbar.mdx), served at `/lab/ds/toolbar` | Demonstrates the real controls in the shared documentation layout and explains how to compose them. The overview entry follows the [Design system](../spec.md) source-file and contract reference rule. |
+| Canonical reference | [`toolbar.mdx`](../../../../packages/design-system-docs/src/content/toolbar.mdx), served at `/lab/ds/toolbar` | Demonstrates the real controls in the shared documentation layout and explains how to compose them. Its collection metadata follows the [Design system](../spec.md#architecture) source-file and contract reference rule. |
 
 The docs package consumes the runtime controls. No control depends on docs, the Astro shell, ShipCAD or the game. Docs and their live examples stay out of the player entry under the [workspace boundary](../../../ARCHITECTURE.md#workspace-structure).
 

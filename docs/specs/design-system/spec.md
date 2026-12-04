@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-03T10:35:04Z"
+  at: "2026-12-03T12:16:40Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-12-03T11:02:07Z"
@@ -27,7 +27,7 @@ flowchart LR
     Shell["apps/web · Astro shell"]
     Owners["Game and Lab example owners"]
     Consumers["Game, Lab, Studies and ShipCAD"]
-    Discovery["Routes · overview · Design system tray · /lab index section"]
+    Discovery["Routes · Design system Tray · /lab index section"]
     LabRail["Lab rail · independent navigation"]
     Docs -->|uses| Runtime
     Consumers -->|use| Runtime
@@ -41,7 +41,9 @@ flowchart LR
     Shell -->|owns navigation| LabRail
 ```
 
-The collection entry supplies page identity, destination, description, source classification (production or record), source files, contract reference, display order and any documentation category. No separate routing, catalog or navigation inventories enumerate the same pages. Docs never import back into `apps/web`; the runtime library and game do not depend on docs. The [workspace boundary](../../ARCHITECTURE.md#workspace-structure) governs dependencies.
+The collection is the registry for page identity, destination, description, source classification (production or record), display order and documentation category. Each reference entry records its defining files in `defines` and its current contract section in `spec`. The [repository checks](../../../scripts/check-contracts.mjs) validate the metadata, file and section references, and shared-part coverage. No separate routing or navigation inventory enumerates the same pages.
+
+Docs never import back into `apps/web`; the runtime library and game do not depend on docs. The [workspace boundary](../../ARCHITECTURE.md#workspace-structure) governs dependencies.
 
 | Child contract | Scope |
 | --- | --- |
@@ -73,7 +75,8 @@ The [Surfaces and layers contract](surfaces/spec.md) governs shared dialog appea
 ### Constraints
 
 - Publish Design System documentation as MDX-authored collection entries only. **Legacy standalone `.astro` documentation pages are deprecated:** they are migration inputs, not a supported publishing format or alternate authoring path. Astro still hosts the site, provides the collection and routes the docs; MDX may use `.astro` components.
-- `/lab/ds` is the canonical overview. Every app-wide shared part has one canonical page at `/lab/ds/<name>`; instrument-scoped parts share one page. Every shared input and stylesheet is covered. The overview lists every page with its real defining files and current contract section. A part absent from the overview does not exist: work needing it raises the gap instead of rebuilding it locally.
+- `/lab/ds` is the canonical overview. Its main document gives a short introduction and contains no list of reference pages. Browse references in the existing grouped [Tray](documentation-layout/spec.md#architecture). Keep source-file and contract references in collection metadata and repository checks; do not surface them in replacement UI.
+- Every app-wide shared part has one canonical page at `/lab/ds/<name>`; instrument-scoped parts share one page. Every shared input and stylesheet is covered. Raise a gap in shared-part coverage instead of rebuilding the part locally.
 - Historical Design System addresses are unsupported: do not serve the docs or issue redirects at those addresses. Keep their content and live examples in the Design System layout under `/lab/ds`, with the same slugs.
 - Components and Canvas use shared token roles. Interface information uses text roles; identity, actions and selection use their matching roles. The Canvas role and typography API is framework-free. Canvas mirrors match the corresponding CSS tokens. The shell’s `theme-color` matches the CSS `--color-void` token.
 - Screens compose shared primitives; hosts own content and layout, while [game-specific artwork](colour/spec.md#game-and-status-colours) and physics values retain their game-owned definitions. Feature specs use current shared names rather than local replacements. Shared controls and stateful consumers retain their specified keyboard, pointer and touch behavior.
@@ -85,18 +88,25 @@ The [Surfaces and layers contract](surfaces/spec.md) governs shared dialog appea
 ```gherkin
 Feature: Design system
 
-  Scenario: Discover a shared part
-    Given the Design system overview at /lab/ds
-    When I inspect its component catalog
-    Then Choices names the SegmentedControl and Switch source files and links their contract
-    And Instrument parts at /lab/ds/instrument-parts documents instrument-scoped parts together and distinguishes shared parts from specific displays
-    And Tray appears as a component at /lab/ds/tray with its current source file and contract, not as a separate design reference
+  Scenario: Browse reference pages from the overview
+    Given Choices, Instrument parts and Tray are published
+    When I open /lab/ds
+    Then the main document shows a short introduction without a list of reference pages
+    And the grouped Tray links to those references, with Tray itself under Components
+    When I follow Instrument parts
+    Then /lab/ds/instrument-parts documents instrument-scoped parts together and distinguishes shared parts from specific displays
+
+  Scenario: Check reference metadata
+    Given Choices and Tray are published
+    When I inspect their collection entries
+    Then Choices names the SegmentedControl and Switch source files in defines and points to their contract section in spec
+    And Tray names its current source file and contract section in the same fields
 
   Scenario: Publish and withdraw an MDX entry
     Given an MDX-authored entry with live examples is not required for shared-part coverage
     When the entry is published in the collection
     Then its canonical page and live examples work
-    And the overview, Design system tray and Design system section of the Lab index include it without edits to extra page lists
+    And the Design system Tray and Design system section of the Lab index include it without edits to extra page lists
     When the entry is withdrawn and documentation is published again
     Then the page and those discovery entries are absent
     And remaining pages retain their relative display order without edits to extra page lists

@@ -44,7 +44,7 @@ This project is a Monorepo managed by `pnpm`:
 
 ## Ranked Challenge Names
 
-See [AGENTS.md](./AGENTS.md#ranked-challenge-names) for challenge names and rules, and [Release](./docs/development.md#release) for the release process.
+See the [release runbook](./docs/development.md#release) for ranked challenge names and when to start a new leaderboard.
 
 ## Documentation
 

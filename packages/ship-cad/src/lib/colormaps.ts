@@ -1,66 +1,18 @@
-// Ship LCH ramp, brightest to darkest. ShipCAD only.
-export const shipColors = [
-  "lch(93.0% 15.5 191.0)",
-  "lch(86.5% 17.7 197.3)",
-  "lch(80.0% 19.8 203.6)",
-  "lch(73.5% 21.6 209.9)",
-  "lch(67.0% 22.9 216.2)",
-  "lch(60.5% 23.8 222.5)",
-  "lch(54.0% 24.0 228.8)",
-  "lch(47.5% 23.6 235.1)",
-  "lch(41.0% 22.7 241.4)",
-  "lch(34.5% 21.2 247.7)",
-  "lch(28.0% 19.4 254.0)",
-] as const;
+import { parseFacetShadeRamps } from "@void-drift/design-system/facet-shade-ramps";
+import css from "@void-drift/design-system/styles/facet-shade-ramps.css?raw";
 
+// Design System stops run darkest to lightest; CAD steps run in reverse.
+const ramps = parseFacetShadeRamps(css);
+function colors(id: (typeof ramps)[number]["id"]): string[] {
+  const ramp = ramps.find((entry) => entry.id === id);
+  if (!ramp) throw new Error(`Missing facet shade ramp: ${id}`);
+  return ramp.shades.map((shade) => shade.value).reverse();
+}
+
+export const shipColors = colors("ship");
 export const colormaps = {
   ship: { label: "Ship", colors: shipColors },
-  weapon: {
-    label: "Weapon",
-    colors: [
-      "lch(44.0% 5.5 261.0)",
-      "lch(40.4% 5.3 260.7)",
-      "lch(36.7% 5.2 260.4)",
-      "lch(33.0% 5.0 260.1)",
-      "lch(29.4% 4.9 259.8)",
-      "lch(25.8% 4.8 259.5)",
-      "lch(22.1% 4.6 259.2)",
-      "lch(18.5% 4.5 258.9)",
-      "lch(14.8% 4.3 258.6)",
-      "lch(11.1% 4.2 258.3)",
-      "lch(7.5% 4.0 258.0)",
-    ],
-  },
-  equipment: {
-    label: "Equipment",
-    colors: [
-      "lch(92.0% 84.0 104.0)",
-      "lch(86.0% 79.0 104.0)",
-      "lch(80.0% 74.0 104.0)",
-      "lch(74.0% 69.0 104.0)",
-      "lch(68.0% 64.0 104.0)",
-      "lch(62.0% 59.0 104.0)",
-      "lch(56.0% 54.0 104.0)",
-      "lch(50.0% 49.0 104.0)",
-      "lch(44.0% 44.0 104.0)",
-      "lch(38.0% 39.0 104.0)",
-      "lch(32.0% 34.0 104.0)",
-    ],
-  },
-  "adv-mk2": {
-    label: "ADVmk.2",
-    colors: [
-      "oklch(95% 0.032 98)",
-      "oklch(86% 0.050 125)",
-      "oklch(77% 0.062 162)",
-      "oklch(68% 0.068 195)",
-      "oklch(59% 0.078 226)",
-      "oklch(50% 0.090 248)",
-      "oklch(41% 0.085 260)",
-      "oklch(32% 0.072 272)",
-      "oklch(23% 0.054 284)",
-      "oklch(14% 0.034 294)",
-      "oklch(5% 0.015 304)",
-    ],
-  },
+  weapon: { label: "Weapon", colors: colors("weapon") },
+  equipment: { label: "Equipment", colors: colors("equipment") },
+  "adv-mk2": { label: "ADVmk.2", colors: colors("adv-mk2") },
 } as const;

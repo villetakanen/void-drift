@@ -8,6 +8,7 @@
     "./PageHeader.svelte": "./src/PageHeader.svelte",
     "./Logo.svelte": "./src/Logo.svelte",
     "./development-sites": "./src/development-sites.ts",
+    "./facet-shade-ramps": "./src/facet-shade-ramps.ts",
     "./canvas": "./src/canvas/index.ts",
     "./cockpits": "./src/cockpits/index.ts",
     "./cockpits/*.svg": "./src/cockpits/*.svg",

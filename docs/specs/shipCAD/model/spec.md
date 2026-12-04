@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-03T05:09:09Z"
+  at: "2026-12-04T05:02:57Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-30T11:56:35Z"
+    at: "2026-12-04T05:08:55Z"
 ---
 
 # Model
@@ -45,7 +45,7 @@ Faces are stored and are not regenerated from the nodes by a rule. A stored face
 | Derived fact | Computed from |
 | --- | --- |
 | A face's vertex positions, normal and side | Its nodes' positions. |
-| A face's shade step and colour | The shade step is the face's facet class under ShipCAD's fixed light. Its fill is that step's entry in the owning mesh's colormap. [Body shaping](../editor/body-shaping/spec.md) owns the shading rule. |
+| A face's shade step and colour | The shade step is the face's facet class under ShipCAD's fixed light. [Body shaping](../editor/body-shaping/spec.md) owns the shading rule. The fill is the owning mesh's [colormap token value](#mesh-colormaps) for that step. |
 | A face's mirror twin | The face of the same mesh whose nodes are the twins of its nodes, a centreline node standing for itself. |
 | A panel's plane and its twin panel | Its faces and their twins, under [Panels](../editor/body-shaping/panels/spec.md). |
 | A node's panels | The panels of the faces it is a vertex of. |
@@ -56,16 +56,18 @@ Derived facts are never saved; they are recomputed from the stored facts.
 
 ### Mesh colormaps
 
-Each mesh has one fixed ramp from the CAD-only [colormap catalog](../../../../packages/ship-cad/src/lib/colormaps.ts). [Color](../editor/color/spec.md) sets the ID for a whole mesh; faces and panels have no overrides. Colormaps affect mesh face fills, not cockpit or stamp artwork.
+Each mesh has one ShipCAD colormap ID. [Color](../editor/color/spec.md) sets it for the whole mesh; faces and panels have no overrides. Colormaps affect mesh face fills, not cockpit or stamp artwork.
 
-| ID | Name | Artwork | Authored format |
+ShipCAD owns the IDs, display names, catalog order and mapping to shade tokens. The [Design System facet shade ramps](../../design-system/facet-shade-ramps/spec.md) own the designer-authored CSS values. ShipCAD uses the [token declarations](../../../../packages/design-system/src/styles/facet-shade-ramps.css) as its sole source of shade values, not an independently authored palette. The model stores only the colormap ID, not token names or resolved values.
+
+| ID | Name | Artwork | Design System token prefix |
 | --- | --- | --- | --- |
-| `ship` | Ship | Hull whites and cyan-slates; retain the existing catalog ramp. | LCH |
-| `weapon` | Weapon | Gunmetal blacks. | LCH |
-| `equipment` | Equipment | Chartreuse yellows. | LCH |
-| `adv-mk2` | ADVmk.2 | Oxidized verdigris ablative ceramic armor. | OKLCH |
+| `ship` | Ship | Hull whites and cyan-slates. | `--facet-ship-` |
+| `weapon` | Weapon | Gunmetal blacks. | `--facet-weapon-` |
+| `equipment` | Equipment | Chartreuse yellows. | `--facet-equipment-` |
+| `adv-mk2` | ADVmk.2 | Oxidized verdigris ablative ceramic armor. | `--facet-adv-mk2-` |
 
-The `weapon` and `equipment` columns in the [draft LCH tables](../../../epics/shipCAD/02-lighting-and-colormaps.md#draft-11-step-tables-0-brightest--10-darkest) are the initial art reference for those ramps. The CAD catalog owns the values; [Body shaping](../editor/body-shaping/spec.md#blueprint) owns how ShipCAD chooses a shade step.
+Append the stop label for the face's shade step to the prefix. ShipCAD steps `0` through `10` run brightest to darkest, so they map to `95`, `80`, `70`, `60`, `50`, `40`, `30`, `20`, `10`, `05`, `01`, respectively. Flat faces use step `5`, stop `40`.
 
 The seeded Hull and each new mesh start with `ship`, regardless of the active or selected layer's colormap.
 
@@ -135,6 +137,18 @@ Feature: Model
     Given an otherwise valid saved draft has a mesh with colormap `weapon` followed by a mesh saved without a colormap
     When I reopen ShipCAD and inspect the meshes in Color
     Then the first mesh uses `weapon` and the second uses `ship`
+
+  Scenario Outline: Resolve shade steps against the Design System ramp
+    Given a saved draft has a Weapon mesh with a face whose geometry yields shade step <step>
+    When I reopen the draft in ShipCAD
+    Then the stage and visible flight previews use the value of `<token>` for that face
+    And the mesh still stores `weapon` as its colormap ID
+
+    Examples:
+      | step | token             |
+      | 0    | --facet-weapon-95 |
+      | 5    | --facet-weapon-40 |
+      | 10   | --facet-weapon-01 |
 
   Scenario: Start a new mesh without inheriting color
     Given Select Layer is active with a mesh using `weapon` selected

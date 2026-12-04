@@ -1,15 +1,13 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-02T04:21:14Z"
+  at: "2026-12-03T12:16:40Z"
 verified: []
 ---
 
 # Page header
 
-## Blueprint
-
-### Context
+## Context
 
 The shared page header combines the brand mark, sub-site name, optional page name, controls
 and navigation. Its current consumers are the Design system at `/lab/ds`, including
@@ -18,6 +16,8 @@ Design Studies at `/lab/studies`, and ShipCAD at `/lab/ship-cad`. Other game scr
 nesting does not define ownership. Field Guide also composes this header with Field Guide identity linked to
 `/field-guide` on articles and the article title as its page name. Its host uses
 the same 8px vertical and 16px horizontal padding. Broader adoption requires a separate decision.
+
+## Blueprint
 
 ### Architecture
 
@@ -48,10 +48,11 @@ an actions snippet, and Settings linking to `/settings?from=hangar`. Its page
 wrapper owns the spacing shared by its header and workbench, as defined by the
 [Hangar contract](../../game/hangar/spec.md).
 
-The MDX overview at `/lab/ds` lists the components. The canonical MDX page
-`/lab/ds/page-header` owns the concise explanation and input reference. Labelled
-live examples show site identity, site and page identity, and optional controls.
-The controls example keeps its state local without changing game settings.
+The canonical MDX page at `/lab/ds/page-header` introduces Page header and
+shows labelled live examples before the input reference. The examples show site
+identity, site and page identity, and optional controls. The controls example
+keeps its state local without changing saved game settings. The page's
+[collection metadata](../spec.md#architecture) names the shared source and this contract.
 
 ### Constraints
 
@@ -78,27 +79,19 @@ The controls example keeps its state local without changing game settings.
 - The Page header documentation owns its main content H1, with article sections as H2.
 - Navigation links live in a labelled nav; state controls live outside that nav.
 
-## Contract
-
-### Definition of Done
-
 - Design system, Hangar, Lab, Studies and ShipCAD layouts compose the shared header.
-- Its MDX overview lists the MDX header page, shared source and this contract.
-- The MDX component page introduces Page header and presents labelled live examples before its input reference.
 - Live examples show the single-row header at supported desktop widths.
-
-### Regression guardrails
-
 - Title and flight retain their existing composition.
-- Example controls preserve saved game settings.
 - Design-system pages retain their dedicated navigation.
 
-### Scenarios
+## Scenarios
 
 ```gherkin
+Feature: Page header
+
 Scenario: Browse the design system
   Given the design-system overview at /lab/ds
-  When I follow Page header in its catalogue or navigation
+  When I follow Page header in the Tray
   Then the MDX Page header page opens in the Design system layout
   And both pages use the shared header with Design system identity
 

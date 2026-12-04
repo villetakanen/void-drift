@@ -28,7 +28,7 @@ Voice-led space shooter inspired by Star Control 2: Super Melee and 1990s indie 
 
 **ALWAYS**
 - Print the exact diff when an agent edits this file.
-- Flag spec changes made during implementation (re-verification gates the commit, not ongoing work).
+- Flag spec changes made during implementation. Pending human re-verification blocks the commit, not ongoing work. A human may explicitly waive this gate for a commit and its push. A waiver does not verify the spec: leave `verified` unchanged and report which specs still need review. Automated checks still apply.
 - Route new or substantive `docs/specs/` changes to `spec-writer` (report a blocker if unavailable, never downgrade); do formatting/link fixes directly and validate with `pnpm check:specs`.
 - Update Zod schemas before changing data shapes or validation rules; parse external inputs.
 - Use Svelte 5 Runes, native CSS, shared tokens, procedural Canvas (authored raster allowed for planet surfaces) and the render model in `docs/specs/game/render/spec.md`.

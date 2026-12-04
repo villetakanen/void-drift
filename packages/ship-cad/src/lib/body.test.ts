@@ -210,7 +210,7 @@ describe("seeded model", () => {
     expect(DEFAULT_HEIGHT).toBe(0);
     for (const face of bodyFaces()) {
       expect(face.shade).toBe(5);
-      expect(face.color).toBe("lch(60.5% 23.8 222.5)");
+      expect(face.color).toBe(shipColors[5]);
     }
   });
 
