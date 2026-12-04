@@ -5,13 +5,15 @@ generated:
 verified:
   - by: human:ville-takanen
     at: "2026-12-04T05:08:55Z"
+  - by: human:ville-takanen
+    at: "2026-12-04T11:22:14Z"
 ---
 
 # SVG export
 
 ## Context
 
-SVG export hands off the whole [ShipCAD](../spec.md) draft. It belongs outside the layer tools so designers can find it without switching modes. One SVG pairs viewable artwork with complete model metadata because the artwork cannot express facts such as which faces share a node.
+SVG export hands off the whole [ShipCAD](../spec.md) draft. It belongs outside the layer tools so designers can find it without switching modes. One SVG pairs viewable artwork with complete model metadata because the artwork cannot express facts such as which faces share a node. For the next step, see the [ShipCAD model integration guide](../../../ShipCAD-model-integration-guide.md).
 
 ## Blueprint
 
