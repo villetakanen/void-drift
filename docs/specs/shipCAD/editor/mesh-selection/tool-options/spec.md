@@ -1,8 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-04T08:40:17Z"
-verified: []
+  by: openai-codex/gpt-6
+  at: "2026-12-06T12:27:52Z"
+verified:
+  - by: human:ville-takanen
+    at: "2026-12-06T12:58:05Z"
 ---
 
 # Layers pane
@@ -29,7 +31,7 @@ The Layers pane is the only layer-management pane in Tool options and appears wh
 | `Lower` | At least one selected mesh or cockpit has an unselected one before it in the order. | Moves selected meshes and cockpits one step earlier in the order, so they draw under one more. |
 | `Remove cockpit` | The selection contains at least one layer and no mesh. | Removes all selected cockpits from the model and the selection. |
 
-An unavailable command stays in the pane, shown as unavailable, and choosing it changes nothing. The commands have no value, so Tool options' Value shown and Edit rules do not apply to them; its Keyboard and Collapsed sheet rules do. Only Add mesh and Add cockpit replace the layer selection.
+An unavailable command stays in the pane, shown as unavailable, and choosing it changes nothing. Only Add mesh and Add cockpit replace the layer selection.
 
 ### Layer list
 
@@ -51,7 +53,7 @@ The layer list has one row for every mesh and cockpit in the model, including me
 | One selection | The rows show the shared [Selection](../../../selection/spec.md): each row is unselected, selected, hovered or selected-and-hovered exactly as its mesh or cockpit is on the stage, whichever of the stage, the list and the commands made the change. |
 | One keyboard position | The list and the stage selector share the layer keyboard position. A row click or list key that selects an element moves the position to it, as a stage click does. Deselecting a row leaves the position where it was. The list marks the position's row while the list has focus. |
 | Order | The rows follow the model's order at once, so adding, removing or reordering layers updates the list at once. |
-| Keyboard | The list is one Tab stop after the commands. Its arrow keys follow the rows as shown, so `ArrowUp` there selects the element after the position in the model's order, where the stage selector's `ArrowUp` selects the one before. Because they select, the list keys are an exception to Tool options' Keyboard rule. `Escape` in the list changes nothing unless a rename is open. |
+| Keyboard | The list is one Tab stop after the commands. Its arrow keys follow the rows as shown, so `ArrowUp` there selects the element after the position in the model's order, where the stage selector's `ArrowUp` selects the one before. `Escape` in the list changes nothing unless a rename is open. |
 
 ### Renaming
 
@@ -66,13 +68,13 @@ The field accepts at most the 32 characters Model's [Name](../../../model/spec.m
 
 ### Cockpit options
 
-Cockpit options sits below the layer list and scrolls with the Layers pane above Backdrop. Enable it only for a non-empty selection of cockpits with no mesh selected. Otherwise keep its controls visible, disabled and without values.
+Cockpit options sits below the layer list and scrolls with the Layers pane. Enable it only for a non-empty selection of cockpits with no mesh selected. Otherwise keep its controls visible, disabled and without values.
 
 Use the Design System [Choices](../../../../design-system/choices/spec.md) `SegmentedControl`, labelled `Cockpit`, to choose a [catalog master](../../../../design-system/cockpits/spec.md#manufacturer-cockpits). Show these segments in order: `Aegis` (`aegis`), `Aegis/Advance Mk.2` (`aegis-advance-mk2`), `Daehan` (`daehan`) and `LHI` (`lhi`).
 
 When enabled, check the segment for the shared master ID if all selected cockpits use it. If the IDs differ, show `Mixed` beside the group and leave all segments unchecked and available. When disabled, leave all segments unchecked and disabled, without `Mixed`. Choosing a master updates every selected cockpit. If a cockpit's name equals its previous master's [default name](../../../model/spec.md#constraints), replace it with the new default name; otherwise keep the custom name.
 
-`X` and `Y` are range controls under Tool options' [Value shown, Edit and Keyboard rules](../../tool-options/spec.md#constraints). Each edit sets only its own axis.
+`X` and `Y` are range controls. Each edit sets only its own axis.
 
 | Control | Centre position | Range (inclusive) | Step | Unit |
 | --- | --- | --- | --- | --- |
@@ -81,14 +83,14 @@ When enabled, check the segment for the shared master ID if all selected cockpit
 
 ### Mesh transform
 
-The `Mesh` section sits alongside Cockpit below the layer list and scrolls with the Layers pane above Backdrop. Enable its controls only when the selection is non-empty, contains only meshes and holds at least one node across those meshes. Otherwise keep both controls visible and disabled. They never affect a cockpit.
+The `Mesh` section sits alongside Cockpit below the layer list and scrolls with the Layers pane. Enable its controls only when the selection is non-empty, contains only meshes and holds at least one node across those meshes. Otherwise keep both controls visible and disabled. They never affect a cockpit.
 
 | [`RingSlider`](../../../../design-system/inputs/spec.md#ring-slider) | Range (inclusive) | Step | Unit | Rest | Effect on every node in the selected meshes |
 | --- | --- | --- | --- | --- | --- |
 | `Scale` | `50` to `200` | `5` | `%` | `100%` | Multiply `x` and `y` by the same factor about the CAD origin `(0, 0)`. Keep `z` unchanged. |
 | `Move Y` | `-64` to `64` | `0.25` | `u` | `0 u` | Add the offset to `y`, negative forward and positive aft. Keep `x` and `z` unchanged. |
 
-These controls are exceptions to Tool options' [Value shown and Edit rules](../../tool-options/spec.md#constraints). They show the applied relative percentage or offset, not a stored property or `Mixed`, and act directly on stored node coordinates. Each pointer update transforms the coordinates from the start of that drag, not from its previous update. Releasing the pointer keeps the edited coordinates and returns the control to rest. A single keyboard step applies `95%` or `105%` for Scale, or `−0.25 u` or `+0.25 u` for Move Y, to the current coordinates and then returns the control to rest.
+These controls show the applied relative percentage or offset, not a stored property or `Mixed`, and act directly on stored node coordinates. Each pointer update transforms the coordinates from the start of that drag, not from its previous update. Releasing the pointer keeps the edited coordinates and returns the control to rest. A single keyboard step applies `95%` or `105%` for Scale, or `−0.25 u` or `+0.25 u` for Move Y, to the current coordinates and then returns the control to rest.
 
 Clamp to one factor or offset for the whole selection, not per node. For Scale, limit the factor so every node stays within the signed [X and Y bounds](../../body-shaping/spec.md#blueprint) and every mirrored node keeps `|x| >= 0.25`. For Move Y, limit the offset so every node stays within the Y bounds. The applied factor or offset can fall between control steps. Neither transform snaps the resulting coordinates; both preserve mirror symmetry, edge-lock ratios `t` and panel flatness.
 

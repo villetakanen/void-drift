@@ -1,8 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T09:30:43Z"
-verified: []
+  at: "2026-12-06T11:18:02Z"
+verified:
+  - by: human:ville-takanen
+    at: "2026-12-06T12:54:50Z"
 ---
 
 # View
@@ -11,7 +13,7 @@ verified: []
 
 Ship designers place nodes on `0.25`-unit steps and also judge the whole outline of a model that can span tens of CAD units. One fixed magnification cannot serve both on the [Editor](../spec.md) stage: close work needs the model larger, and the outline or a traced reference image needs it smaller or elsewhere on the stage.
 
-View lets the designer zoom, pan and fit the stage. It changes how the designer looks at the model, not the model, so it lasts for the page session like [Backdrop](../backdrop/spec.md) and stays out of the [model draft](../../spec.md#constraints). Marks and hit areas keep their screen size, so a node is as easy to pick at every level.
+View lets the designer zoom, pan and fit the stage. It changes how the designer looks at the model, not the model, so it lasts for the page session like [Backdrop](../backdrop/spec.md) and stays out of the [saved model](../../designs/spec.md#constraints). Marks and hit areas keep their screen size, so a node is as easy to pick at every level.
 
 ## Blueprint
 
@@ -77,12 +79,12 @@ A model with no nodes and no cockpits fits to level `8` with the view centre at 
 
 | Rule | Behaviour |
 | --- | --- |
-| Opening view | The editor applies [Fit to model](#fit-to-model) once, to the [opened model](../../spec.md#constraints) at the stage's opening size. |
+| Opening view | The editor applies [Fit to model](#fit-to-model) once, to the [opened model](../../designs/spec.md#constraints) at the stage's opening size. |
 | Page session | The view lasts for the page session. It is in neither the model draft nor `localStorage`, and a reload returns to the opening view of the restored model. |
 | View only | A view change changes neither the model, the [Selection](../../selection/spec.md), the mode, the active tool, pending points, the Backdrop settings nor the draft. |
-| No following | Only View input, the View controls, a stage resize and opening the editor change the view. Selecting, keyboard traversal and model edits never move it, including when their target is outside the stage. |
+| No following | While working on the same design, only View input, the View controls, a stage resize and opening the editor change the view. Selecting, keyboard traversal and model edits never move it, including when their target is outside the stage. |
 | View centre bounds | The view centre stays inside [Body shaping](../body-shaping/spec.md#blueprint)'s signed node bounds (`-64` to `64` CAD units on each axis), so part of the space a node can occupy is always on the stage. A pan stops at the bound on each axis independently. A zoom whose anchor would carry the view centre past a bound stops the centre at the bound. |
-| Stage resize | A change in the stage's size, including from collapsing or restoring the [Tool options](../tool-options/spec.md) sheet, keeps the level and the view centre. It does not fit again. |
+| Stage resize | A change in the stage's size, including from collapsing or restoring the [Options](../../workbench/side-sheets/spec.md) sheet, keeps the level and the view centre. It does not fit again. |
 | Constant screen size | Node marks, selection and hover marks, pending-point marks, Add Face's preview lines, grid and centreline line widths, node hit areas and the shoulder handle with its offset from the node are sized in CSS px and are the same at every level. Faces, meshes and cockpits are hit by their drawn shape in the current view. |
 | Pointer state | After a view change, whatever follows the pointer matches the CAD point now under it: the hover candidate, Add Face's preview and Remove Face's pointer aim. Keyboard positions and keyboard aim are CAD positions and stay where they are. |
 | Adaptive grid | With Backdrop's `Grid` on, the one-unit lines show only while they are at least 8 CSS px apart, which is at levels `8` and above. The 10-unit major lines and the `x = 0` centreline show at every level. |
@@ -96,7 +98,7 @@ A model with no nodes and no cockpits fits to level `8` with the view centre at 
 Feature: View
 
   Scenario: Open on the fitted model
-    Given this browser has no ShipCAD draft for this origin
+    Given this browser has no saved ShipCAD designs or legacy autosave for this origin
     When I open /lab/ship-cad
     Then the whole seeded model shows on the stage at the level and view centre Fit to model gives
     And the View group shows Zoom out, the level readout, Zoom in and Fit to model at the bottom left of the stage
@@ -215,8 +217,8 @@ Feature: View
     When I activate Fit to model
     Then the level is 8 and the view centre is the CAD origin
 
-  Scenario: Reload resets the view and restores the draft
-    Given I have moved a node and the model has autosaved
+  Scenario: Reload resets the view and restores the saved model
+    Given I have moved a node and the only design has autosaved
     And the level is 32 and I have panned away from the model
     When I reload ShipCAD
     Then the edited model opens
@@ -244,7 +246,7 @@ Feature: View
 
   Scenario: Keep the view when the stage resizes
     Given the level is 16 and the view centre is x = 4, y = -8
-    When I collapse the Tool options sheet
+    When I collapse the Options sheet
     Then the stage is wider, the level is 16 and x = 4, y = -8 is at the centre of the stage
 
   Scenario: Leave the previews alone

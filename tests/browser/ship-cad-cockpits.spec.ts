@@ -58,7 +58,7 @@ test("Delete preserves both parts of a mixed layer selection", async ({
   const cockpit = list.getByRole("option", { name: "Aegis cockpit" });
   const hull = list.getByRole("option", { name: "Hull" });
   const draft = () =>
-    page.evaluate(() => localStorage.getItem("void-drift.ship-cad.model"));
+    page.evaluate(() => localStorage.getItem("void-drift.ship-cad.designs"));
   await expect.poll(draft).toContain("cockpit");
   const before = await draft();
   await cockpit.click();

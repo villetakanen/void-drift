@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-01T17:12:03Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-06T12:27:52Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-30T11:18:08Z"
+    at: "2026-12-06T12:59:10Z"
 ---
 
 # Node options
@@ -24,7 +24,7 @@ Node options holds these [`RingSlider`](../../../../design-system/inputs/spec.md
 | `Z height` | The node's `z` | `u` | `0.5` |
 | `Slide` | `t * 100`, from `5` to `95` inclusive | `%` | `5` |
 
-Tool options owns how an option shows shared, `Mixed` and missing values, applies edits and handles keys. [Body shaping](../../body-shaping/spec.md) owns the ranges, symmetry, valid shape, face shading and [Slide and Unlock edits](../../body-shaping/spec.md#edge-locked-nodes); Node options defines no geometry.
+[Body shaping](../../body-shaping/spec.md) owns the ranges, symmetry, valid shape, face shading and [Slide and Unlock edits](../../body-shaping/spec.md#edge-locked-nodes); Node options defines no geometry.
 
 ### Constraints
 

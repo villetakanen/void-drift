@@ -1,60 +1,76 @@
 import { describe, expect, it, vi } from "vitest";
 import { seedModel } from "../lib/body";
 import * as validity from "../lib/model-validity";
-import { DRAFT_KEY, openDraft, saveDraft } from "./draft-storage";
+import { DesignStorage, LIBRARY_KEY } from "./design-storage";
+import { DRAFT_KEY } from "./draft-storage";
 
-describe("model draft", () => {
+function storageWithDraft(raw: string | null) {
+  const values = new Map<string, string>();
+  if (raw !== null) values.set(DRAFT_KEY, raw);
+  return {
+    getItem: vi.fn((key: string) => values.get(key) ?? null),
+    setItem: vi.fn((key: string, value: string) => {
+      values.set(key, value);
+    }),
+    removeItem: vi.fn((key: string) => {
+      values.delete(key);
+    }),
+  };
+}
+
+describe("legacy model draft", () => {
   it("restores exact valid models including empty meshes and fractional heights", () => {
     const model = seedModel();
     model.nodes.forEach((node) => {
       node.z = 0.25;
     });
-    const storage = {
-      getItem: vi.fn(() => JSON.stringify(model)),
-      setItem: vi.fn(),
-      removeItem: vi.fn(),
-    };
-    expect(openDraft(() => storage)).toEqual({ model, failed: false });
     const empty = { parts: model.parts, nodes: [], faces: [], panels: [] };
-    storage.getItem.mockReturnValue(JSON.stringify(empty));
-    expect(openDraft(() => storage)).toEqual({ model: empty, failed: false });
-    expect(storage.removeItem).not.toHaveBeenCalled();
+    for (const expected of [model, empty]) {
+      const storage = storageWithDraft(JSON.stringify(expected));
+      const session = DesignStorage.open(() => storage);
+      expect(session.failed).toBe(false);
+      expect(session.entries.find((entry) => entry.id === 1)?.model).toEqual(
+        expected,
+      );
+      expect(storage.getItem(DRAFT_KEY)).toBeNull();
+      expect(DesignStorage.open(() => storage).entries[0].model).toEqual(
+        expected,
+      );
+    }
   });
 
   it("removes readable malformed, schema-invalid and semantically invalid drafts", () => {
     const broken = seedModel();
     broken.faces[0].nodes[0] = "missing";
     for (const raw of ["{", "{}", JSON.stringify(broken)]) {
-      const storage = {
-        getItem: () => raw,
-        setItem: vi.fn(),
-        removeItem: vi.fn(),
-      };
-      expect(openDraft(() => storage)).toEqual({ model: null, failed: false });
+      const storage = storageWithDraft(raw);
+      const session = DesignStorage.open(() => storage);
+      expect(session.entries).toEqual([]);
+      expect(session.failed).toBe(false);
       expect(storage.removeItem).toHaveBeenCalledWith(DRAFT_KEY);
+      expect(storage.getItem(DRAFT_KEY)).toBeNull();
     }
   });
 
   it("preserves a draft when validation throws and refuses invalid writes", () => {
-    const storage = {
-      getItem: () => JSON.stringify(seedModel()),
-      setItem: vi.fn(),
-      removeItem: vi.fn(),
-    };
     const invalid = seedModel();
     invalid.faces[0].nodes[0] = "missing";
-    expect(saveDraft(() => storage, invalid)).toBe(false);
-    expect(
-      saveDraft(() => storage, { ...seedModel(), nodes: null } as never),
-    ).toBe(false);
+    for (const model of [invalid, { ...seedModel(), nodes: null } as never]) {
+      const storage = storageWithDraft(null);
+      expect(DesignStorage.open(() => storage).save(1, model)).toBe(false);
+      expect(storage.setItem).not.toHaveBeenCalled();
+    }
+    const storage = storageWithDraft(JSON.stringify(seedModel()));
     const validator = vi
       .spyOn(validity, "validateModel")
       .mockImplementation(() => {
         throw Error("validator failed");
       });
     try {
-      expect(openDraft(() => storage)).toEqual({ model: null, failed: true });
-      expect(saveDraft(() => storage, seedModel())).toBe(false);
+      const session = DesignStorage.open(() => storage);
+      expect(session.failed).toBe(true);
+      expect(session.entries).toEqual([]);
+      expect(session.save(1, seedModel())).toBe(false);
       expect(storage.removeItem).not.toHaveBeenCalled();
       expect(storage.setItem).not.toHaveBeenCalled();
     } finally {
@@ -62,41 +78,39 @@ describe("model draft", () => {
     }
   });
 
-  it("reports I/O errors without deleting after a failed read and can recover on save", () => {
-    const removeItem = vi.fn();
-    const storage = {
+  it("reports I/O errors without deleting after a failed read and recovers in a new session", () => {
+    const storage = storageWithDraft(null);
+    const unreadable = {
+      ...storage,
       getItem: () => {
         throw Error();
       },
-      setItem: vi.fn(),
-      removeItem,
     };
-    expect(openDraft(() => storage).failed).toBe(true);
-    expect(removeItem).not.toHaveBeenCalled();
+    const session = DesignStorage.open(() => unreadable);
+    expect(session.failed).toBe(true);
+    expect(storage.removeItem).not.toHaveBeenCalled();
+    expect(session.save(1, seedModel())).toBe(false);
     expect(
-      openDraft(() => {
+      DesignStorage.open(() => {
         throw Error();
       }).failed,
     ).toBe(true);
+    const invalid = storageWithDraft("{");
     expect(
-      openDraft(() => ({
-        ...storage,
-        getItem: () => "{",
+      DesignStorage.open(() => ({
+        ...invalid,
         removeItem: () => {
           throw Error();
         },
       })).failed,
     ).toBe(true);
-    expect(
-      saveDraft(() => {
-        throw Error();
-      }, seedModel()),
-    ).toBe(false);
+    const recovered = DesignStorage.open(() => storage);
     const model = seedModel();
-    expect(saveDraft(() => storage, model)).toBe(true);
+    expect(recovered.save(1, model)).toBe(true);
     expect(storage.setItem).toHaveBeenCalledWith(
-      DRAFT_KEY,
-      JSON.stringify(model),
+      LIBRARY_KEY,
+      expect.any(String),
     );
+    expect(DesignStorage.open(() => storage).entries[0].model).toEqual(model);
   });
 });

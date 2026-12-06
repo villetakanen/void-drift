@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T19:39:13Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-06T12:27:52Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-29T14:20:50Z"
+    at: "2026-12-06T13:00:11Z"
 ---
 
 # Selection tools
@@ -52,7 +52,7 @@ Each icon is crisp inline geometric SVG drawn in the editor; ShipCAD loads no ic
 | Re-activation | Activating the tool that is already active changes neither the mode nor any selection. |
 | Shortcuts | `N`, `S`, `M`, `F`, `R` and `E` activate their tool from anywhere in the window, in either letter case. They are always on. |
 | Shortcut skips | A shortcut does nothing when the key event targets a text-entry control (an input other than range, button, checkbox or radio; a textarea; a select; contenteditable content), when Ctrl, Meta or Alt is held, when the key is auto-repeating, or when its tool is unavailable. Range, button, checkbox and radio inputs do not block it. |
-| Focus handoff | After activation: if focus was in either rail, it is on the chosen tool; if focus was on a stage control, it moves to the chosen tool's stage control; if focus was on a [Tool options](../../editor/tool-options/spec.md#constraints) control that activation removes, including its Restore control when Select Layer opens the sheet, it moves to the chosen tool's stage control; anywhere else, focus stays where it was. |
+| Focus handoff | After activation: if focus was in either rail, it is on the chosen tool; if focus was on a stage control, it moves to the chosen tool's stage control; if focus was on a [Tool options](../../editor/tool-options/spec.md) control that activation removes, including its Restore control when Select Layer opens the sheet, it moves to the chosen tool's stage control; anywhere else, focus stays where it was. |
 
 ## Scenarios
 
@@ -112,21 +112,21 @@ Feature: Selection tools
     Given Select Surface has stage focus and a face selected
     When I press R
     Then Remove Face alone is checked and focus moves to its stage control
-    And the surface selection is unchanged and Tool options shows no Link or Unlink commands
+    And the surface selection is unchanged and Options shows no Link or Unlink commands
     When I press S
     Then Select Surface alone is checked with stage focus and the same face selected
-    And Tool options shows Link and Unlink again
+    And Options shows Link and Unlink again
 
   Scenario: Switch between Color and Select Layer in the same mode
     Given Color is active with one mesh selected and stage focus
     When I press M
     Then Select Layer alone is checked and the Layers on stage selector has focus
-    And the same mesh is selected and Tool options shows Layers
+    And the same mesh is selected and Options shows Layers
 
   Scenario: Switch from Select Node to Split Edge without changing the backing selection
     Given Select Node has stage focus with two nodes selected and the model has faces
     When I press E
-    Then Split Edge alone is checked, its stage control has focus and Tool options shows no Node options controls
+    Then Split Edge alone is checked, its stage control has focus and Options shows no Node options controls
     And the node selection still holds the same two nodes
 
   Scenario: Skip shortcuts that are not meant for the tools
@@ -148,14 +148,14 @@ Feature: Selection tools
     Then focus is on the Select Node stage control
     When I press F while the Select Node stage control has focus
     Then focus is on the Add Face stage control
-    When I press M while the Tool options collapse button has focus
+    When I press M while the Options collapse button has focus
     Then focus stays on that collapse button
-    When I collapse Tool options and press M with its Restore control focused
-    Then Tool options opens and focus moves to the Layers on stage selector
+    When I collapse Options and press M with its Restore control focused
+    Then Options opens and focus moves to the Layers on stage selector
 
   Scenario: Move focus from a Tool options control the mode change removes
     Given Select Node is active with a node selected and the Z height slider focused
     When I press S
-    Then Select Surface is active and Tool options shows no slider
+    Then Select Surface is active and Options shows no slider
     And focus is on the Select Surface stage control
 ```

@@ -29,7 +29,10 @@ describe("mesh colormaps", () => {
         parts: [{ ...legacy.parts[0], colormap: "custom" }],
       }).success,
     ).toBe(false);
-    expect(JSON.parse(serializeModel(restored) ?? "")).toEqual(restored);
+    expect(JSON.parse(serializeModel(restored) ?? "")).toEqual({
+      version: 0,
+      ...restored,
+    });
     expect(addMesh(restored, ["body"], "new").parts[1]).toMatchObject({
       colormap: "ship",
     });

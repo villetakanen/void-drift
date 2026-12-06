@@ -55,7 +55,14 @@ test("editing a covered layer isolates geometry and clears stale selection", asy
   };
   await page.addInitScript(
     (draft) =>
-      localStorage.setItem("void-drift.ship-cad.model", JSON.stringify(draft)),
+      localStorage.setItem(
+        "void-drift.ship-cad.designs",
+        JSON.stringify({
+          version: 1,
+          active: 1,
+          designs: [{ id: 1, model: JSON.stringify({ version: 0, ...draft }) }],
+        }),
+      ),
     model,
   );
   await page.goto("/lab/ship-cad");
@@ -107,12 +114,12 @@ test("editing a covered layer isolates geometry and clears stale selection", asy
   await expect(page.getByRole("button", { name: "Make active" })).toHaveCount(
     0,
   );
-  await page.getByRole("button", { name: "Collapse Tool options" }).click();
+  await page.getByRole("button", { name: "Collapse Options" }).click();
   await meshes.focus();
   await page.keyboard.press("ArrowDown");
   await expect(meshes).toBeFocused();
   await expect(
-    page.getByRole("button", { name: "Restore Tool options" }),
+    page.getByRole("button", { name: "Restore Options" }),
   ).toBeVisible();
   await expect(
     page

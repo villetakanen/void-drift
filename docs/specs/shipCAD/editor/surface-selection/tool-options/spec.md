@@ -1,10 +1,10 @@
 ---
 generated:
-  by: claude-code/claude-fable-5-2
-  at: "2026-11-30T11:15:22Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-06T12:27:52Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-30T11:18:08Z"
+    at: "2026-12-06T12:59:32Z"
 ---
 
 # Surface options
@@ -22,7 +22,7 @@ Surface options is two command buttons from the Design System's [Actions](../../
 | `Link` | Two or more faces are selected, they are not already all in one panel, and [Panel flatness](../../body-shaping/panels/flatness/spec.md) would not refuse the link. |
 | `Unlink` | At least one selected face belongs to a panel. |
 
-An unavailable command stays in the pane, shown as unavailable. When a refused link is the only reason Link is unavailable, Link shows the Actions error-blocked state with the visible explanation `These faces can't share a plane within the height range.`; it cannot be chosen, so the model stays as it is. Link needs two selected units, which today only Shift-click on the stage can select; keyboard multi-selection is deferred. The commands have no value, so Tool options' Value shown and Edit rules do not apply to them; its Shared selection, Keyboard and Collapsed sheet rules do. Choosing a command changes the model at once; the stage and the [Previews](../../../previews/spec.md) follow.
+An unavailable command stays in the pane, shown as unavailable. When a refused link is the only reason Link is unavailable, Link shows the Actions error-blocked state with the visible explanation `These faces can't share a plane within the height range.`; it cannot be chosen, so the model stays as it is. Link needs two selected units, which today only Shift-click on the stage can select; keyboard multi-selection is deferred. Choosing a command changes the model at once; the stage and the [Previews](../../../previews/spec.md) follow.
 
 ## Scenarios
 

@@ -7,7 +7,8 @@ import { addMeshStamp } from "../lib/mesh-stamps";
 import { modelSchema } from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
 import { TINY_PNG } from "../lib/test-png";
-import { openDraft, saveDraft } from "./draft-storage";
+import { DesignStorage } from "./design-storage";
+import { DRAFT_KEY } from "./draft-storage";
 import { ShipCadModelState } from "./model-state.svelte";
 
 const input = {
@@ -34,16 +35,20 @@ describe("mesh stamps", () => {
     if (mesh.kind !== "mesh") throw Error("missing mesh");
     expect(mesh.stamps?.map((stamp) => stamp.id)).toEqual([first, second]);
     expect(mesh.stamps?.[0]).toMatchObject({ x: 8, rotation: 1 });
-    let raw = "";
+    const values = new Map<string, string>();
     const storage = {
-      getItem: () => raw,
-      setItem: (_key: string, value: string) => {
-        raw = value;
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
       },
-      removeItem: vi.fn(),
+      removeItem: (key: string) => {
+        values.delete(key);
+      },
     };
-    expect(saveDraft(() => storage, state.model)).toBe(true);
-    expect(openDraft(() => storage).model).toEqual(state.model);
+    expect(DesignStorage.open(() => storage).save(1, state.model)).toBe(true);
+    expect(DesignStorage.open(() => storage).entries[0].model).toEqual(
+      state.model,
+    );
     state.removeMeshStamp("body", first);
     state.removeMeshStamp("body", first);
     expect(changed).toHaveBeenCalledTimes(5);
@@ -80,11 +85,13 @@ describe("mesh stamps", () => {
     };
     expect(modelSchema.safeParse(invalid).success).toBe(false);
     const storage = {
-      getItem: () => JSON.stringify(invalid),
+      getItem: (key: string) =>
+        key === DRAFT_KEY ? JSON.stringify(invalid) : null,
       setItem: vi.fn(),
       removeItem: vi.fn(),
     };
-    expect(openDraft(() => storage).model).not.toEqual(invalid);
+    expect(DesignStorage.open(() => storage).entries).toEqual([]);
+    expect(storage.removeItem).toHaveBeenCalledWith(DRAFT_KEY);
   });
 
   it("reserves stamp identities for other creation routes", () => {

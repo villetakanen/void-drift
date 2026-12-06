@@ -6,7 +6,7 @@ test("releasing a pan outside the stage ends capture without editing and reopeni
   await page.goto("/lab/ship-cad");
   const handle = page.getByRole("slider", { name: "Shoulder half-width" });
   await handle.press("Home");
-  const key = "void-drift.ship-cad.model";
+  const key = "void-drift.ship-cad.designs";
   const draft = await page.evaluate((k) => localStorage.getItem(k), key);
   expect(draft).toBeTruthy();
   const fitted = await handle.boundingBox();

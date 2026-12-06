@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-04T08:40:17Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-06T12:52:09Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-30T11:18:08Z"
+    at: "2026-12-06T12:53:16Z"
 ---
 
 # Editor
@@ -22,7 +22,11 @@ Draw the model on an edge-to-edge bow-up stage over a one-CAD-unit grid aligned 
 | CAD | `x` crosses the ship with negative port, positive starboard and `x = 0` at the centreline. Negative `y` is forward (bow, up on screen) and positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
 | Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit equals one game ship unit. |
 
-The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and sets their colormaps. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the right-docked pane of options for the active tool. [Backdrop](backdrop/spec.md) owns the last section of that pane's sheet and the stage layers behind the model: the grid, the reference image and the Practice sky.
+The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and sets their colormaps. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the pane of options for the active tool. [Backdrop](backdrop/spec.md) owns the last section of that pane's sheet and the stage layers behind the model: the grid, the reference image and the Practice sky.
+
+### Changing designs
+
+When [Designs](../designs/spec.md) activates a new or existing design, the editor applies [Fit to model](view/spec.md#fit-to-model) and the [opening active-layer rule](#active-editing-layer). It activates Select Node with nothing selected. Changing designs clears unfinished gestures, aim and pending confirmations, including when returning to a design.
 
 ### Active editing layer
 
@@ -30,7 +34,7 @@ The active editing layer is one mesh or placed cockpit, identified by its stable
 
 [Layer selection](mesh-selection/spec.md#blueprint) sets the editing target in Select Layer and [Color](color/spec.md#select-meshes). Renaming, reordering and switching or reactivating tools do not change the active layer.
 
-The editor shows the active layer's editable name as a visible, noninteractive status on the stage, accessible to assistive technology. For duplicate names, use the same distinguishing label as the [layer options](mesh-selection/tool-options/spec.md#layer-list). With no active layer, show `No active layer`. The status stays visible across tools, including when Tool options is collapsed. There is no separate editing-target picker or dropdown.
+The editor shows the active layer's editable name as a visible, noninteractive status on the stage, accessible to assistive technology. For duplicate names, use the same distinguishing label as the [layer options](mesh-selection/tool-options/spec.md#layer-list). With no active layer, show `No active layer`. The status stays visible across tools, including when Options is collapsed. There is no separate editing-target picker or dropdown.
 
 For Select Node, Select Surface and the Build tools, only the active mesh supplies geometry editing marks, pointer hits and hover targets, keyboard stops, accessible geometry options and mutation targets. This includes the shoulder handle and markers, node and lock edits, panels, and Add Face, Remove Face and Split Edge. If a cockpit is active or there is no active part, there are no mesh geometry targets and no Build tool is available. The Layers pane's [cockpit options](mesh-selection/tool-options/spec.md#cockpit-options) and [mesh transforms](mesh-selection/tool-options/spec.md#mesh-transform) follow the current layer selection, not the active editing layer.
 
@@ -60,6 +64,13 @@ Stage selection clicks give focus to the stage selector. In Select Surface these
 
 ```gherkin
 Feature: Editor
+
+  Scenario: Leave an unfinished face behind when switching designs
+    Given I have zoomed in on Design 1 and placed a pending point in Add Face
+    When I switch to Design 2
+    Then the stage fits Design 2 with Select Node active and nothing selected
+    When I switch back to Design 1 and activate Add Face
+    Then the pending point does not return
 
   Scenario: Add and remove a face from the selection with Shift-click
     Given Select Surface is active and one face is selected

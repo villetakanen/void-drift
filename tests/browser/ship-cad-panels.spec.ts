@@ -9,7 +9,7 @@ const setup = async (page: Page) => {
   const rail = (name: string) => page.getByRole("radio", { name, exact: true });
   const surfaces = page.getByRole("listbox", { name: "Model surfaces" });
   const nodes = page.getByRole("listbox", { name: "Model nodes" });
-  const sheet = page.getByRole("complementary", { name: "Tool options" });
+  const sheet = page.getByRole("complementary", { name: "Options" });
   const commands = sheet.getByRole("group", { name: "Surface options" });
   // CAD points inside the first five seeded port faces, in model face order.
   const inside = [

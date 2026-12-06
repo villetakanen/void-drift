@@ -22,7 +22,11 @@ test("mesh transforms survive reload and do not move cockpits", async ({
   if (!box) throw new Error("Missing Scale slider");
   const draft = async () =>
     page.evaluate(() =>
-      JSON.parse(localStorage.getItem("void-drift.ship-cad.model") ?? "null"),
+      JSON.parse(
+        JSON.parse(
+          localStorage.getItem("void-drift.ship-cad.designs") ?? "null",
+        )?.designs[0].model ?? "null",
+      ),
     );
   const initial = await draft();
   const y = box.y + box.height / 2;

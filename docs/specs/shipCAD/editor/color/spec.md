@@ -1,8 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T19:39:13Z"
-verified: []
+  by: openai-codex/gpt-6
+  at: "2026-12-06T12:57:00Z"
+verified:
+  - by: human:ville-takanen
+    at: "2026-12-06T12:57:22Z"
 ---
 
 # Color
@@ -13,7 +15,7 @@ A designer can distinguish a hull, a gunmetal spine and yellow equipment on the 
 
 ## Blueprint
 
-[Color](../../selection/tools/spec.md) shows a mesh layer list and a `Colormap` chooser in its pane of the existing [Tool options](../tool-options/spec.md) sheet above Backdrop. The [Editor](../spec.md) keeps the same stage and dock. Select Layer keeps its separate [Layers pane](../mesh-selection/tool-options/spec.md) and its existing commands and controls.
+[Color](../../selection/tools/spec.md) shows a mesh layer list and a `Colormap` chooser in the [Tool options pane](../tool-options/spec.md). The [Editor](../spec.md) keeps the same stage and dock. Select Layer keeps its separate [Layers pane](../mesh-selection/tool-options/spec.md) and its existing commands and controls.
 
 ### Select meshes
 
@@ -23,9 +25,26 @@ Color uses the shared whole-layer [selection](../../selection/spec.md). On entry
 - **Stage:** Use the [stage selection inputs](../spec.md#stage-selection-input) and [Layer selection](../mesh-selection/spec.md)'s selection marks, keyboard traversal and drawn-body hit test, restricted to meshes across the whole model. Pick the topmost mesh body at the pointer even if a cockpit is drawn above it; a cockpit alone is a miss. Cockpit artwork stays visible in its layer and does not receive selection marks or cockpit drags. Clicking selects; it does not apply color.
 - **Keyboard position:** The list and stage share the layer keyboard position. Skip cockpits on both surfaces. If the position is on a cockpit on entry, use the first mesh in source model order as the Color navigation position without changing the remembered position or selecting it. With no meshes there is no selectable position.
 
+### Mesh colormaps
+
+Each mesh has one ShipCAD colormap ID; faces and panels have no overrides. Colormaps affect mesh face fills, not cockpit or stamp artwork. The [Model](../../model/spec.md) stores only the ID, not token names or resolved values.
+
+The table lists the colormap IDs, chooser labels and shade-token prefixes in chooser order. For each mesh face, ShipCAD reads the shade value from the [Design System facet shade ramp](../../../design-system/facet-shade-ramps/spec.md) using the prefix and stop label. The CSS values are defined in the [token declarations](../../../../../packages/design-system/src/styles/facet-shade-ramps.css).
+
+| ID | Name | Artwork | Design System token prefix |
+| --- | --- | --- | --- |
+| `ship` | Ship | Hull whites and cyan-slates. | `--facet-ship-` |
+| `weapon` | Weapon | Gunmetal blacks. | `--facet-weapon-` |
+| `equipment` | Equipment | Chartreuse yellows. | `--facet-equipment-` |
+| `adv-mk2` | ADVmk.2 | Oxidized verdigris ablative ceramic armor. | `--facet-adv-mk2-` |
+
+Append the stop label for the face's shade step to the prefix. ShipCAD steps `0` through `10` run brightest to darkest, so they map to `95`, `80`, `70`, `60`, `50`, `40`, `30`, `20`, `10`, `05`, `01`, respectively. Flat faces use step `5`, stop `40`.
+
+The seeded Hull and each new mesh start with `ship`, regardless of the active or selected layer's colormap. Accept only the catalog IDs in saved models. Restore a mesh saved without a colormap as `ship`; an explicit unknown ID fails the model schema.
+
 ### Choose a colormap
 
-Use the Design System [SegmentedControl](../../../design-system/choices/spec.md), labelled `Colormap`, with the [Model catalog](../../model/spec.md#mesh-colormaps)'s names in catalog order. Each named segment has a swatch from its ramp. Follow native radio keyboard behavior.
+Use the Design System [SegmentedControl](../../../design-system/choices/spec.md), labelled `Colormap`, with the [colormap names](#mesh-colormaps) in catalog order. Each named segment has a swatch from its ramp. Follow native radio keyboard behavior.
 
 | Selected meshes | Chooser state |
 | --- | --- |
@@ -43,7 +62,7 @@ Feature: Color
   Scenario: Enter Color with a cockpit in the layer selection
     Given Select Layer has a mesh and a cockpit selected and the cockpit is the active editing layer
     When I activate Color
-    Then the Color pane replaces Layers above Backdrop and only the mesh is selected
+    Then the Color pane replaces Layers and only the mesh is selected
     And the cockpit remains the active editing layer, but its list row is grayed out and cannot be selected
     When I switch back to Select Layer
     Then Layers returns with the mesh still selected and the cockpit selectable again
@@ -74,4 +93,32 @@ Feature: Color
     And the stage and the 1×, 2×, 4× and 8× previews show the hull's new fills at once
     When I switch to Add Face and build faces on the still-active empty mesh
     Then its new faces shade with the equipment colormap
+
+  Scenario: Restore a legacy mesh alongside an explicit colormap
+    Given an otherwise valid saved model has a mesh with colormap `weapon` followed by a mesh saved without a colormap
+    When I reopen ShipCAD and inspect the meshes in Color
+    Then the first mesh uses `weapon` and the second uses `ship`
+
+  Scenario Outline: Resolve shade steps against the Design System ramp
+    Given a saved model has a Weapon mesh with a face whose geometry yields shade step <step>
+    When I reopen the design in ShipCAD
+    Then the stage and visible flight previews use the value of `<token>` for that face
+    And the mesh still stores `weapon` as its colormap ID
+
+    Examples:
+      | step | token             |
+      | 0    | --facet-weapon-95 |
+      | 5    | --facet-weapon-40 |
+      | 10   | --facet-weapon-01 |
+
+  Scenario: Start a new mesh without inheriting color
+    Given Select Layer is active with a mesh using `weapon` selected
+    When I choose Add mesh and then activate Color
+    Then the new empty mesh is selected and Ship is checked
+    And the original mesh still uses `weapon`
+
+  Scenario: Reject an explicit unknown colormap ID
+    Given an otherwise valid saved model has a mesh with colormap `custom`
+    When I reopen ShipCAD
+    Then ShipCAD rejects the saved model under the model schema instead of substituting `ship`
 ```

@@ -36,6 +36,7 @@ import {
   MESH_SCALE_REST,
   MESH_SCALE_STEP,
   MIRROR_X_MIN,
+  type Model,
   type NodeAxis,
   X_MAX,
   X_MIN,
@@ -90,7 +91,7 @@ import BackdropLayers from "./BackdropLayers.svelte";
 import BackdropSection from "./BackdropSection.svelte";
 import { BackdropState } from "./backdrop-state.svelte";
 import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
-import { openDraft, saveDraft } from "./draft-storage";
+import { DesignStorage } from "./design-storage";
 import FlightPreview from "./FlightPreview.svelte";
 import { importStamp } from "./import-stamp";
 import {
@@ -154,6 +155,8 @@ let panDrag = $state<{ id: number; x: number; y: number; start: View } | null>(
   null,
 );
 let suppressClick = false;
+let stagePointer: number | null = null;
+let cancelledStagePointer: number | null = null;
 let wheelState = emptyWheelZoom();
 let pointerPosition: { clientX: number; clientY: number } | null = null;
 let pointerCandidate = false;
@@ -252,19 +255,40 @@ let shoulderDrag = $state<NodeDrag | undefined>();
 // The one owner of model changes: it revalidates the selection in the same
 // mutation that commits a change. The closure runs only after both exist.
 const storage = () => window.localStorage;
-const draft = draftEnabled
-  ? openDraft(storage)
-  : { model: null, failed: false };
-let storageFailed = $state(draft.failed);
-const modelState = new ShipCadModelState(
-  () => selection.revalidate(),
-  initialCockpits(),
-  draft.model,
-  (next) => {
-    if (draftEnabled && !draft.failed)
-      storageFailed = !saveDraft(storage, next);
-  },
+const library = draftEnabled ? DesignStorage.open(storage) : null;
+let activeDesign = $state(library?.active ?? 1);
+let designGeneration = 0;
+let designEntries = $state(
+  library?.entries.map((entry) => ({ ...entry })) ?? [],
 );
+let storageFailed = $state(library?.failed ?? false);
+const unsupported = library?.unsupported ?? false;
+const sessionModels = new Map<number, Model>();
+for (const entry of designEntries)
+  if (entry.model) sessionModels.set(entry.id, entry.model);
+function createModelState(designId: number, restored: Model | null) {
+  return new ShipCadModelState(
+    () => selection.revalidate(),
+    initialCockpits(),
+    restored,
+    (next) => {
+      sessionModels.set(designId, next);
+      if (library) {
+        library.save(designId, next);
+        storageFailed = library.failed;
+      }
+    },
+  );
+}
+let modelState = $state.raw(
+  createModelState(activeDesign, sessionModels.get(activeDesign) ?? null),
+);
+sessionModels.set(activeDesign, modelState.model);
+if (!designEntries.some((entry) => entry.id === activeDesign))
+  designEntries = [
+    ...designEntries,
+    { id: activeDesign, model: modelState.model, status: "valid" },
+  ];
 const model = $derived(modelState.model);
 const openingLayer = () =>
   model.parts.find((part) => part.kind === "mesh")?.id ??
@@ -399,7 +423,7 @@ async function chooseStamp(event: Event) {
   stampError = "";
   try {
     const image = await importStamp(file);
-    if (!editorMounted) return;
+    if (!editorMounted || generation !== importGeneration) return;
     const relevant = () =>
       generation === importGeneration &&
       activeLayerId === meshId &&
@@ -951,8 +975,14 @@ const layers = $derived([...model.parts].reverse());
 const layerId = (id: string) => `layer-row-${domId(id)}`;
 const layerEditingId = (id: string) => `layer-editing-${domId(id)}`;
 async function revealLayerPosition() {
+  const generation = designGeneration;
   await tick();
-  if (document.activeElement !== layerList || !lastActiveMeshId) return;
+  if (
+    generation !== designGeneration ||
+    document.activeElement !== layerList ||
+    !lastActiveMeshId
+  )
+    return;
   const row = document.getElementById(layerId(lastActiveMeshId));
   const pane = layerList?.closest<HTMLElement>(".tool-pane");
   if (!row || !pane) return;
@@ -1032,8 +1062,9 @@ async function endRename(text: string | null, refocus: boolean) {
   renamingId = null;
   if (text !== null) modelState.renamePart(id, text);
   if (!refocus) return;
+  const generation = designGeneration;
   await tick();
-  layerList?.focus();
+  if (generation === designGeneration) layerList?.focus();
 }
 function focusAndSelect(input: HTMLInputElement) {
   input.focus();
@@ -1060,6 +1091,7 @@ function switchLayer(id: string | null, handoff = true) {
   if (id === activeLayerId) return;
   if (id !== null && !model.parts.some((part) => part.id === id)) return;
   const focused = document.activeElement;
+  const generation = designGeneration;
   activeLayerId = id;
   importGeneration++;
   selectedStampId = null;
@@ -1086,6 +1118,7 @@ function switchLayer(id: string | null, handoff = true) {
   void tick().then(() => {
     if (
       handoff &&
+      generation === designGeneration &&
       focused instanceof HTMLElement &&
       (document.activeElement === focused || !focused.isConnected) &&
       (!focused.isConnected ||
@@ -1105,6 +1138,81 @@ $effect(() => {
   else if (activeLayerId === null && model.parts.length)
     switchLayer(openingLayer());
 });
+function openDesign(id: number, incoming: Model) {
+  if (id === activeDesign) return;
+  designGeneration++;
+  importGeneration++;
+  cancelledStagePointer = stagePointer;
+  cancelCockpitDrag();
+  cancelShoulderDrag();
+  endMeshDrag();
+  optionDrag = null;
+  slideDrag = null;
+  if (panDrag && stageElement?.hasPointerCapture(panDrag.id))
+    stageElement.releasePointerCapture(panDrag.id);
+  panDrag = null;
+  panArmed = false;
+  pointerCandidate = false;
+  pointerPosition = null;
+  suppressClick = false;
+  wheelState = emptyWheelZoom();
+  pending = [];
+  candidate = null;
+  keyboardPosition = { x: 0, y: 0 };
+  removeSelected = null;
+  removeAim = null;
+  removeAimSource = null;
+  splitAim = null;
+  selectedStampId = null;
+  stampError = "";
+  renamingId = null;
+  coloring = false;
+  addingFace = false;
+  removingFace = false;
+  splittingEdge = false;
+  selection.setMode("node");
+  selection.clear();
+  selection.setMode("surface");
+  selection.clear();
+  selection.setMode("mesh");
+  selection.clear();
+  selection.setMode("node");
+  selection.clearHover();
+  activeDesign = id;
+  modelState = createModelState(id, incoming);
+  selection.revalidate();
+  activeLayerId = openingLayer();
+  lastNodeId = "";
+  lastFaceId = "";
+  lastMeshId = "";
+  view = fitView(incoming, { width: stageWidth, height: stageHeight });
+}
+function selectDesign(id: number) {
+  const incoming = sessionModels.get(id);
+  if (!incoming || id === activeDesign) return;
+  if (library) {
+    library.select(id);
+    storageFailed = library.failed;
+  }
+  openDesign(id, incoming);
+}
+function addDesign() {
+  const incoming: Model = {
+    parts: [
+      { kind: "mesh", id: crypto.randomUUID(), name: "X", colormap: "ship" },
+    ],
+    nodes: [],
+    faces: [],
+    panels: [],
+  };
+  const result = library?.add(incoming, sessionModels.get(1) ?? model);
+  const id =
+    result?.id ?? Math.max(...designEntries.map((entry) => entry.id), 0) + 1;
+  if (library) storageFailed = library.failed;
+  sessionModels.set(id, incoming);
+  designEntries = [...designEntries, { id, model: incoming, status: "valid" }];
+  openDesign(id, incoming);
+}
 function pointPosition(point: AddFacePoint) {
   if (point.kind === "position") return point;
   const node = model.nodes.find((item) => item.id === point.id);
@@ -1194,6 +1302,7 @@ function placePoint(point: AddFacePoint) {
   keyboardPosition = { x: pos.x, y: pos.y };
 }
 async function activateMode(next: Tool) {
+  const generation = designGeneration;
   if (next === "color" && coloring) return;
   if (next !== "mesh") importGeneration++;
   if (next === "split-edge" && (buildTools[2].disabled || splittingEdge))
@@ -1260,6 +1369,7 @@ async function activateMode(next: Tool) {
       ),
     );
   await tick();
+  if (generation !== designGeneration) return;
   if (wasInRail)
     (next === "add-face" || next === "remove-face" || next === "split-edge"
       ? buildRail
@@ -1445,6 +1555,7 @@ function movePan(event: PointerEvent) {
 function endPan(event: PointerEvent) {
   if (!panDrag || event.pointerId !== panDrag.id) return;
   panDrag = null;
+  stagePointer = null;
   suppressClick = event.type === "pointerup";
   deferPanLeave = true;
   pointerPosition = { clientX: event.clientX, clientY: event.clientY };
@@ -1885,9 +1996,12 @@ $effect(() => {
   onblur={() => {
     panArmed = false;
     buttonsDown = 0;
+    stagePointer = null;
+    cancelledStagePointer = null;
     cancelMeshDrag();
   }}
   onpointerdown={(event) => {
+    cancelledStagePointer = null;
     buttonsDown = event.buttons;
   }}
   onpointermove={(event) => {
@@ -1929,12 +2043,15 @@ $effect(() => {
     }
   }}
   onpointerup={(event) => {
+    if (stagePointer === event.pointerId) stagePointer = null;
     if (meshDrag?.pointer === event.pointerId) endMeshDrag();
     buttonsDown = event.buttons;
     optionDrag = null;
     slideDrag = null;
   }}
-  onpointercancel={() => {
+  onpointercancel={(event) => {
+    if (stagePointer === event.pointerId) stagePointer = null;
+    if (cancelledStagePointer === event.pointerId) cancelledStagePointer = null;
     endMeshDrag();
     buttonsDown = 0;
     optionDrag = null;
@@ -2046,24 +2163,41 @@ $effect(() => {
     </Toolbar>
   {/snippet}
   {#snippet stage()}
-    {#if storageFailed}
-      <p class="storage-warning" role="status">
-        Changes are not being saved in this browser.
-      </p>
-    {/if}
+    <div role="status" class="storage-status">
+      {#if storageFailed || unsupported}
+        <p class="storage-warning">
+          {#if storageFailed}
+            Changes are not being saved in this browser.
+          {/if}
+          {#if unsupported}
+            A saved design's format version is unsupported.
+          {/if}
+        </p>
+      {/if}
+    </div>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="editor"
       bind:this={stageElement}
       class:pan-armed={panArmed}
       class:panning={!!panDrag}
-      onpointerdowncapture={startPan}
+      onpointerdowncapture={(event) => {
+        cancelledStagePointer = null;
+        stagePointer = event.pointerId;
+        startPan(event);
+      }}
       onpointermovecapture={movePan}
       onpointerupcapture={endPan}
       onpointercancelcapture={endPan}
       onclickcapture={(event) => {
-        if (suppressClick) {
+        if (
+          event.detail > 0 &&
+          (suppressClick ||
+            (event instanceof PointerEvent &&
+              event.pointerId === cancelledStagePointer))
+        ) {
           suppressClick = false;
+          cancelledStagePointer = null;
           event.stopPropagation();
           event.preventDefault();
         }
@@ -3173,14 +3307,40 @@ $effect(() => {
         />
       </div>
     {/snippet}
+    {#snippet designsContent()}
+      <SideSheetSection title="Library">
+        <ActionGroup label="Designs" navigation="directional">
+          <button class="btn btn-normal" type="button" onclick={addDesign}>
+            Add a Design
+          </button>
+          {#each designEntries as entry (entry.id)}
+            <button
+              class="btn btn-normal"
+              type="button"
+              aria-pressed={entry.id === activeDesign}
+              disabled={entry.status !== "valid"}
+              onclick={() => selectDesign(entry.id)}
+            >
+              Design {entry.id}
+            </button>
+          {/each}
+        </ActionGroup>
+      </SideSheetSection>
+    {/snippet}
     <SideSheetDock
       bind:this={sheetDock}
       sheets={[
         {
           id: "tool-options",
-          title: "Tool options",
-          label: "Tool options",
+          title: "Options",
+          label: "Options",
           content: toolOptionsContent,
+        },
+        {
+          id: "designs",
+          title: "Designs",
+          label: "Designs",
+          content: designsContent,
         },
       ]}
     />
@@ -3211,9 +3371,12 @@ $effect(() => {
 .stamp-picker input {
   max-width: 100%;
 }
-.storage-warning {
+.storage-status {
   position: absolute;
   z-index: 10;
+  pointer-events: none;
+}
+.storage-warning {
   margin: var(--spacing-sm);
   padding: var(--spacing-sm);
   background: var(--color-elev-1);

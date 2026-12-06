@@ -299,12 +299,21 @@ const storedModelSchema = z.object({
   faces: z.array(modelFaceSchema),
   panels: z.array(panelSchema),
 });
+const withinStampBudget = (model: Model) =>
+  stampAssetLength(model) <= MESH_STAMP_ASSET_BUDGET;
+
 export const modelSchema = z.preprocess(
   nameUnnamedParts,
   storedModelSchema.refine(
-    (model) => stampAssetLength(model) <= MESH_STAMP_ASSET_BUDGET,
+    withinStampBudget,
     "Stamp assets exceed the draft budget",
   ),
+);
+export const version0ModelSchema = z.preprocess(
+  nameUnnamedParts,
+  storedModelSchema
+    .extend({ version: z.literal(0) })
+    .refine(withinStampBudget, "Stamp assets exceed the draft budget"),
 );
 export type Model = z.infer<typeof storedModelSchema>;
 
