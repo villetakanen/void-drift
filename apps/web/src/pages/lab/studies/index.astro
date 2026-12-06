@@ -2,8 +2,10 @@
 import { getCollection } from "astro:content";
 import StudyLayout from "../../../layouts/StudyLayout.astro";
 
-const studies = (await getCollection("studies")).sort((a, b) =>
-  a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+// Newest first by the date that ends the filename; undated studies follow.
+const dated = (id: string) => id.match(/\d{4}-\d{2}-\d{2}$/)?.[0] ?? "";
+const studies = (await getCollection("studies")).sort(
+  (a, b) => dated(b.id).localeCompare(dated(a.id)) || a.id.localeCompare(b.id),
 );
 ---
 
