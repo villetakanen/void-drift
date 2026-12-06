@@ -11,10 +11,9 @@ build, type check, repository check, lint, Studies spec check and
 `git diff --check` passed. These checks do not establish human verification or
 a release.
 
-Sentry-configured release preparation still has the preexisting Astro 5 baseline
-blocker on the copied static drone-launcher record: its `sim.js` lacks a source
-map and Debug ID. See the [development guide](../development.md) for the
-strict upload gate and the unresolved correction.
+The copied drone-launcher `sim.js` was removed on November 27, before the
+Fable HTML was archived. See the [development guide](../development.md) for
+current release preparation and the strict upload gate.
 
 ## Where this started
 

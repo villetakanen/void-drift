@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "run_id": "f5765198-e912-4d9c-b827-81d401161f82",
+  "recorded_at": "2026-12-06T14:02:25Z",
+  "loop": "Align ShipCAD side sheets and correct the Standard dock ordering rule.",
+  "worked": [
+    "The delegated implementation and independent review kept the label change separate from the shared ordering change and left ShipCAD’s Options-then-Designs input intact.",
+    "Browser checks covered the two rendered states in ShipCAD and the Design System demo, both collapse sequences, Tab order, and the M focus handoff. Backdrop settings were exercised without pinning its location."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially treated the verified input and restore rules as proof of the intended visible order, then suggested the wrong open position for Options.",
+      "effect": "The user had to clarify that first means rightmost when open and topmost when collapsed.",
+      "interpretation": "I conflated order in the supplied array with order as seen on screen; an explicit example for each state would have surfaced the mismatch earlier."
+    },
+    {
+      "area": "project",
+      "observation": "The focused side-sheet spec checks passed, but the full spec check reported 65 findings outside that spec.",
+      "effect": "The full spec check did not pass; verification of the changed spec was reported separately.",
+      "interpretation": null
+    }
+  ]
+}

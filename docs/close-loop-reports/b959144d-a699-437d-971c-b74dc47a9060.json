@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "run_id": "b959144d-a699-437d-971c-b74dc47a9060",
+  "recorded_at": "2026-12-06T13:01:01Z",
+  "loop": "ShipCAD multiple browser saves, legacy autosave migration, and design-system alignment",
+  "worked": [
+    "Separating model invariants, the serialized file format, and the browser library made versioning and migration responsibilities explicit.",
+    "Clarifying that the old designs lived in browser storage avoided building an unnecessary file importer. A fixed unversioned browser fixture exercised migration, switching, and reload; the actual human browser data was not used.",
+    "After the broad implementation assignment returned no edits, smaller codec, storage, and editor assignments delivered independently reviewable work. The storage review surfaced preservation and retry problems before handoff.",
+    "The final UX repair reused the unchanged standard dock and a vertical shared ActionGroup, with no Designs-specific styling. The final automated browser run reported 49 passes; project check and lint also passed."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I turned the original request to put Designs below Tool options in the tray into a requirement to stack the open panes, even after the architecture review identified the standard dock layout.",
+      "effect": "I introduced a ShipCAD-only stack API and height cap, wrote conflicting placement wording into the ShipCAD specs, and caused avoidable implementation and spec rework.",
+      "interpretation": "I conflated how a sheet is found in the tray with how it opens and gave a feature spec authority over shared presentation."
+    },
+    {
+      "area": "project",
+      "observation": "I used a segmented control for a growing document list, then replaced it with a locally styled radio list before using existing DS actions.",
+      "effect": "The first correction fixed the shape of the list without fixing its ownership; the human had to call out the custom styling separately.",
+      "interpretation": "I focused on selection mechanics and appearance before checking whether the shared system already supplied suitable controls for opening documents."
+    },
+    {
+      "area": "harness",
+      "observation": "The first end-to-end delegation returned no implementation. One later follow-up stopped to ask for a waiver despite the prior human go-ahead.",
+      "effect": "I had to split the implementation and redispatch one follow-up with the exact approval context.",
+      "interpretation": "The first assignment may have been too broad; its exact limiting factor is unknown. The repeated stop suggests my brief did not make the scope of the existing approval clear enough."
+    },
+    {
+      "area": "project",
+      "observation": "The ShipCAD-wide spec check rejected the two pre-existing human verification entries in the SVG export spec.",
+      "effect": "Targeted checks could pass, but the tree-wide spec check still had a known failure. I left the older verification entries unchanged.",
+      "interpretation": null
+    }
+  ]
+}
