@@ -34,14 +34,14 @@ Edit Draft width, then collapse Geometry. Restore it to continue the unfinished 
 
 ## Anatomy and placement
 
-Place a `SideSheetDock` beside a flexible workspace. Supply sheets in inner-to-outer order with stable, unique IDs and content snippets. The dock owns their expanded state and reserves one scrollable restore column only when needed. Restore controls follow the reverse dock order, outermost first. A single right sheet also works standalone. Constrain the host height for scrolling. See the standard sheet contract in `docs/specs/design-system/side-sheet/spec.md`.
+Place a `SideSheetDock` beside a flexible workspace. Supply sheets in outer-to-inner order with stable, unique IDs and content snippets: the first expanded sheet is rightmost. The dock owns their expanded state and reserves one scrollable restore column only when needed. Restore controls follow supplied order from top to bottom, regardless of collapse order. A single right sheet also works standalone. Constrain the host height for scrolling. See the standard sheet contract in `docs/specs/design-system/side-sheet/spec.md`.
 
 ```svelte
 {#snippet geometry()}…{/snippet}
 {#snippet layers()}…{/snippet}
 <SideSheetDock sheets={[
-  { id: "geometry", title: "Geometry", label: "Geometry settings", content: geometry },
   { id: "layers", title: "Layers", label: "Layer settings", content: layers },
+  { id: "geometry", title: "Geometry", label: "Geometry settings", content: geometry },
 ]} />
 ```
 
@@ -50,7 +50,7 @@ Place a `SideSheetDock` beside a flexible workspace. Supply sheets in inner-to-o
 | Input | Purpose |
 | --- | --- |
 | `SideSheet` `title`, `label` | Visible title and accessible sheet name. Buttons derive their names from the title. |
-| `SideSheetDock` `sheets` | Ordered descriptors: stable `id`, `title`, `label`, `content` snippet and optional `initialOpen` (default true). |
+| `SideSheetDock` `sheets` | Outer-to-inner ordered descriptors: stable `id`, `title`, `label`, `content` snippet and optional `initialOpen` (default true). |
 | `SideSheet` `side` | Standalone edge: `right` (default); `left` is deprecated and retained for existing compositions. |
 | `SideSheet` `open`, `onToggle(open)` | Bindable expanded state, initially true, and optional notification of user toggles. |
 | `SideSheet` `children` | Host-supplied ordered sections and controls. |

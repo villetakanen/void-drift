@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T05:53:05Z"
+  at: "2026-12-06T13:13:22Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-30T05:53:05Z"
@@ -41,11 +41,11 @@ Hosts own placement, available size, content and its values, validation and effe
 | Area | Rule |
 | --- | --- |
 | Placement | Hosts can dock multiple named sheets beside a workspace. New compositions dock only on the right; deprecated `side="left"` remains available to existing compositions without requiring migration. |
-| Expanded sheets | Keep their relative dock order and show their supplied titles in their headers. The body fills the height below the header and scrolls as needed to reach all controls in one or more titled sections, in host-supplied order. |
+| Expanded sheets | Keep their relative dock order and show their supplied titles in their headers. On the right dock, the host supplies sheets from outermost to innermost: the first expanded sheet in supplied order is rightmost among the expanded sheets. The body fills the height below the header and scrolls as needed to reach all controls in one or more titled sections, in host-supplied order. |
 | Workspace | Remains visible and interactive without a backdrop or focus trap. Working in it does not change any sheet's expanded state. |
 | Collapse and restore | Each sheet toggles independently. Collapsed content is hidden and skipped by Tab without losing content or input state. The collapse and restore buttons are named for the sheet. If collapsing hides or removes the focused element, focus moves to that sheet's restore button; restoring from that button focuses the collapse button. |
 
-All collapsed right-docked sheets in a workspace share one narrow restore toolbar at the right edge of the layout, beyond any expanded sheets. The toolbar takes no space when empty and has the same width for any nonzero number of controls. The workspace gains the width released by collapse, minus any space the toolbar needs. Restore chevrons stack top to bottom from the outermost dock position to the innermost, regardless of collapse order. Each title appears vertically, unchanged, directly below its chevron.
+All collapsed right-docked sheets in a workspace share one narrow restore toolbar at the right edge of the layout, beyond any expanded sheets. The toolbar takes no space when empty and has the same width for any nonzero number of controls. The workspace gains the width released by collapse, minus any space the toolbar needs. Restore chevrons stack top to bottom in supplied sheet order, skipping expanded sheets, regardless of collapse order. Each title appears vertically, unchanged, directly below its chevron.
 
 #### Instrument overlay
 
@@ -66,12 +66,14 @@ Feature: Side sheet
     Then focus returns to the Geometry collapse button
     And the input retains its edited value
 
-  Scenario Outline: Share toolbar width across collapse orders
-    Given Geometry, Layers and Tool options are expanded in that order from the workspace outward
+  Scenario Outline: Keep supplied dock order and share toolbar width across collapse orders
+    Given the host supplies Tool options, Layers and Geometry to the right dock in that order, all expanded
+    When the dock renders
+    Then the sheets appear left to right as Geometry, Layers and Tool options
     When I collapse <first>
     Then the workspace gains the collapsed sheet's width minus one toolbar width
     When I collapse <second>
-    Then the same toolbar stays the same width, with Tool options above Layers
+    Then the toolbar keeps its width and shows Tool options above Layers, with no restore control for Geometry
     And the workspace gains the full width of the second collapsed sheet
     When I restore Tool options
     Then its header shows "Tool options" to the right of Geometry and Layers stays collapsed
