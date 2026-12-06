@@ -1,0 +1,262 @@
+---
+import { parseFacetShadeRamps } from "@void-drift/design-system/facet-shade-ramps";
+import css from "@void-drift/design-system/styles/facet-shade-ramps.css?raw";
+
+interface Props {
+  show: "size" | "colour";
+}
+const { show } = Astro.props;
+
+const ramps = Object.fromEntries(
+  parseFacetShadeRamps(css).map((ramp) => [
+    ramp.id,
+    ramp.shades.map((shade) => shade.value),
+  ]),
+);
+
+/** Hull is the hull and spine meshes; dark is the planes and wedges. */
+const colourings = [
+  {
+    id: "draft",
+    label: "Draft. Ship hull, Weapon dark meshes",
+    hull: ["ship", 0],
+    dark: ["weapon", 0],
+  },
+  {
+    id: "adv",
+    label: "ADVmk.2 hull at the draft’s stops",
+    hull: ["adv-mk2", 0],
+    dark: ["weapon", 0],
+  },
+  {
+    id: "adv-light",
+    label: "ADVmk.2 hull, two stops lighter",
+    hull: ["adv-mk2", 2],
+    dark: ["weapon", 0],
+  },
+  {
+    id: "ship-adv",
+    label: "Ship hull, ADVmk.2 dark meshes three stops darker",
+    hull: ["ship", 0],
+    dark: ["adv-mk2", -3],
+  },
+  {
+    id: "adv-adv",
+    label: "ADVmk.2 hull, ADVmk.2 dark meshes three stops darker",
+    hull: ["adv-mk2", 0],
+    dark: ["adv-mk2", -3],
+  },
+  {
+    id: "adv-light-adv",
+    label: "ADVmk.2 hull two stops lighter, ADVmk.2 dark meshes three darker",
+    hull: ["adv-mk2", 2],
+    dark: ["adv-mk2", -3],
+  },
+] as const;
+
+const items =
+  show === "size"
+    ? [
+        { kind: "ship", id: "wasp", label: "Wasp" },
+        { kind: "ship", id: "scout", label: "Scout" },
+        { kind: "ship", id: "fighter", label: "Fighter" },
+        {
+          kind: "draft",
+          id: "draft",
+          size: "fighter-width",
+          label: "Hunter-Killer draft at Fighter width, no engines",
+        },
+        {
+          kind: "draft",
+          id: "draft",
+          size: "cad",
+          label: "Hunter-Killer draft at one ShipCAD unit per hull unit",
+        },
+      ]
+    : colourings.map(({ id, label }) => ({
+        kind: "draft",
+        id,
+        size: "fighter-width",
+        label,
+      }));
+---
+
+<div
+  class="specimen"
+  data-hunter-killer-specimen
+  data-ramps={JSON.stringify(ramps)}
+  data-colourings={JSON.stringify(colourings)}
+>
+  {items.map((item) => (
+    <figure>
+      <canvas
+        data-kind={item.kind}
+        data-id={item.id}
+        data-size={"size" in item ? item.size : undefined}
+        aria-label={`${item.label}, bow up, at 4 pixels and at 1 pixel per world unit`}
+      />
+      <figcaption>{item.label}</figcaption>
+    </figure>
+  ))}
+</div>
+
+<script>
+import {
+  BUILD_FLIGHT_SCALE,
+  drawBuild,
+  FIGHTER,
+  starterLoadout,
+} from "@void-drift/mode-a";
+import { HUNTER_KILLER_DRAFT as DRAFT } from "./draft";
+
+type Colouring = {
+  id: string;
+  hull: [string, number];
+  dark: [string, number];
+};
+type Painter = (ctx: CanvasRenderingContext2D, scale: number) => void;
+
+const WIDTH = 240;
+const HEIGHT = 300;
+/** Row centres: 4 px per world unit above, 1 px per world unit below. */
+const ROWS = [
+  { zoom: 4, y: 120 },
+  { zoom: 1, y: 268 },
+];
+/** The draft drawn as wide as the Fighter's hull. */
+const DRAFT_SCALE = (2 * FIGHTER.width) / DRAFT.width;
+
+function draftPainter(
+  ramps: Record<string, string[]>,
+  colouring: Colouring,
+  size: number,
+): Painter {
+  return (ctx, scale) => {
+    ctx.save();
+    ctx.scale(scale * size, scale * size);
+    for (const mesh of DRAFT.meshes) {
+      const [ramp, shift] =
+        mesh.colormap === "weapon" ? colouring.dark : colouring.hull;
+      for (const face of mesh.faces) {
+        const stop = Math.max(0, Math.min(10, face.stop + shift));
+        ctx.fillStyle = ramps[ramp][stop];
+        ctx.beginPath();
+        for (const tri of face.tris) {
+          ctx.moveTo(tri[0], tri[1]);
+          ctx.lineTo(tri[2], tri[3]);
+          ctx.lineTo(tri[4], tri[5]);
+          ctx.closePath();
+        }
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  };
+}
+
+function shipPainter(id: "wasp" | "scout" | "fighter"): Painter {
+  const build = starterLoadout(id);
+  return (ctx, scale) => drawBuild(ctx, build, 0, 0, -Math.PI / 2, scale);
+}
+
+/** One-off bounds of the drawn pixels, to centre each ship in its cell. */
+function drawnBounds(canvas: HTMLCanvasElement, painter: Painter, dpr: number) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  const zoom = 4;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, WIDTH, HEIGHT);
+  ctx.save();
+  ctx.translate(WIDTH / 2, HEIGHT / 2);
+  painter(ctx, BUILD_FLIGHT_SCALE * zoom);
+  ctx.restore();
+  const { data, width, height } = ctx.getImageData(
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
+  let left = width;
+  let right = -1;
+  let top = height;
+  let bottom = -1;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      if (data[(y * width + x) * 4 + 3] > 8) {
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+      }
+  if (right < 0) return null;
+  const unit = dpr * zoom;
+  return {
+    // Offsets of the bounds' centre from the ship origin, in world units.
+    cx: ((left + right + 1) / 2 - canvas.width / 2) / unit,
+    cy: ((top + bottom + 1) / 2 - canvas.height / 2) / unit,
+    width: (right - left + 1) / unit,
+    length: (bottom - top + 1) / unit,
+  };
+}
+
+for (const host of document.querySelectorAll<HTMLElement>(
+  "[data-hunter-killer-specimen]",
+)) {
+  const ramps: Record<string, string[]> = JSON.parse(
+    host.dataset.ramps ?? "{}",
+  );
+  const colourings: Colouring[] = JSON.parse(host.dataset.colourings ?? "[]");
+  const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+  for (const canvas of host.querySelectorAll("canvas")) {
+    const { kind, id = "" } = canvas.dataset;
+    const painter =
+      kind === "ship"
+        ? shipPainter(id as "wasp" | "scout" | "fighter")
+        : draftPainter(
+            ramps,
+            colourings.find((entry) => entry.id === id) ?? colourings[0],
+            canvas.dataset.size === "cad" ? 1 : DRAFT_SCALE,
+          );
+    canvas.width = WIDTH * dpr;
+    canvas.height = HEIGHT * dpr;
+    const bounds = drawnBounds(canvas, painter, dpr);
+    const ctx = canvas.getContext("2d");
+    if (!ctx || !bounds) continue;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+    for (const row of ROWS) {
+      ctx.save();
+      ctx.translate(
+        WIDTH / 2 - bounds.cx * row.zoom,
+        row.y - bounds.cy * row.zoom,
+      );
+      painter(ctx, BUILD_FLIGHT_SCALE * row.zoom);
+      ctx.restore();
+    }
+    canvas.dataset.worldWidth = bounds.width.toFixed(1);
+    canvas.dataset.worldLength = bounds.length.toFixed(1);
+  }
+}
+</script>
+
+<style>
+.specimen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 240px);
+  gap: var(--spacing-md);
+  margin-block: var(--spacing-lg);
+}
+figure {
+  margin: 0;
+}
+canvas {
+  display: block;
+  width: 240px;
+  height: 300px;
+  background: var(--color-void);
+  border: var(--flight-border);
+}
+figcaption {
+  margin-top: var(--spacing-xs);
+}
+</style>
