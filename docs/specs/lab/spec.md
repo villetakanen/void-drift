@@ -17,6 +17,7 @@ verified:
 The Lab is a place to inspect, exercise, configure and author Void Drift's game
 systems during development. It provides tools for working with the game outside
 normal play.
+[Movement comparison](movement-comparison/spec.md) compares how ships, drones and derelicts move.
 
 The Lab hosts game features; those features remain owned by the game.
 [Studies](../studies/spec.md) and the
