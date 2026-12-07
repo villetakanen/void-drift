@@ -7,6 +7,7 @@ question: What should the Advance Fighter Mk.2 look like when it replaces the Fi
 
 import FighterAndDraft from '../../../components/studies/advance-fighter-mk2-2026-12-07/FighterAndDraft.astro';
 import InstrumentBand from '../../../components/lab/instrument/InstrumentBand.astro';
+import Mk2FlightScene from '../../../components/studies/advance-fighter-mk2-2026-12-07/Mk2FlightScene.svelte';
 import MovingWithPairs from '../../../components/studies/advance-fighter-mk2-2026-12-07/MovingWithPairs.svelte';
 import FourShips from '../../../components/studies/advance-fighter-mk2-2026-12-07/FourShips.astro';
 import StabilizerPlacement from '../../../components/studies/advance-fighter-mk2-2026-12-07/StabilizerPlacement.svelte';
@@ -356,6 +357,41 @@ for both engine arrangements.
 </InstrumentBand>
 
 Uncertain: whether the ship carries the forward pair; the Mk.2’s own mass and
+mounts.
+
+### 02.6 / Flying it
+
+How the Mk.2 looks and moves in flight, with the fixed stabilizer pair alone
+or with both pairs, on side engines only or on side and aft engines.
+
+From 02.3: the first draft with its chrome lettering is the selected artwork.
+From 02.4 and 02.5: the stabilizer placements and the four configurations.
+
+The Flight scene flies the Mk.2 through the Motion instrument’s burns in the
+Practice star system, in the game’s own layers, sky and camera. The menu
+switches between the fixed pair and both pairs, and between side engines and
+side and aft engines.
+
+The Mk.2 is not a game hull, so it flies as a study hull. A Fighter with its
+thrusters withheld carries it through the game’s simulation, which supplies
+gravity, contacts and the camera. The 02.5 model moves the ship. The first
+draft is drawn with its nose on the Fighter’s nose, over the game’s Light ion
+engines at the Fighter’s mounts, with the game’s stabilizer slits at the 02.4
+placements.
+
+- **Assumed, 7 December 2026:** as in 02.5, the Mk.2 has the Fighter’s mass,
+  base speed, engine mounts and turning inertia, and its hull slots are empty.
+- **Light:** ion plumes and stabilizer exhaust are the game’s.
+- **Not shown:** power limits and energy, which the model does not include.
+
+<InstrumentBand>
+  <Mk2FlightScene client:visible />
+</InstrumentBand>
+
+Selected, 7 December 2026: the Mk.2 carries both stabilizer pairs, the fixed
+pair and the forward pair, at their 02.4 placements.
+
+Uncertain: side engines alone or with aft engines; the Mk.2’s own mass and
 mounts.
 
 </section>

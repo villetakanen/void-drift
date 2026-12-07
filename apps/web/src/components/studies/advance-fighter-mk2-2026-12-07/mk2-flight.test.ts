@@ -1,3 +1,4 @@
+import { Vec2 } from "@void-drift/core";
 import {
   AHK_LOADOUT,
   AHK_STABILIZERS,
@@ -8,11 +9,18 @@ import {
   stabilizerMount,
 } from "@void-drift/mode-a";
 import { describe, expect, it } from "vitest";
-import { BURN_IDS, calculate } from "../../../lib/instrument";
+import {
+  BURN_IDS,
+  calculate,
+  DT,
+  inputAt,
+  TOTAL_TICKS,
+} from "../../../lib/instrument";
 import {
   FIGHTER_INERTIA_PER_MASS,
   FIGHTER_OUTLET,
   flyFitting,
+  mk2Stepper,
   type Outlet,
   outletGeometry,
 } from "./mk2-flight";
@@ -69,5 +77,35 @@ describe("Mk.2 study flight model", () => {
       [toOutlet(AHK_STABILIZERS.front), toOutlet(AHK_STABILIZERS.rear)],
       m.inertiaPerMass,
     );
+  });
+  it("the stepper driven tick by tick reproduces the flown samples", () => {
+    const fitting = {
+      loadout: fighter("ion"),
+      outlets: [FIGHTER_OUTLET, { x: 35.5, y: 3.5, angle: 73 }],
+      inertiaPerMass: FIGHTER_INERTIA_PER_MASS,
+    };
+    const burn = BURN_IDS[0];
+    const flown = flyFitting(fitting, burn);
+    const stepper = mk2Stepper(fitting);
+    const ship = {
+      pos: new Vec2(0, 0),
+      vel: new Vec2(0, 0),
+      acc: new Vec2(0, 0),
+      rotation: 0,
+      radius: 16,
+    };
+    for (let tick = 0; tick < TOTAL_TICKS; tick++) {
+      for (let sub = 0; sub < 4; sub++) {
+        stepper.substep(ship, inputAt(burn, tick), DT / 4);
+        ship.pos.x += (ship.vel.x * DT) / 4;
+        ship.pos.y += (ship.vel.y * DT) / 4;
+      }
+      expect(ship.pos.x).toBeCloseTo(flown[tick + 1].x, 9);
+      expect(ship.pos.y).toBeCloseTo(flown[tick + 1].y, 9);
+      expect((ship.rotation * 180) / Math.PI).toBeCloseTo(
+        flown[tick + 1].heading,
+        9,
+      );
+    }
   });
 });

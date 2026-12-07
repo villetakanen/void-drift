@@ -22,7 +22,7 @@ import {
  * both fitted with Light ions. Hull slots stay empty so that mass, and with
  * it every acceleration, is the chassis's plus its engines.
  */
-function fighter(aft: boolean): Loadout {
+export function fighter(aft: boolean): Loadout {
   return LoadoutSchema.parse({
     ...defaultLoadout("fighter"),
     aft: [aft ? "ion" : null, aft ? "ion" : null],

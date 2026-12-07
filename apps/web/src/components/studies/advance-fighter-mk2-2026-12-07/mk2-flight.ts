@@ -1,4 +1,4 @@
-import { Vec2 } from "@void-drift/core";
+import { type GameObject, Vec2 } from "@void-drift/core";
 import {
   ASSEMBLED_ION_DEFAULTS,
   advanceAngularMotion,
@@ -72,8 +72,25 @@ export interface Mk2Fitting {
   inertiaPerMass: number;
 }
 
-/** One burn from rest, 14 s at 60 Hz with four substeps, as the instrument flies it. */
-export function flyFitting(fitting: Mk2Fitting, burn: BurnId): Sample[] {
+/** What the plumes need from one substep. */
+export interface Mk2StepOutput {
+  /** Side-engine output, 0 to 1: the delivered share of the commanded push. */
+  left: number;
+  right: number;
+  /** Aft engines' output; zero when none is fitted or they are not burning. */
+  aft: number;
+  /** Which outlet of each pair fires: -1 port, 1 starboard, 0 none. */
+  stabilizerSide: number;
+  /** Stabilizer strength, 0 to the game's `STABILIZER_STRENGTH`. */
+  stabilizer: number;
+}
+
+/**
+ * The engine half of a tick: changes velocity, rotation and spin, never
+ * position. The caller moves the ship. One stepper flies one burn: it owns the
+ * spin.
+ */
+export function mk2Stepper(fitting: Mk2Fitting) {
   const { loadout, outlets, inertiaPerMass } = fitting;
   const stats = buildStats(loadout);
   const chassis = flightChassis(loadout);
@@ -97,31 +114,18 @@ export function flyFitting(fitting: Mk2Fitting, burn: BurnId): Sample[] {
   const aft = loadout.aft
     .filter((id) => id && PARTS[id].category === "E")
     .map((id) => strengthOf(id as keyof typeof PARTS));
-  const dt = DT / 4;
-
-  const ship = {
-    pos: new Vec2(0, 0),
-    vel: new Vec2(0, 0),
-    acc: new Vec2(0, 0),
-    rotation: 0,
-    radius: 16,
-  };
   let spin = 0;
-  const samples: Sample[] = [];
-  const record = () =>
-    samples.push({
-      x: ship.pos.x,
-      y: ship.pos.y,
-      vx: ship.vel.x,
-      vy: ship.vel.y,
-      heading: (ship.rotation * 180) / Math.PI,
-      spin: (spin * 180) / Math.PI,
-    });
-  record();
-  for (let tick = 0; tick < TOTAL_TICKS; tick++) {
-    const input = inputAt(burn, tick);
-    const command = Number(input.left) - Number(input.right);
-    for (let sub = 0; sub < 4; sub++) {
+  return {
+    stats,
+    get spin() {
+      return spin;
+    },
+    substep(
+      ship: GameObject,
+      input: { left: boolean; right: boolean },
+      dt: number,
+    ): Mk2StepOutput {
+      const command = Number(input.left) - Number(input.right);
       // Stabilizers assist a commanded turn and brake spin on release.
       let burnSide = 0;
       let burnDuty = 0;
@@ -166,14 +170,53 @@ export function flyFitting(fitting: Mk2Fitting, burn: BurnId): Sample[] {
       spin = motion.velocity;
       ship.rotation = motion.angle;
       const combined = Math.hypot(ix, iy);
-      if (combined > 1e-10)
-        engineImpulse(
-          ship,
-          ship.rotation + Math.atan2(iy, ix),
-          (unit * combined) / stats.mass,
-          stats.poweredCruiseCeiling,
-          dt,
-        );
+      const delivered =
+        combined > 1e-10
+          ? engineImpulse(
+              ship,
+              ship.rotation + Math.atan2(iy, ix),
+              (unit * combined) / stats.mass,
+              stats.poweredCruiseCeiling,
+              dt,
+            )
+          : 0;
+      return {
+        left: input.left ? delivered : 0,
+        right: input.right ? delivered : 0,
+        aft: aftHeld && aft.length ? delivered : 0,
+        stabilizerSide: burnSide,
+        stabilizer: strength,
+      };
+    },
+  };
+}
+
+/** One burn from rest, 14 s at 60 Hz with four substeps, as the instrument flies it. */
+export function flyFitting(fitting: Mk2Fitting, burn: BurnId): Sample[] {
+  const stepper = mk2Stepper(fitting);
+  const dt = DT / 4;
+  const ship = {
+    pos: new Vec2(0, 0),
+    vel: new Vec2(0, 0),
+    acc: new Vec2(0, 0),
+    rotation: 0,
+    radius: 16,
+  };
+  const samples: Sample[] = [];
+  const record = () =>
+    samples.push({
+      x: ship.pos.x,
+      y: ship.pos.y,
+      vx: ship.vel.x,
+      vy: ship.vel.y,
+      heading: (ship.rotation * 180) / Math.PI,
+      spin: (stepper.spin * 180) / Math.PI,
+    });
+  record();
+  for (let tick = 0; tick < TOTAL_TICKS; tick++) {
+    const input = inputAt(burn, tick);
+    for (let sub = 0; sub < 4; sub++) {
+      stepper.substep(ship, input, dt);
       ship.pos.x += ship.vel.x * dt;
       ship.pos.y += ship.vel.y * dt;
     }
