@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "ef0c46f6ad6442d491355705c98e75c0",
+  "recorded_at": "2026-12-07T07:24:40Z",
+  "loop": "A/H-K Mk.1 specification work on feat/hk-mk-1",
+  "worked": [
+    "Discussing each rule before drafting exposed consequential edge cases: low energy during a salvo retreat, replacement after a carrier departs, and a blast wave already in flight.",
+    "The configured spec-writer made bounded revisions, and scoped checks and explicit human reviews gave each revised contract a clear handoff.",
+    "Keeping encounter timing and odds with configuration and rules with their owning specs reduced duplication."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The first Enemy AI rewrite mixed shared rules with Scout internals and benchmark details. I also initially read the existing skull as a pirate identifier.",
+      "effect": "The designer clarified the shared AI boundaries, the precomputed-move constraint and the enemy cue, and we revised the text before verification.",
+      "interpretation": "I treated details of the current implementation as evidence of design intent in both cases."
+    },
+    {
+      "area": "project",
+      "observation": "Ships still describes universal starlight collection, the parent game spec still describes an experimental seven-enemy Gauntlet, and Gauntlet still names pirates in its flight-contact reference.",
+      "effect": "Those discrepancies were surfaced separately from the verified spec sequence.",
+      "interpretation": null
+    }
+  ]
+}

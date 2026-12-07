@@ -1,144 +1,104 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-25T08:37:38Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-07T07:10:14Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-25T09:16:37+02:00"
+    at: "2026-12-07T07:12:39Z"
 ---
 
 # Gauntlet
 
+## Context
+
+Gauntlet gives players an alternate way to play and a place to practice combat
+for [Survival](../survival/spec.md). Players take their Hangar build into a
+scheduled encounter and fight to clear it.
+
 ## Blueprint
-
-### Context
-
-Gauntlet is an experimental Hangar combat entry and the first caller of the
-shared [enemy AI](../enemy-ai/spec.md). Its seven-arrival encounter is a bounded
-combat test, not a future mode or progression design.
 
 ### Architecture
 
-Living pirate actors supply the pirate entries in [flight contacts](../render/flight-contacts/spec.md).
+Encounter configuration sets the roster size and launch sequence. The
+[roster settings](../../../../packages/mode-a/src/lib/simulation.ts#L170)
+supply the schedule to the simulation, which owns the clock, issues arrivals,
+resolves combat and determines the result.
 
-- `Simulation` owns the encounter clock, arrival issuance, actors, combat and
-  result. The enemy AI owns objective planning and recovery; Scout-specific
-  actuation remains with its implementation.
-- Actor identity, allegiance, lifecycle, result and profile data are validated
-  by Zod schemas in `packages/mode-a/src/lib/schemas/gauntlet.ts`.
-- Shared combat uses ordinary weapons, obstruction, energy and contact rules.
-  The mode remains unscored and uses the shared countdown.
+Each opponent has a stable identity, private pilot, weapon and effect state,
+and its own planning slot. The [enemy AI](../enemy-ai/spec.md) plans objectives
+and recovery, and each ship’s pilot controls its movement. Zod schemas validate
+actor identity, allegiance, lifecycle, result and profile data. Living pirates
+appear in [flight contacts](../render/flight-contacts/spec.md).
 
-### Constraints
+### Launch and arrivals
 
-- A Hangar launch starts a fresh encounter with the selected player build, a
-  seeded yellow-family star (36–140 u), and seven hostile charcoal Scout
-  arrivals using Light Ion side engines, a Plasma Rifle in the top slot and a
-  Light Ion Cannon in the aft slot. All ships start with full normal hull and energy.
-- The first Scout starts at the opening. Combat's first simulation tick at
-  `FIGHT` is time zero; subsequent arrivals are scheduled at 10, 20, 30, 40, 50
-  and 60 seconds of active simulation time. Pause freezes this clock.
-- The run seed selects a yellow-family star size from 36–140 u using the same
-  profile as Derelicts. Its appearance, gravity, collection and danger fields
-  follow that size; the World HUD shows its `G4`–`G14` denomination. The same
-  seed selects the mercurial radius and retained planets' starting orbital
-  phase. Placement and removal of conflicting stock planets follow the shared
-  [system contract](../world/systems/spec.md), as in Survival and Derelicts.
-- Each arrival is deterministic from run seed and arrival index and enters with
-  clearance from all live bodies. Issued arrivals are tracked independently of
-  living enemies. Each actor has stable identity and private pilot, weapon and
-  effect state, and a distinct planning slot.
-- Enemies are unaffected by the player's [arrival lock and weapons command](../controls/spec.md#automatic-weapons-command).
-  An enemy with a valid firing solution may fire during the player's lock,
-  including while approaching. Ordinary range,
-  obstruction, energy and weapon-readiness rules still apply. Reinforcement
-  arrival does not alter other actors' firing eligibility or existing shots.
-- Clearing all living enemies before the seventh arrival does not end the run.
-  After all seven have entered, destroying the final living enemy wins unless
-  the player dies in that same tick. Player death ends the encounter after
-  same-tick damage resolution; simultaneous final-roster clearing is mutual
-  destruction. Friendly fire uses normal rules. Ship contact uses shared collision
-  circles, a 0.25 restitution bounce and 5 hull points of damage to each ship.
-  Self-targeting and damage after destruction are excluded.
-- Relaunch creates a fresh clock, roster and combat state. Gauntlet never scores
-  or submits a leaderboard result, returns to the Hangar, and shows the shared
-  countdown in the space-purple treatment with `3`, `2`, `1`, then `FIGHT`.
+Launching from the Hangar uses the selected player build and resets the clock,
+roster and combat state. Every ship starts with full normal hull and energy.
+The run seed selects the [solar system](../world/systems/spec.md), including
+its yellow-family star, mercurial radius and retained planets’ starting orbital
+phases. The [star profile](../world/star/spec.md) governs the size-dependent
+appearance, fields and World HUD denomination.
 
-## Contract
+The shared countdown shows `3`, `2`, `1`, then `FIGHT` in space purple.
+The first simulation tick at `FIGHT` starts the encounter clock. Pause freezes
+it. The simulation tracks issued arrivals independently of the living enemy
+count. The run seed and arrival index determine each entry, with clearance
+from all live bodies.
 
-### Definition of Done
+### Combat
 
-- A fresh launch creates seven individually identified enemies across the
-  defined schedule, with deterministic cleared arrivals.
-- Active simulation time pauses with the game, and roster issuance is not
-  inferred from living-enemy count.
-- The PC opening lock is independent of enemy firing; enemy valid shots and
-  existing combat continue under ordinary rules.
-- Victory, player loss and mutual destruction follow the same-tick rules above,
-  including early field clearing before all arrivals.
-- The seeded system, pause, countdown, Hangar return and unscored behaviour
-  remain coherent with the game contracts.
+Ordinary weapon range, obstruction, energy and readiness rules apply,
+including during friendly fire. Actors cannot target themselves or take
+damage after destruction. Ship contact uses shared collision circles and
+[Gauntlet’s bounce and hull damage settings](../../../../packages/mode-a/src/lib/gauntlet.ts#L50)
+for both ships.
 
-### Regression guardrails
+Enemies can fire while approaching, including during the player’s
+[arrival lock](../controls/spec.md#automatic-weapons-command). A reinforcement
+leaves other actors’ firing eligibility and projectiles already in flight
+unchanged.
 
-- Enemies use the [Enemy AI contract](../enemy-ai/spec.md); encounter scheduling,
-  actor identity and victory stay owned by Gauntlet.
-- Weapons, friendly fire, contact, obstruction and damage resolution use shared
-  production systems.
-- Every relaunch resets all encounter state and reproduces arrivals for the
-  same seed.
-- Gauntlet remains unranked and does not alter Survival scoring.
+### Encounter result
 
-### Scenarios
+Gauntlet resolves all damage for the tick before ending the encounter. The
+roster is cleared when the simulation has issued every scheduled arrival and
+all opponents required for victory are defeated. The A/H-K Mk.1 is optional
+for victory.
+
+| At the end of the tick | Result |
+| --- | --- |
+| The player survives and the roster is cleared | Victory |
+| The player dies on the tick that clears the roster | Mutual destruction |
+| The player dies before the roster is cleared | Defeat |
+
+Gauntlet awards no score and submits no leaderboard result. The player can
+return to the Hangar from the [result screen](../game-over/spec.md).
+
+## Scenarios
 
 ```gherkin
 Feature: Gauntlet
 
-  Scenario: Seven scheduled arrivals
-    Given a fresh Gauntlet run at FIGHT
-    When active simulation time reaches 0, 10, 20, 30, 40, 50, and 60 seconds
-    Then the first Scout arrives at time zero
-    And Scouts two through seven arrive at the corresponding later deadlines
-    And pausing across a deadline does not advance the arrival clock
+  Scenario: An empty field before a reinforcement
+    Given the player has destroyed every opponent in play and another arrival is scheduled
+    When the player pauses before the arrival is due
+    Then the encounter clock holds
+    When active play resumes and reaches the deadline
+    Then the scheduled opponent enters
 
-  Scenario: Deterministic arrival clearance
-    Given two runs with the same seed
-    When each reaches the same arrival index
-    Then the arriving enemy has the same identity and entry configuration
-    And it has clearance from live bodies
+  Scenario: The carrier survives the fight
+    Given every scheduled opponent has entered and the A/H-K Mk.1 is still alive
+    When the final opponent required for victory is destroyed and the player survives the tick
+    Then the encounter ends in victory on that tick
 
-  Scenario: Enemy fire while the player is still arriving
-    Given the PC is completing its own entry
-    And an enemy has a valid firing solution
-    When the enemy is ready and has sufficient energy
-    Then the enemy may fire under ordinary range and obstruction rules
-    And the player's weapons remain locked under the shared arrival rule
+  Scenario: A fatal hit as the roster clears
+    Given every scheduled arrival has entered
+    When the player and the last required opponent receive fatal damage in the same tick
+    Then the encounter ends in mutual destruction
 
-  Scenario: Reinforcement during combat
-    Given existing actors are exchanging fire
-    When a reinforcement arrives
-    Then their firing eligibility and emitted projectiles continue unchanged
-
-  Scenario: Clearing before the final arrival
-    Given all currently living enemies are destroyed before arrival seven
-    When the next scheduled arrival is due
-    Then the encounter continues and issues that arrival
-
-  Scenario: Final encounter outcomes
-    Given all seven enemies have entered
-    When the last living enemy is destroyed
-    Then the player wins unless the player dies in the same tick
-    And simultaneous player death and final enemy destruction is mutual
-
-  Scenario: Player loss before the final arrival
-    Given fewer than seven enemies have entered
-    When the player dies
-    Then same-tick damage resolves and the encounter ends in player loss
-
-  Scenario: Fresh unscored relaunch
-    Given a Gauntlet encounter ended
-    When the player returns to the Hangar and launches again with the same seed
-    Then the clock, roster and combat state are fresh
-    And the arrival sequence is deterministic
-    And no score is shown or submitted
+  Scenario: A fresh Hangar launch with the same seed
+    Given a completed encounter and the same roster settings
+    When the player launches again from the Hangar with the same seed
+    Then the clock and combat state start fresh
+    And each arrival index reproduces its identity and entry configuration
 ```
