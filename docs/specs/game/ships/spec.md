@@ -1,17 +1,17 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-07T06:36:06Z"
+  at: "2026-12-07T07:39:45Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T06:36:06Z"
+    at: "2026-12-07T07:40:28Z"
 ---
 
 # Ships
 
 ## Context
 
-A ship has a chassis and a fitting. The chassis gives the craft its shape and fixes its mounts. The parts fitted to those mounts determine, together with the chassis, how the assembled craft moves and what it can do.
+A ship has a chassis and a fitting. The chassis gives the craft its shape and fixes its mounts. The chassis, slotted parts and internal equipment together determine how the craft moves and what it can do.
 
 Hull strength and energy capacity describe the assembled ship, and fitted storage adds to its base energy capacity. Remaining hull and stored energy describe its condition in flight.
 
@@ -23,7 +23,7 @@ For player and NPC ships, the chassis defines the frame and mount layout. It set
 
 The fitting records which part occupies each slot. The [fitting rules](../../../../packages/mode-a/src/lib/schemas/loadout.ts) reject incompatible parts. Linked slots take the same part. Required main-engine slots always carry an engine. Other slots may be empty.
 
-The assembled ship derives its performance from the chassis and fitted parts. Each fitted part uses the position and orientation of its chassis mount. Performance estimates, drawing, exhaust and collision use that same geometry.
+The assembled ship derives its performance from the chassis and fitted parts. Each slotted part uses the position and orientation of its chassis mount. Performance estimates, drawing, exhaust and collision use that same geometry. Internal equipment occupies no slot and adds no mass. Ship views omit it from the drawing.
 
 For the [Hangar schematic](../hangar/spec.md#constraints) alone, production chassis authors record each linked pair in `slotLinkLines`. The secondary mount identifies the pair. Its entry gives the finite crossbar position along ship-local +x. Chassis without linked pairs supply an empty map.
 
@@ -38,7 +38,7 @@ For the [Hangar schematic](../hangar/spec.md#constraints) alone, production chas
 
 A commanded engine fires only when ready and powered.
 
-**Energy.** A ship starts at full capacity and collects starlight up to that capacity. Fitted collectors increase collection. Life support draws energy at a constant rate. While the pilot holds thrust, the engines can use incoming charge as it arrives, up to the energy available.
+**Energy.** A ship starts at full capacity. Installed collectors determine which energy sources it can use. Additional collectors increase collection from their source, up to the ship’s storage capacity. Life support draws energy at a constant rate. While the pilot holds thrust, the engines can use incoming charge as it arrives, up to the energy available.
 
 **Stabilizers.** Optional stabilizers default to on. Loading a fitting restores their saved setting. Built-in stabilizers stay on. Stabilizer energy draw scales with use. The fitting, available energy and turn limit bound turn assistance.
 
