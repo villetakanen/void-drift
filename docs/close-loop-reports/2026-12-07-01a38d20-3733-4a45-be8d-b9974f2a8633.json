@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "01a38d20-3733-4a45-be8d-b9974f2a8633",
+  "recorded_at": "2026-12-07T11:51:41Z",
+  "loop": "Drone body flight and Lab movement comparison on feat/hk-mk-1",
+  "worked": [
+    "Separate assignments advanced schema and gravity without guessing stabilizer placement or power; implementation used the human decisions once available.",
+    "Independent review found a thrust round-off edge case and a baked-in exhaust mark; both were corrected before the final checks.",
+    "I observed 866 unit tests passing after the flight implementation and verified the corrected Light ion comparison in Chromium at 1280 px with five focused tests passing."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The initial verified Lab spec called for the built-in drone engine. The human later clarified that the columns should use the same hypothetical Light ion even for a body that accepts no fitting.",
+      "effect": "I had to revise both the spec and the Lab readings; production drone flight was unaffected.",
+      "interpretation": "The difference was what the table was meant to compare, not a dispute about the production engine."
+    },
+    {
+      "area": "project",
+      "observation": "Scoped spec lint passed, but workspace-wide spec lint reported 64 findings outside the changed spec.",
+      "effect": "Workspace-wide spec lint was not green; the unrelated specs were left untouched.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "Starting a second Astro server for browser verification did not work because the workspace already had a running dev server.",
+      "effect": "I used the existing server for the 1280 px check.",
+      "interpretation": null
+    }
+  ]
+}

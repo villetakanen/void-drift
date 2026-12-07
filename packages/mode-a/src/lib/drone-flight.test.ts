@@ -1,11 +1,13 @@
-import { type GameObject, Vec2 } from "@void-drift/core";
+import { type GameObject, planetPull, starPull, Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { buildMounts, droneRailPose } from "./build-renderer";
 import { sweptFront } from "./drone-contact";
 import { DRONE_WAVE_SECONDS, DroneFlight } from "./drone-flight";
-import { droneSteering, predictTick } from "./drone-pilot";
+import { advanceDroneAngle, applyDroneForwardImpulse } from "./drone-motion";
+import { predictTick } from "./drone-pilot";
 import { createStar } from "./game-loop";
 import { liveShipBody, type SalvageBody, SalvageSystem } from "./salvage";
+import { DRONE_BODY } from "./schemas/drone-body";
 import { defaultLoadout } from "./schemas/loadout";
 import { gameSettings, Simulation, STEP } from "./simulation";
 import { acquireFleetTargets, PLAYER_BODY_ID } from "./targeting";
@@ -48,6 +50,104 @@ function flightWithDrone(
   return { flight, drone: flight.drones[0], mount };
 }
 describe("Encounter drone flight", () => {
+  it("applies the ship's configured star and planet pulls during coast and drift", () => {
+    const sim = new Simulation();
+    const planet = sim.planets[0];
+    const x = planet.pos.x + planet.radius + 20;
+    const y = planet.pos.y;
+    const { flight, drone } = flightWithDrone();
+    for (const age of [0.2, 1]) {
+      Object.assign(drone, { released: true, x, y, vx: 0, vy: 0, age });
+      const p = planetPull({ x, y }, 3, planet);
+      const s = starPull({ x, y }, sim.star, "inverse-square");
+      expect(Math.hypot(p.x, p.y)).toBeGreaterThan(0);
+      flight.move(quarter, [], sim.star, [planet]);
+      expect(drone.vx).toBeCloseTo((p.x + s.x) * quarter);
+      expect(drone.vy).toBeCloseTo((p.y + s.y) * quarter);
+      expect(drone.x).toBeCloseTo(x + drone.vx * quarter);
+      expect(drone.y).toBeCloseTo(y + drone.vy * quarter);
+      expect(drone.thrust).toBe(0);
+    }
+  });
+  it("applies gravity after the existing powered impulse", () => {
+    const sim = new Simulation();
+    const planet = sim.planets[0];
+    const x = planet.pos.x + planet.radius + 20;
+    const y = planet.pos.y;
+    const a = flightWithDrone();
+    const b = flightWithDrone();
+    for (const drone of [a.drone, b.drone])
+      Object.assign(drone, { released: true, x, y, vx: 0, vy: 0, age: 1 });
+    const roster = [craft(PLAYER_BODY_ID + 1, x + 100, y)];
+    a.flight.move(quarter, roster);
+    b.flight.move(quarter, roster, sim.star, [planet]);
+    const p = planetPull({ x, y }, 3, planet);
+    const s = starPull({ x, y }, sim.star, "inverse-square");
+    expect(a.drone.thrust).toBeGreaterThan(0);
+    expect(b.drone.vx - a.drone.vx).toBeCloseTo((p.x + s.x) * quarter);
+    expect(b.drone.vy - a.drone.vy).toBeCloseTo((p.y + s.y) * quarter);
+  });
+  it("holds attached drones to the rail and applies gravity only after clearance", () => {
+    const sim = new Simulation();
+    const planet = sim.planets[0];
+    const carrier = ship(planet.pos.x + planet.radius + 20, planet.pos.y);
+    const a = flightWithDrone(carrier);
+    const b = flightWithDrone(carrier);
+    const roster = [liveShipBody(PLAYER_BODY_ID, carrier, 100, () => {})];
+    a.flight.move(quarter, roster);
+    b.flight.move(quarter, roster, sim.star, [planet]);
+    expect(b.drone.released).toBe(false);
+    expect(b.drone.vx).toBe(a.drone.vx);
+    expect(b.drone.vy).toBe(a.drone.vy);
+    const length = Math.hypot(
+      a.drone.rail.muzzleX - a.drone.rail.x,
+      a.drone.rail.muzzleY - a.drone.rail.y,
+    );
+    a.drone.age = b.drone.age = length / 70 - quarter / 2;
+    a.flight.move(quarter, roster);
+    b.flight.move(quarter, roster, sim.star, [planet]);
+    const free = quarter / 2;
+    const x = a.drone.x - a.drone.vx * free;
+    const y = a.drone.y - a.drone.vy * free;
+    const p = planetPull({ x, y }, 3, planet);
+    const s = starPull({ x, y }, sim.star, "inverse-square");
+    expect(b.drone.released).toBe(true);
+    expect(Math.hypot(p.x + s.x, p.y + s.y)).toBeGreaterThan(0);
+    expect(b.drone.vx - a.drone.vx).toBeCloseTo((p.x + s.x) * free);
+    expect(b.drone.vy - a.drone.vy).toBeCloseTo((p.y + s.y) * free);
+  });
+  it("gravity carries a powered drone above its ceiling without engine clipping", () => {
+    const sim = new Simulation();
+    const planet = sim.planets[0];
+    const x = planet.pos.x + planet.radius + 20;
+    const y = planet.pos.y;
+    const { flight, drone } = flightWithDrone();
+    Object.assign(drone, {
+      released: true,
+      x,
+      y,
+      vx: -362,
+      vy: 0,
+      rotation: Math.PI,
+      age: 1,
+      command: 3,
+      nextPlan: Infinity,
+      destination: PLAYER_BODY_ID + 1,
+    });
+    flight.move(quarter, [craft(PLAYER_BODY_ID + 1, x - 100, y)], undefined, [
+      planet,
+    ]);
+    expect(drone.vx).toBeLessThan(-362);
+    expect(drone.thrust).toBe(0);
+    expect(drone.armed).toBe(false);
+    const previousVx = drone.vx;
+    flight.move(quarter, [craft(PLAYER_BODY_ID + 1, x - 100, y)], undefined, [
+      planet,
+    ]);
+    expect(drone.vx).toBeLessThan(previousVx);
+    expect(drone.thrust).toBe(0);
+    expect(drone.armed).toBe(false);
+  });
   it("removes only a named carrier's drones while its existing wave continues", () => {
     const carrierId = 42;
     const { flight, mount } = flightWithDrone(ship(), carrierId);
@@ -88,14 +188,119 @@ describe("Encounter drone flight", () => {
     let predictedSpin = 0;
     let angle = 0;
     for (let tick = 0; tick < 120; tick++) {
-      const steering = droneSteering(angle, spin, 1, STEP);
-      angle = steering.angle;
-      spin = steering.angularVelocity;
+      for (let substep = 0; substep < 4; substep++) {
+        const steering = advanceDroneAngle(angle, spin, 1, quarter);
+        angle = steering.angle;
+        spin = steering.velocity;
+      }
       predictedSpin = predictTick(body, predictedSpin, 2);
     }
-    expect(spin).toBeCloseTo(3 * Math.PI);
+    expect(spin).toBeCloseTo((DRONE_BODY.maxTurn * Math.PI) / 180);
     expect(predictedSpin).toBeCloseTo(spin);
     expect(body.rotation).toBeCloseTo(angle, 2);
+  });
+
+  it("matches production substeps for a powered turn and straight cruise", () => {
+    for (const command of [2, 3]) {
+      const predicted = ship();
+      const actual = ship();
+      let predictedSpin = 0;
+      let spin = 0;
+      for (let tick = 0; tick < 360; tick++) {
+        predictedSpin = predictTick(predicted, predictedSpin, command);
+        for (let substep = 0; substep < 4; substep++) {
+          const motion = advanceDroneAngle(
+            actual.rotation,
+            spin,
+            command === 2 ? 1 : 0,
+            quarter,
+          );
+          actual.rotation = motion.angle;
+          spin = motion.velocity;
+          applyDroneForwardImpulse(actual, quarter);
+          actual.pos.x += actual.vel.x * quarter;
+          actual.pos.y += actual.vel.y * quarter;
+        }
+      }
+      expect(predicted.pos.x).toBeCloseTo(actual.pos.x, 0);
+      expect(predicted.pos.y).toBeCloseTo(actual.pos.y, 0);
+      expect(predictedSpin).toBeCloseTo(spin, 2);
+      if (command === 3) expect(actual.vel.mag()).toBeCloseTo(362, 0);
+    }
+  });
+
+  it("sustains straight and turning powered encounter motion through the caps", () => {
+    for (const command of [2, 3]) {
+      const { flight, drone } = flightWithDrone();
+      Object.assign(drone, {
+        released: true,
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        rotation: 0,
+        spin: 0,
+        age: 1,
+        command,
+        nextPlan: Infinity,
+        destination: PLAYER_BODY_ID + 1,
+      });
+      const target = craft(PLAYER_BODY_ID + 1, 200);
+      const expected = ship();
+      if (command === 3) drone.vx = expected.vel.x = 360;
+      let spin = 0;
+      for (let step = 0; step < 240; step++) {
+        const angular = advanceDroneAngle(
+          expected.rotation,
+          spin,
+          command === 2 ? 1 : 0,
+          quarter,
+        );
+        expected.rotation = angular.angle;
+        spin = angular.velocity;
+        const delivered = applyDroneForwardImpulse(expected, quarter);
+        expected.pos.x += expected.vel.x * quarter;
+        expected.pos.y += expected.vel.y * quarter;
+        flight.move(quarter, [target]);
+        expect(drone.thrust).toBeCloseTo(delivered, 10);
+      }
+      expect(drone.x).toBeCloseTo(expected.pos.x, 8);
+      expect(drone.y).toBeCloseTo(expected.pos.y, 8);
+      expect(drone.spin).toBeCloseTo(spin, 10);
+      expect(drone.armed).toBe(true);
+      if (command === 2)
+        expect(spin).toBeCloseTo((DRONE_BODY.maxTurn * Math.PI) / 180);
+      else expect(drone.vx).toBeCloseTo(362, 0);
+    }
+  });
+
+  it("uses full centred thrust while turning and arms on delivery", () => {
+    const { flight, drone } = flightWithDrone();
+    Object.assign(drone, {
+      released: true,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      rotation: 0,
+      spin: 0,
+      age: 1,
+      command: 2,
+      nextPlan: Infinity,
+      destination: PLAYER_BODY_ID + 1,
+    });
+    const expected = ship();
+    const angle = advanceDroneAngle(0, 0, 1, quarter);
+    expected.rotation = angle.angle;
+    const delivered = applyDroneForwardImpulse(expected, quarter);
+    flight.move(quarter, [craft(PLAYER_BODY_ID + 1, 200)]);
+    expect(drone.spin).toBeCloseTo(angle.velocity);
+    expect(drone.vx).toBeCloseTo(expected.vel.x);
+    expect(drone.vy).toBeCloseTo(expected.vel.y);
+    expect(drone.thrust).toBeCloseTo(delivered);
+    expect(drone.thrust).toBeCloseTo(1);
+    expect(drone.armed).toBe(true);
+    expect(drone.armedFrom).toBeCloseTo(0);
   });
 
   it("keeps a rotating seat through clearance, inherits tangential velocity and stays unarmed through coast", () => {

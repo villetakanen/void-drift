@@ -112,6 +112,7 @@ import {
   SURVIVAL_ENCOUNTER,
 } from "./schemas/salvage";
 import type { ShipProfileId } from "./schemas/ship-profile";
+import { STEP, SUBSTEP_COUNT, SUBSTEP_DT } from "./simulation-timing";
 import { generateSolarSystem } from "./solar-system";
 import {
   acquireFleetTargets,
@@ -121,7 +122,7 @@ import {
 import { ATMOSPHERE_TUNING, GRAVITY_TUNING, PRACTICE_SYSTEM } from "./tuning";
 import { applyYellowFamilyProfile } from "./yellow-star-family";
 
-export const STEP = 1 / 60;
+export { STEP, SUBSTEP_COUNT, SUBSTEP_DT } from "./simulation-timing";
 /** Survival score points for each collected derelict energy cell. */
 export const CELL_SCORE = 20;
 export { CHALLENGE } from "../schemas/highscore";
@@ -634,16 +635,18 @@ export class Simulation {
     let substeps = 0;
     let playerStarLanding = false;
     // Four substeps resolve stronger close passes without changing the replay tick rate.
-    for (let substep = 0; substep < 4; substep++) {
+    for (let substep = 0; substep < SUBSTEP_COUNT; substep++) {
       if (this.settings.mode === "gauntlet")
-        for (const planet of this.planets) updatePlanetOrbit(planet, STEP / 4);
-      const visualEnd = this.ticks * STEP + ((substep + 1) * STEP) / 4;
+        for (const planet of this.planets)
+          updatePlanetOrbit(planet, SUBSTEP_DT);
+      const visualEnd =
+        this.ticks * STEP + ((substep + 1) * STEP) / SUBSTEP_COUNT;
       if (this.salvage)
         this.salvage.presentationTimeOffset =
-          visualEnd - (this.salvage.time + STEP / 4);
+          visualEnd - (this.salvage.time + SUBSTEP_DT);
       for (const actor of this.opponents)
         actor.combat.presentationTimeOffset =
-          visualEnd - (actor.combat.time + STEP / 4);
+          visualEnd - (actor.combat.time + SUBSTEP_DT);
       const previousX = this.ship.pos.x,
         previousY = this.ship.pos.y,
         previousRotation = this.ship.rotation;
@@ -666,7 +669,7 @@ export class Simulation {
         const result = stepMountedActor(
           actorState,
           input,
-          STEP / 4,
+          SUBSTEP_DT,
           this.star,
           this.planets,
           this.settings.ion,
@@ -681,7 +684,7 @@ export class Simulation {
                 tick: this.ticks,
                 readyAt: this.fissionReadyAt,
                 events: this.tickIgnitions,
-                reserveSeconds: (3 * STEP) / 4,
+                reserveSeconds: ((SUBSTEP_COUNT - 1) * STEP) / SUBSTEP_COUNT,
               }
             : undefined,
         );
@@ -694,7 +697,7 @@ export class Simulation {
         delivered += updateShip(
           this.ship,
           input,
-          STEP / 4,
+          SUBSTEP_DT,
           1920,
           1080,
           this.star,
@@ -789,7 +792,7 @@ export class Simulation {
           stepGauntletActor(
             pirate,
             this.opponentCommands[index],
-            STEP / 4,
+            SUBSTEP_DT,
             this.star,
             this.planets,
             this.settings.ion,
@@ -798,7 +801,7 @@ export class Simulation {
                   carrierId: this.carrierId(pirate),
                   tick: this.ticks,
                   events: this.tickIgnitions,
-                  reserveSeconds: (3 * STEP) / 4,
+                  reserveSeconds: ((SUBSTEP_COUNT - 1) * STEP) / SUBSTEP_COUNT,
                 }
               : undefined,
           );
@@ -868,7 +871,7 @@ export class Simulation {
             const half = (this.ship.radius + pirate.ship.radius) / 2;
             const mx = (px + ox) / 2,
               my = (py + oy) / 2,
-              remaining = ((1 - t) * STEP) / 4;
+              remaining = ((1 - t) * STEP) / SUBSTEP_COUNT;
             this.ship.pos.set(
               mx + nx * half + this.ship.vel.x * remaining,
               my + ny * half + this.ship.vel.y * remaining,
@@ -934,7 +937,7 @@ export class Simulation {
               const half = (a.ship.radius + b.ship.radius) / 2,
                 mx = (ax + bx) / 2,
                 my = (ay + by) / 2,
-                remaining = ((1 - t) * STEP) / 4;
+                remaining = ((1 - t) * STEP) / SUBSTEP_COUNT;
               a.ship.pos.set(
                 mx + nx * half + a.ship.vel.x * remaining,
                 my + ny * half + a.ship.vel.y * remaining,
@@ -953,11 +956,11 @@ export class Simulation {
             !!this.salvage?.hasActivePlasma ||
             this.opponents.some((actor) => actor.combat.hasActivePlasma) ||
             ((playerCanFire || !fleetPlayer) &&
-              !!this.salvage?.needsWeaponRoster(STEP / 4)) ||
+              !!this.salvage?.needsWeaponRoster(SUBSTEP_DT)) ||
             this.opponents.some(
               (actor, index) =>
                 piratesCanFire[index] &&
-                actor.combat.needsWeaponRoster(STEP / 4),
+                actor.combat.needsWeaponRoster(SUBSTEP_DT),
             );
           // One set of physical adapters is shared for this combat substep.
           if (this.droneFlight.drones.length)
@@ -1036,7 +1039,7 @@ export class Simulation {
           }
           if (!fleetPlayer && this.salvage)
             preparedBodies = this.salvage.prepareEncounter(
-              STEP / 4,
+              SUBSTEP_DT,
               this.star,
               this.planets,
             );
@@ -1047,14 +1050,15 @@ export class Simulation {
             requests,
             this.star,
             this.planets,
-            STEP / 4,
+            SUBSTEP_DT,
             this.targetingMetrics,
             this.droneFlight.drones,
           );
           acquisition = this.salvage
             ? acquisitions.get(this.salvage)
             : undefined;
-          if (droneBodies.length) this.droneFlight.move(STEP / 4, roster);
+          if (droneBodies.length)
+            this.droneFlight.move(SUBSTEP_DT, roster, this.star, this.planets);
           if (fleetPlayer && this.salvage) {
             const playerTargets = this.opponents.flatMap((actor, index) => {
               const body = roster.find(
@@ -1067,7 +1071,7 @@ export class Simulation {
             });
             if (playerCanFire)
               this.salvage.stepWeapons(
-                STEP / 4,
+                SUBSTEP_DT,
                 this.ship,
                 this.star,
                 this.state.resources,
@@ -1082,7 +1086,7 @@ export class Simulation {
               );
             else
               this.salvage.stepPlasmaStreams(
-                STEP / 4,
+                SUBSTEP_DT,
                 this.star,
                 this.planets,
                 roster,
@@ -1115,7 +1119,7 @@ export class Simulation {
               !acquisitions.has(pirate.combat)
             ) {
               pirate.combat.stepPlasmaStreams(
-                STEP / 4,
+                SUBSTEP_DT,
                 this.star,
                 this.planets,
                 pirate.kind === "ahk-mk1" ? mk1Roster : roster,
@@ -1124,7 +1128,7 @@ export class Simulation {
               continue;
             }
             pirate.combat.stepWeapons(
-              STEP / 4,
+              SUBSTEP_DT,
               pirate.ship,
               this.star,
               pirate.resources,
@@ -1165,7 +1169,7 @@ export class Simulation {
         if (survivalTarget)
           survivalTarget.onDamage = (amount) => playerDamagesPirate(0, amount);
         this.salvage.step(
-          STEP / 4,
+          SUBSTEP_DT,
           this.ship,
           this.star,
           this.state.resources,
@@ -1207,8 +1211,8 @@ export class Simulation {
             ? [...physical, ...this.salvage.bodies]
             : physical;
         this.droneFlight.resolve(
-          STEP / 4,
-          visualEnd - STEP / 4,
+          SUBSTEP_DT,
+          visualEnd - SUBSTEP_DT,
           bodies,
           this.star,
           this.planets,
@@ -1284,7 +1288,7 @@ export class Simulation {
         if (this.salvage && this.settings.mode !== "gauntlet")
           targets.push(...this.salvage.bodies);
         this.fissionFlight.resolve(
-          visualEnd - STEP / 4,
+          visualEnd - SUBSTEP_DT,
           visualEnd,
           targets,
           (body, { ignition, damage }) => {
@@ -1311,7 +1315,7 @@ export class Simulation {
     // An exact-balance purchase can leave a rounding residue after the separate
     // substep debits. Preserve normal empty-battery handling for that tick.
     if (
-      substeps === 4 &&
+      substeps === SUBSTEP_COUNT &&
       this.state.resources.power <= Number.EPSILON &&
       this.tickIgnitions.some((event) => event.carrierId === PLAYER_BODY_ID)
     )

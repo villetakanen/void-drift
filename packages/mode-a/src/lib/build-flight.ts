@@ -1,5 +1,6 @@
 import type { GameObject, InputState, Star } from "@void-drift/core";
 import { solarCollectionRate } from "@void-drift/core";
+import { advanceAngularMotion, angularBurn } from "./angular-motion";
 import { buildMounts, buildNozzlePose } from "./build-renderer";
 import {
   ASSEMBLED_ION_DEFAULTS,
@@ -99,19 +100,14 @@ export function stabilizerBurn(
   if ((!isLhi && !build.stabilizers) || (!command && Math.abs(spin) < 1e-10))
     return { side: 0, duty: 0 };
   const m = stabilizerMount(build.chassis);
-  const direction = command || -Math.sign(spin);
   const acceleration =
     (settings.acceleration * ION_REFERENCE_MASS) /
     (mass ?? buildStats(build).mass);
   const angularAcceleration =
     (acceleration * STABILIZER_STRENGTH * Math.abs(stabilizerLever(build))) /
     m.inertiaPerMass;
-  return {
-    side: -direction * Math.sign(m.lever),
-    duty: command
-      ? 1
-      : Math.min(1, Math.abs(spin) / (angularAcceleration * dt)),
-  };
+  const burn = angularBurn(command, spin, angularAcceleration, dt);
+  return { side: -burn.direction * Math.sign(m.lever), duty: burn.duty };
 }
 /** Linked Fiddler drive follows the active turning/braking side, never adds torque. */
 function fiddlerDrive(
@@ -138,6 +134,7 @@ export function applyBuildEngines(
   settings: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
   parts: FlightParts = PARTS,
   stats = buildStats(build, parts),
+  mainEngines = true,
 ) {
   const isWasp = build.chassis === "wasp";
   const isFiddler = build.chassis === "fiddler";
@@ -189,6 +186,7 @@ export function applyBuildEngines(
     index = 0,
     commandDuty = 1,
   ) {
+    if (!mainEngines) return;
     const part = parts[id];
     if (part.response === "paid-ignition") return;
     const duty =
@@ -276,22 +274,17 @@ export function applyBuildEngines(
       settings.acceleration *
       ION_REFERENCE_MASS;
   }
-  const previous = motion.velocity;
   const maxTurn = ((stats.maxTurn ?? settings.maxTurn) * Math.PI) / 180;
-  motion.velocity = Math.max(
-    -maxTurn,
-    Math.min(
-      maxTurn,
-      previous + (torque / (stats.mass * m.inertiaPerMass)) * dt * power,
-    ),
+  const angular = advanceAngularMotion(
+    ship.rotation,
+    motion.velocity,
+    (torque / (stats.mass * m.inertiaPerMass)) * dt * power,
+    maxTurn,
+    dt,
+    Number(input.leftThruster) === Number(input.rightThruster) && !!burn.duty,
   );
-  if (
-    Number(input.leftThruster) === Number(input.rightThruster) &&
-    burn.duty &&
-    Math.abs(motion.velocity) < 1e-10
-  )
-    motion.velocity = 0;
-  ship.rotation += motion.velocity * dt;
+  motion.velocity = angular.velocity;
+  ship.rotation = angular.angle;
   function set(group: "left" | "right" | "aft", index: number, value: number) {
     if (group === "aft") output.aft[index] = value;
     else output[group] = value;
