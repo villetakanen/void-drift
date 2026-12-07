@@ -3,7 +3,12 @@ import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
 import { drawStabilizerSlits } from "@void-drift/mode-a";
-import { BOW, drawFittedHull, SELECTED_SLOTS } from "./hull";
+import {
+  BOW,
+  drawFittedHull,
+  SELECTED_SLOTS,
+  SELECTED_STABILIZERS,
+} from "./hull";
 
 const WIDTH = 640;
 const HEIGHT = 600;
@@ -13,13 +18,10 @@ const PX = 11;
 const STEP = 0.5;
 const COUNTS = ["One pair", "Two pairs"];
 
-/** Starting guesses along the bow edge, at the Fighter's outlet angle. */
-const DEFAULTS = [
-  { x: 17, y: 4, angle: 73 },
-  { x: 11, y: 6.5, angle: 73 },
-];
+/** Selected in 02.3: the forward pair is always fitted, the second optional. */
+const DEFAULTS = SELECTED_STABILIZERS;
 
-let count = $state(COUNTS[0]);
+let count = $state(COUNTS[1]);
 let pairs = $state(DEFAULTS.map((pair) => ({ ...pair })));
 let showParts = $state(true);
 let showMarks = $state(true);

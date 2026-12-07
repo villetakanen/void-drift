@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-11-27T06:39:05Z"
+  by: "claude-code/claude-fable-5-2"
+  at: "2026-12-06T17:56:01Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-27T06:51:02Z"
+    at: "2026-12-06T17:59:43Z"
 ---
 
 # Flight scene instrument
@@ -15,7 +15,7 @@ A designer inspects what happens to one ship at a known instant of flight. Two i
 
 ## Blueprint
 
-The instrument flies a [Motion instrument](../motion-instrument/spec.md) fixed burn through the production simulation and frame passes. The [Lab](../spec.md) stages the encounter and presents the result; it does not supply manual flight controls or a second flight model.
+The instrument flies a [Motion instrument](../motion-instrument/spec.md) fixed burn through the production simulation and frame passes. The [Lab](../spec.md) stages the encounter and presents the result; it does not supply manual flight controls, and a second flight model appears only as a labelled study hull.
 
 ### Architecture
 
@@ -39,6 +39,7 @@ Changing a staged condition (including target mode, spin, loadout, start or plan
 - [Tuning and study light](../../../../apps/web/src/lib/flight-scene/light.ts): tuning applies to copies of parts before flight. A study light reads copied ship and outlet state, including actual charge and output, and overlap and relative motion when an atmosphere is staged. It replaces only nominated plumes without changing motion or energy. Fresh emission joins the budgeted, fading world-space FX history; live light draws after the game's LFX pass.
 - [Body appearance](../../../../apps/web/src/lib/flight-scene/planet.ts): a planet painter receives frozen body, ship and displayed Sun data and simulation time. It replaces only the selected body's World and optional LFX drawing, with bounds covering the whole composition. Production identity and world labels remain. A star palette override changes the standard star painter, not physics or other bodies' lighting unless their painters use the displayed colours. Clearing an override restores stock drawing.
 - A trusted [experiment](../../../../apps/web/src/lib/flight-scene/experiment.ts) validates its own options and creates fresh state after staging. It steps once after each production tick while the ship remains alive. It owns its objects and contact decisions and can apply damage to registered salvage through production impact and breakup. Its World and LFX painters read state; fresh FX shares the existing budget. Hiding or repainting an occupied mount changes artwork, not fitted behaviour. Replacement artwork uses mount-local builder coordinates and retains flight scale, orientation and hull occlusion. Executable callbacks are not document fields.
+- A trusted experiment may fly the staged ship as a **study hull**: a hull outside the game's catalogue, flown by the study's own flight model. The scene document still stages one game loadout, the carrier, which gives the ship its place in the production simulation: gravity, contacts, energy, camera and frame passes. A staged rest withholds the carrier's thrusters for the whole burn, and the carrier's engines and stabilizers never act. After each production tick, the experiment's step receives that tick's left and right burn input and may change the ship's velocity, rotation and spin; the production simulation moves the ship on the next tick. The experiment may replace the whole ship's artwork, hull and fittings, with its own drawing in ship-local builder coordinates at flight scale in the production ship layer. It may supply its current engine and stabilizer outlets to the production plume, so that the game's light pass paints them. Collision, mass and energy remain the carrier's. A study hull's motion is the study's claim, not the game's: it is not a production flight model, and it produces no event that the production simulation owns, such as a paid Fission ignition or its contacts.
 
 ## Scenarios
 
@@ -60,4 +61,10 @@ Feature: Flight scene instrument
     Given a scene document that requests wrecks in a planetary encounter
     When the designer opens the scene
     Then the instrument shows the staging issue instead of flying the encounter
+
+  Scenario: Fly a study hull
+    Given a scene whose experiment flies a study hull over a carrier loadout with thrusters withheld for the whole burn
+    When the designer switches burn and seeks to a tick
+    Then the ship shows the study hull's artwork and follows the study's flight model under that burn's input
+    And replaying to the same tick reproduces the same position and heading
 ```

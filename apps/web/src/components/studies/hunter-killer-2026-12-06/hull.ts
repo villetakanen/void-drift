@@ -17,9 +17,8 @@ const ramps = Object.fromEntries(
     ramp.shades.map((shade) => shade.value),
   ]),
 );
-/** Selected in 02.1: ADVmk.2 hull two stops lighter, dark meshes three darker. */
+/** Selected in 02.1: ADVmk.2 hull two stops lighter than the draft. */
 const HULL_SHIFT = 2;
-const DARK_SHIFT = -3;
 /** Selected in 02.1: the draft drawn as wide as the Fighter's hull. */
 const K = (2 * FIGHTER.width) / DRAFT.width;
 /** Ship-local +x is forward; the origin is the middle of the draft's length. */
@@ -49,6 +48,26 @@ export const SELECTED_SLOTS: SlotPlacement = {
   aftRight: "drone-launcher",
   aftBeneath: false,
 };
+
+/**
+ * Selected in 02.3, forward pair first. The angle runs from aft towards
+ * outboard: 0° pushes the bow aft, 90° sideways.
+ */
+export const SELECTED_STABILIZERS = [
+  { x: 15.5, y: 4, angle: 68 },
+  { x: 10, y: 6, angle: 68 },
+];
+
+/** Selected in 02.4: Light ion side engines sit further forward, angled wider. */
+export const LIGHT_ION_SIDE = { sideX: -14.5, sideY: 11, sideAngle: 35 };
+/** The selected slots with one of the side engines fitted. */
+export function slotsFor(engine: PartId): SlotPlacement {
+  return {
+    ...SELECTED_SLOTS,
+    ...(engine === "ion" ? LIGHT_ION_SIDE : {}),
+    engine,
+  };
+}
 
 function mount(
   key: string,
@@ -82,16 +101,32 @@ export function slotMounts(slots: SlotPlacement): BuildMount[] {
   ];
 }
 
-/** The draft in ship-local units at the selected size and colour. */
-export function drawHull(ctx: CanvasRenderingContext2D) {
+/** A ramp and a shift of every face's shade stop, per mesh group. */
+export interface HullColouring {
+  /** Hull and spine meshes. */
+  hull: readonly [ramp: string, shift: number];
+  /** The planes beneath the hull and the two wedges. */
+  dark: readonly [ramp: string, shift: number];
+}
+/** Selected in 02.1 (hull) and 02.5 (dark meshes stay gunmetal). */
+export const SELECTED_COLOURING: HullColouring = {
+  hull: ["adv-mk2", HULL_SHIFT],
+  dark: ["weapon", 0],
+};
+
+/** The draft in ship-local units at the selected size. */
+export function drawHull(
+  ctx: CanvasRenderingContext2D,
+  colouring: HullColouring = SELECTED_COLOURING,
+) {
   ctx.save();
   // CAD (x, y), bow towards -y, to ship-local (+x forward, +y starboard).
   ctx.transform(0, K, -K, 0, MID * K, 0);
   for (const mesh of DRAFT.meshes) {
-    const dark = mesh.colormap === "weapon";
+    const [ramp, shift] =
+      mesh.colormap === "weapon" ? colouring.dark : colouring.hull;
     for (const face of mesh.faces) {
-      const stop = face.stop + (dark ? DARK_SHIFT : HULL_SHIFT);
-      ctx.fillStyle = ramps["adv-mk2"][Math.max(0, Math.min(10, stop))];
+      ctx.fillStyle = ramps[ramp][Math.max(0, Math.min(10, face.stop + shift))];
       ctx.beginPath();
       for (const tri of face.tris) {
         ctx.moveTo(tri[0], tri[1]);
@@ -138,7 +173,7 @@ export function drawPart(ctx: CanvasRenderingContext2D, m: BuildMount) {
 export function drawFittedHull(
   ctx: CanvasRenderingContext2D,
   slots: SlotPlacement,
-  options: { hull?: boolean; parts?: boolean } = {},
+  options: { hull?: boolean; parts?: boolean; colouring?: HullColouring } = {},
 ) {
   const { hull = true, parts = true } = options;
   const mounts = parts ? slotMounts(slots) : [];
@@ -146,6 +181,6 @@ export function drawFittedHull(
   const aft = mounts.filter((m) => m.group === "aft");
   for (const m of side) drawPart(ctx, m);
   if (slots.aftBeneath) for (const m of aft) drawPart(ctx, m);
-  if (hull) drawHull(ctx);
+  if (hull) drawHull(ctx, options.colouring);
   if (!slots.aftBeneath) for (const m of aft) drawPart(ctx, m);
 }

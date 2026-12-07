@@ -1,0 +1,71 @@
+{
+  "schema_version": 2,
+  "run_id": "f11385f9-947a-4368-8521-c06b096e42d6",
+  "recorded_at": "2026-12-07T04:53:00Z",
+  "loop": "Designer-led design study 'Hunter-Killer' (A/H-K Mk.1 adversary hull) through parts 01-04, with side work: Studies index sort, Studies spec rewrite, Flight scene study-hull extension and spec amendment, whole-checkout commits.",
+  "worked": [
+    "Asking the designer grouped questions to found part 01 before building anything, then recording their answers as facts on the study page.",
+    "Small bespoke study tools (slot placement, stabilizer placement) that output copyable JSON; the designer pasted values back and they became recorded selections.",
+    "Reusing the game's own drawing code for parts, stabilizer slits and Fission exhaust inside study tools.",
+    "Testing the study flight model against the game's flight function for a Fighter on three engines and three burns before relying on it.",
+    "Extending the Flight scene through its existing experiment interface (burn input to step, whole-ship artwork) instead of a new hull concept; the change was small and existing tests passed.",
+    "Routing spec changes to spec-writer and commits to git-keeper; both stopped and reported when their rules did not fit the request, which surfaced decisions for the human.",
+    "Deriving consequences from existing game figures in part 03 (drone speed versus ship ceilings, weapon reserve equal to the retreat threshold) gave the designer concrete tensions to settle."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "Files the designer attached from Desktop and Downloads could not be read; reads outside the working directory were blocked.",
+      "effect": "Part 01 was first written from a pasted raster image only, then redone when the designer copied the SVG into the repository.",
+      "interpretation": "Suspected: a deliberate permission setting. Not investigated."
+    },
+    {
+      "area": "project",
+      "observation": "Running pnpm lint:fix reformatted a ShipCAD export SVG and broke the JSON model embedded in its metadata, including the designer's own untracked copy.",
+      "effect": "I had to reconstruct the designer's file from its remaining content and could not prove the result byte-identical; later formatter runs needed a backup-and-restore step each time, until the file was added to the Biome ignore list.",
+      "interpretation": "Suspected: Biome's SVG formatter wraps text content at spaces, which is unsafe for JSON carried in a metadata element. ShipCAD exports placed in the repository are not protected from the formatter by default."
+    },
+    {
+      "area": "context",
+      "observation": "I built step 02.4 on the Motion instrument when the designer asked for the flight instrument, meaning the Flight scene.",
+      "effect": "One full build was discarded and the step rebuilt on the Flight scene.",
+      "interpretation": "I chose between two instruments without asking; the skill table lists both and I matched on 'how it moves' rather than the designer's word."
+    },
+    {
+      "area": "context",
+      "observation": "I wrote that Survival has no enemy ships although my own search of its spec had returned nine matches for pirate or enemy.",
+      "effect": "Parts 01, 02.6, 03 and 04 carried a wrong claim and an invented 'coming Survival challenge' until the designer corrected it.",
+      "interpretation": "I acted on a count without reading the matching lines, and had earlier interpreted an unclear dictated phrase as a future feature."
+    },
+    {
+      "area": "context",
+      "observation": "The designer's messages were dictated and contained several mis-transcribed words (vision for fission, several for survival, Dante).",
+      "effect": "I recorded interpretations and flagged most of them; one (the Survival phrase) led to a wrong premise.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The Flight scene and Motion instrument fly only hulls from the game's catalogue; a study hull had no supported path.",
+      "effect": "Required a study-local flight model, an instrument contract change and a spec amendment in the middle of a design study.",
+      "interpretation": "Suspected: the instruments were designed before any study proposed a new hull."
+    },
+    {
+      "area": "project",
+      "observation": "git-keeper commits only the whole checkout, and the checkout held about 76 pending changes from other work.",
+      "effect": "The first commit attempt was refused; the designer chose a whole-checkout commit, which then needed a waiver for an unverified side-sheet spec change unrelated to this loop.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The Studies spec read as a conversion brief and the flight-contacts spec ties red to pirates; a web spec row names packages that do not exist.",
+      "effect": "The Studies spec was rewritten during this loop at the designer's request; the others were noted and left.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "Synthetic pointer events used to test canvas dragging raised a setPointerCapture error that stayed in the browser console across later checks.",
+      "effect": "Each later console check showed a stale error I had to recognise as my own.",
+      "interpretation": null
+    }
+  ]
+}

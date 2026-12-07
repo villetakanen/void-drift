@@ -251,7 +251,7 @@ export class FlightRun {
       this.sim.ship.vel.y -= Math.sin(this.sim.ship.rotation) * delta;
     }
     if (this.sim.state.status === "PLAYING")
-      this.experimentRun?.step(this.sim, this.tick);
+      this.experimentRun?.step(this.sim, this.tick, input);
     this.silence();
     return wraps !== this.sim.wraps;
   }
