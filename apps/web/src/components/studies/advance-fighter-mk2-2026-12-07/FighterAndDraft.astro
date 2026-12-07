@@ -1,0 +1,223 @@
+---
+/** Static to-scale specimen: the Fighter and the A/H-K Mk.1 as drawn by the game, the Mk.2 draft from its SVG. */
+const views = [
+  {
+    id: "enlarged",
+    zoom: 8,
+    label: "Enlarged, 5.2 pixels per hull unit",
+  },
+  {
+    id: "flight",
+    zoom: 1,
+    label: "Flight scale, 0.65 pixels per hull unit, unmarked",
+  },
+] as const;
+---
+
+<div class="specimen" data-fighter-draft-specimen>
+  {views.map((view) => (
+    <figure>
+      <canvas
+        data-zoom={view.zoom}
+        aria-label={`The Fighter, left, the A/H-K Mk.1, centre, and the Advance Fighter Mk.2 draft, right, bow up at one scale${view.zoom > 1 ? ", with the Fighter's mount positions marked on the Fighter and the draft" : ""}. ${view.label}.`}
+      />
+      <figcaption>{view.label}</figcaption>
+    </figure>
+  ))}
+  <ul class="key" aria-label="Mount markers">
+    <li data-mark="side">Side engines, angled 26°</li>
+    <li data-mark="hull">Hull mounts</li>
+    <li data-mark="aft">Aft mounts</li>
+    <li data-mark="stabilizer">Optional stabilizer pair</li>
+  </ul>
+</div>
+
+<script>
+import {
+  AHK_LOADOUT,
+  BUILD_FLIGHT_SCALE,
+  drawBuild,
+  FIGHTER,
+  starterLoadout,
+} from "@void-drift/mode-a";
+
+/** The draft's ShipCAD viewBox: +x starboard, -y forward, one unit per hull unit. */
+const DRAFT = { left: -20.8125, bow: -34.3125, width: 41.625, length: 76.5625 };
+const SRC = "/studies/advance-fighter-mk2-2026-12-07/01-shipcad-draft.svg";
+/** Layout in hull units: bow up, each ship centred on its own centreline. */
+const BOW = 48;
+const FIGHTER_CX = -50;
+const AHK_CX = 0;
+const DRAFT_CX = 50;
+const HALF_WIDTH = 78;
+/** The A/H-K Mk.1's origin is the middle of its 62-unit draft, scaled to Fighter width. */
+const AHK_BOW = (31 * 2 * FIGHTER.width) / 56.5;
+const TOP = BOW + 14;
+const BOTTOM = BOW - DRAFT.length - 14;
+
+type Mark = "side" | "hull" | "aft" | "stabilizer";
+/** Fighter ship-local mounts: [x forward, y starboard]. */
+const MOUNTS: Array<[Mark, number, number]> = [];
+for (const side of [-1, 1]) {
+  MOUNTS.push(["side", FIGHTER.sideX, side * FIGHTER.arm]);
+  MOUNTS.push(["aft", -17, side * 5]);
+  MOUNTS.push(["stabilizer", 34, side * 2.5]);
+}
+for (const [x, y] of FIGHTER.hullMounts) MOUNTS.push(["hull", x, y]);
+
+function loadDraft() {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = SRC;
+  });
+}
+
+function drawMark(
+  ctx: CanvasRenderingContext2D,
+  kind: Mark,
+  x: number,
+  y: number,
+  r: number,
+) {
+  ctx.beginPath();
+  if (kind === "side") ctx.arc(x, y, r, 0, Math.PI * 2);
+  else if (kind === "hull") ctx.rect(x - r, y - r, 2 * r, 2 * r);
+  else if (kind === "aft") {
+    ctx.moveTo(x, y - r * 1.2);
+    ctx.lineTo(x + r * 1.2, y);
+    ctx.lineTo(x, y + r * 1.2);
+    ctx.lineTo(x - r * 1.2, y);
+    ctx.closePath();
+  } else {
+    ctx.moveTo(x, y - r * 1.2);
+    ctx.lineTo(x + r * 1.1, y + r);
+    ctx.lineTo(x - r * 1.1, y + r);
+    ctx.closePath();
+  }
+  ctx.stroke();
+}
+
+const draft = await loadDraft();
+const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+
+for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
+  "[data-fighter-draft-specimen] canvas",
+)) {
+  const style = getComputedStyle(canvas);
+  const zoom = Number(canvas.dataset.zoom);
+  const s = BUILD_FLIGHT_SCALE * zoom; // pixels per hull unit
+  const width = Math.round(2 * HALF_WIDTH * s);
+  const height = Math.round((TOP - BOTTOM) * s);
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) continue;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Screen point of a ship-local point (x forward, y starboard).
+  const at = (cx: number, x: number, y: number): [number, number] => [
+    (HALF_WIDTH + cx + y) * s,
+    (TOP - x) * s,
+  ];
+
+  const fighter = at(FIGHTER_CX, 0, 0);
+  drawBuild(
+    ctx,
+    starterLoadout("fighter"),
+    fighter[0],
+    fighter[1],
+    -Math.PI / 2,
+    s,
+  );
+
+  const ahk = at(AHK_CX, BOW - AHK_BOW, 0);
+  drawBuild(ctx, AHK_LOADOUT, ahk[0], ahk[1], -Math.PI / 2, s);
+
+  // Assumed: the draft's nose sits on the Fighter's nose.
+  const [dx, dy] = at(DRAFT_CX + DRAFT.left, BOW, 0);
+  ctx.drawImage(draft, dx, dy, DRAFT.width * s, DRAFT.length * s);
+
+  const colours: Record<Mark, string> = {
+    side: style.getPropertyValue("--color-resource-warning"),
+    hull: style.getPropertyValue("--color-android-green"),
+    aft: style.getPropertyValue("--color-red"),
+    stabilizer: style.getPropertyValue("--color-text"),
+  };
+  ctx.lineWidth = zoom > 1 ? 1.5 : 1;
+  const radius = Math.max(1.6, 1.8 * s);
+  // Markers would hide the ships at flight scale.
+  for (const cx of zoom > 1 ? [FIGHTER_CX, DRAFT_CX] : []) {
+    for (const [kind, x, y] of MOUNTS) {
+      ctx.strokeStyle = colours[kind];
+      const [px, py] = at(cx, x, y);
+      drawMark(ctx, kind, px, py, radius);
+    }
+  }
+
+  if (zoom > 1) {
+    ctx.fillStyle = style.getPropertyValue("--color-text-muted");
+    ctx.font = `12px ${style.fontFamily}`;
+    ctx.textAlign = "center";
+    const label = (cx: number, text: string) => {
+      const [px] = at(cx, 0, 0);
+      ctx.fillText(text, px, height - 4);
+    };
+    label(FIGHTER_CX, "Fighter");
+    label(AHK_CX, "A/H-K Mk.1");
+    label(DRAFT_CX, "Mk.2 draft, nose aligned (assumed)");
+  }
+}
+</script>
+
+<style>
+.specimen {
+  display: grid;
+  gap: var(--spacing-md);
+  margin-block: var(--spacing-lg);
+  justify-items: start;
+}
+figure {
+  margin: 0;
+}
+canvas {
+  display: block;
+  background: var(--color-void);
+  border: var(--flight-border);
+}
+figcaption {
+  margin-top: var(--spacing-xs);
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.key li::before {
+  display: inline-block;
+  width: 1.2em;
+  margin-right: var(--spacing-xs);
+  text-align: center;
+}
+.key [data-mark="side"]::before {
+  content: "○";
+  color: var(--color-resource-warning);
+}
+.key [data-mark="hull"]::before {
+  content: "□";
+  color: var(--color-android-green);
+}
+.key [data-mark="aft"]::before {
+  content: "◇";
+  color: var(--color-red);
+}
+.key [data-mark="stabilizer"]::before {
+  content: "△";
+  color: var(--color-text);
+}
+</style>

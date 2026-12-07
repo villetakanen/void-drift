@@ -1,0 +1,149 @@
+---
+title: Advance Fighter Mk.2
+phase: exploration
+status: open
+question: What should the Advance Fighter Mk.2 look like when it replaces the Fighter, and must anything besides its graphics change?
+---
+
+import FighterAndDraft from '../../../components/studies/advance-fighter-mk2-2026-12-07/FighterAndDraft.astro';
+
+<section>
+
+## 01 / Develop the problem
+
+A ShipCAD draft of the Advance Fighter Mk.2 exists. The game’s Fighter is named
+the Aegis XF-1 Interceptor today and is due to take the Advance name; the
+[Hunter-Killer study](/lab/studies/hunter-killer-2026-12-06) records the
+Fighter as the head of the Advance family. The Mk.2 cockpit
+(`aegis-advance-mk2`) is in the cockpit catalogue, whose spec says that
+availability does not assign it to a ship.
+
+### Hypothesis
+
+The Mk.2 is a graphics-only replacement of the Fighter: the same slots,
+fitting, handling and collision. This is a starting position, not a finding.
+The unknowns below are the places where it may not hold.
+
+<figure>
+  <img src="/studies/advance-fighter-mk2-2026-12-07/01-shipcad-draft.svg" alt="A bow-up faceted hull in blue-grey and violet: a narrow pointed bow, a raised spine, wide swept wings that step out toward the stern, and two thin spikes trailing behind the stern." loading="lazy" style="width: 20rem; max-width: 100%; height: auto;" />
+  <figcaption>The ShipCAD draft, bow up. [ShipCAD export with its model](/studies/advance-fighter-mk2-2026-12-07/01-shipcad-draft.svg).</figcaption>
+</figure>
+
+### The draft
+
+ShipCAD export, model version 0. Coordinates are CAD units: +x starboard,
+-y forward. A game ship’s local axes are gameX = -y and gameY = x. One CAD
+unit is one ship unit.
+
+The draft is 41.6 wide and 76.6 long (viewBox −20.8125 −34.3125, 41.625 ×
+76.5625). Parts in drawing order, lowest first:
+
+| Part | Colormap | Faces | Reads as |
+| --- | --- | --- | --- |
+| Mesh 5 | Weapon | 6 | A grey under-layer, visible at the shoulder notches and the stern. |
+| Mesh 2 | adv-mk2 | 6 | The stern, y 17.5 to 36.5. |
+| Hull | adv-mk2 | 22 | The main hull. One raster stamp: an orange “2”, 9 × 9 units at (−10.5, 19), rotated −23°, on the port wing. |
+| Mesh 3 | adv-mk2 | 6 triangles | A narrow spine, x ±3.25. |
+| Aegis/Advance Mk.2 | Catalogue cockpit | n/a | Cockpit `aegis-advance-mk2` at (0, −10). |
+| Mesh 4 | Ship | 0 | Empty. |
+
+Two thin tail spikes reach y 42.25, behind the trailing edge. One starboard
+stern face is exported near-black, `oklch(5% 0.015 304)`, much darker than its
+neighbours.
+
+### The Fighter today
+
+| Subject | Today |
+| --- | --- |
+| Identity | Profile id `fighter`, named Aegis XF-1 Interceptor. |
+| Hull | `FIGHTER` in `fighter.ts`: nose at x 48, stern to x −25, so 73 long; half-width 20, so 40 wide. Six facets fan from one hand-authored six-point hull, with a ridge and a black cockpit with Aegis glass. `FIGHTER.length` is 48 and `FIGHTER.width` is 20: slot and collision data, not the hull’s extent. |
+| Side engines | At (−12, ±15), angled 26°, linked, beneath the hull. |
+| Hull mounts | (5, ±11), beneath the hull. |
+| Aft mounts | (−17, ±5). |
+| Stabilizers | One optional mirrored pair at x 34, y ±2.5, following the bow edge. |
+| Collision | A circle of `FIGHTER.length` × 0.65, 31.2 world units, before launchers and turrets widen it. |
+| Palette | `FIGHTER.facets` is the palette source for the Wasp, Scout, Cruiser and Fiddler. |
+
+The draft is within 1.6 units of the Fighter’s width and 3.6 of its length at
+1:1. It needs no rescaling; the Hunter-Killer draft needed rescaling to the
+Fighter’s width. Excluding the tail spikes the draft is about 71.8 long.
+
+The A/H-K Mk.1 carries two fixed, always-on nose stabilizer pairs. The
+Fighter’s single pair is an optional fitting. The Hunter-Killer study records
+the two-pair nose layout as a candidate for later Advance craft and decides
+nothing about it.
+
+The ship-drawing guide (`docs/ship-drawing.md`) calls for flat fills only, 6 to 12 planes,
+judged at flight scale.
+
+### Specimen
+
+Assumed: the draft’s nose is aligned to the Fighter’s nose. The Fighter, the
+A/H-K Mk.1 and the draft are drawn at one scale, bow up, noses level. The
+Fighter’s mount positions are marked on the Fighter and the draft. The Fighter
+and the A/H-K Mk.1 are drawn by the game’s own drawing code, the Fighter with
+the starter fitting and the A/H-K Mk.1 with its fixed fitting; the draft is
+drawn from its SVG.
+
+<FighterAndDraft />
+
+### Unknowns
+
+- **Mounts.** Whether the side engines, hull mounts, aft mounts or the
+  stabilizer pair must move to suit the new hull.
+- **Draft geometry.** Whether the draft itself needs changes.
+- **Nose stabilizers.** Whether the Mk.2 takes the Mk.1’s two nose stabilizer
+  pairs. That would change flight, not only graphics.
+- **Palette.** The adv-mk2 ramp against today’s `FIGHTER.facets`, and what
+  happens to the ships that borrow the Fighter’s facets.
+- **Raster stamp.** The orange “2” against the flat-fill rule.
+- **Tail spikes and collision.** Whether the spikes count toward the collision
+  circle or sit outside it.
+- **Near-black face.** Whether the starboard stern face is intended.
+- **Name.** The change from Aegis to Advance.
+- **Flight scale.** What survives at flight scale: the draft has 40 triangles
+  against the guidance of 6 to 12 planes.
+
+</section>
+
+<section>
+
+## 02 / Explore
+
+### 02.1 / Where the rear flaps begin
+
+Where the draft’s rear flaps begin against the Fighter’s.
+
+On the Fighter the rear panels fold along lines that run from the widest point
+of each wing to a point on the centreline 51 units behind the nose. The draft
+has the same arrangement: its flap mesh (“Mesh 2”) lies under the hull and
+shows where the hull’s trailing edge uncovers it.
+
+<figure>
+  <img src="/studies/advance-fighter-mk2-2026-12-07/02-1-fighter-rear-lines.png" alt="The Mk.2 draft, bow up, with the Fighter’s outline dashed and its rear fold lines solid in magenta. The Fighter’s folds meet on the centreline well ahead of the point where the draft’s wing panels end." loading="lazy" style="width: 24rem; max-width: 100%; height: auto;" />
+  <figcaption>The draft with the Fighter’s outline (dashed) and rear fold lines (solid), noses aligned, at 20 pixels per unit. The image spans x −22 to 22 and y −36 to 44 in ShipCAD units. Also as [SVG](/studies/advance-fighter-mk2-2026-12-07/02-1-fighter-rear-lines.svg).</figcaption>
+</figure>
+
+Positions in ShipCAD units, with the draft’s nose on the Fighter’s nose:
+
+| | Reaches the centreline at | Meets the wing edge at |
+| --- | --- | --- |
+| Fighter’s forward fold | y 16.69 | x ±20, y 31.69 |
+| Draft’s flap mesh | y 17.5 | x ±20.75, y 34.25 |
+| Draft’s hull trailing edge | x ±5.625, y 23.06 | x ±20.81, y 34.31 |
+
+The draft is in error here. Its flap mesh begins within a unit of the
+Fighter’s fold, but the hull’s trailing edge covers it for a further 5.6 units
+beside the spine, so the flaps appear to begin later than on the Fighter. The
+draft was meant to keep the Fighter’s line.
+
+The correction belongs in the ShipCAD design, not in the exported SVG: the
+export is not an import format, and each face’s shade is derived from the
+model. The hull nodes that set the trailing edge are (±5.625, 23.0625),
+(±7.875, 24.75) and (±11.7, 27.5625).
+
+Uncertain: whether the fold should also meet the wing edge 2.6 units further
+forward, as on the Fighter, and whether the near-black starboard stern face
+changes when the trailing edge moves.
+
+</section>
