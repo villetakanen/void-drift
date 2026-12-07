@@ -2,11 +2,11 @@
 title: "Spec: Motion instrument"
 status: draft
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-11-27T06:36:37Z"
+  by: "claude-code/claude-fable-5-2"
+  at: "2026-12-07T20:21:23Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-27T06:38:42Z"
+    at: "2026-12-07T20:22:01Z"
 ---
 
 # Motion instrument
@@ -34,7 +34,7 @@ Hull, equipment and motion-rule definitions apply experiment-wide. Vehicles diff
 
 Ordinary Ship tuning starts at rest at the origin, without gravity or power limits. It compares speed, acceleration and turn acceleration without changing part mass or chassis values. Its paths answer a question about those conditions, not necessarily about resource-limited flight.
 
-The [shared screen](../../../../apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte) fits the path and burn beside stacked time graphs and their cursor. A labelled track keeps one colour across all views. Each graph derives its scale from the data, with a symmetric axis for signed measures; studies do not set competing scales. Moving the cursor, fitting all paths or dragging the fixed-scale path view changes only the reading, not the samples. The [parameter side sheet](../../design-system/side-sheet/spec.md) holds adjustments and Copy JSON without permanently reducing the plot area; `/lab/ds/instrument-parts` presents the instrument components.
+The [shared screen](../../../../apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte) fits the path and burn beside stacked time graphs and their cursor. A labelled track keeps one colour across all views. Each sample carries the hull heading alongside position, velocity and spin. In the path view, the line through each track's marker at the current time shows the ship's facing: it crosses the hull from port to starboard, extending equally on both sides of the marker at a right angle to the hull heading, and does not distinguish nose from tail. The hull heading, not the direction of travel, sets the line, so the line of a ship that drifts sideways does not cross its path at a right angle. A track whose source has no hull heading shows the marker without the line. Each graph derives its scale from the data, with a symmetric axis for signed measures; studies do not set competing scales. Moving the cursor, fitting all paths or dragging the fixed-scale path view changes only the reading, not the samples. The [parameter side sheet](../../design-system/side-sheet/spec.md) holds adjustments and Copy JSON without permanently reducing the plot area; `/lab/ds/instrument-parts` presents the instrument components.
 
 #### Energy comparisons
 
@@ -74,6 +74,12 @@ Feature: Motion instrument
     When they close the pane with Escape and move the time cursor
     Then focus returns to the menu button on dismissal
     And the cursor reads the existing paths with the adjusted setting intact
+
+  Scenario: Read the facing of a ship that drifts sideways
+    Given a ship drifts sideways, its hull heading at an angle to its direction of travel
+    When the designer moves the time cursor to that moment
+    Then the line through the ship's marker lies across the hull, at a right angle to the hull heading
+    And the line does not cross the path at a right angle
 
   Scenario: Inspect an energy deficit without enabling paid ignition
     Given a ship crosses a region where consumption exceeds collection

@@ -14,12 +14,16 @@ import {
 import { type BurnId, DT, inputAt, TOTAL_TICKS } from "./burns";
 import type { ExperimentProperties, InstrumentVehicle } from "./config";
 
-/** One calculated moment: position, velocity, and turn rate in °/s. */
+/**
+ * One calculated moment: position, velocity, hull heading in degrees (0 faces
+ * +x, the simulation's `rotation`), and turn rate in °/s.
+ */
 export type Sample = {
   x: number;
   y: number;
   vx: number;
   vy: number;
+  heading: number;
   spin: number;
   ignitionEnergy?: number;
 };
@@ -81,6 +85,7 @@ export function calculate(
       y: ship.pos.y,
       vx: ship.vel.x,
       vy: ship.vel.y,
+      heading: (ship.rotation * 180) / Math.PI,
       spin: (motion.velocity * 180) / Math.PI,
       ignitionEnergy,
     });

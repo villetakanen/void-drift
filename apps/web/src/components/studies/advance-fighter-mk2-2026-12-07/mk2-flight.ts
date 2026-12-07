@@ -114,6 +114,7 @@ export function flyFitting(fitting: Mk2Fitting, burn: BurnId): Sample[] {
       y: ship.pos.y,
       vx: ship.vel.x,
       vy: ship.vel.y,
+      heading: (ship.rotation * 180) / Math.PI,
       spin: (spin * 180) / Math.PI,
     });
   record();

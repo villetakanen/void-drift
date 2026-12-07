@@ -38,6 +38,7 @@ function expectSame(loadout: FlightLoadout, outlets: Outlet[], ipm: number) {
       expect(Math.abs(s.vx - game[i].vx)).toBeLessThan(1e-9);
       expect(Math.abs(s.vy - game[i].vy)).toBeLessThan(1e-9);
       expect(Math.abs(s.spin - game[i].spin)).toBeLessThan(1e-9);
+      expect(Math.abs(s.heading - game[i].heading)).toBeLessThan(1e-9);
     }
   }
 }
