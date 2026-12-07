@@ -18,6 +18,10 @@ without making either consumer the source for the other.
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/cockpits/index.ts`, `packages/design-system/src/cockpits/daehan.svg`, `packages/design-system/src/cockpits/aegis.svg`, `packages/design-system/src/cockpits/aegis-advance-mk2.svg`, `packages/design-system/src/cockpits/lhi.svg`
+
+**Usage:** [/lab/ds/cockpits](../../../../packages/design-system-docs/src/content/cockpits.mdx)
+
 ### Architecture
 
 The [Design system](../spec.md) owns the standalone SVG masters and the

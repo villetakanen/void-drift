@@ -19,6 +19,10 @@ the same 8px vertical and 16px horizontal padding. Broader adoption requires a s
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/PageHeader.svelte`
+
+**Usage:** [/lab/ds/page-header](../../../../packages/design-system-docs/src/content/page-header.mdx)
+
 ### Architecture
 
 `packages/design-system/src/PageHeader.svelte` owns the semantic header, home-linked

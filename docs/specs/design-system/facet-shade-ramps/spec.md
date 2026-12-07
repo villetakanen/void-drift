@@ -15,6 +15,10 @@ Artists need to compare and reuse shared shades without opening ShipCAD.
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/styles/facet-shade-ramps.css`
+
+**Usage:** [/lab/ds/lch-colour-scales](../../../../packages/design-system-docs/src/content/lch-colour-scales.mdx)
+
 ### Shade stops and naming
 
 Every ramp uses these 11 named stops in darkest-to-lightest order: `01`, `05`, `10`, `20`, `30`, `40`, `50`, `60`, `70`, `80`, `95`. Shade token names carry their stop labels, and consumers preserve the ramp order.

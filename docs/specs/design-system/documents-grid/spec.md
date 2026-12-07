@@ -15,6 +15,10 @@ its host's available width.
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/styles/documents-grid.css`
+
+**Usage:** [/lab/ds/documents-grid](../../../../packages/design-system-docs/src/content/documents-grid.mdx)
+
 ### Architecture
 
 `packages/design-system/src/styles/documents-grid.css` owns the shared CSS component.

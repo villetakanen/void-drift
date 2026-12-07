@@ -15,9 +15,13 @@ verified:
 
 ## Blueprint
 
+**Contract:** `packages/design-system-docs/src/components/TokenTable.astro`
+
+**Usage:** [/lab/ds/token-table](../../../../packages/design-system-docs/src/content/token-table.mdx)
+
 TokenTable is a reusable documentation table with one row per token and columns for its name, value and description.
 
-Its published MDX reference is at `/lab/ds/token-table` under [Helpers](../documentation-layout/spec.md#architecture).
+Its published usage page appears under [Helpers](../documentation-layout/spec.md#architecture).
 
 ## Scenarios
 

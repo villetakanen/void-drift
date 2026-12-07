@@ -12,14 +12,17 @@ verified: []
 
 Choice controls let players and Lab users select a value or enable a setting.
 Their names describe their task, even when they share a cut-corner appearance.
-The canonical examples are `/lab/ds/choices`; the comparison with content-owning
-Tabs is `/lab/ds/tabs`.
+The comparison with content-owning Tabs is `/lab/ds/tabs`.
 
 The [ShipCAD cockpit selector](../../shipCAD/editor/mesh-selection/tool-options/spec.md#cockpit-options)
 uses the wrapped rendition to keep long names such as `Aegis/Advance Mk.2`
 readable in the Layers pane.
 
 ## Blueprint
+
+**Contract:** `packages/design-system/src/SegmentedControl.svelte`, `packages/design-system/src/Switch.svelte`
+
+**Usage:** [/lab/ds/choices](../../../../packages/design-system-docs/src/content/choices.mdx)
 
 ### Architecture
 

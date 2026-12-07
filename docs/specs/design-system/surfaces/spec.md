@@ -9,6 +9,10 @@ verified: []
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/styles/surfaces.css`, `packages/design-system/src/Dialog.svelte`
+
+**Usage:** [/lab/ds/surfaces](../../../../packages/design-system-docs/src/content/surfaces.mdx)
+
 ### Context
 
 Shared cut surfaces, panels and scrims give game and Lab interfaces consistent containment and depth.
@@ -17,7 +21,7 @@ Shared cut surfaces, panels and scrims give game and Lab interfaces consistent c
 
 **Source of truth:** `packages/design-system/src/styles/tokens.css`,
 `packages/design-system/src/styles/surfaces.css`, `packages/design-system/src/Dialog.svelte`.
-**Reference:** `/lab/ds/surfaces`. Dialog behaviour: [dialog behavior](../../game/dialogs/spec.md).
+Dialog behaviour: [dialog behavior](../../game/dialogs/spec.md).
 
 #### Corner cuts
 

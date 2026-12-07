@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-03T12:16:40Z"
+  by: "claude-code/claude-fable-5-2"
+  at: "2026-12-07T13:37:33Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-03T11:02:07Z"
+    at: "2026-12-07T13:40:18Z"
 ---
 
 # Design system
@@ -16,6 +16,14 @@ Game and tool makers need shared visual definitions to keep the HUD, menus and L
 ## Blueprint
 
 The Design system, [Lab](../lab/spec.md), [Studies](../studies/spec.md) and [ShipCAD](../shipCAD/spec.md) are sibling tools; URL nesting does not confer ownership. The Design system owns shared definitions and canonical examples; peers consume them without acquiring ownership.
+
+A component consists of three artefacts. Each answers one question and none restates another.
+
+| Artefact | Answers | Lives in |
+| --- | --- | --- |
+| Spec | Why the component exists and what it must do | `docs/specs/design-system/<name>/spec.md` |
+| Contract | What a consumer may rely on: props, variants, classes and tokens | CSS, Astro and Svelte source in `packages/design-system/src/`; documentation helpers in `packages/design-system-docs/src/components/` |
+| Usage page | How to use the component, shown running | An MDX entry in `packages/design-system-docs/src/content/`, served at `/lab/ds/<page>` |
 
 ### Architecture
 
@@ -41,11 +49,11 @@ flowchart LR
     Shell -->|owns navigation| LabRail
 ```
 
-The collection is the registry for page identity, destination, description, source classification (production or record), display order and documentation category. Each reference entry records its defining files in `defines` and its current contract section in `spec`. The [repository checks](../../../scripts/check-contracts.mjs) validate the metadata, file and section references, and shared-part coverage. No separate routing or navigation inventory enumerates the same pages.
+The collection is the registry for page identity, destination, description, source classification (production or record), display order and documentation category. Each reference entry records the contract files it covers in `defines` and the governing spec section in `spec`. The [repository checks](../../../scripts/check-contracts.mjs) validate the metadata, file and section references, and shared-part coverage. No separate routing or navigation inventory enumerates the same pages.
 
-Docs never import back into `apps/web`; the runtime library and game do not depend on docs. The [workspace boundary](../../ARCHITECTURE.md#workspace-structure) governs dependencies.
+Docs do not depend on `apps/web`: the shell passes owner examples to the [docs integration](../../../packages/design-system-docs/src/integration.mjs), and docs import them only through its `@ds-host/*` alias. The runtime library and game do not depend on docs. The [workspace boundary](../../ARCHITECTURE.md#workspace-structure) governs dependencies.
 
-| Child contract | Scope |
+| Child spec | Scope |
 | --- | --- |
 | [Side sheet](side-sheet/spec.md) | Standard tool options and instrument overlays |
 | [Page header](page-header/spec.md) | Page identity, navigation and container adaptation |
@@ -70,18 +78,18 @@ Docs never import back into `apps/web`; the runtime library and game do not depe
 
 #### Surfaces and layers
 
-The [Surfaces and layers contract](surfaces/spec.md) governs shared dialog appearance, cut surfaces, panels and scrims.
+The [Surfaces and layers spec](surfaces/spec.md) governs shared dialog appearance, cut surfaces, panels and scrims.
 
 ### Constraints
 
 - Publish Design System documentation as MDX-authored collection entries only. **Legacy standalone `.astro` documentation pages are deprecated:** they are migration inputs, not a supported publishing format or alternate authoring path. Astro still hosts the site, provides the collection and routes the docs; MDX may use `.astro` components.
-- `/lab/ds` is the canonical overview. Its main document gives a short introduction and contains no list of reference pages. Browse references in the existing grouped [Tray](documentation-layout/spec.md#architecture). Keep source-file and contract references in collection metadata and repository checks; do not surface them in replacement UI.
-- Every app-wide shared part has one canonical page at `/lab/ds/<name>`; instrument-scoped parts share one page. Every shared input and stylesheet is covered. Raise a gap in shared-part coverage instead of rebuilding the part locally.
+- `/lab/ds` is the canonical overview. Its main document gives a short introduction and contains no list of reference pages. Browse references in the existing grouped [Tray](documentation-layout/spec.md#architecture). Keep source-file and spec references in collection metadata and repository checks; do not surface them in replacement UI.
+- Exactly one usage page covers each component; a page may cover several components. A leaf spec opens its Blueprint with a `**Contract:**` line that lists the source files in its usage page's `defines`, then a `**Usage:**` line that links the page's route to its MDX entry, as in [Tray](tray/spec.md#blueprint). Every shared input and stylesheet is covered. Raise a gap in shared-part coverage instead of rebuilding the part locally.
 - Historical Design System addresses are unsupported: do not serve the docs or issue redirects at those addresses. Keep their content and live examples in the Design System layout under `/lab/ds`, with the same slugs.
 - Components and Canvas use shared token roles. Interface information uses text roles; identity, actions and selection use their matching roles. The Canvas role and typography API is framework-free. Canvas mirrors match the corresponding CSS tokens. The shell’s `theme-color` matches the CSS `--color-void` token.
 - Screens compose shared primitives; hosts own content and layout, while [game-specific artwork](colour/spec.md#game-and-status-colours) and physics values retain their game-owned definitions. Feature specs use current shared names rather than local replacements. Shared controls and stateful consumers retain their specified keyboard, pointer and touch behavior.
 - Documentation and examples are not reachable from the player entry. Study-local decisions and historical records retain their own scope. Changing appearance preserves authored data and gameplay state.
-- Changing a shared definition is design work: update the definition, this contract and its live design-system reference together.
+- Changing a shared definition is design work: update the component's spec, contract and usage page together.
 
 ## Scenarios
 
@@ -99,8 +107,15 @@ Feature: Design system
   Scenario: Check reference metadata
     Given Choices and Tray are published
     When I inspect their collection entries
-    Then Choices names the SegmentedControl and Switch source files in defines and points to their contract section in spec
-    And Tray names its current source file and contract section in the same fields
+    Then Choices names the SegmentedControl and Switch source files in defines and points to their spec section in spec
+    And Tray names its current source file and spec section in the same fields
+
+  Scenario: Find the three artefacts of a component
+    Given SegmentedControl and Switch are shared components covered by the Choices page
+    When I read the spec that governs them
+    Then its Blueprint opens with a Contract line naming both source files and a Usage line linking /lab/ds/choices to its MDX entry
+    And their source files alone define their props, variants, classes and tokens
+    And no other collection entry names either source file in defines
 
   Scenario: Publish and withdraw an MDX entry
     Given an MDX-authored entry with live examples is not required for shared-part coverage

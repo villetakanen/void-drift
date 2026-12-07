@@ -15,10 +15,14 @@ Colour roles distinguish identity, action, selection and information across CSS 
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/styles/tokens.css`, `packages/design-system/src/canvas/colors.ts`
+
+**Usage:** [/lab/ds/tokens](../../../../packages/design-system-docs/src/content/tokens.mdx)
+
 ### Architecture
 
 **Semantic roles:** `@void-drift/design-system` tokens and Canvas role mirror.
-**Role reference:** `/lab/ds/tokens`. See the [Design system](../spec.md) for its package boundary.
+See the [Design system](../spec.md) for its package boundary.
 
 Literal role values use `lch()`. Components, layouts and Canvas name a role, never a
 literal and never the palette name behind it, when rendering interface colours.

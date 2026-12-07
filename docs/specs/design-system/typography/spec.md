@@ -9,6 +9,10 @@ verified: []
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/styles/reset.css`, `packages/design-system/src/styles/typography.css`, `packages/design-system/src/styles/fonts.css`, `packages/design-system/src/canvas/typography.ts`
+
+**Usage:** [/lab/ds/typography](../../../../packages/design-system-docs/src/content/typography.mdx)
+
 ### Context
 
 Typography keeps game interfaces, Lab instruments and prose readable in distinct shared roles.
@@ -16,7 +20,7 @@ Typography keeps game interfaces, Lab instruments and prose readable in distinct
 ### Architecture
 
 **Owner:** `@void-drift/design-system` styles, fonts and Canvas typography API.
-**Documentation:** `/lab/ds/typography`. See the [Design system](../spec.md) for its package boundary.
+See the [Design system](../spec.md) for its package boundary.
 
 #### Typefaces
 

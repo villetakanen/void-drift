@@ -19,6 +19,10 @@ article destinations and title-screen return link.
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/Tray.svelte`
+
+**Usage:** [/lab/ds/tray](../../../../packages/design-system-docs/src/content/tray.mdx)
+
 Tray renders only host-supplied navigation; the host owns routing, current-page
 resolution, sizing and scrolling.
 

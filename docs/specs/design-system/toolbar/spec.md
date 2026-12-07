@@ -15,6 +15,10 @@ A view can need many tools available at once without letting the controls take o
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/Toolbar.svelte`, `packages/design-system/src/ToolRail.svelte`, `packages/design-system/src/ToolToggleRail.svelte`, `packages/design-system/src/ToolToggle.svelte`, `packages/design-system/src/ToolButton.svelte`
+
+**Usage:** [/lab/ds/toolbar](../../../../packages/design-system-docs/src/content/toolbar.mdx)
+
 A **ToolRail** selects one editing mode. A **ToolToggleRail** holds tools that turn on or off independently, any number on at once. A **ToolToggle** turns one tool on or off outside a rail, near the work it affects. A **ToolButton** runs one command each time it is activated and holds no state. The [Design system](../spec.md) shares the controls, not the workbench workflow.
 
 ### Architecture

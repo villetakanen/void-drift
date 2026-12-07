@@ -9,6 +9,10 @@ verified: []
 
 ## Blueprint
 
+**Contract:** `packages/design-system-docs/src/components/ComponentFrame.svelte`
+
+**Usage:** [/lab/ds/component-frame](../../../../packages/design-system-docs/src/content/component-frame.mdx)
+
 ### Context
 
 Component frame shows a component's own box and spacing on a design-system

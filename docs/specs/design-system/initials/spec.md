@@ -9,6 +9,10 @@ verified: []
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/Initials.svelte`
+
+**Usage:** [/lab/ds/initials](../../../../packages/design-system-docs/src/content/initials.mdx)
+
 ### Context
 
 Initials is an arcade-style entry for a player's tag: up to three letters,

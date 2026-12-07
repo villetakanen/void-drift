@@ -11,6 +11,10 @@ verified: []
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/styles/buttons.css`, `packages/design-system/src/ActionGroup.svelte`
+
+**Usage:** [/lab/ds/actions](../../../../packages/design-system-docs/src/content/actions.mdx)
+
 ### Context
 
 Commands, navigation links and fitting cards share recognizable action and availability states.

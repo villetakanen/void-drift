@@ -15,9 +15,13 @@ verified:
 
 ## Blueprint
 
+**Contract:** `packages/design-system-docs/src/components/ColorToken.astro`
+
+**Usage:** [/lab/ds/color-token](../../../../packages/design-system-docs/src/content/color-token.mdx)
+
 Color Token is a reusable documentation swatch. The named CSS custom property supplies its fill, and the property name appears beside it.
 
-Its MDX reference is at `/lab/ds/color-token` under [Helpers](../documentation-layout/spec.md#architecture).
+Its usage page appears under [Helpers](../documentation-layout/spec.md#architecture).
 
 ## Scenarios
 
