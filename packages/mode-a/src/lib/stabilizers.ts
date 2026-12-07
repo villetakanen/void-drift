@@ -1,7 +1,7 @@
 import { CRUISER } from "./cruiser";
 import { FIDDLER } from "./fiddler";
 import { FIGHTER } from "./fighter";
-import type { ShipProfileId } from "./schemas/ship-profile";
+import type { FlightLoadout } from "./schemas/loadout";
 import { SCOUT } from "./scout";
 import { WASP } from "./wasp";
 
@@ -9,14 +9,32 @@ export const STABILIZER_PLACEMENTS = {
   scout: { back: 67, inset: 38, angle: 67 },
   corvette: { back: 76, inset: 23, angle: 63 },
 } as const;
-export function lhiStabilizers(chassis: ShipProfileId) {
+const ahkAngle = (68 * Math.PI) / 180;
+export const AHK_STABILIZERS = {
+  front: { x: 15.5, y: 4, fx: -Math.cos(ahkAngle), fy: Math.sin(ahkAngle) },
+  rear: { x: 10, y: 6, fx: -Math.cos(ahkAngle), fy: Math.sin(ahkAngle) },
+} as const;
+
+export function lhiStabilizers(chassis: FlightLoadout["chassis"]) {
   return chassis === "wasp"
     ? WASP.stabilizers
     : chassis === "fiddler"
       ? FIDDLER.stabilizers
       : null;
 }
-export function stabilizerMount(chassis: ShipProfileId) {
+export function stabilizerMount(chassis: FlightLoadout["chassis"]) {
+  if (chassis === "ahk-mk1") {
+    const { x, y, fx, fy } = AHK_STABILIZERS.front;
+    const length = (62 * 40) / 56.5;
+    return {
+      x,
+      y,
+      fx,
+      fy,
+      lever: x * fy + y * fx,
+      inertiaPerMass: (length ** 2 + 40 ** 2) / 12,
+    };
+  }
   if (chassis === "wasp" || chassis === "fiddler") {
     const geometry =
       chassis === "wasp" ? WASP.stabilizers : FIDDLER.stabilizers;

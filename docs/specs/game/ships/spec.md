@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-07T07:39:45Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-07T07:52:36Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T07:40:28Z"
+    at: "2026-12-07T07:56:50Z"
 ---
 
 # Ships
@@ -41,6 +41,35 @@ A commanded engine fires only when ready and powered.
 **Energy.** A ship starts at full capacity. Installed collectors determine which energy sources it can use. Additional collectors increase collection from their source, up to the ship’s storage capacity. Life support draws energy at a constant rate. While the pilot holds thrust, the engines can use incoming charge as it arrives, up to the energy available.
 
 **Stabilizers.** Optional stabilizers default to on. Loading a fitting restores their saved setting. Built-in stabilizers stay on. Stabilizer energy draw scales with use. The fitting, available energy and turn limit bound turn assistance.
+
+### A/H-K Mk.1
+
+The A/H-K Mk.1 uses a fixed hostile build in [Gauntlet](../gauntlet/spec.md)
+and [Playground Survival](../survival/spec.md). It is not a player profile,
+loadout or store option, and never appears as the player's ship in a score
+record. The [Mk.1 pilot](../enemy-ai/ahk-mk-1/spec.md) owns its combat behaviour.
+
+Use the selected hull and fitting from the [Hunter-Killer study, sections
+02.4–02.6](../../../../apps/web/src/content/lab/studies/hunter-killer-2026-12-06.mdx).
+The hull is Fighter-width with no cockpit. The hull and spine use ADVmk.2 two
+stops lighter than the draft; the dark meshes keep the original Weapon ramp
+gunmetal stops. The fixed fitting uses two Light ions at the selected angled
+side mounts, Ion Point Defence at the port aft mount and a Drone Launcher at
+the starboard aft mount. Production ship source owns the detailed geometry.
+
+| Property | Baseline |
+| --- | --- |
+| Mass | 70 bare; 117.5 assembled |
+| Powered cruise ceiling | 375 u/s |
+| Turn cap | 195°/s |
+| Hull strength | 0.8 times base hull strength |
+| Energy capacity | 200 E |
+| Life support | 0.2 E/s |
+| Collection | 1 E/s in a planet’s gravity well; no solar collection |
+
+Both built-in nose stabilizer pairs act together. For turn assistance and
+spin braking, the appropriate outlet from each pair fires from its own mount.
+Together they draw twice the energy of one pair at the same duty.
 
 ## Scenarios
 
@@ -82,6 +111,13 @@ Feature: Ships
     Then the outlets assigned to that turn fire from their chassis-defined mounts to reinforce it
     When the input is released
     Then the stabilizers brake spin without reversing it
+
+  Scenario: Both Mk.1 nose pairs assist and brake
+    Given an A/H-K Mk.1 with enough energy for its stabilizers
+    When its pilot commands a turn
+    Then the outlets assigned to that turn fire from both nose pairs together
+    When the pilot releases the turn while the ship is still spinning
+    Then the braking outlets fire from both pairs together without reversing the spin
 
   Scenario: Linked drive commands
     Given a chassis with linkable aft engines and linked engines switched on

@@ -1,6 +1,7 @@
 import type { Camera, Planet, Renderer } from "@void-drift/core";
 import { Vec2 } from "@void-drift/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as buildRenderer from "./build-renderer";
 import {
   type BodyAppearance,
   drawFlightFrame,
@@ -10,6 +11,8 @@ import {
   type FlightLayerContexts,
   type FlightLayerId,
 } from "./flight-frame";
+import { createAhk } from "./gauntlet";
+import { gameSettings, Simulation } from "./simulation";
 
 // Each pass's drawing is replaced by a recorder and each layer by a recording
 // context, so the frame's own ordering, layers and camera use are under test.
@@ -107,6 +110,42 @@ const square = (half: number) => (_frame: FlightFrame, target: Planet) => ({
 });
 
 describe("flight frame", () => {
+  it("draws a live A/H-K through the common build renderer but not after departure", () => {
+    const simulation = new Simulation(gameSettings("fighter"));
+    const actor = createAhk(0);
+    actor.lifecycle = "active";
+    simulation.opponents.push(actor);
+    const draw = vi
+      .spyOn(buildRenderer, "drawBuild")
+      .mockImplementation(() => {});
+    const frame = {
+      sim: simulation,
+      camera: {
+        getViewRect: () => ({ x: -100, y: -100, width: 200, height: 200 }),
+      },
+    } as unknown as FlightFrame;
+    getPass("ship").draw(frame, bodyContext());
+    expect(draw.mock.calls.some((call) => call[1] === actor.loadout)).toBe(
+      true,
+    );
+    draw.mockClear();
+    frame.showOpponents = false;
+    getPass("ship").draw(frame, bodyContext());
+    expect(draw.mock.calls.some((call) => call[1] === actor.loadout)).toBe(
+      false,
+    );
+    frame.showOpponents = true;
+    getPass("ship").draw(frame, bodyContext());
+    expect(draw.mock.calls.some((call) => call[1] === actor.loadout)).toBe(
+      true,
+    );
+    draw.mockClear();
+    actor.lifecycle = "departed";
+    getPass("ship").draw(frame, bodyContext());
+    expect(draw.mock.calls.some((call) => call[1] === actor.loadout)).toBe(
+      false,
+    );
+  });
   it("copies the finalized FX image once after the aperture cut and omits the copy during history replay", () => {
     const { calls, frame } = record();
     const source = frame.layers.fx.canvas;

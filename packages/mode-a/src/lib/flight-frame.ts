@@ -13,6 +13,7 @@ import {
   drawNonEngineFitting,
 } from "./build-renderer";
 import { DRONE_SEAT, drawDrone } from "./drone-art";
+import { isLiveGauntletActor } from "./gauntlet";
 import type { FlightFx } from "./gravity-fold-fx";
 import {
   drawPlasmaRifleCharge,
@@ -113,6 +114,8 @@ export interface FlightFrame {
   fx: FlightFx;
   /** The stock ship drawn when the simulation carries no loadout. */
   stockShip?: Exclude<ShipProfileId, "fiddler">;
+  /** Hide prepared opponents until the host presents their arrival. */
+  showOpponents?: boolean;
   /** Game time the light surface decays by; the simulation's own by default. */
   lightTime?: number;
   /** Extra emission stamped into the light surface, such as the countdown. */
@@ -267,7 +270,7 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
     space: "world",
     draws: "The fitted build, or the stock ship",
     source: "packages/mode-a/src/lib/build-renderer.ts",
-    draw: ({ renderer, sim, stockShip, camera }, ctx) => {
+    draw: ({ renderer, sim, stockShip, camera, showOpponents }, ctx) => {
       const view = camera.getViewRect();
       const fittingPainter = (
         combat: SalvageSystem | undefined,
@@ -344,7 +347,7 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
       } else if (stockShip)
         renderer.drawShip(sim.ship, sim.settings.profile.tint, stockShip);
       for (const opponent of sim.opponents)
-        if (opponent.lifecycle !== "destroyed") {
+        if (showOpponents !== false && isLiveGauntletActor(opponent)) {
           drawBuild(
             ctx,
             opponent.loadout,

@@ -16,7 +16,7 @@ function ionCombatLoadout() {
 }
 
 describe("Gauntlet flight and combat", () => {
-  it("issues seven independent enemies on the seeded ten-second schedule", () => {
+  it("opens with the Mk.1 and issues seven Scouts from 10 to 70 seconds", () => {
     const sim = new Simulation({
       ...gameSettings("fighter"),
       mode: "gauntlet",
@@ -24,27 +24,33 @@ describe("Gauntlet flight and combat", () => {
       seed: 73,
     });
     expect(sim.opponents).toHaveLength(1);
-    expect(sim.opponents.map((actor) => actor.id)).toEqual(["pirate-1"]);
+    expect(sim.opponents.map((actor) => [actor.id, actor.kind])).toEqual([
+      ["ahk-mk1", "ahk-mk1"],
+    ]);
+    sim.star.pos.set(10000, 10000);
+    sim.planets.length = 0;
     sim.start();
-    sim.opponents[0].resources.hull = 0;
-    sim.step(still);
-    expect(sim.opponents[0].lifecycle).toBe("destroyed");
-    expect(sim.gauntletResult).toBeNull();
-    for (let wave = 2; wave <= 7; wave++) {
-      sim.ticks = (wave - 1) * 600 - 2;
-      sim.step(still);
-      expect(sim.opponents).toHaveLength(wave - 1);
+    for (let wave = 1; wave <= 7; wave++) {
+      sim.ticks = wave * 600 - 2;
       sim.step(still);
       expect(sim.opponents).toHaveLength(wave);
-      expect(sim.opponents[wave - 1].id).toBe(`pirate-${wave}`);
-      sim.opponents[wave - 1].resources.hull = 0;
+      sim.step(still);
+      expect(sim.opponents).toHaveLength(wave + 1);
+      expect([sim.opponents[wave].id, sim.opponents[wave].kind]).toEqual([
+        `pirate-${wave}`,
+        "scout",
+      ]);
     }
-    expect(new Set(sim.opponents.map((actor) => actor.combat)).size).toBe(7);
+    expect(new Set(sim.opponents.map((actor) => actor.combat)).size).toBe(8);
+    expect(sim.opponents[0].lifecycle).not.toBe("destroyed");
     sim.opponents.slice(1).forEach((actor) => {
       actor.resources.hull = 0;
     });
     sim.step(still);
-    expect(sim.gauntletResult?.winner).toBe("player");
+    expect(sim.gauntletResult).toMatchObject({
+      winner: "player",
+      scoutsDestroyed: 0,
+    });
   });
 
   it("freezes the schedule while stopped and reproduces cleared arrivals", () => {
@@ -70,6 +76,39 @@ describe("Gauntlet flight and combat", () => {
       ).toBeGreaterThan(spawn.radius + sim.ship.radius);
     }
     expect(a.opponents[1].ship.pos).toEqual(b.opponents[1].ship.pos);
+    for (let wave = 2; wave <= 7; wave++) {
+      for (const sim of [a, b]) {
+        sim.ticks = wave * 600 - 1;
+        sim.step(still);
+      }
+      const shape = (sim: Simulation) => {
+        const actor = sim.opponents[wave];
+        return [
+          actor.id,
+          actor.kind,
+          actor.ship.pos,
+          actor.ship.vel,
+          actor.ship.rotation,
+        ];
+      };
+      expect(shape(a)).toEqual(shape(b));
+    }
+  });
+
+  it("records the player's own cause and zero Scout kills on an early defeat", () => {
+    const sim = new Simulation({
+      ...gameSettings("fighter"),
+      mode: "gauntlet",
+      arrival: false,
+    });
+    sim.start();
+    sim.ship.pos.set(sim.star.pos.x, sim.star.pos.y);
+    sim.step(still);
+    expect(sim.gauntletResult).toMatchObject({
+      winner: "pirate",
+      scoutsDestroyed: 0,
+    });
+    expect(sim.state.deathCause).toBe("STAR");
   });
 
   it("lets pirates fire during player entry and Off, while Auto permits both player ion weapons", () => {
@@ -85,7 +124,11 @@ describe("Gauntlet flight and combat", () => {
     sim.ship.pos.set(2140, 540);
     sim.ship.vel.set(0, 0);
     sim.ship.rotation = Math.PI;
-    const pirate = sim.opponents[0];
+    sim.start();
+    sim.ticks = 599;
+    sim.step(still);
+    const pirate = sim.opponents[1];
+    if (pirate.kind !== "scout") throw new Error("Expected Scout");
     pirate.ship.pos.set(2020, 540);
     pirate.ship.vel.set(0, 0);
     pirate.ship.rotation = 0;
@@ -150,7 +193,10 @@ describe("Gauntlet flight and combat", () => {
     });
     sim.star.pos.set(10000, 10000);
     sim.planets.length = 0;
-    const pirate = sim.opponents[0];
+    sim.start();
+    sim.ticks = 599;
+    sim.step(still);
+    const pirate = sim.opponents[1];
     pirate.resources.power = 1;
     const fire = vi.spyOn(pirate.combat, "stepWeapons");
     const streams = vi.spyOn(pirate.combat, "stepPlasmaStreams");
@@ -179,11 +225,12 @@ describe("Gauntlet flight and combat", () => {
       sim.star.pos.set(10000, 10000);
       sim.planets.length = 0;
       sim.start();
-      for (let wave = 2; wave <= 7; wave++) {
-        sim.ticks = (wave - 1) * 600 - 1;
+      for (let wave = 1; wave <= 7; wave++) {
+        sim.ticks = wave * 600 - 1;
         sim.step(still);
       }
-      sim.opponents.forEach((actor, index) => {
+      sim.opponents[0].lifecycle = "destroyed";
+      sim.opponents.slice(1).forEach((actor, index) => {
         actor.lifecycle = "active";
         actor.ship.pos.set(300 + index * 150, 400);
         actor.ship.vel.set(0, 0);
@@ -202,7 +249,7 @@ describe("Gauntlet flight and combat", () => {
     }
   });
 
-  it("has the opening pilot choose a plan against the player", () => {
+  it("has the first Scout pilot choose a plan against the player", () => {
     const pilot = vi.spyOn(gauntlet, "planPirate");
     const sim = new Simulation({
       ...gameSettings("fighter"),
@@ -211,9 +258,11 @@ describe("Gauntlet flight and combat", () => {
       seed: 74,
     });
     sim.start();
+    sim.ticks = 599;
+    sim.step(still);
     for (let tick = 0; tick < 12; tick++) sim.step(still);
     const calls = pilot.mock.calls.filter(
-      (args) => args[0] === sim.opponents[0],
+      (args) => args[0] === sim.opponents[1],
     );
     expect(calls.length).toBeGreaterThan(0);
     for (const [, target] of calls) expect(target).toBe(sim.ship);
@@ -231,13 +280,16 @@ describe("Gauntlet flight and combat", () => {
     sim.start();
     sim.star.pos.set(10000, 10000);
     sim.planets.splice(0);
-    for (let wave = 2; wave <= 7; wave++) {
-      sim.opponents[wave - 2].resources.hull = 0;
-      sim.opponents[wave - 2].lifecycle = "destroyed";
-      sim.ticks = (wave - 1) * 600 - 1;
+    for (let wave = 1; wave <= 7; wave++) {
+      if (wave > 1) {
+        sim.opponents[wave - 1].resources.hull = 0;
+        sim.opponents[wave - 1].lifecycle = "destroyed";
+      }
+      sim.ticks = wave * 600 - 1;
       sim.step(still);
     }
-    const pirate = sim.opponents[6];
+    const pirate = sim.opponents[7];
+    if (pirate.kind !== "scout") throw new Error("Expected Scout");
     pirate.lifecycle = "active";
     sim.ship.pos.set(780, 700);
     sim.ship.vel.set(0, 0);
@@ -260,10 +312,101 @@ describe("Gauntlet flight and combat", () => {
     sim.step(still);
     expect(sim.salvage?.ionDischarges).toBeGreaterThan(0);
     expect(pirate.combat.ionDischarges).toBeGreaterThan(0);
-    expect(sim.gauntletResult?.winner).toBe("mutual");
+    expect(sim.gauntletResult).toMatchObject({
+      winner: "mutual",
+      scoutsDestroyed: 1,
+    });
     expect(sim.state.status).toBe("GAME_OVER");
     expect(sim.state.resources.hull).toBe(0);
     expect(pirate.resources.hull).toBe(0);
+  });
+
+  it.each([1, 100])(
+    "only allows a player surviving earlier damage to ram (hull %i)",
+    (hull) => {
+      const sim = new Simulation({
+        ...gameSettings("fighter"),
+        mode: "gauntlet",
+        arrival: false,
+      });
+      sim.star.pos.set(10000, 10000);
+      sim.planets.length = 0;
+      sim.start();
+      const actor = sim.opponents[0];
+      actor.ship.pos.set(800, 700);
+      actor.ship.vel.set(0, 0);
+      sim.ship.pos.set(1200, 700);
+      sim.ship.vel.set(0, 0);
+      sim.state.resources.hull = hull;
+      const before = actor.resources.hull;
+      sim.droneFlight.waves.push({
+        carrierId: -1,
+        x: 0,
+        y: 0,
+        id: 1,
+        time: 100,
+        hit: new Set(),
+      });
+      let calls = 0;
+      vi.spyOn(sim.droneFlight, "resolve").mockImplementation(
+        (_dt, _start, roster, _star, _planets, damage) => {
+          if (calls++ !== 0) return;
+          const player = roster[0];
+          if (!player) throw new Error("Missing player body");
+          damage(player, 1, -1);
+          sim.ship.pos.set(
+            actor.ship.pos.x + actor.ship.radius + sim.ship.radius - 1,
+            actor.ship.pos.y,
+          );
+          sim.ship.vel.set(0, 0);
+        },
+      );
+      sim.step(still);
+      if (hull === 1) expect(actor.resources.hull).toBe(before);
+      else expect(actor.resources.hull).toBeLessThan(before);
+    },
+  );
+
+  it("finishes in-flight damage after a STAR landing and retains the cause", () => {
+    const sim = new Simulation({
+      ...gameSettings("fighter"),
+      mode: "gauntlet",
+      arrival: false,
+    });
+    sim.planets.length = 0;
+    sim.start();
+    sim.ticks = 599;
+    sim.step(still);
+    const scout = sim.opponents[1];
+    scout.ship.pos.set(1500, 800);
+    scout.ship.vel.set(0, 0);
+    sim.ship.pos.set(960, 540);
+    sim.ship.vel.set(0, 0);
+    const before = scout.resources.hull;
+    sim.droneFlight.waves.push({
+      carrierId: -1,
+      x: 0,
+      y: 0,
+      id: 1,
+      time: 100,
+      hit: new Set(),
+    });
+    let calls = 0;
+    vi.spyOn(sim.droneFlight, "resolve").mockImplementation(
+      (_dt, _start, roster, _star, _planets, damage) => {
+        if (++calls !== 3) return;
+        const body = roster[2];
+        if (!body) throw new Error("Missing Scout body");
+        damage(body, 3, -1);
+      },
+    );
+    const shots = sim.salvage?.ionDischarges;
+    sim.step(still);
+    expect(calls).toBe(4);
+    expect(scout.resources.hull).toBeLessThan(before);
+    expect(sim.salvage?.ionDischarges).toBe(shots);
+    expect(sim.state.deathCause).toBe("STAR");
+    expect(sim.gauntletResult?.winner).toBe("pirate");
   });
 
   it("advances shared planet time once per world step", () => {
@@ -289,7 +432,10 @@ describe("Gauntlet flight and combat", () => {
       mode: "gauntlet",
       seed: 812,
     });
-    const actor = sim.opponents[0];
+    sim.start();
+    sim.ticks = 599;
+    sim.step(still);
+    const actor = sim.opponents[1];
     actor.ship.pos.set(960 + 1180, 540);
     actor.ship.vel.set(475, 365);
     actor.ship.rotation = Math.atan2(365, 475) + Math.PI / 2;
@@ -321,7 +467,11 @@ describe("Gauntlet flight and combat", () => {
       arrival: true,
       seed: 913,
     });
-    const actorsBefore = sim.opponents.map((pirate) => ({
+    sim.start();
+    sim.ticks = 599;
+    sim.step(still);
+    const scouts = sim.opponents.filter((actor) => actor.kind === "scout");
+    const actorsBefore = scouts.map((pirate) => ({
       pos: { x: pirate.ship.pos.x, y: pirate.ship.pos.y },
       vel: { x: pirate.ship.vel.x, y: pirate.ship.vel.y },
       resources: { ...pirate.resources },
@@ -347,16 +497,16 @@ describe("Gauntlet flight and combat", () => {
       x: planet.pos.x,
       y: planet.pos.y,
     }));
-    const plans = sim.opponents.map((pirate) =>
+    const plans = scouts.map((pirate) =>
       planPirate(pirate, sim.ship, sim.star, sim.planets, sim.settings.ion),
     );
     expect(
-      sim.opponents.map((pirate) =>
+      scouts.map((pirate) =>
         planPirate(pirate, sim.ship, sim.star, sim.planets, sim.settings.ion),
       ),
     ).toEqual(plans);
     expect(
-      sim.opponents.map((pirate) => ({
+      scouts.map((pirate) => ({
         pos: { x: pirate.ship.pos.x, y: pirate.ship.pos.y },
         vel: { x: pirate.ship.vel.x, y: pirate.ship.vel.y },
         resources: pirate.resources,

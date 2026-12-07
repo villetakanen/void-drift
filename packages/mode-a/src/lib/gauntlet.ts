@@ -10,6 +10,7 @@ import {
   Vec2,
 } from "@void-drift/core";
 import type { z } from "zod";
+import { type AhkObjective, updateAhkObjective } from "./ahk-objective";
 import {
   applyBuildEngines,
   buildDrain,
@@ -35,28 +36,27 @@ import {
   type AssembledIonSettings,
 } from "./schemas/ion";
 import {
+  AHK_LOADOUT,
   buildStats,
   defaultLoadout,
+  type FlightLoadout,
   type FlightParts,
-  LIFE_SUPPORT_DRAIN,
   type Loadout,
   LoadoutSchema,
   PARTS,
 } from "./schemas/loadout";
 import { planScout } from "./scout-pilot";
-import { scoutFlightProfile } from "./scout-predictor";
 
 export type GauntletLifecycle = z.infer<typeof GauntletLifecycleSchema>;
 export const GAUNTLET_SHIP_CONTACT = { restitution: 0.25, damage: 5 } as const;
-export interface GauntletActor {
+interface GauntletActorCommon {
   id: z.infer<typeof GauntletActorIdSchema>;
-  objective: EnemyObjective;
   fissionReadyAt: FissionTick["readyAt"];
   readonly stats: ReturnType<typeof buildStats>;
   allegiance: "hostile";
   lifecycle: GauntletLifecycle;
   ship: GameObject;
-  loadout: Loadout;
+  loadout: FlightLoadout;
   resources: Resources;
   engineTimers: Record<string, number>;
   angularMotion: { velocity: number };
@@ -68,9 +68,29 @@ export interface GauntletActor {
   combat: SalvageSystem;
 }
 
+export type GauntletActor = GauntletActorCommon &
+  (
+    | {
+        kind: "scout";
+        name: "Scout";
+        objective: EnemyObjective;
+        loadout: Loadout;
+      }
+    | {
+        kind: "ahk-mk1";
+        name: "A/H-K Mk.1";
+        objective: AhkObjective;
+        loadout: typeof AHK_LOADOUT;
+      }
+  );
+
+export function isLiveGauntletActor(actor: GauntletActor): boolean {
+  return actor.lifecycle !== "destroyed" && actor.lifecycle !== "departed";
+}
+
 export interface MountedActorState {
   ship: GameObject;
-  loadout: Loadout;
+  loadout: FlightLoadout;
   resources: Resources;
   engineTimers: Record<string, number>;
   angularMotion: { velocity: number };
@@ -97,13 +117,17 @@ export function stepMountedActor(
   advancePlanets = true,
   stats = buildStats(actor.loadout, parts),
   fission?: FissionTick,
+  onBoundary?: (ship: GameObject) => boolean,
+  onDepleted?: () => void,
 ): MountedStepResult {
   const distance = Math.hypot(
     actor.ship.pos.x - star.pos.x,
     actor.ship.pos.y - star.pos.y,
   );
   const solar = solarCharge(distance, star, stats.coils);
-  const supplied = actor.resources.power + (solar - LIFE_SUPPORT_DRAIN) * dt;
+  const supplied =
+    actor.resources.power + (solar - stats.lifeSupportDrain) * dt;
+  if (!practice && supplied <= 0) onDepleted?.();
   const source = gravitySource(actor.ship, planets);
   const gravityDirection = source
     ? Math.atan2(
@@ -135,7 +159,7 @@ export function stepMountedActor(
       stats.mass,
       parts,
     ) -
-      LIFE_SUPPORT_DRAIN) *
+      stats.lifeSupportDrain) *
       dt,
   );
   const spent = practice ? requested : Math.min(available, requested);
@@ -182,6 +206,7 @@ export function stepMountedActor(
     600,
     ENGINE_CUTOFF,
     advancePlanets,
+    onBoundary,
   );
   return {
     solarCollected: solar * dt,
@@ -204,11 +229,35 @@ export function createPirate(
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
   id: GauntletActor["id"] = "pirate-1",
 ): GauntletActor {
+  return createActor("scout", angle, seed, ion, id);
+}
+
+export function createAhk(
+  angle: number,
+  seed = 1,
+  ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
+): GauntletActor & { kind: "ahk-mk1" } {
+  return createActor(
+    "ahk-mk1",
+    angle,
+    seed,
+    ion,
+    "ahk-mk1",
+  ) as GauntletActor & { kind: "ahk-mk1" };
+}
+
+function createActor(
+  kind: "scout" | "ahk-mk1",
+  angle: number,
+  seed: number,
+  ion: AssembledIonSettings,
+  id: GauntletActor["id"],
+): GauntletActor {
   const allegiance = GauntletAllegianceSchema.parse("hostile");
   if (allegiance !== "hostile")
     throw new Error("Pirate allegiance schema mismatch");
-  const loadout = pirateLoadout();
-  const { stats } = scoutFlightProfile(loadout, ion);
+  const loadout = kind === "scout" ? pirateLoadout() : AHK_LOADOUT;
+  const stats = buildStats(loadout);
   const radius = buildCollisionRadius(loadout);
   const emitters = buildPlumeEmitters(loadout);
   const combat = new SalvageSystem(loadout, seed, ion);
@@ -220,18 +269,14 @@ export function createPirate(
     radius,
   };
   ship.vel.set(600 * Math.cos(ship.rotation), 600 * Math.sin(ship.rotation));
-  return {
+  const common = {
     id: GauntletActorIdSchema.parse(id),
-    objective: "pursue",
     fissionReadyAt: {},
-    get stats() {
-      return scoutFlightProfile(this.loadout, ion).stats;
-    },
     allegiance,
     lifecycle: GauntletLifecycleSchema.parse("arriving"),
     ship,
     loadout,
-    resources: { hull: 100, power: stats.capacity },
+    resources: { hull: 100 * stats.hullMultiplier, power: stats.capacity },
     engineTimers: {},
     angularMotion: { velocity: 0 },
     engineOutput: { left: 0, right: 0, aft: [0], stabilizers: [0, 0] },
@@ -241,6 +286,31 @@ export function createPirate(
     weaponEvents: [],
     combat,
   };
+  let fittedBuild = loadout;
+  let fittedStats = stats;
+  return kind === "scout"
+    ? {
+        ...common,
+        kind,
+        name: "Scout",
+        objective: "pursue",
+        loadout: loadout as Loadout,
+        get stats() {
+          if (fittedBuild !== this.loadout) {
+            fittedBuild = this.loadout;
+            fittedStats = buildStats(fittedBuild);
+          }
+          return fittedStats;
+        },
+      }
+    : {
+        ...common,
+        kind,
+        name: "A/H-K Mk.1",
+        objective: "attack",
+        loadout: AHK_LOADOUT,
+        stats,
+      };
 }
 
 export type PilotCommand = {
@@ -264,6 +334,9 @@ export function stepGauntletActor(
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
   fission?: Omit<FissionTick, "readyAt">,
 ) {
+  if (!isLiveGauntletActor(actor)) return;
+  if (actor.kind === "ahk-mk1" && actor.resources.power <= 0)
+    actor.objective = "depart";
   stepMountedActor(
     actor,
     input,
@@ -275,16 +348,42 @@ export function stepGauntletActor(
     false,
     PARTS,
     false,
-    scoutFlightProfile(actor.loadout, ion).stats,
+    actor.stats,
     fission && { ...fission, readyAt: actor.fissionReadyAt },
+    () => {
+      if (actor.kind !== "ahk-mk1") return false;
+      if (actor.resources.power <= 0) actor.objective = "depart";
+      if (actor.objective !== "depart") return false;
+      actor.lifecycle = GauntletLifecycleSchema.parse("departed");
+      return true;
+    },
+    () => {
+      if (actor.kind === "ahk-mk1") actor.objective = "depart";
+    },
   );
+  if (actor.kind === "ahk-mk1" && actor.resources.power <= 0)
+    actor.objective = "depart";
 }
 
 const scoutCapabilities = EnemyCapabilitiesSchema.parse({
   solarRecovery: true,
 });
 
-export function updateEnemyObjective(actor: GauntletActor) {
+export function updateEnemyObjective(
+  actor: GauntletActor,
+  airborneDrones = 0,
+  planets: readonly Planet[] = [],
+) {
+  if (actor.kind === "ahk-mk1") {
+    actor.objective = updateAhkObjective({
+      priorObjective: actor.objective,
+      energy: actor.resources.power,
+      capacity: actor.stats.capacity,
+      airborneDrones,
+      inPlanetaryWell: !!gravitySource(actor.ship, planets),
+    });
+    return actor.objective;
+  }
   return updateEnemyObjectiveForCapacity(
     actor,
     actor.stats.capacity,
@@ -308,6 +407,7 @@ export function planPirate(
   planets: Planet[],
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
 ): PiratePilotPlan {
+  if (actor.kind !== "scout") throw new Error("planPirate requires a Scout");
   return planScout(actor, target, star, planets, ion);
 }
 

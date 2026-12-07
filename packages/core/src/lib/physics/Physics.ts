@@ -485,6 +485,7 @@ export function updateShip(
   engineSpeedScale: number | null = null,
   engineCutoff: number | null = null,
   advancePlanetOrbits = true,
+  onBoundary?: (ship: GameObject) => boolean,
 ) {
   // 1. Rotation & Variable Thrust (Differential)
   // Left Engine -> Rotate Right + 50% Thrust
@@ -615,7 +616,7 @@ export function updateShip(
 
   // 7. Wrapping (Circular Arena)
   const wrapped = antipodalWrap(ship.pos.x, ship.pos.y, width / 2, height / 2);
-  if (wrapped) {
+  if (wrapped && !onBoundary?.(ship)) {
     ship.pos.x = wrapped.x;
     ship.pos.y = wrapped.y;
   }

@@ -21,6 +21,7 @@ import {
   weaponPose,
 } from "./build-renderer";
 import { DroneLight } from "./drone-fx";
+import { isLiveGauntletActor } from "./gauntlet";
 import {
   drawPlasmaEruption,
   drawPlasmaSpew,
@@ -143,7 +144,7 @@ export class FlightFx {
     sim.plume.stamp(ctx, this.pass);
     stampHeatBand(ctx, this.pass, sim.ship, sim.airSample);
     for (const opponent of sim.opponents)
-      if (opponent.lifecycle !== "destroyed") {
+      if (isLiveGauntletActor(opponent)) {
         opponent.plume.stamp(ctx, this.pass);
         stampHeatBand(
           ctx,
@@ -304,7 +305,7 @@ export class FlightFx {
     drawIonCannonLight(ctx, sim);
     drawHeatGlow(ctx, sim.ship, sim.airSample);
     for (const opponent of sim.opponents)
-      if (opponent.lifecycle !== "destroyed") {
+      if (isLiveGauntletActor(opponent)) {
         opponent.plume.drawCharge(ctx);
         drawHeatGlow(
           ctx,

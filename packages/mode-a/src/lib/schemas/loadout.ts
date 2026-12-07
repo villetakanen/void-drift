@@ -139,8 +139,14 @@ export const ChassisSchema = z.object({
   releaseClass: ReleaseClassSchema,
   mass: z.number().positive(),
   baseSpeed: z.number().finite().positive(),
-  hull: z.number().int().positive(),
+  hull: z.number().int().nonnegative(),
   aft: z.number().int().nonnegative(),
+  baseCapacity: z.number().positive().default(100),
+  baseSolar: z.number().nonnegative().default(1),
+  lifeSupportDrain: z.number().positive().default(LIFE_SUPPORT_DRAIN),
+  gravityGeneration: z.number().nonnegative().default(0),
+  maxTurn: z.number().positive().optional(),
+  hullMultiplier: z.number().positive().default(1),
   angle: z.number().nonnegative(),
   arm: z.number().nonnegative(),
   sideX: z.number().default(0),
@@ -215,6 +221,29 @@ export const CHASSIS = {
     slotLinkLines: { right: -56 },
   }),
 };
+/** Flight-only hostile chassis; it is deliberately absent from the player catalog. */
+export const AHK_CHASSIS = Object.freeze(
+  ChassisSchema.parse({
+    releaseClass: "preview",
+    mass: 70,
+    baseSpeed: 359,
+    hull: 0,
+    aft: 2,
+    angle: 35,
+    arm: 11,
+    sideX: -14.5,
+    length: (62 * 40) / 56.5,
+    width: 40,
+    slotLinkLines: {},
+    baseCapacity: 200,
+    baseSolar: 0,
+    lifeSupportDrain: 0.2,
+    gravityGeneration: 1,
+    maxTurn: 195,
+    hullMultiplier: 0.8,
+  }),
+);
+Object.freeze(AHK_CHASSIS.slotLinkLines);
 export const PARTS = {
   "drone-launcher": PartSchema.parse({
     id: "drone-launcher",
@@ -480,10 +509,39 @@ export const LoadoutSchema = z
       });
     }
   })
-  .transform((build) =>
+  .transform((build): typeof build =>
     lhiStabilizers(build.chassis) ? { ...build, stabilizers: true } : build,
   );
 export type Loadout = z.infer<typeof LoadoutSchema>;
+/** The hostile fitting is fixed and is not accepted by player persistence schemas. */
+export const AhkLoadoutSchema = z
+  .object({
+    version: z.literal(2),
+    chassis: z.literal("ahk-mk1"),
+    side: z.literal("ion"),
+    stabilizers: z.literal(true),
+    linkedEngines: z.literal(false),
+    hull: z.tuple([]).readonly(),
+    aft: z
+      .tuple([z.literal("ion-point-defence"), z.literal("drone-launcher")])
+      .readonly(),
+  })
+  .strict()
+  .readonly();
+export const FlightLoadoutSchema = z.union([LoadoutSchema, AhkLoadoutSchema]);
+export type FlightLoadout = z.infer<typeof FlightLoadoutSchema>;
+export const AHK_LOADOUT = AhkLoadoutSchema.parse({
+  version: 2,
+  chassis: "ahk-mk1",
+  side: "ion",
+  stabilizers: true,
+  linkedEngines: false,
+  hull: [],
+  aft: ["ion-point-defence", "drone-launcher"],
+});
+export function flightChassis(build: FlightLoadout) {
+  return build.chassis === "ahk-mk1" ? AHK_CHASSIS : CHASSIS[build.chassis];
+}
 export function defaultLoadout(chassis: Loadout["chassis"]): Loadout {
   return LoadoutSchema.parse({
     version: 2,
@@ -539,7 +597,7 @@ export function defaultBuildStore(): z.infer<typeof BuildStoreSchema> {
   return { ...defaultBuilds(), activeChassis: "wasp" as const };
 }
 /** Every fitted part, one entry per mount: the Wasp has one side mount, other chassis two. */
-export function fittedParts(build: Loadout): PartId[] {
+export function fittedParts(build: FlightLoadout): PartId[] {
   const ids =
     build.chassis === "wasp"
       ? [build.side, ...build.hull]
@@ -553,14 +611,15 @@ export function isScoredEligible(build: Loadout): boolean {
     fittedParts(build).every((id) => PARTS[id].releaseClass === "scored")
   );
 }
-export function buildStats(build: Loadout, parts: FlightParts = PARTS) {
-  const chassis = CHASSIS[build.chassis];
+export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
+  const chassis = flightChassis(build);
   const isWasp = build.chassis === "wasp";
-  const lhi = lhiStabilizers(build.chassis);
+  const lhi =
+    build.chassis === "ahk-mk1" ? null : lhiStabilizers(build.chassis);
   const ids = fittedParts(build);
   let mass = chassis.mass,
-    capacity = 100,
-    coils = 1,
+    capacity = chassis.baseCapacity,
+    coils = chassis.baseSolar,
     engineDraw = 0;
   let installedEngineContribution = 0;
   const engineCounts = new Map<PartId, number>();
@@ -581,7 +640,10 @@ export function buildStats(build: Loadout, parts: FlightParts = PARTS) {
     contribution: count * parts[id].speedContribution,
   }));
   if (lhi || build.stabilizers)
-    engineDraw += PARTS.ion.draw * STABILIZER_ENERGY;
+    engineDraw +=
+      PARTS.ion.draw *
+      STABILIZER_ENERGY *
+      (build.chassis === "ahk-mk1" ? 2 : 1);
   const side = parts[build.side];
   const angle = (chassis.angle * Math.PI) / 180;
   const aftThrust = build.aft.reduce(
@@ -607,10 +669,14 @@ export function buildStats(build: Loadout, parts: FlightParts = PARTS) {
     capacity,
     coils,
     engineDraw,
-    drain: LIFE_SUPPORT_DRAIN + engineDraw,
+    lifeSupportDrain: chassis.lifeSupportDrain,
+    gravityGeneration: chassis.gravityGeneration,
+    maxTurn: chassis.maxTurn,
+    hullMultiplier: chassis.hullMultiplier,
+    drain: chassis.lifeSupportDrain + engineDraw,
     acceleration,
     turnRate,
-    endurance: capacity / LIFE_SUPPORT_DRAIN,
-    fullEndurance: capacity / (LIFE_SUPPORT_DRAIN + engineDraw),
+    endurance: capacity / chassis.lifeSupportDrain,
+    fullEndurance: capacity / (chassis.lifeSupportDrain + engineDraw),
   };
 }

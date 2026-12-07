@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-07T07:10:14Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-07T07:54:47Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T07:12:39Z"
+    at: "2026-12-07T07:56:50Z"
 ---
 
 # Gauntlet
@@ -40,10 +40,13 @@ phases. The [star profile](../world/star/spec.md) governs the size-dependent
 appearance, fields and World HUD denomination.
 
 The shared countdown shows `3`, `2`, `1`, then `FIGHT` in space purple.
-The first simulation tick at `FIGHT` starts the encounter clock. Pause freezes
-it. The simulation tracks issued arrivals independently of the living enemy
-count. The run seed and arrival index determine each entry, with clearance
-from all live bodies.
+The first simulation tick at `FIGHT` starts the encounter clock and admits
+one [A/H-K Mk.1](../ships/spec.md#ah-k-mk1). The seven Scouts follow one at a
+time: the first Scout arrives one configured reinforcement interval after
+`FIGHT`, and each remaining Scout arrives one interval after the previous
+arrival. Pause freezes the encounter clock. The simulation tracks issued
+arrivals independently of the living enemy count. The run seed and arrival
+index determine each entry, with clearance from all live bodies.
 
 ### Combat
 
@@ -62,14 +65,20 @@ unchanged.
 
 Gauntlet resolves all damage for the tick before ending the encounter. The
 roster is cleared when the simulation has issued every scheduled arrival and
-all opponents required for victory are defeated. The A/H-K Mk.1 is optional
-for victory.
+all seven Scouts are defeated, regardless of what destroys them. Destroying
+the A/H-K Mk.1 does not contribute to clearing the roster.
 
 | At the end of the tick | Result |
 | --- | --- |
 | The player survives and the roster is cleared | Victory |
 | The player dies on the tick that clears the roster | Mutual destruction |
 | The player dies before the roster is cleared | Defeat |
+
+Each run starts with a count of zero Scouts destroyed by the player. Count
+a Scout once, only if a player weapon or a ram involving the player deals
+the finishing damage. Do not count enemy or environmental kills, even if
+the player damaged the Scout earlier. The tally includes qualifying kills
+on the final tick, excludes the A/H-K Mk.1, and does not determine the winner.
 
 Gauntlet awards no score and submits no leaderboard result. The player can
 return to the Hangar from the [result screen](../game-over/spec.md).
@@ -78,6 +87,13 @@ return to the Hangar from the [result screen](../game-over/spec.md).
 
 ```gherkin
 Feature: Gauntlet
+
+  Scenario: The carrier opens the encounter
+    Given the Gauntlet countdown is running
+    When FIGHT starts the encounter
+    Then the A/H-K Mk.1 enters alone
+    When one reinforcement interval elapses
+    Then the first Scout enters even if the Mk.1 is still alive
 
   Scenario: An empty field before a reinforcement
     Given the player has destroyed every opponent in play and another arrival is scheduled
@@ -90,6 +106,15 @@ Feature: Gauntlet
     Given every scheduled opponent has entered and the A/H-K Mk.1 is still alive
     When the final opponent required for victory is destroyed and the player survives the tick
     Then the encounter ends in victory on that tick
+
+  Scenario: Victory with fewer than seven player kills
+    Given every scheduled arrival has entered and only one Scout remains
+    And the player finished two Scouts, one with a weapon and one by ramming
+    And enemy or environmental damage finished the other four Scouts
+    And the player destroyed the A/H-K Mk.1
+    When the star destroys the last Scout and the player survives the tick
+    Then the encounter ends in victory
+    And the result counts two Scouts destroyed by the player
 
   Scenario: A fatal hit as the roster clears
     Given every scheduled arrival has entered

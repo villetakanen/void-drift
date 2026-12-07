@@ -22,6 +22,8 @@ import {
   updateShip,
   Vec2,
 } from "@void-drift/core";
+import { ahkAllowsLaunch } from "./ahk-objective";
+import { planAhk } from "./ahk-pilot";
 import { type FissionIgnitionEvent, solarCharge } from "./build-flight";
 import { buildCollisionRadius, buildPlumeEmitters } from "./build-renderer";
 import { SHIP_PROFILE_BY_ID } from "./config";
@@ -29,9 +31,11 @@ import { DroneFlight } from "./drone-flight";
 import { type FissionContact, FissionFlight } from "./fission-contact";
 import { createStar } from "./game-loop";
 import {
+  createAhk,
   createPirate,
   GAUNTLET_SHIP_CONTACT,
   type GauntletActor,
+  isLiveGauntletActor,
   NO_PILOT_COMMAND,
   type PilotCommand,
   type PiratePilotPlan,
@@ -43,6 +47,13 @@ import {
 } from "./gauntlet";
 import { GRAVITY_COLLECTION } from "./gravity-collection";
 import { habitableMass } from "./habitable-world";
+import {
+  GAUNTLET_ROSTER,
+  type HostileType,
+  PLAYGROUND_HOSTILE_ARRIVALS,
+  playgroundHostileType,
+  RANKED_HOSTILE_ARRIVALS,
+} from "./hostile-encounter";
 import {
   applyMercurialGravity,
   MERCURIAL_ROCK_RADIUS,
@@ -84,6 +95,7 @@ import { createInitialGameState } from "./schemas/game-state";
 import { type GauntletResult, GauntletResultSchema } from "./schemas/gauntlet";
 import type { GravityTuning } from "./schemas/gravity";
 import {
+  AHK_LOADOUT,
   buildStats,
   defaultLoadout,
   type FlightParts,
@@ -167,8 +179,6 @@ export function setStarMassWell(star: Star, well: MassWell) {
   star.influenceRadius = massWellReach(well.mass, well.cutoff, well.falloff);
 }
 export const CHALLENGE_SEED = 2026;
-const GAUNTLET_ROSTER_SIZE = 7;
-const GAUNTLET_ARRIVAL_TICKS = 600;
 
 function arrivalBearing(seed: number) {
   return ((Math.imul(seed, 2654435761) >>> 0) / 4294967296) * Math.PI * 2;
@@ -238,11 +248,14 @@ export class Simulation {
     if (id === undefined) {
       id = ++this.nextCarrierId;
       this.carrierIds.set(actor, id);
-      const carrierId = id;
-      if (actor.combat.weapons.some((w) => w.kind === "drone-launcher"))
-        actor.combat.launchDrone = (ship, weapon, target) =>
-          this.droneFlight.launch(carrierId, ship, weapon.mount, target);
     }
+    const carrierId = id;
+    if (
+      actor.combat.weapons.some((w) => w.kind === "drone-launcher") &&
+      !actor.combat.launchDrone
+    )
+      actor.combat.launchDrone = (ship, weapon, target) =>
+        this.droneFlight.launch(carrierId, ship, weapon.mount, target);
     return id;
   }
   private readonly playerWeaponKinds: Pick<WeaponState, "kind">[];
@@ -284,6 +297,7 @@ export class Simulation {
     return Math.floor(this.ticks * STEP + 1e-9);
   }
   private playerPirateKills = 0;
+  private scoutsDestroyed = 0;
   get survivalScore(): number {
     return (
       this.wholeSeconds +
@@ -442,16 +456,27 @@ export class Simulation {
       this.settings.experimental === "Off" &&
       this.settings.loadout &&
       isScoredEligible(this.settings.loadout);
-    if (rankedSurvival) this.nextSurvivalPirateTick = Math.round(45 / STEP);
-    if (this.settings.mode === "gauntlet")
-      this.opponents.push(
-        createPirate(
-          this.clearSpawnBearing(0),
-          (this.settings.seed ^ 0x51ed270b) >>> 0,
-          this.settings.ion,
-          "pirate-1",
-        ),
+    const playgroundSurvival =
+      this.settings.mode === "survival" &&
+      this.settings.encounters &&
+      this.settings.experimental === "On" &&
+      !!this.settings.loadout;
+    if (rankedSurvival || playgroundSurvival)
+      this.nextSurvivalPirateTick = Math.round(
+        (playgroundSurvival
+          ? PLAYGROUND_HOSTILE_ARRIVALS
+          : RANKED_HOSTILE_ARRIVALS
+        ).firstArrivalSeconds / STEP,
       );
+    if (this.settings.mode === "gauntlet") {
+      const opener = GAUNTLET_ROSTER[0];
+      this.spawnHostile(
+        opener.type,
+        0,
+        (this.settings.seed ^ 0x51ed270b) >>> 0,
+        opener.id,
+      );
+    }
     this.gauntletArrivalsIssued = this.opponents.length;
     this.opponentPlans = this.opponents.map(() => null);
     this.opponentCommands = this.opponents.map(() => NO_PILOT_COMMAND);
@@ -510,11 +535,27 @@ export class Simulation {
       .filter(Boolean)
       .join(" · ");
   }
-  private clearSpawnBearing(index: number): number {
+  private spawnHostile(
+    type: HostileType,
+    index: number,
+    seed: number,
+    id: GauntletActor["id"] = "pirate-1",
+  ) {
+    const angle = this.clearSpawnBearing(index, type);
+    const actor =
+      type === "ahk-mk1"
+        ? createAhk(angle, seed, this.settings.ion)
+        : createPirate(angle, seed, this.settings.ion, id);
+    this.opponents.push(actor);
+    this.carrierId(actor);
+  }
+  private clearSpawnBearing(index: number, type: HostileType): number {
     const seedAngle = arrivalBearing(
       (this.settings.seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0,
     );
-    const radius = buildCollisionRadius(pirateLoadout());
+    const radius = buildCollisionRadius(
+      type === "ahk-mk1" ? AHK_LOADOUT : pirateLoadout(),
+    );
     let bestAngle = seedAngle;
     let bestClearance = -Infinity;
     for (let candidate = 0; candidate < 32; candidate++) {
@@ -523,7 +564,7 @@ export class Simulation {
       const y = 540 + 1180 * Math.sin(angle);
       let clearance = Infinity;
       for (const actor of this.opponents) {
-        if (actor.lifecycle === "destroyed") continue;
+        if (!isLiveGauntletActor(actor)) continue;
         clearance = Math.min(
           clearance,
           Math.hypot(x - actor.ship.pos.x, y - actor.ship.pos.y) -
@@ -578,13 +619,20 @@ export class Simulation {
         this.opponents[index].resources.hull - pirateCombatDamage[index];
       pirateCombatDamage[index] += amount;
       if (
-        this.settings.mode === "survival" &&
         remaining > 0 &&
-        amount >= remaining
-      )
-        this.playerPirateKills++;
+        amount >= remaining &&
+        isLiveGauntletActor(this.opponents[index])
+      ) {
+        if (this.settings.mode === "survival") this.playerPirateKills++;
+        if (
+          this.settings.mode === "gauntlet" &&
+          this.opponents[index].kind === "scout"
+        )
+          this.scoutsDestroyed++;
+      }
     };
     let substeps = 0;
+    let playerStarLanding = false;
     // Four substeps resolve stronger close passes without changing the replay tick rate.
     for (let substep = 0; substep < 4; substep++) {
       if (this.settings.mode === "gauntlet")
@@ -668,15 +716,36 @@ export class Simulation {
         Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) < 1150
       )
         this.playerEntryComplete = true;
-      const playerCanFire = playerHullAtSubstep > 0 && this.playerEntryComplete;
-      for (const pirate of this.opponents)
-        if (pirate.lifecycle !== "destroyed") updateEnemyObjective(pirate);
-      const piratesCanFire = this.opponents.map(
-        (pirate, index) =>
-          pirate.lifecycle !== "destroyed" &&
-          pirate.objective !== "recover" &&
-          pirate.resources.hull - pirateCombatDamage[index] > 0,
+      if (
+        this.settings.mode === "gauntlet" &&
+        Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) <
+          this.star.radius + this.ship.radius
+      )
+        playerStarLanding = true;
+      const playerAliveAtSubstep =
+        playerHullAtSubstep > 0 && !playerStarLanding;
+      const opponentsAliveAtSubstep = this.opponents.map(
+        (actor, index) =>
+          isLiveGauntletActor(actor) &&
+          actor.resources.hull - pirateCombatDamage[index] > 0,
       );
+      const playerCanFire = playerAliveAtSubstep && this.playerEntryComplete;
+      for (const pirate of this.opponents) {
+        if (!isLiveGauntletActor(pirate)) continue;
+        const airborne =
+          pirate.kind === "ahk-mk1"
+            ? this.droneFlight.drones.filter(
+                (drone) =>
+                  drone.hull > 0 && drone.carrierId === this.carrierId(pirate),
+              ).length
+            : 0;
+        updateEnemyObjective(pirate, airborne, this.planets);
+      }
+      const canPirateFire = (pirate: GauntletActor, index: number) =>
+        isLiveGauntletActor(pirate) &&
+        (pirate.kind === "ahk-mk1" || pirate.objective !== "recover") &&
+        pirate.resources.hull - pirateCombatDamage[index] > 0;
+      const piratesCanFire = this.opponents.map(canPirateFire);
       let survivalTarget: ReturnType<typeof liveShipBody> | undefined;
       let physical: SalvageBody[] = [];
       let droneBodies: SalvageBody[] = [];
@@ -685,7 +754,7 @@ export class Simulation {
       if (this.opponents.length || this.droneFlight.active) {
         for (let index = 0; index < this.opponents.length; index++) {
           const pirate = this.opponents[index];
-          if (pirate.lifecycle === "destroyed") continue;
+          if (!isLiveGauntletActor(pirate)) continue;
           const centreDistance = Math.hypot(
             pirate.ship.pos.x - 960,
             pirate.ship.pos.y - 540,
@@ -697,13 +766,22 @@ export class Simulation {
             substep === 1 &&
             (this.ticks + index) % 8 === 0
           ) {
-            this.opponentPlans[index] = planPirate(
-              pirate,
-              this.ship,
-              this.star,
-              this.planets,
-              this.settings.ion,
-            );
+            this.opponentPlans[index] =
+              pirate.kind === "ahk-mk1"
+                ? planAhk(
+                    pirate,
+                    this.ship,
+                    this.star,
+                    this.planets,
+                    this.settings.ion,
+                  )
+                : planPirate(
+                    pirate,
+                    this.ship,
+                    this.star,
+                    this.planets,
+                    this.settings.ion,
+                  );
             if (index === 0) this.opponentPlan = this.opponentPlans[index];
             this.opponentCommands[index] =
               this.opponentPlans[index]?.command ?? NO_PILOT_COMMAND;
@@ -724,12 +802,32 @@ export class Simulation {
                 }
               : undefined,
           );
+          if (pirate.lifecycle === "departed")
+            this.droneFlight.removeCarrierDrones(this.carrierId(pirate));
+          piratesCanFire[index] = canPirateFire(pirate, index);
         }
         if (this.settings.loadout) {
           for (let index = 0; index < this.opponents.length; index++) {
             const pirate = this.opponents[index];
-            if (pirate.lifecycle === "destroyed") continue;
+            if (
+              !playerAliveAtSubstep ||
+              !opponentsAliveAtSubstep[index] ||
+              !isLiveGauntletActor(pirate)
+            )
+              continue;
             const prior = opponentPrevious[index];
+            if (
+              this.settings.mode === "gauntlet" &&
+              (Math.hypot(
+                this.ship.pos.x - previousX,
+                this.ship.pos.y - previousY,
+              ) > 1200 ||
+                Math.hypot(
+                  pirate.ship.pos.x - prior.x,
+                  pirate.ship.pos.y - prior.y,
+                ) > 1200)
+            )
+              continue;
             const relX = previousX - prior.x,
               relY = previousY - prior.y;
             const relMoveX =
@@ -784,10 +882,7 @@ export class Simulation {
           }
           for (let first = 0; first < this.opponents.length; first++) {
             const a = this.opponents[first];
-            if (
-              a.lifecycle === "destroyed" ||
-              a.resources.hull - pirateCombatDamage[first] <= 0
-            )
+            if (!isLiveGauntletActor(a) || !opponentsAliveAtSubstep[first])
               continue;
             for (
               let second = first + 1;
@@ -795,13 +890,16 @@ export class Simulation {
               second++
             ) {
               const b = this.opponents[second];
-              if (
-                b.lifecycle === "destroyed" ||
-                b.resources.hull - pirateCombatDamage[second] <= 0
-              )
+              if (!isLiveGauntletActor(b) || !opponentsAliveAtSubstep[second])
                 continue;
               const pa = opponentPrevious[first],
                 pb = opponentPrevious[second];
+              if (
+                this.settings.mode === "gauntlet" &&
+                (Math.hypot(a.ship.pos.x - pa.x, a.ship.pos.y - pa.y) > 1200 ||
+                  Math.hypot(b.ship.pos.x - pb.x, b.ship.pos.y - pb.y) > 1200)
+              )
+                continue;
               const contact = contactTime(
                 pa.x - pb.x,
                 pa.y - pb.y,
@@ -876,7 +974,7 @@ export class Simulation {
                   { x: previousX, y: previousY },
                 ),
                 ...this.opponents.flatMap((target, targetIndex) =>
-                  target.lifecycle === "destroyed" ||
+                  !isLiveGauntletActor(target) ||
                   target.resources.hull - pirateCombatDamage[targetIndex] <= 0
                     ? []
                     : [
@@ -909,12 +1007,21 @@ export class Simulation {
             });
           for (let index = 0; index < this.opponents.length; index++) {
             const actor = this.opponents[index];
-            if (piratesCanFire[index])
+            if (
+              piratesCanFire[index] &&
+              isLiveGauntletActor(actor) &&
+              actor.resources.hull - pirateCombatDamage[index] > 0
+            )
               requests.push({
                 system: actor.combat,
                 ship: actor.ship,
                 shooterId: this.carrierId(actor),
-                aimId: PLAYER_BODY_ID,
+                ...(actor.kind === "scout"
+                  ? { aimId: PLAYER_BODY_ID }
+                  : {
+                      launcherTargetId: PLAYER_BODY_ID,
+                      pointDefenceEnemyHullsOnly: true,
+                    }),
               });
           }
           if (this.salvage) {
@@ -948,38 +1055,70 @@ export class Simulation {
             ? acquisitions.get(this.salvage)
             : undefined;
           if (droneBodies.length) this.droneFlight.move(STEP / 4, roster);
-          if (fleetPlayer && this.salvage && playerCanFire) {
-            this.salvage.stepWeapons(
-              STEP / 4,
-              this.ship,
-              this.star,
-              this.state.resources,
-              this.playerCapacity,
-              this.planets,
-              roster,
-              undefined,
-              { shooterId: PLAYER_BODY_ID },
-              acquisitions.get(this.salvage),
-              { x: previousX, y: previousY, rotation: previousRotation },
-              this.weaponsChoice === "auto",
-            );
-          } else if (fleetPlayer && this.salvage) {
-            this.salvage.stepPlasmaStreams(
-              STEP / 4,
-              this.star,
-              this.planets,
-              roster,
-              PLAYER_BODY_ID,
-            );
-          }
-          for (let index = 0; index < this.opponents.length; index++) {
-            const pirate = this.opponents[index];
-            if (!piratesCanFire[index]) {
-              pirate.combat.stepPlasmaStreams(
+          if (fleetPlayer && this.salvage) {
+            const playerTargets = this.opponents.flatMap((actor, index) => {
+              const body = roster.find(
+                (item) => item.id === this.carrierId(actor),
+              );
+              if (!body) return [];
+              const onDamage = body.onDamage;
+              body.onDamage = (amount) => playerDamagesPirate(index, amount);
+              return [{ body, onDamage }];
+            });
+            if (playerCanFire)
+              this.salvage.stepWeapons(
+                STEP / 4,
+                this.ship,
+                this.star,
+                this.state.resources,
+                this.playerCapacity,
+                this.planets,
+                roster,
+                undefined,
+                { shooterId: PLAYER_BODY_ID },
+                acquisitions.get(this.salvage),
+                { x: previousX, y: previousY, rotation: previousRotation },
+                this.weaponsChoice === "auto",
+              );
+            else
+              this.salvage.stepPlasmaStreams(
                 STEP / 4,
                 this.star,
                 this.planets,
                 roster,
+                PLAYER_BODY_ID,
+              );
+            for (const { body, onDamage } of playerTargets)
+              body.onDamage = onDamage;
+          }
+          const mk1Roster =
+            !fleetPlayer &&
+            this.salvage &&
+            this.opponents.some((actor) => actor.kind === "ahk-mk1")
+              ? [
+                  ...roster,
+                  ...this.salvage.bodies.map((body) => {
+                    const adapter = { ...body };
+                    adapter.onDamage = (amount) => {
+                      this.salvage?.applyDamage(body, amount, false);
+                      adapter.hull = body.hull;
+                    };
+                    return adapter;
+                  }),
+                ]
+              : roster;
+          for (let index = 0; index < this.opponents.length; index++) {
+            const pirate = this.opponents[index];
+            if (
+              !piratesCanFire[index] ||
+              !isLiveGauntletActor(pirate) ||
+              !acquisitions.has(pirate.combat)
+            ) {
+              pirate.combat.stepPlasmaStreams(
+                STEP / 4,
+                this.star,
+                this.planets,
+                pirate.kind === "ahk-mk1" ? mk1Roster : roster,
                 this.carrierId(pirate),
               );
               continue;
@@ -991,9 +1130,24 @@ export class Simulation {
               pirate.resources,
               pirate.stats.capacity,
               this.planets,
-              roster,
+              pirate.kind === "ahk-mk1" ? mk1Roster : roster,
               undefined,
-              { shooterId: this.carrierId(pirate), aimId: PLAYER_BODY_ID },
+              pirate.kind === "scout"
+                ? { shooterId: this.carrierId(pirate), aimId: PLAYER_BODY_ID }
+                : {
+                    shooterId: this.carrierId(pirate),
+                    launcherTargetId: PLAYER_BODY_ID,
+                    allowLaunch: () =>
+                      ahkAllowsLaunch(
+                        pirate.objective,
+                        pirate.resources.power,
+                        this.droneFlight.drones.filter(
+                          (drone) =>
+                            drone.carrierId === this.carrierId(pirate) &&
+                            drone.hull > 0,
+                        ).length,
+                      ),
+                  },
               acquisitions.get(pirate.combat),
               opponentPrevious[index],
             );
@@ -1034,6 +1188,20 @@ export class Simulation {
         );
       }
       if (this.droneFlight.active) {
+        const removeFatalMk1Drones = (index: number) => {
+          const actor = this.opponents[index];
+          if (
+            actor.kind !== "ahk-mk1" ||
+            actor.resources.hull - pirateCombatDamage[index] > 0
+          )
+            return;
+          const id = this.carrierId(actor);
+          this.droneFlight.removeCarrierDrones(id);
+          for (const body of droneBodies)
+            if (body.carrierId === id) body.hull = 0;
+        };
+        for (let index = 0; index < this.opponents.length; index++)
+          removeFatalMk1Drones(index);
         const bodies =
           this.salvage && this.settings.mode !== "gauntlet"
             ? [...physical, ...this.salvage.bodies]
@@ -1053,6 +1221,7 @@ export class Simulation {
               else if (carrierId === PLAYER_BODY_ID)
                 playerDamagesPirate(opponent, amount);
               else pirateCombatDamage[opponent] += amount;
+              if (opponent >= 0) removeFatalMk1Drones(opponent);
               body.hull = Math.max(0, body.hull - amount);
             } else
               this.salvage?.applyDamage(
@@ -1087,7 +1256,8 @@ export class Simulation {
         // Use completed movement and current hull, independent of the weapons
         // roster (which need not exist at all while Weapons is Off).
         const targets = this.opponents.flatMap((actor, index) =>
-          actor.lifecycle === "destroyed"
+          !isLiveGauntletActor(actor) ||
+          actor.resources.hull - pirateCombatDamage[index] <= 0
             ? []
             : [
                 liveShipBody(
@@ -1132,6 +1302,7 @@ export class Simulation {
       }
       if (
         this.settings.mode !== "practice" &&
+        this.settings.mode !== "gauntlet" &&
         Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) <
           this.star.radius + this.ship.radius
       )
@@ -1146,7 +1317,7 @@ export class Simulation {
     )
       this.state.resources.power = 0;
     for (const pirate of this.opponents) {
-      if (pirate.lifecycle === "destroyed") {
+      if (!isLiveGauntletActor(pirate)) {
         pirate.plume.clear();
         for (const emitter of pirate.emitters) emitter.output = 0;
         continue;
@@ -1259,6 +1430,8 @@ export class Simulation {
       const pirateDeaths = this.opponents.map((pirate) => {
         if (pirate.lifecycle === "destroyed")
           return { dead: true, environment: false };
+        if (pirate.lifecycle === "departed")
+          return { dead: false, environment: false };
         const pirateDistance = Math.hypot(
           pirate.ship.pos.x - this.star.pos.x,
           pirate.ship.pos.y - this.star.pos.y,
@@ -1268,30 +1441,37 @@ export class Simulation {
         const environment =
           pirateDistance < this.star.radius + pirate.ship.radius ||
           (hullBeforeWorld > 0 && pirate.resources.hull <= 0) ||
-          pirate.resources.power <= 0;
+          (pirate.kind === "scout" && pirate.resources.power <= 0);
         const dead = environment || pirate.resources.hull <= 0;
         if (dead) {
           pirate.lifecycle = "destroyed";
+          if (pirate.kind === "ahk-mk1")
+            this.droneFlight.removeCarrierDrones(this.carrierId(pirate));
           pirate.plume.clear();
         }
         return { dead, environment };
       });
       const playerEnvironmentDeath =
+        playerStarLanding ||
         distance < this.star.radius + this.ship.radius ||
         (hullBeforeSun > 0 && this.state.resources.hull <= 0) ||
         this.state.resources.power <= 0;
       const playerDead =
         playerEnvironmentDeath || this.state.resources.hull <= 0;
       const piratesDead =
-        this.gauntletArrivalsIssued === GAUNTLET_ROSTER_SIZE &&
-        this.opponents.length === GAUNTLET_ROSTER_SIZE &&
-        pirateDeaths.every((death) => death.dead);
+        this.gauntletArrivalsIssued === GAUNTLET_ROSTER.length &&
+        this.opponents.filter((actor) => actor.kind === "scout").length === 7 &&
+        this.opponents.every(
+          (actor, index) => actor.kind !== "scout" || pirateDeaths[index].dead,
+        );
       const pirateEnvironmentDeath = pirateDeaths.some(
-        (death) => death.environment,
+        (death, index) =>
+          this.opponents[index].kind === "scout" && death.environment,
       );
       if (this.settings.mode === "gauntlet" && (playerDead || piratesDead)) {
         this.gauntletResult = GauntletResultSchema.parse({
           winner: playerDead ? (piratesDead ? "mutual" : "pirate") : "player",
+          scoutsDestroyed: this.scoutsDestroyed,
           cause:
             (playerDead && playerEnvironmentDeath) ||
             (piratesDead && pirateEnvironmentDeath)
@@ -1301,7 +1481,8 @@ export class Simulation {
         this.state.status = "GAME_OVER";
         if (playerDead)
           this.state.deathCause = playerEnvironmentDeath
-            ? distance < this.star.radius + this.ship.radius
+            ? playerStarLanding ||
+              distance < this.star.radius + this.ship.radius
               ? "STAR"
               : this.state.resources.power <= 0
                 ? "POWER"
@@ -1334,18 +1515,19 @@ export class Simulation {
     if (this.state.status === "PLAYING") {
       if (
         this.settings.mode === "gauntlet" &&
-        this.gauntletArrivalsIssued < GAUNTLET_ROSTER_SIZE &&
-        this.ticks >= this.gauntletArrivalsIssued * GAUNTLET_ARRIVAL_TICKS
+        this.gauntletArrivalsIssued < GAUNTLET_ROSTER.length &&
+        this.ticks >=
+          Math.round(
+            GAUNTLET_ROSTER[this.gauntletArrivalsIssued].arrivalSeconds / STEP,
+          )
       ) {
         const index = this.gauntletArrivalsIssued;
-        const angle = this.clearSpawnBearing(index);
-        this.opponents.push(
-          createPirate(
-            angle,
-            (this.settings.seed ^ Math.imul(index + 1, 0x85ebca6b)) >>> 0,
-            this.settings.ion,
-            `pirate-${index + 1}` as GauntletActor["id"],
-          ),
+        const entry = GAUNTLET_ROSTER[index];
+        this.spawnHostile(
+          entry.type,
+          index,
+          (this.settings.seed ^ Math.imul(index + 1, 0x85ebca6b)) >>> 0,
+          entry.id,
         );
         this.opponentPlans.push(null);
         this.opponentCommands.push(NO_PILOT_COMMAND);
@@ -1381,7 +1563,7 @@ export class Simulation {
       }
     }
     if (this.state.status === "PLAYING" && this.settings.mode === "survival") {
-      if (this.opponent?.lifecycle === "destroyed") {
+      if (this.opponent && !isLiveGauntletActor(this.opponent)) {
         this.opponents.length = 0;
         this.opponentPlans.length = 0;
         this.opponentCommands.length = 0;
@@ -1390,16 +1572,28 @@ export class Simulation {
           this.settings.seed ^
           Math.imul(this.survivalPiratesIssued, 0x85ebca6b);
         const fraction = arrivalBearing(seed) / (2 * Math.PI);
+        const config =
+          this.settings.experimental === "On"
+            ? PLAYGROUND_HOSTILE_ARRIVALS
+            : RANKED_HOSTILE_ARRIVALS;
         this.nextSurvivalPirateTick =
-          this.ticks + Math.round((45 + 15 * fraction) / STEP);
+          this.ticks +
+          Math.round(
+            (config.replacementMinSeconds +
+              (config.replacementMaxSeconds - config.replacementMinSeconds) *
+                fraction) /
+              STEP,
+          );
       } else if (this.ticks === this.nextSurvivalPirateTick) {
         const index = this.survivalPiratesIssued++;
-        this.opponents.push(
-          createPirate(
-            this.clearSpawnBearing(index),
-            (this.settings.seed ^ Math.imul(index + 1, 0x85ebca6b)) >>> 0,
-            this.settings.ion,
-          ),
+        const type =
+          this.settings.experimental === "On"
+            ? playgroundHostileType(this.settings.seed, index)
+            : "scout";
+        this.spawnHostile(
+          type,
+          index,
+          (this.settings.seed ^ Math.imul(index + 1, 0x85ebca6b)) >>> 0,
         );
         this.opponentPlans.push(null);
         this.opponentCommands.push(NO_PILOT_COMMAND);

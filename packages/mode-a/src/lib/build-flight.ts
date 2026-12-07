@@ -10,13 +10,23 @@ import {
 } from "./schemas/ion";
 import {
   buildStats,
-  CHASSIS,
+  type FlightLoadout,
   type FlightParts,
-  LIFE_SUPPORT_DRAIN,
-  type Loadout,
+  flightChassis,
   PARTS,
 } from "./schemas/loadout";
-import { lhiStabilizers, stabilizerMount } from "./stabilizers";
+import {
+  AHK_STABILIZERS,
+  lhiStabilizers,
+  stabilizerMount,
+} from "./stabilizers";
+
+function stabilizerLever(build: FlightLoadout) {
+  const mount = stabilizerMount(build.chassis);
+  if (build.chassis !== "ahk-mk1") return mount.lever;
+  const rear = AHK_STABILIZERS.rear;
+  return mount.lever + rear.x * rear.fy + rear.y * rear.fx;
+}
 
 /** One engine impulse: transverse steering may rotate, never inflate overspeed. */
 export function engineImpulse(
@@ -77,7 +87,7 @@ export interface AngularMotion {
 }
 /** Fractional final braking burn stops at zero without reversing the spin. */
 export function stabilizerBurn(
-  build: Loadout,
+  build: FlightLoadout,
   input: InputState,
   spin: number,
   dt: number,
@@ -94,7 +104,8 @@ export function stabilizerBurn(
     (settings.acceleration * ION_REFERENCE_MASS) /
     (mass ?? buildStats(build).mass);
   const angularAcceleration =
-    (acceleration * STABILIZER_STRENGTH * Math.abs(m.lever)) / m.inertiaPerMass;
+    (acceleration * STABILIZER_STRENGTH * Math.abs(stabilizerLever(build))) /
+    m.inertiaPerMass;
   return {
     side: -direction * Math.sign(m.lever),
     duty: command
@@ -104,7 +115,7 @@ export function stabilizerBurn(
 }
 /** Linked Fiddler drive follows the active turning/braking side, never adds torque. */
 function fiddlerDrive(
-  build: Loadout,
+  build: FlightLoadout,
   input: InputState,
   burn: { side: number; duty: number },
 ) {
@@ -117,7 +128,7 @@ function fiddlerDrive(
 }
 export function applyBuildEngines(
   ship: GameObject,
-  build: Loadout,
+  build: FlightLoadout,
   input: InputState,
   dt: number,
   powered: boolean,
@@ -144,9 +155,9 @@ export function applyBuildEngines(
     left: 0,
     right: 0,
     aft: build.aft.map(() => 0),
-    stabilizers: lhi ? [0, 0, 0, 0] : [0, 0],
+    stabilizers: lhi || build.chassis === "ahk-mk1" ? [0, 0, 0, 0] : [0, 0],
   };
-  const chassis = CHASSIS[build.chassis];
+  const chassis = flightChassis(build);
   const m = stabilizerMount(build.chassis);
   const angle = (chassis.angle * Math.PI) / 180;
   const mainLever =
@@ -245,6 +256,16 @@ export function applyBuildEngines(
       lhi.coupledLever *
       settings.acceleration *
       ION_REFERENCE_MASS;
+  } else if (build.chassis === "ahk-mk1") {
+    const { front, rear } = AHK_STABILIZERS;
+    ix += strength * (front.fx + rear.fx);
+    iy += -burn.side * strength * (front.fy + rear.fy);
+    torque +=
+      -burn.side *
+      strength *
+      stabilizerLever(build) *
+      settings.acceleration *
+      ION_REFERENCE_MASS;
   } else {
     ix += strength * m.fx;
     iy += -burn.side * strength * m.fy;
@@ -256,7 +277,7 @@ export function applyBuildEngines(
       ION_REFERENCE_MASS;
   }
   const previous = motion.velocity;
-  const maxTurn = (settings.maxTurn * Math.PI) / 180;
+  const maxTurn = ((stats.maxTurn ?? settings.maxTurn) * Math.PI) / 180;
   motion.velocity = Math.max(
     -maxTurn,
     Math.min(
@@ -333,6 +354,10 @@ export function applyBuildEngines(
         output.stabilizers[1] = strength * power;
         output.stabilizers[2] = strength * power;
       }
+    } else if (build.chassis === "ahk-mk1") {
+      const index = burn.side === -1 ? 0 : 1;
+      output.stabilizers[index] = output.stabilizers[index + 2] =
+        strength * power;
     } else {
       output.stabilizers[burn.side === -1 ? 0 : 1] = strength * power;
     }
@@ -384,7 +409,7 @@ function kickFraction(
 /** Buys one whole commanded group, after continuous loads and before integration. */
 export function buyFissionIgnition(
   ship: GameObject,
-  build: Loadout,
+  build: FlightLoadout,
   input: InputState,
   resources: { power: number },
   motion: AngularMotion,
@@ -399,7 +424,7 @@ export function buyFissionIgnition(
   if (
     part.response !== "paid-ignition" ||
     (!left && !right) ||
-    (build.side !== "fusion" && !build.aft.includes("fusion"))
+    (build.side !== "fusion" && !build.aft.some((id) => id === "fusion"))
   )
     return;
 
@@ -438,7 +463,7 @@ export function buyFissionIgnition(
   const fraction = kickFraction(ship, dx, dy, stats.poweredCruiseCeiling);
   if (fraction <= 0) return;
 
-  const maxTurn = (settings.maxTurn * Math.PI) / 180;
+  const maxTurn = ((stats.maxTurn ?? settings.maxTurn) * Math.PI) / 180;
   const inertia = stats.mass * stabilizerMount(build.chassis).inertiaPerMass;
   const spin = Math.max(
     -maxTurn,
@@ -489,7 +514,7 @@ export function solarCharge(distance: number, star: Star, coils: number) {
   return solarCollectionRate(distance, star, coils);
 }
 export function buildDrain(
-  build: Loadout,
+  build: FlightLoadout,
   input: InputState,
   spin = 0,
   dt = 1 / 240,
@@ -508,7 +533,7 @@ export function buildDrain(
   if (build.chassis === "fiddler") {
     const drive = fiddlerDrive(build, input, burn);
     return (
-      LIFE_SUPPORT_DRAIN +
+      flightChassis(build).lifeSupportDrain +
       (drive[0] + drive[1]) * draw(build.side) +
       build.aft.reduce(
         (sum, id, index) => sum + (id ? draw(id) * drive[index] : 0),
@@ -525,9 +550,12 @@ export function buildDrain(
       : 0
     : count * draw(build.side);
   return (
-    LIFE_SUPPORT_DRAIN +
+    flightChassis(build).lifeSupportDrain +
     sideDraw +
-    burn.duty * STABILIZER_ENERGY * draw("ion") +
+    burn.duty *
+      STABILIZER_ENERGY *
+      draw("ion") *
+      (build.chassis === "ahk-mk1" ? 2 : 1) +
     ((build.linkedEngines ? count > 0 : count === 2)
       ? build.aft.reduce((sum, id) => sum + (id ? draw(id) : 0), 0)
       : 0)

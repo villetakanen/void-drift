@@ -547,10 +547,11 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
       <p class="footnote">
         Practice: fly a repeatable star system with full health and energy.
         Derelicts: survive, destroy wrecks and collect energy. Gauntlet: an
-        unranked seven-enemy encounter. Survival is ranked while Playground is
-        Off and your active setup is eligible. Press Shift to toggle automatic
-        weapons in Practice, or once inside the arena in Derelicts and Gauntlet.
-        Pause to resume or abort back to the Hangar.
+        unranked encounter: defeat seven Scouts; the Mk.1 is optional. Survival
+        is ranked while Playground is Off and your active setup is eligible.
+        Press Shift to toggle automatic weapons in Practice, or once inside the
+        arena in Derelicts and Gauntlet. Pause to resume or abort back to the
+        Hangar.
       </p>
     </div>
   </main>

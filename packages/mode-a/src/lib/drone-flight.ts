@@ -139,6 +139,10 @@ export class DroneFlight {
     });
     return true;
   }
+  removeCarrierDrones(carrierId: number) {
+    for (let i = this.drones.length - 1; i >= 0; i--)
+      if (this.drones[i].carrierId === carrierId) this.drones.splice(i, 1);
+  }
   bodies(): SalvageBody[] {
     return this.drones
       .filter((drone) => drone.hull > 0)

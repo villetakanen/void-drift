@@ -48,6 +48,40 @@ function flightWithDrone(
   return { flight, drone: flight.drones[0], mount };
 }
 describe("Encounter drone flight", () => {
+  it("removes only a named carrier's drones while its existing wave continues", () => {
+    const carrierId = 42;
+    const { flight, mount } = flightWithDrone(ship(), carrierId);
+    expect(flight.launch(carrierId, ship(), mount, 99)).toBe(true);
+    expect(flight.launch(43, ship(), mount, 99)).toBe(true);
+    const survivor = flight.drones[2];
+    const wave = {
+      id: -100,
+      carrierId,
+      x: 0,
+      y: 0,
+      time: 0,
+      hit: new Set<number>(),
+    };
+    flight.waves.push(wave);
+
+    flight.removeCarrierDrones(carrierId);
+    flight.removeCarrierDrones(carrierId);
+    expect(flight.drones).toEqual([survivor]);
+    expect(flight.bodies().map((body) => body.id)).toEqual([survivor.id]);
+    expect(flight.waves).toEqual([wave]);
+    expect(flight.events).toEqual([]);
+
+    const derelict: SalvageBody = { ...craft(100, 80), kind: "wreck" };
+    for (let tick = 0; tick < 60; tick++)
+      flight.resolve(STEP, tick * STEP, [derelict], star, [], damage, () => {
+        throw new Error("Unexpected refund");
+      });
+    expect(derelict.hull).toBe(97);
+    expect(
+      flight.events.filter((event) => event.kind === "detonation"),
+    ).toEqual([]);
+    expect(flight.drones).toEqual([survivor]);
+  });
   it("predicts a sustained drone turn above the Fighter spin limit", () => {
     const body = ship();
     let spin = 0;

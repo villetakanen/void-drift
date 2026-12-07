@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-07T07:15:03Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-07T07:52:36Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T07:15:50Z"
+    at: "2026-12-07T07:56:50Z"
 ---
 
 # Survival
@@ -36,9 +36,9 @@ sets arrival windows and occupancy independently of Derelicts mode.
 Ranked runs use `RANKED_SURVIVAL_ENCOUNTER`. Unranked runs use
 `SURVIVAL_ENCOUNTER`, with its longer repeat interval and salvage-group limit.
 
-Hostile encounter configuration supplies first-arrival and replacement timings
-for ranked and Playground runs, and the odds of each hostile type for Playground
-runs. Ranked Scout timing follows the simulation's
+Playground hostile encounter configuration owns its first-arrival and
+replacement timings and hostile odds independently of ranked Survival.
+Ranked Scout timing follows the simulation's
 [first arrival](../../../../packages/mode-a/src/lib/simulation.ts#L445) and
 [seeded replacement interval](../../../../packages/mode-a/src/lib/simulation.ts#L1394).
 
@@ -85,11 +85,13 @@ require a decision on the `CHALLENGE` board under the [game contract](../spec.md
   and its [pilot](../enemy-ai/spec.md). The Scout wraps at the system boundary
   like the player and retains its identity and slot until destruction. The seed
   determines its replacement delay.
-- **Playground hostile.** With Playground On, each arrival randomly selects a
-  Scout or an [A/H-K Mk.1](../enemy-ai/ahk-mk-1/spec.md) using the configured
+- **Playground hostile.** With Playground On, the first hostile arrives 45 s
+  after GO. Each admitted arrival uses the run seed and arrival index to
+  select one Scout or one [A/H-K Mk.1](../ships/spec.md#ah-k-mk1) with equal
   odds. A Mk.1 that permanently leaves at the warp boundary frees the slot
-  and starts the same Playground replacement delay as destruction.
-  Playground runs are unscored under the [game contract](../spec.md).
+  as destruction does. Each time the slot is freed, a seeded 45–60 s
+  replacement delay starts. Playground runs are unscored under the
+  [game contract](../spec.md).
 - **Score.** Ranked Survival awards 1 point per whole gameplay second alive and
   20 per cell collected. Destroying an intact derelict earns 10, a shard earns
   2 and a pirate earns 50. Each body scores once when the player's weapon or
@@ -164,6 +166,12 @@ Feature: Survival
     And crossing starts no replacement countdown
     When the longest configured replacement delay passes without its destruction
     Then that same Scout still occupies the slot with no replacement
+
+  Scenario: Replay a Playground hostile arrival
+    Given a Playground Survival run reaches GO
+    When 45 seconds of gameplay elapse
+    Then one Scout or Mk.1 arrives in the hostile slot
+    And replaying with the same seed and inputs reproduces the hostile type and timing for each admitted arrival
 
   Scenario: A departing Playground carrier frees the hostile slot
     Given a Playground Survival run with an A/H-K Mk.1 in the hostile slot

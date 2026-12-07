@@ -1,8 +1,30 @@
-import { gameSettings, Simulation } from "@void-drift/mode-a";
+import { createAhk, gameSettings, Simulation } from "@void-drift/mode-a";
 import { describe, expect, it } from "vitest";
 import { enumerateFlightContacts } from "./flight-contacts";
 
 describe("live flight contact roster", () => {
+  it("uses the actor name and removes an A/H-K cue on departure or destruction", () => {
+    const simulation = new Simulation(gameSettings("fighter"));
+    const actor = createAhk(0);
+    simulation.opponents.push(actor);
+    actor.lifecycle = "active";
+    expect(enumerateFlightContacts(simulation)).toContainEqual({
+      kind: "pirate",
+      id: actor.id,
+      name: "A/H-K Mk.1",
+      x: actor.ship.pos.x,
+      y: actor.ship.pos.y,
+    });
+    for (const lifecycle of ["departed", "destroyed"] as const) {
+      actor.lifecycle = lifecycle;
+      expect(
+        enumerateFlightContacts(simulation).some(
+          (contact) => contact.kind === "pirate",
+        ),
+      ).toBe(false);
+    }
+  });
+
   it("keeps the Sun and live pirates, intact wrecks and free cells only", () => {
     const simulation = new Simulation({
       ...gameSettings("fighter"),

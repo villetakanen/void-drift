@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2"
-  at: "2026-11-23T08:40:39+02:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-07T07:54:47Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-22"
+    at: "2026-12-07T07:56:50Z"
 ---
 
 # Game over
@@ -26,7 +26,8 @@ The screen accepts a completed run's outcome and statistics from its caller; it 
 - The screen presents supplied results without branching on game mode.
 - The tag sits at the top of the panel as a compact, prominent mark. Its tone is supplied: alert for a loss, a non-alert tone for a win or draw. A cleared Gauntlet is a win and never takes the alert tone.
 - The hero value is the largest text on the panel. It uses fixed-width figures, and a number carries thousands grouping. It holds a seven-digit score without overflowing the panel at iPad landscape size. The dialog's heading is the label and the value together, so a screen reader hears what the value is, such as "Score 35".
-- A ranked Survival run's hero is its score, labelled Score, with the time survived as the caption, such as "35.1 seconds survived". A Survival run with Playground On and a Derelicts run have the time survived as the hero, labelled Time survived, with no caption. A Gauntlet result's hero is Victory, Defeat or Draw.
+- A ranked Survival run's hero is its score, labelled Score, with the time survived as the caption, such as "35.1 seconds survived". A Survival run with Playground On and a Derelicts run have the time survived as the hero, labelled Time survived, with no caption.
+- A Gauntlet result keeps Victory, Defeat or Draw as the hero and shows the [number of Scouts destroyed by the player](../gauntlet/spec.md#encounter-result), including zero, as a separate statistic. It shows no numeric score and offers no leaderboard submission.
 - A run that is not ranked shows `Unranked`, the same text for every such run, where a ranked run shows its result area, above the actions. Gauntlet, Derelicts, a Survival run with Playground On and a Survival result that cannot be submitted are all unranked. It replaces any scoring-off notice, cause line or reason; a ranked run never shows it. The caller supplies it, and the screen announces it as a status without taking focus.
 - In a short viewport the tag, the hero value and `Unranked` stay visible; the caption and other statistics may give way.
 - The panel carries no tagline or other copy beyond the supplied results, statistics and actions.
@@ -61,6 +62,18 @@ Scenario: Ranked Survival score is the hero
   When the game-over screen opens
   Then the score is the largest value, labelled Score
   And the time survived appears directly beneath it as a caption
+
+Scenario Outline: Show the Scout tally alongside the Gauntlet outcome
+  Given a Gauntlet run ended with <outcome> and <count> Scouts destroyed by the player
+  When the game-over screen opens
+  Then the hero shows <outcome> and a separate statistic shows the count of <count>
+  And the screen shows no numeric score or leaderboard submission
+
+  Examples:
+    | outcome | count |
+    | Victory | 2     |
+    | Defeat  | 0     |
+    | Draw    | 3     |
 
 Scenario: A large score fits
   Given a ranked Survival run ended with a seven-digit score
