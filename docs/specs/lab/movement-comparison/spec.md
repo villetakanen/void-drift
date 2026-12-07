@@ -2,7 +2,9 @@
 generated:
   by: "openai-codex/gpt-6.2-astra"
   at: "2026-12-07T10:17:27Z"
-verified: []
+verified:
+  - by: "human:ville.takanen"
+    at: "2026-12-07T10:27:12Z"
 ---
 
 # Movement comparison
