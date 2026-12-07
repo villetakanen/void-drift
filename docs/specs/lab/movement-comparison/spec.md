@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-07T10:17:27Z"
+  by: "anthropic-claude-code/claude-fable-5-2"
+  at: "2026-12-07T11:00:41Z"
 verified:
-  - by: "human:ville.takanen"
-    at: "2026-12-07T10:27:12Z"
+  - by: "human:ville-takanen"
+    at: "2026-12-07T11:03:10Z"
 ---
 
 # Movement comparison
@@ -36,7 +36,7 @@ Label an undefined numeric value by name, such as **Missing mass**. Use visible 
 | --- | --- | --- |
 | Player ships | Use the chassis measurements. | Wraps to the opposite side and remains in play. [Survival](../../game/survival/spec.md) |
 | A/H-K Mk.1 | Use the chassis measurements. | Wraps unless committed to departure. Running out of energy commits the carrier to leaving permanently at the boundary. [Mk.1 pilot](../../game/enemy-ai/ahk-mk-1/spec.md) · [Flight behaviour](../../../../packages/mode-a/src/lib/gauntlet.ts) |
-| Drone | **Missing mass**. Its built-in drive and steering use their own speed and turn rules. Label these cells **Drone drive** and **Drone steering**. For the fitted-ion measurements show **No Light ion fitting**. [Drone flight](../../../../packages/mode-a/src/lib/drone-flight.ts) | Wraps to the opposite side and keeps its velocity. [Drone Launcher](../../game/drone-launcher/spec.md) |
+| Drone | Use the chassis measurements for its bare mass, base speed and built-in drone stabilizers. The Drone accepts no fitting, so its ion measurements replace the reference Light ion with its built-in drone engine. Moving mass is the bare Drone alone. Use the drone engine’s strength and speed contribution under the same burn conditions. Show **Drone engine** as visible text with those readings. [Drone flight values](../../game/drone-launcher/spec.md#constraints) | Wraps to the opposite side and keeps its velocity. [Drone Launcher](../../game/drone-launcher/spec.md) |
 | Intact Derelict | **Missing mass**. Its initial drift and spin come from the encounter. Show **Passive drift** for base speed, **No stabilizers** for the turn and **No engine** for the ion measurements. [Derelict](../../game/world/derelict/spec.md) | Leaves the system. [System edge](../../game/world/derelict/spec.md) |
 
 Keep the explanation for each body's movement model beside its readings. Use the body's current rules when definitions change.
@@ -67,10 +67,12 @@ Feature: Movement comparison
     And its turn reads No stabilizers
     And its boundary entry says it leaves the system
 
-  Scenario: Compare drone steering with chassis stabilizers
-    Given an airborne Drone controls its rotation using its own steering law
+  Scenario: Read the Drone's own engine
+    Given the Drone has a bare mass, a base speed, built-in drone stabilizers and a built-in drone engine, and accepts no fitting
     When a developer reads its row
-    Then the turn cell identifies Drone steering
+    Then its mass, base speed and stabilizers-only turn show numeric readings
+    And its ion cells show numeric readings measured with the drone engine and identify Drone engine
+    And those readings count no Light ion mass, strength or speed contribution
     And the boundary entry says it wraps and keeps its velocity
 
   Scenario: Read the carrier's conditional departure
