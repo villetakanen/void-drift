@@ -18,8 +18,8 @@ describe("A/H-K art and mounts", () => {
     expect(
       mounts.map(({ x, y, part, underHull }) => [x, y, part, underHull]),
     ).toEqual([
-      [-14.5, -11, "ion", true],
-      [-14.5, 11, "ion", true],
+      [-14.5, -11, "heavy-ion", true],
+      [-14.5, 11, "heavy-ion", true],
       [-12.5, -6.5, "ion-point-defence", false],
       [-12.5, 6.5, "drone-launcher", false],
     ]);

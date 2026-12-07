@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-07T07:52:36Z"
+  at: "2026-12-07T12:01:55Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T07:56:50Z"
+    at: "2026-12-07T12:29:58Z"
 ---
 
 # Ships
@@ -49,18 +49,20 @@ and [Playground Survival](../survival/spec.md). It is not a player profile,
 loadout or store option, and never appears as the player's ship in a score
 record. The [Mk.1 pilot](../enemy-ai/ahk-mk-1/spec.md) owns its combat behaviour.
 
-Use the selected hull and fitting from the [Hunter-Killer study, sections
-02.4–02.6](../../../../apps/web/src/content/lab/studies/hunter-killer-2026-12-06.mdx).
+The [Hunter-Killer study, sections 02.2–02.6](../../../../apps/web/src/content/lab/studies/hunter-killer-2026-12-06.mdx)
+is the reference for the hull and mount layout, not the production fitting.
 The hull is Fighter-width with no cockpit. The hull and spine use ADVmk.2 two
 stops lighter than the draft; the dark meshes keep the original Weapon ramp
-gunmetal stops. The fixed fitting uses two Light ions at the selected angled
-side mounts, Ion Point Defence at the port aft mount and a Drone Launcher at
-the starboard aft mount. Production ship source owns the detailed geometry.
+gunmetal stops. The fixed fitting uses two Heavy ion engines in the same
+angled, linked side mounts specified for the study’s Light ions, with no
+change to their position or angle. Ion Point Defence occupies the port aft
+mount and a Drone Launcher occupies the starboard aft mount. Production ship
+source owns the detailed geometry.
 
 | Property | Baseline |
 | --- | --- |
-| Mass | 70 bare; 117.5 assembled |
-| Powered cruise ceiling | 375 u/s |
+| Mass | 70 bare; 137.5 assembled |
+| Powered cruise ceiling | 381 u/s (359 u/s chassis base + 11 u/s per engine) |
 | Turn cap | 195°/s |
 | Hull strength | 0.8 times base hull strength |
 | Energy capacity | 200 E |

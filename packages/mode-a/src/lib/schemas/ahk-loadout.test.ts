@@ -19,6 +19,9 @@ describe("A/H-K flight fitting", () => {
     expect(FlightLoadoutSchema.parse(AHK_LOADOUT)).toEqual(AHK_LOADOUT);
     expect(LoadoutSchema.safeParse(AHK_LOADOUT).success).toBe(false);
     expect(
+      AhkLoadoutSchema.safeParse({ ...AHK_LOADOUT, side: "ion" }).success,
+    ).toBe(false);
+    expect(
       BuildStoreSchema.safeParse({ ...defaultBuildStore(), scout: AHK_LOADOUT })
         .success,
     ).toBe(false);
@@ -50,14 +53,14 @@ describe("A/H-K flight fitting", () => {
       angle: 35,
     });
     expect(fittedParts(AHK_LOADOUT)).toEqual([
-      "ion",
-      "ion",
+      "heavy-ion",
+      "heavy-ion",
       "ion-point-defence",
       "drone-launcher",
     ]);
     expect(buildStats(AHK_LOADOUT)).toMatchObject({
-      mass: 117.5,
-      poweredCruiseCeiling: 375,
+      mass: 137.5,
+      poweredCruiseCeiling: 381,
       capacity: 200,
       coils: 0,
       lifeSupportDrain: 0.2,

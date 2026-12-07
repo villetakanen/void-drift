@@ -204,7 +204,7 @@ export function planAhk(
               );
               return (
                 Math.abs(distance - desired) +
-                (distance > reach ? heading * 45 : 0)
+                (distance > reach ? heading * 150 : 0)
               );
             }),
           )

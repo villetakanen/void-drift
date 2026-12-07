@@ -608,7 +608,7 @@ describe("Encounter drone flight", () => {
     sim.ship.vel.set(0, 0);
     sim.ship.rotation = 0;
     const pirate = sim.opponents[0];
-    pirate.ship.pos.set(570, 540);
+    pirate.ship.pos.set(630, 540);
     pirate.ship.vel.set(5, 0);
     for (const weapon of pirate.weapons) weapon.readyAt = Infinity;
     sim.start();
@@ -620,12 +620,16 @@ describe("Encounter drone flight", () => {
     let ignited = false,
       burst = false;
     for (let tick = 0; tick < 500 && !burst; tick++) {
+      // Keep the intercept independent of the Mk.1 pilot and its fitting.
+      pirate.ship.pos.set(630 + 5 * (tick + 1) * STEP, 540);
+      pirate.ship.vel.set(5, 0);
       sim.step(idle);
       ignited ||= sim.droneFlight.drones.some((d) => d.armed && d.thrust > 0);
       burst ||= sim.droneFlight.events.some((e) => e.kind === "detonation");
     }
     expect(ignited).toBe(true);
     expect(burst).toBe(true);
+    expect(pirate.ship.pos.x).toBeGreaterThan(630);
     expect(pirate.resources.hull).toBeLessThan(100);
     expect(sim.salvage?.energySpent).toBe(6);
   });

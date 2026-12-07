@@ -34,11 +34,14 @@ describe("A/H-K planner", () => {
   it("uses the carrier's flight limits and caches the production table", () => {
     const profile = scoutFlightProfile(AHK_LOADOUT, ASSEMBLED_ION_DEFAULTS);
     expect(profile.stats).toMatchObject({
+      mass: 137.5,
+      poweredCruiseCeiling: 381,
       maxTurn: 195,
       lifeSupportDrain: 0.2,
       coils: 0,
       gravityGeneration: 1,
     });
+    expect(profile.speedLimit).toBe(381);
     expect(profile.spinBins.at(-1)).toBeCloseTo((195 * Math.PI) / 180);
     expect(scoutFlightProfile(AHK_LOADOUT, ASSEMBLED_ION_DEFAULTS)).toBe(
       profile,
@@ -93,7 +96,14 @@ describe("A/H-K planner", () => {
   });
   it("turns towards a well behind it and makes progress in live actor flight", () => {
     const { target, star, planets } = fixture();
-    const planet = planets[0];
+    star.pos.set(10000, 10000);
+    const planet = {
+      ...planets[0],
+      pos: new Vec2(700, 540),
+      orbitCenter: new Vec2(700, 540),
+      orbitRadius: 0,
+      orbitSpeed: 0,
+    };
     const actor = createAhk(0);
     actor.lifecycle = "active";
     actor.objective = "energy-retreat";
@@ -105,20 +115,19 @@ describe("A/H-K planner", () => {
       actor.ship.pos.x - planet.pos.x,
       actor.ship.pos.y - planet.pos.y,
     );
-    const first = planAhk(actor, target, star, planets);
-    expect(first.command.leftThruster !== first.command.rightThruster).toBe(
-      true,
-    );
+    let maxTurn = 0;
     for (let tick = 0; tick < 240; tick++) {
-      const command = planAhk(actor, target, star, planets).command;
-      stepGauntletActor(actor, command, 1 / 30, star, planets);
+      const command = planAhk(actor, target, star, [planet]).command;
+      stepGauntletActor(actor, command, 1 / 30, star, [planet]);
+      maxTurn = Math.max(maxTurn, Math.abs(actor.ship.rotation));
     }
+    expect(maxTurn).toBeGreaterThan(0.5);
     expect(
       Math.hypot(
         actor.ship.pos.x - planet.pos.x,
         actor.ship.pos.y - planet.pos.y,
       ),
-    ).toBeLessThan(initialDistance);
+    ).toBeLessThan(initialDistance - 100);
     expect(actor.resources.power).toBeGreaterThan(0);
   });
   it("evaluates retreat as well as attack without planets", () => {

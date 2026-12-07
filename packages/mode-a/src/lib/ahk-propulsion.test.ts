@@ -53,7 +53,8 @@ describe("Mk.1 propulsion", () => {
     );
     const thrust = ASSEMBLED_ION_DEFAULTS.acceleration * ION_REFERENCE_MASS;
     expect(motion.velocity).toBeCloseTo(
-      ((thrust * (mainLever + STABILIZER_STRENGTH * lever)) /
+      ((PARTS["heavy-ion"].thrust * mainLever +
+        thrust * STABILIZER_STRENGTH * lever) /
         (stats.mass * stabilizerMount(AHK_LOADOUT.chassis).inertiaPerMass)) *
         0.01,
     );
@@ -76,7 +77,7 @@ describe("Mk.1 propulsion", () => {
       0.2 + 2 * burn.duty * STABILIZER_ENERGY * PARTS.ion.draw,
     );
     expect(buildDrain(AHK_LOADOUT, left)).toBeCloseTo(
-      0.2 + PARTS.ion.draw + 2 * STABILIZER_ENERGY * PARTS.ion.draw,
+      0.2 + PARTS["heavy-ion"].draw + 2 * STABILIZER_ENERGY * PARTS.ion.draw,
     );
     const motion = { velocity: spin };
     const output = applyBuildEngines(

@@ -518,7 +518,7 @@ export const AhkLoadoutSchema = z
   .object({
     version: z.literal(2),
     chassis: z.literal("ahk-mk1"),
-    side: z.literal("ion"),
+    side: z.literal("heavy-ion"),
     stabilizers: z.literal(true),
     linkedEngines: z.literal(false),
     hull: z.tuple([]).readonly(),
@@ -533,7 +533,7 @@ export type FlightLoadout = z.infer<typeof FlightLoadoutSchema>;
 export const AHK_LOADOUT = AhkLoadoutSchema.parse({
   version: 2,
   chassis: "ahk-mk1",
-  side: "ion",
+  side: "heavy-ion",
   stabilizers: true,
   linkedEngines: false,
   hull: [],
