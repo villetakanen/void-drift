@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 import {
   movementBurnTimes,
   movementComparisonRows,
+  movementFootnotes,
 } from "./movement-comparison";
 
 describe("movement comparison", () => {
@@ -123,21 +124,31 @@ describe("movement comparison", () => {
         ceiling * (1 - (1 - (acceleration * SUBSTEP_DT) / ceiling) ** impulses),
       );
     });
-    expect(drone.note).toContain("Experimental centered Light ion");
-    expect(drone.note).toContain("accepts no fitting");
-    expect(drone.boundary).toContain("keeps its velocity");
+    expect(drone.marks).toEqual({ turn: 4, ion: 3 });
+    expect(drone.boundary).toBe("Flip");
   });
 
-  it("explains experimental fittings and distinct body rules", () => {
+  it("footnotes synthetic fittings and distinct body rules", () => {
     const row = (id: string) => {
       const found = movementComparisonRows.find((entry) => entry.id === id);
       if (!found) throw new Error(`Missing row ${id}`);
       return found;
     };
-    expect(row("wasp").note).toBeUndefined();
-    expect(row("fiddler").note).toContain("Experimental");
-    expect(row("ahk-mk1").note).toContain("combat fitting excluded from both");
-    expect(row("ahk-mk1").boundary).toContain("depleted energy");
+    const footnote = (mark: number) => {
+      const found = movementFootnotes.find((entry) => entry.mark === mark);
+      if (!found) throw new Error(`Missing footnote ${mark}`);
+      return found.text;
+    };
+    expect(row("wasp").marks).toEqual({});
+    expect(row("fiddler").marks).toEqual({ ion: 2 });
+    expect(footnote(2)).toContain("different Light ion arrangement");
+    expect(row("ahk-mk1").marks).toEqual({ ion: 3, boundary: 1 });
+    expect(footnote(3)).toContain("does not support fitting a Light ion");
+    expect(row("derelict").marks).toEqual({ speed: 5 });
+    expect(row("wasp").boundary).toBe("Flip");
+    expect(row("ahk-mk1").boundary).toBe("Flip/Warp");
+    expect(footnote(1)).toContain("depleted energy");
+    expect(row("derelict").boundary).toBe("Warp");
     expect(row("derelict").turn).toBe("No stabilizers");
     expect(row("derelict").burnSpeeds).toBe("No engine");
   });

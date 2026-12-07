@@ -22,7 +22,31 @@ import {
 } from "@void-drift/mode-a";
 
 export const movementBurnTimes = [0.25, 0.5, 1, 2] as const;
-export const experimentalMountNote = "Experimental mount¹";
+
+/** Numbered footnotes shown under the table; rows point at them by number. */
+export const movementFootnotes = [
+  {
+    mark: 1,
+    text: "Flips unless committed to departure; depleted energy commits it to warp out.",
+  },
+  {
+    mark: 2,
+    text: "Synthetic: production fitting requires a different Light ion arrangement.",
+  },
+  {
+    mark: 3,
+    text: "Synthetic: the body does not support fitting a Light ion.",
+  },
+  {
+    mark: 4,
+    text: "Built-in drone stabilizers alone.",
+  },
+  {
+    mark: 5,
+    text: "Initial drift and spin come from the encounter.",
+  },
+] as const;
+export type MovementFootnoteMark = (typeof movementFootnotes)[number]["mark"];
 
 export interface MovementComparisonRow {
   id: string;
@@ -34,7 +58,10 @@ export interface MovementComparisonRow {
   initialAcceleration: number | string;
   burnSpeeds: readonly number[] | string;
   boundary: string;
-  note?: string;
+  /** Footnote numbers for the speed, turn, IonC and Warp readings. */
+  marks: Partial<
+    Record<"speed" | "turn" | "ion" | "boundary", MovementFootnoteMark>
+  >;
 }
 
 const dt = SUBSTEP_DT;
@@ -127,7 +154,7 @@ function measure(build: FlightLoadout): MovementComparisonRow {
     throw new Error(
       `Stabilizers did not reach turn limit for ${build.chassis}`,
     );
-  const experimental =
+  const unsupportedMount =
     fittedParts(build).filter((part) => part === "ion").length !== 1;
   return {
     id: build.chassis,
@@ -140,14 +167,12 @@ function measure(build: FlightLoadout): MovementComparisonRow {
     turn: (Math.abs(motion.velocity) * 180) / Math.PI,
     initialAcceleration,
     burnSpeeds,
-    boundary: hostile
-      ? "Wraps unless committed to departure; depleted energy commits it to leave permanently at the boundary."
-      : "Wraps to the opposite side and remains in play.",
-    note: hostile
-      ? "Experimental centered Light ion; fixed combat fitting excluded from both measurements."
-      : experimental
-        ? experimentalMountNote
-        : undefined,
+    boundary: hostile ? "Flip/Warp" : "Flip",
+    marks: hostile
+      ? { ion: 3, boundary: 1 }
+      : unsupportedMount
+        ? { ion: 2 }
+        : {},
   };
 }
 
@@ -173,8 +198,8 @@ function measureDrone(): MovementComparisonRow {
     turn: (motion.velocity * 180) / Math.PI,
     initialAcceleration,
     burnSpeeds,
-    boundary: "Wraps to the opposite side and keeps its velocity.",
-    note: "Experimental centered Light ion; Drone accepts no fitting. Turn uses built-in drone stabilizers alone.",
+    boundary: "Flip",
+    marks: { turn: 4, ion: 3 },
   };
 }
 
@@ -190,7 +215,7 @@ export const movementComparisonRows: readonly MovementComparisonRow[] = [
     turn: "No stabilizers",
     initialAcceleration: "No engine",
     burnSpeeds: "No engine",
-    boundary: "Leaves the system.",
-    note: "Initial drift and spin come from the encounter.",
+    boundary: "Warp",
+    marks: { speed: 5 },
   },
 ];

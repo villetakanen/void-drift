@@ -3,6 +3,7 @@ import LabLayout from "../../layouts/LabLayout.astro";
 import {
   movementBurnTimes,
   movementComparisonRows,
+  movementFootnotes,
 } from "../../lib/movement-comparison";
 
 const reading = (value: number | string) =>
@@ -36,20 +37,14 @@ const reading = (value: number | string) =>
         <thead>
           <tr>
             <th scope="col" rowspan="2">Body</th>
-            <th scope="col" rowspan="2">
-              Bare mass<br><span>game units</span>
-            </th>
-            <th scope="col" rowspan="2">Base speed<br><span>u/s</span></th>
-            <th scope="col" rowspan="2">
-              Stabilizers only<br><span>°/s</span>
-            </th>
-            <th scope="col" rowspan="2">
-              Light ion initial acceleration<br><span>u/s²</span>
-            </th>
+            <th scope="col" rowspan="2">Mass<br><span>game units</span></th>
+            <th scope="col" rowspan="2">Speed<br><span>u/s</span></th>
+            <th scope="col" rowspan="2">Turn<br><span>°/s</span></th>
+            <th scope="col" rowspan="2">IonC acc.<br><span>u/s²</span></th>
             <th scope="colgroup" colspan="4">
-              Light ion burn speed <span>u/s</span>
+              IonC burn speed <span>u/s</span>
             </th>
-            <th scope="col" rowspan="2">System boundary</th>
+            <th scope="col" rowspan="2">Warp</th>
           </tr>
           <tr>
             {movementBurnTimes.map((time) => <th scope="col">{time} s</th>)}
@@ -69,29 +64,69 @@ const reading = (value: number | string) =>
                   </span>
                   <div>{row.name}</div>
                 </div>
-                {row.note && <small>{row.note}</small>}
               </th>
               <td>{reading(row.mass)}</td>
-              <td>{reading(row.baseSpeed)}</td>
-              <td>{reading(row.turn)}</td>
-              <td>{reading(row.initialAcceleration)}</td>
+              <td>
+                {reading(row.baseSpeed)}
+                {row.marks.speed && (
+                  <a class="mark" href={`#footnote-${row.marks.speed}`}>
+                    <sup>{row.marks.speed}</sup>
+                  </a>
+                )}
+              </td>
+              <td>
+                {reading(row.turn)}
+                {row.marks.turn && (
+                  <a class="mark" href={`#footnote-${row.marks.turn}`}>
+                    <sup>{row.marks.turn}</sup>
+                  </a>
+                )}
+              </td>
+              <td>
+                {reading(row.initialAcceleration)}
+                {row.marks.ion && (
+                  <a class="mark" href={`#footnote-${row.marks.ion}`}>
+                    <sup>{row.marks.ion}</sup>
+                  </a>
+                )}
+              </td>
               {typeof row.burnSpeeds === "string" ? (
                 <td colspan="4">{row.burnSpeeds}</td>
               ) : (
-                row.burnSpeeds.map((speed) => <td>{reading(speed)}</td>)
+                row.burnSpeeds.map((speed) => (
+                  <td>
+                    {reading(speed)}
+                    {row.marks.ion && (
+                      <a class="mark" href={`#footnote-${row.marks.ion}`}>
+                        <sup>{row.marks.ion}</sup>
+                      </a>
+                    )}
+                  </td>
+                ))
               )}
-              <td>{row.boundary}</td>
+              <td>
+                {row.boundary}
+                {row.marks.boundary && (
+                  <a class="mark" href={`#footnote-${row.marks.boundary}`}>
+                    <sup>{row.marks.boundary}</sup>
+                  </a>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+    <ol class="footnotes" aria-label="Table footnotes">
+      {movementFootnotes.map(({ mark, text }) => (
+        <li id={`footnote-${mark}`}>
+          <sup>{mark}</sup>
+          {text}
+        </li>
+      ))}
+    </ol>
     <section class="conditions" aria-labelledby="conditions-heading">
       <h2 id="conditions-heading">Measurement conditions</h2>
-      <p>
-        ¹ Experimental centered Light ion: production fitting requires a
-        different arrangement.
-      </p>
       <p>
         Stabilizers: bare hull, no fitted equipment or main engines, with
         built-in stabilizers enabled. The reading is steady clockwise turn from
@@ -106,9 +141,9 @@ const reading = (value: number | string) =>
         speeds are sampled at completed game ticks.
       </p>
       <p>
-        The Drone accepts no fitting, so its centered Light ion mount is
-        experimental. Its burn excludes the built-in engine; its turn uses the
-        built-in drone stabilizers alone.
+        The A/H-K Mk.1 and the Drone cannot fit a Light ion, so their centered
+        mount is synthetic. Each burn excludes the body's own engines; the
+        Drone's turn uses its built-in drone stabilizers alone.
       </p>
       <p>
         Each burn starts at zero velocity and spin, with full forward thrust and
@@ -234,8 +269,7 @@ thead tr:nth-child(2) th {
   padding-inline: 0.15rem;
   white-space: nowrap;
 }
-thead span,
-small {
+thead span {
   color: var(--color-text-muted);
   font-weight: normal;
 }
@@ -270,9 +304,31 @@ canvas {
   width: 72px;
   height: 52px;
 }
-small {
-  display: block;
-  margin-top: 0.25rem;
+.mark {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+.mark:hover,
+.mark:focus-visible {
+  color: inherit;
+  text-decoration: underline;
+}
+.footnotes {
+  max-width: 100ch;
+  margin: var(--spacing-sm) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+.footnotes li {
+  margin-block: 0.25rem;
+}
+.footnotes li:target {
+  color: inherit;
+}
+.footnotes sup {
+  margin-right: 0.3rem;
 }
 .conditions {
   max-width: 100ch;
