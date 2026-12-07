@@ -2,7 +2,12 @@ import { initializePlanets, Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { type AhkPilotState, planAhk } from "./ahk-pilot";
 import { createStar } from "./game-loop";
-import { createAhk, stepGauntletActor, updateEnemyObjective } from "./gauntlet";
+import {
+  createAhk,
+  NO_PILOT_COMMAND,
+  stepGauntletActor,
+  updateEnemyObjective,
+} from "./gauntlet";
 import {
   PLAYGROUND_HOSTILE_ARRIVALS,
   playgroundHostileType,
@@ -154,7 +159,7 @@ describe("A/H-K planner", () => {
     const inner = Math.floor(POINT_DEFENCE.reach) + 1;
     let inBand = 0;
     let minimum = Infinity;
-    let command = { leftThruster: false, rightThruster: false, fire: false };
+    let command = NO_PILOT_COMMAND;
     // Match Simulation's four physics substeps and eight-tick plan cadence.
     for (let tick = 0; tick < 38 / STEP; tick++) {
       for (let sub = 0; sub < SUBSTEP_COUNT; sub++) {
@@ -191,7 +196,7 @@ describe("A/H-K planner", () => {
     let crossed = false;
     let minimum = Infinity;
     let maximumAfterMinimum = 0;
-    let command = { leftThruster: false, rightThruster: false, fire: false };
+    let command = NO_PILOT_COMMAND;
     for (let tick = 0; tick < 12 / STEP; tick++) {
       updateEnemyObjective(actor, 0, []);
       expect(actor.objective).toBe("attack");
