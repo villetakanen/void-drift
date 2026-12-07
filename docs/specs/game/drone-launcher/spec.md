@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "anthropic-claude-code/claude-fable-5-2"
-  at: "2026-12-07T11:00:41Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-07T12:31:06Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T11:03:10Z"
+    at: "2026-12-07T12:43:02Z"
 ---
 
 # Drone Launcher
@@ -28,9 +28,9 @@ The encounter owns each launched drone as a damageable body with its own identit
 | Mass | 17.5 |
 | Part category | Weapon. Fits any slot that accepts weapons under the [Parts fitting rules](../parts/spec.md#architecture). |
 
-The launcher enters play ready. Launch requires weapons permission, an enemy within 250 u of the carrier and 2 energy per drone payable under the [shared weapon reserve](../parts/spec.md#weapon-operation).
+Player and enemy ships use the same Drone Launcher. Its launch and pursuit ranges come from [DroneLauncherSchema](../../../../packages/mode-a/src/lib/schemas/salvage.ts). The launcher enters play ready. Launch requires weapons permission, an enemy no farther from the carrier’s centre than the launch range, measured centre to centre, and 2 energy per drone payable under the [shared weapon reserve](../parts/spec.md#weapon-operation).
 
-An enemy or carrier is within pursuit range when its centre is strictly less than 500 u from the drone’s centre. Derelicts are ineligible as pursuit targets. [Ion Point Defence](../ion-point-defence/spec.md) can acquire and hit a hostile drone.
+A drone seeks the centre of its enemy or carrier, measured from the drone’s own centre. Launch and pursuit both use direct distances without arena wrap. An enemy or carrier is within pursuit range only when the distance is strictly less than that range. Derelicts are ineligible as pursuit targets. [Ion Point Defence](../ion-point-defence/spec.md) can acquire and hit a hostile drone.
 
 The drone is a body with mass. Gravity acts on it as on ships. Its engine and stabilizers move it under the ships’ [propulsion and stabilizer rules](../ships/spec.md#constraints). The drone engine and drone stabilizer belong to the drone alone; no ship can fit them.
 
@@ -69,7 +69,7 @@ Feature: Drone Launcher
 
   Scenario: Four ready launchers share three airborne slots
     Given a carrier has four ready launchers, weapons permission, sufficient energy and no airborne drones
-    When an enemy enters launch range
+    When an enemy reaches the outer edge of launch range
     Then three drones launch immediately for a total of 6 energy
     And each firing mount begins its own 3 s reload
     And the fourth launcher cannot release another drone while all three are airborne
@@ -112,16 +112,18 @@ Feature: Drone Launcher
     And touching the carrier during pursuit gives no energy refund
 
   Scenario: Only the carrier is within pursuit range
-    Given the only enemy is 600 u from the drone and its surviving carrier is 400 u from the drone
+    Given the only enemy is beyond pursuit range and the surviving carrier is within pursuit range
     When the drone chooses whom to pursue
     Then it returns towards its carrier
     When the returning drone touches any part of the carrier's hull
     Then the drone disappears and the carrier recovers 2 energy once
 
   Scenario: Both ships are outside pursuit range
-    Given the only enemy and the carrier are each 600 u from the drone
+    Given the only enemy and the carrier are both beyond pursuit range
     When the drone chooses whom to pursue
     Then it drifts with its main drive off while its stabilizers settle its rotation
+    When both ships move to exactly the pursuit range limit
+    Then the drone still drifts with its main drive off
 
   Scenario: A drone warps across the system boundary
     Given an airborne drone approaches the same warp boundary used by ships

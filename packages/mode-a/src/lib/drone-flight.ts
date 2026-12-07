@@ -293,7 +293,9 @@ export class DroneFlight {
     const target = roster.find((b) => b.id === drone.target && b.hull > 0);
     const destination =
       target ??
-      (carrier && Math.hypot(drone.x - carrier.x, drone.y - carrier.y) < 500
+      (carrier &&
+      Math.hypot(drone.x - carrier.x, drone.y - carrier.y) <
+        DRONE_LAUNCHER.seekRadius
         ? carrier
         : undefined);
     const body: GameObject = {

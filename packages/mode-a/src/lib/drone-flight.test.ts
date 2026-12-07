@@ -9,6 +9,7 @@ import { createStar } from "./game-loop";
 import { liveShipBody, type SalvageBody, SalvageSystem } from "./salvage";
 import { DRONE_BODY } from "./schemas/drone-body";
 import { defaultLoadout } from "./schemas/loadout";
+import { DRONE_LAUNCHER } from "./schemas/salvage";
 import { gameSettings, Simulation, STEP } from "./simulation";
 import { acquireFleetTargets, PLAYER_BODY_ID } from "./targeting";
 
@@ -385,11 +386,11 @@ describe("Encounter drone flight", () => {
     expect(drone.age).toBeCloseTo(0.2 + STEP);
     expect(sim.droneFlight.events).toHaveLength(0);
   });
-  it("keeps a live enemy strictly inside 500, breaks ties by ID and falls back after carrier loss", () => {
+  it("keeps a live enemy strictly inside seek radius, breaks ties by ID and falls back after carrier loss", () => {
     const { drone } = flightWithDrone();
     Object.assign(drone, { x: 0, y: 0, target: 20 });
     const roster = [
-      craft(20, 499),
+      craft(20, DRONE_LAUNCHER.seekRadius - 1),
       craft(11, 10),
       craft(10, -10),
       craft(PLAYER_BODY_ID, 1),
@@ -398,7 +399,7 @@ describe("Encounter drone flight", () => {
       acquireFleetTargets(roster, [], star, [], quarter, undefined, [drone]);
     acquire();
     expect(drone.target).toBe(20);
-    roster[0].x = 500;
+    roster[0].x = DRONE_LAUNCHER.seekRadius;
     acquire();
     expect(drone.target).toBe(10);
     roster[2].hull = 0;
@@ -407,6 +408,25 @@ describe("Encounter drone flight", () => {
     roster[3].hull = 0;
     acquire();
     expect(drone.target).toBe(11);
+  });
+  it("returns only when the carrier is strictly inside seek radius", () => {
+    for (const [distance, returns] of [
+      [DRONE_LAUNCHER.seekRadius - 1, true],
+      [DRONE_LAUNCHER.seekRadius, false],
+      [DRONE_LAUNCHER.seekRadius + 1, false],
+    ] as const) {
+      const { flight, drone } = flightWithDrone();
+      Object.assign(drone, {
+        released: true,
+        age: 1,
+        x: 0,
+        y: 0,
+        target: null,
+      });
+      flight.move(quarter, [craft(PLAYER_BODY_ID, distance)]);
+      expect(drone.destination === PLAYER_BODY_ID).toBe(returns);
+      expect(drone.thrust > 0).toBe(returns);
+    }
   });
   it("replans a return immediately when an enemy enters range just before carrier contact", () => {
     const { flight, drone } = flightWithDrone(ship(960, 540));
@@ -419,7 +439,11 @@ describe("Encounter drone flight", () => {
       vy: 0,
     });
     const carrier = craft(PLAYER_BODY_ID, 960, 540);
-    const enemy = craft(PLAYER_BODY_ID + 1, 1500, 540);
+    const enemy = craft(
+      PLAYER_BODY_ID + 1,
+      974 + DRONE_LAUNCHER.seekRadius + 10,
+      540,
+    );
     const refunds: number[] = [];
     const advance = () => {
       const roster = [carrier, enemy, ...flight.bodies()];

@@ -15,7 +15,7 @@ import {
   type AssembledIonSettings,
 } from "./schemas/ion";
 import type { FlightLoadout } from "./schemas/loadout";
-import { DRONE_LAUNCHER } from "./schemas/salvage";
+import { DRONE_LAUNCHER, POINT_DEFENCE } from "./schemas/salvage";
 import {
   applyScoutTableImpulse,
   interpolateScoutEntry,
@@ -45,6 +45,8 @@ const SEQUENCES = [
   [3, 3],
 ] as const;
 const STEPS = 12;
+const STANDOFF_INNER = Math.floor(POINT_DEFENCE.reach) + 1;
+const STANDOFF_MIDPOINT = (STANDOFF_INNER + DRONE_LAUNCHER.range) / 2;
 
 function clearance(
   ax: number,
@@ -103,6 +105,7 @@ export function planAhk(
       power = actor.resources.power,
       minClearance = Infinity,
       wellTime = 0,
+      attackDistance = 0,
       departed = false;
     const path = [{ x: ship.pos.x, y: ship.pos.y }];
     for (let step = 0; step < STEPS; step++) {
@@ -178,6 +181,14 @@ export function planAhk(
       }
       const wrapped = departed ? null : antipodalWrap(endX, endY, 960, 540);
       ship.pos.set(wrapped?.x ?? endX, wrapped?.y ?? endY);
+      if (!retreat) {
+        const elapsed = (step + 1) * dt;
+        const distance = Math.hypot(
+          target.pos.x + target.vel.x * elapsed - ship.pos.x,
+          target.pos.y + target.vel.y * elapsed - ship.pos.y,
+        );
+        attackDistance += Math.abs(distance - STANDOFF_MIDPOINT) / STEPS;
+      }
       if (step % 2 === 1) path.push({ x: ship.pos.x, y: ship.pos.y });
     }
     let goal: number;
@@ -217,18 +228,34 @@ export function planAhk(
       const dx = target.pos.x + target.vel.x * horizonSeconds - ship.pos.x;
       const dy = target.pos.y + target.vel.y * horizonSeconds - ship.pos.y;
       const distance = Math.hypot(dx, dy);
+      const radialSpeed = distance
+        ? ((target.vel.x - ship.vel.x) * dx +
+            (target.vel.y - ship.vel.y) * dy) /
+          distance
+        : 0;
+      // When too close, value turning outward even before thrust can change
+      // the range; otherwise a short horizon can prefer coasting indefinitely.
+      const targetClosing = target.vel.x * dx + target.vel.y * dy < 0;
+      let turnOut = 0;
+      if (targetClosing || distance < STANDOFF_INNER) {
+        const outwardAngle = Math.atan2(-dy, -dx) - ship.rotation;
+        turnOut = Math.abs(
+          Math.atan2(Math.sin(outwardAngle), Math.cos(outwardAngle)),
+        );
+      }
+      // Let range error call for a modest closing or opening speed, while
+      // braking radial motion as the carrier approaches the midpoint.
+      const desiredRadialSpeed = Math.max(
+        -100,
+        Math.min(100, (STANDOFF_MIDPOINT - distance) * 0.15),
+      );
       goal =
-        Math.max(0, distance - DRONE_LAUNCHER.range * 0.8) +
-        Math.max(0, 100 - distance) * 2 +
-        Math.abs(
-          Math.atan2(
-            Math.sin(Math.atan2(dy, dx) - ship.rotation),
-            Math.cos(Math.atan2(dy, dx) - ship.rotation),
-          ),
-        ) *
+        attackDistance +
+        Math.abs(distance - STANDOFF_MIDPOINT) +
+        turnOut *
+          Math.max(0, Math.min(1, (STANDOFF_MIDPOINT - distance) / 50)) *
           40 +
-        Math.hypot(ship.vel.x - target.vel.x, ship.vel.y - target.vel.y) *
-          0.15 +
+        Math.abs(radialSpeed - desiredRadialSpeed) * 1.5 +
         (actor.resources.power - power) * 0.4;
     }
     return {

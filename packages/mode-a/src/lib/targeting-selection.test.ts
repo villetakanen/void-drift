@@ -9,9 +9,9 @@ import {
   type TargetingMetrics,
 } from "./salvage";
 import { CHASSIS, defaultLoadout } from "./schemas/loadout";
-import { ION_CANNON } from "./schemas/salvage";
+import { DRONE_LAUNCHER, ION_CANNON } from "./schemas/salvage";
 import { STEP } from "./simulation";
-import { acquireFleetTargets } from "./targeting";
+import { acquireFleetTargets, PLAYER_BODY_ID } from "./targeting";
 
 const dt = STEP / 4;
 const origin = 400;
@@ -73,6 +73,25 @@ function circle(x: number, y: number, radius = 10, id = 20) {
     () => {},
   );
 }
+
+it("uses direct, exclusive centre distance for drone pursuit", () => {
+  for (const [distance, expected] of [
+    [DRONE_LAUNCHER.seekRadius - 1, true],
+    [DRONE_LAUNCHER.seekRadius, false],
+    [DRONE_LAUNCHER.seekRadius + 1, false],
+    [2400, false],
+  ] as const) {
+    const drone = {
+      x: origin,
+      y: origin,
+      carrierId: PLAYER_BODY_ID,
+      target: null as number | null,
+    };
+    const enemy = circle(distance, 0, 100, 20);
+    acquireFleetTargets([enemy], [], star, [], dt, undefined, [drone]);
+    expect(drone.target === enemy.id).toBe(expected);
+  }
+});
 
 describe("shared mounted acquisition", () => {
   const halfWidth = (CHASSIS.fighter.width * BUILD_FLIGHT_SCALE) / 2;

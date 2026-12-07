@@ -3,7 +3,38 @@ import { expect, it } from "vitest";
 import { createStar } from "./game-loop";
 import { liveShipBody, SalvageSystem } from "./salvage";
 import { defaultLoadout } from "./schemas/loadout";
+import { DRONE_LAUNCHER } from "./schemas/salvage";
 import { acquireFleetTargets, PLAYER_BODY_ID } from "./targeting";
+
+it("acquires at the inclusive centre-to-centre launch boundary", () => {
+  const loadout = defaultLoadout("fighter");
+  loadout.hull[0] = "drone-launcher";
+  const system = new SalvageSystem(loadout, 1);
+  const ship = (x: number) => ({
+    pos: new Vec2(x, 0),
+    vel: new Vec2(0, 0),
+    acc: new Vec2(0, 0),
+    radius: 10,
+    rotation: 0,
+  });
+  const weapon = system.weapons.find((w) => w.kind === "drone-launcher");
+  if (!weapon) throw new Error("Launcher absent");
+  for (const [distance, expected] of [
+    [DRONE_LAUNCHER.range - 1, true],
+    [DRONE_LAUNCHER.range, true],
+    [DRONE_LAUNCHER.range + 1, false],
+  ] as const) {
+    const target = liveShipBody(PLAYER_BODY_ID, ship(distance), 100, () => {});
+    const selection = acquireFleetTargets(
+      [target],
+      [{ system, ship: ship(0), shooterId: 456 }],
+      createStar("G", 10000, 10000),
+      [],
+      1,
+    ).get(system);
+    expect(selection?.targets.get(weapon)?.id === target.id).toBe(expected);
+  }
+});
 
 it("restricts only launcher selection in the shared fleet pass", () => {
   const loadout = defaultLoadout("fighter");

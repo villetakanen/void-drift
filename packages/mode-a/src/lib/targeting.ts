@@ -251,7 +251,7 @@ export function acquireFleetTargets(
         if (!isDroneEnemyHull(drone.carrierId, body)) continue;
         if (metrics) metrics.comparisons++;
         const distance = (drone.x - body.x) ** 2 + (drone.y - body.y) ** 2;
-        if (distance >= 500 ** 2) continue;
+        if (distance >= DRONE_LAUNCHER.seekRadius ** 2) continue;
         const order = body.id === drone.target ? -1 : distance;
         if (
           order < pursuit.best ||
