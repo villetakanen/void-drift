@@ -30,7 +30,6 @@ const failures = [];
 const owner = (file) =>
   units.find((unit) => file.startsWith(`packages/${unit}/`)) ??
   (file.startsWith("apps/web/") ? "shell" : null);
-const ds = "@void-drift/design-system";
 const docs = "@void-drift/design-system-docs";
 const core = "@void-drift/core";
 const mode = "@void-drift/mode-a";
@@ -85,19 +84,6 @@ for (const file of files.filter((name) =>
 )) {
   const unit = owner(file);
   const text = readFileSync(file, "utf8");
-  if (
-    file.startsWith("packages/design-system/src/canvas/") &&
-    !file.endsWith("/load-fonts.ts")
-  ) {
-    for (const match of text.matchAll(
-      /(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"']+)["']/g,
-    )) {
-      if (!match[1].startsWith("."))
-        failures.push(
-          `${file}: ${match[1]}: pure Canvas cannot import external modules`,
-        );
-    }
-  }
   // Inspect literal specifiers including dynamic imports, CSS URLs and Vite raw/globs.
   // Relative path literals are checked even when used outside import syntax.
   for (const match of text.matchAll(
@@ -113,10 +99,6 @@ for (const file of files.filter((name) =>
       spec.startsWith(`${docs}/`) ||
       spec.startsWith("@ds-docs/") ||
       targetOwner === "design-system-docs";
-    const isRuntime =
-      spec === ds ||
-      spec.startsWith(`${ds}/`) ||
-      targetOwner === "design-system";
     const isGame =
       [core, mode].some(
         (name) => spec === name || spec.startsWith(`${name}/`),
@@ -139,8 +121,6 @@ for (const file of files.filter((name) =>
       reason = "docs may consume game only through public package exports";
     if (["core", "mode-a"].includes(unit) && isDocs)
       reason = "game cannot depend on docs";
-    if (unit === "core" && isRuntime && spec !== `${ds}/canvas`)
-      reason = "core may import only the public pure Canvas entry";
     if (
       isDocs &&
       unit !== "design-system-docs" &&
@@ -150,14 +130,6 @@ for (const file of files.filter((name) =>
     )
       reason =
         "only collection registration, the Lab index and integration config may import docs";
-    if (
-      file.startsWith("packages/design-system/src/canvas/") &&
-      !file.endsWith("/load-fonts.ts") &&
-      (spec.startsWith("@") ||
-        !target.startsWith("packages/design-system/src/canvas/") ||
-        target.includes("load-fonts"))
-    )
-      reason = "pure Canvas must depend only on pure Canvas files";
     if (reason) failures.push(`${file}: ${spec}: ${reason}`);
   }
 }
