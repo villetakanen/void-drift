@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   FACET_RAMPS,
   type FacetRamp,
+  type FacetStop,
+  facetRampColor,
   LEGACY_SHIP_SHADES,
 } from "./canvas/facet-shades";
 import {
@@ -109,19 +111,17 @@ describe("authored facet ramps", () => {
   });
 });
 
-describe("Canvas facet ramp mirror", () => {
-  const authored = parseAllFacetShadeRamps(css);
-  for (const id of Object.keys(FACET_RAMPS) as FacetRamp[]) {
-    it(`matches the authored ${id} ramp at every stop`, () => {
-      const ramp = authored.find((entry) => entry.id === id);
-      expect(ramp).toBeDefined();
-      const mirror: Record<string, string> = FACET_RAMPS[id];
-      // Integer-like keys reorder in objects, so compare sorted.
-      expect(Object.keys(mirror).sort()).toEqual(
-        ramp?.shades.map(({ label }) => label).sort(),
-      );
-      for (const { label, value } of ramp?.shades ?? [])
-        expect(mirror[label]).toBe(value);
-    });
-  }
+describe("Canvas facet ramps", () => {
+  it("derives every authored ramp and resolves stops to authored values", () => {
+    expect(Object.keys(FACET_RAMPS).sort()).toEqual(
+      ["adv-mk2", "equipment", "legacy-ship", "ship", "weapon"].sort(),
+    );
+    expect(facetRampColor("weapon", "01")).toBe("lch(7.5% 4.0 258.0)");
+    expect(facetRampColor("adv-mk2", "95")).toBe("oklch(95% 0.032 98)");
+  });
+
+  it("throws on an unknown ramp or stop", () => {
+    expect(() => facetRampColor("nope" as FacetRamp, "01")).toThrow();
+    expect(() => facetRampColor("weapon", "99" as FacetStop)).toThrow();
+  });
 });

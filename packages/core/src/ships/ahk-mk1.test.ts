@@ -1,11 +1,23 @@
-import { FACET_RAMPS } from "@void-drift/design-system/canvas";
+import css from "@void-drift/design-system/styles/facet-shade-ramps.css?raw";
 import { describe, expect, it } from "vitest";
 import { AHK_MK1_DRAWING } from "./ahk-mk1";
 
+// Read the authored CSS here with a small regex of its own, independent of
+// the design system's parser and Canvas table.
+function authored(ramp: string, stop: string) {
+  const found = [
+    ...css.matchAll(
+      new RegExp(`--facet-${ramp}-${stop}\\s*:\\s*([^;]+);`, "g"),
+    ),
+  ];
+  expect(found).toHaveLength(1);
+  return found[0][1].trim();
+}
+
 describe("A/H-K Mk.1 drawing", () => {
-  it("draws every face in the Canvas mirror's colour for its named ramp stop", () => {
+  it("draws every face in the authored colour of its named ramp stop", () => {
     for (const face of AHK_MK1_DRAWING.facets)
-      expect(face.color).toBe(FACET_RAMPS[face.ramp][face.stop]);
+      expect(face.color).toBe(authored(face.ramp, face.stop));
   });
 
   it("holds no colour of its own: faces name only the weapon and adv-mk2 ramps", () => {
