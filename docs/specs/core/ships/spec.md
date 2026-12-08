@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-08T10:10:32Z"
+  at: "2026-12-08T19:00:54Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-08T10:20:30Z"
+    at: "2026-12-08T19:01:15Z"
 ---
 
 # Ships
@@ -19,7 +19,7 @@ Hull strength and energy capacity describe the assembled ship, and fitted storag
 
 ### Architecture
 
-For player and NPC ships, the chassis defines the frame and mount layout. It sets chassis mass, base speed and size, places each slot and engine mount, and fixes the [position and exhaust direction of each stabilizer outlet](../../../../packages/mode-a/src/lib/stabilizers.ts).
+The Core chassis defines the ship’s dimensions, mount layout, base contact radius, mass, base speed, and intrinsic handling. For player and NPC ships alike, it sets the position and orientation of slot and engine mounts on the frame, including the side-engine angle, and fixes the [position and exhaust direction of each stabilizer outlet](../../../../packages/mode-a/src/lib/stabilizers.ts). Intrinsic handling includes turn response.
 
 The fitting records which part occupies each slot. The [fitting rules](../../../../packages/mode-a/src/lib/schemas/loadout.ts) reject incompatible parts. Linked slots take the same part. Required main-engine slots always carry an engine. Other slots may be empty.
 
@@ -27,7 +27,9 @@ The assembled ship derives its performance from the chassis and fitted parts. Ea
 
 For the [Hangar schematic](../../game/hangar/spec.md#constraints) alone, production chassis authors record each linked pair in `slotLinkLines`. The secondary mount identifies the pair. Its entry gives the finite crossbar position along ship-local +x. Chassis without linked pairs supply an empty map.
 
-Ship definitions live in [`packages/core/src/ships/`](../../../../packages/core/src/ships/), and ship artwork masters live in [`packages/core/assets/ships/`](../../../../packages/core/assets/ships/). [Game modes](../../game/spec.md#architecture) define their rosters using those ship definitions. Mode A and future game packages consume ship artwork from Core, which chooses its internal representation. Artwork does not define a playable build.
+Ship definitions live in [`packages/core/src/ships/`](../../../../packages/core/src/ships/). Game packages such as Mode A use rosters that reference existing Core ship definitions.
+
+Ship artwork masters live in [`packages/core/assets/ships/`](../../../../packages/core/assets/ships/). Mode A and future game packages consume ship artwork from Core, which chooses its internal representation. Artwork does not define a playable build.
 
 ### Constraints
 

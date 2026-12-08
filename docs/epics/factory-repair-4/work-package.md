@@ -170,6 +170,15 @@ None is a condition for closing.
 - Move Studies into a separate package.
 - Move the flight viewport out of the application shell.
 
+Further walks of the path, proposed on 2026-12-08 from the
+[Advance Fighter Mk.2 study](../../../apps/web/src/content/lab/studies/advance-fighter-mk2-2026-12-07.mdx).
+The study is discovery; each task settles its decisions in specs before it
+changes code.
+
+- [Give the Fighter's chassis geometry one definition in Core](../../../plans/tasks/0005-fighter-chassis-definition.md).
+- [Make stabilizer pairs chassis data](../../../plans/tasks/0006-stabilizer-pairs-as-chassis-data.md).
+- [Move the A/H-K Mk.1 drawing to Core and colour it from the ramps](../../../plans/tasks/0007-ahk-drawing-in-core.md).
+
 ## Collateral
 
 Clean-up that other work ran into and logged here. An entry records the mess

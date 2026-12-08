@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "368d94df-9ef5-4b99-8917-b2e0ab758386",
+  "recorded_at": "2026-12-08T19:24:36Z",
+  "loop": "Task 0005: move the Fighter Mk.1 chassis definition into Core and separate roster IDs from display names",
+  "worked": [
+    "The save-key discussion separated persistence from the display-name validator and established that both Fighter variants use the same label without sharing an ID.",
+    "A delegated implementation preserved the existing Fighter behavior, and I independently observed passing tests, types, lint, and the web build.",
+    "The user redirected the Ships amendment to the narrow chassis-source rule, and both spec verifications were recorded before implementation."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I bundled a substantive chassis boundary with a code symbol and a cleanup already scheduled for Task 0007. The first Ships draft also described stages and controls.",
+      "effect": "The user had to ask what decision was needed, then redirect the spec to the chassis itself.",
+      "interpretation": "I treated adjacent architecture and implementation details as decisions the user needed to review, rather than asking only about the source of chassis values."
+    },
+    {
+      "area": "project",
+      "observation": "The full spec lint reported 64 findings in other specs while the focused Ships check reported none.",
+      "effect": "I could not report a passing repository-wide spec check for Task 0005.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "The first architect assignment used the default user scope and returned no agents; retrying with project scope worked.",
+      "effect": "Discovery took an extra call.",
+      "interpretation": "The available architect was project-local, which the default scope did not include."
+    }
+  ]
+}

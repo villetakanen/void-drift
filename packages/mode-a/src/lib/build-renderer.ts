@@ -319,13 +319,14 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
           build.chassis === "corvette"
             ? CRUISER.aftMounts[index][0]
             : build.chassis === "fighter"
-              ? -22
+              ? FIGHTER.aftMounts[index][0]
               : SCOUT.aftX,
         y:
           build.chassis === "corvette"
             ? CRUISER.aftMounts[index][1]
-            : (index - (c.aft - 1) / 2) *
-              (build.chassis === "fighter" ? 10 : 12),
+            : build.chassis === "fighter"
+              ? FIGHTER.aftMounts[index][1]
+              : (index - (c.aft - 1) / 2) * 12,
         angle: 0,
         part,
         group: "aft",
@@ -340,12 +341,10 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
         ...mount,
         x:
           mount.x +
-          (mount.group === "aft"
-            ? build.chassis === "fighter"
-              ? 5
-              : build.chassis === "scout"
-                ? -3
-                : 3
+          (mount.group === "aft" && build.chassis !== "fighter"
+            ? build.chassis === "scout"
+              ? -3
+              : 3
             : 0),
         y: mount.y,
         angle: mount.angle,
@@ -980,7 +979,7 @@ function baseBuildCollisionRadius(build: FlightLoadout) {
     });
     return Math.max(hull, ...fittings) * BUILD_FLIGHT_SCALE;
   }
-  return FIGHTER.length * BUILD_FLIGHT_SCALE;
+  return FIGHTER.contactRadius * BUILD_FLIGHT_SCALE;
 }
 
 /** Include every actual accepted engine vertex, including the Scout mounting offset. */
