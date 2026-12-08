@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -19,7 +20,7 @@ const runner = resolve("scripts/verify.mjs");
 const backendRunner = resolve("scripts/verify-backend.mjs");
 const verificationSource = resolve("scripts/verification-source.mjs");
 
-function trial(t, args, overrides = {}, fixtureSource) {
+function trial(t, args, overrides = {}, fixtureSource, paths) {
   const cwd = mkdtempSync(join(tmpdir(), "void-drift-verify-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const git = (...values) => {
@@ -85,6 +86,13 @@ process.exit(stage === process.env.FAIL_STAGE ? 7 : 0);
 `,
   );
   chmodSync(pnpm, 0o755);
+  if (paths) {
+    writeFileSync(join(cwd, ".git/info/exclude"), "bin/\n");
+    for (const path of paths) {
+      mkdirSync(join(cwd, path, ".."), { recursive: true });
+      writeFileSync(join(cwd, path), "fixture");
+    }
+  }
   const selectedRunner = fixtureSource ? join(cwd, "runner.mjs") : runner;
   if (fixtureSource) writeFileSync(selectedRunner, fixtureSource);
   const result = spawnSync(process.execPath, [selectedRunner, ...args], {
@@ -352,6 +360,52 @@ test("Design System docs select a production build without browser or backend su
     ),
     ["check:repo", "lint", "check:types", "test", "build"],
   );
+});
+
+test("changed runner scopes only study-only unit tests and preserves other selections", (t) => {
+  const study = [
+    "packages/design-studies/readme.md",
+    "packages/design-studies/art.png",
+    "packages/design-studies/View.svelte",
+  ];
+  const core = "packages/core/src/physics.ts";
+  for (const paths of [
+    study,
+    [core],
+    [...study, core],
+    ["playwright.config.ts"],
+    ["firestore.rules"],
+    ["packages/design-studies-other/file.ts"],
+  ]) {
+    const { result, report, cwd } = trial(
+      t,
+      ["--changed"],
+      {},
+      undefined,
+      paths,
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(report.notRunSteps, []);
+    assert.deepEqual(
+      report.steps.map((step) => step.command),
+      selectSteps(paths, stages).map((name) => `pnpm run ${name}`),
+    );
+    const unit = report.steps.find((step) => step.command === "pnpm run test");
+    if (paths === study) {
+      assert.equal(
+        unit.executedCommand,
+        `pnpm "run" "test" ${JSON.stringify(`${join(realpathSync(cwd), "packages/design-studies")}/`)} "--passWithNoTests"`,
+      );
+    } else assert.equal(unit.executedCommand, undefined);
+  }
+  const { report } = trial(
+    t,
+    ["--changed", "--fail-fast"],
+    { FAIL_STAGE: "lint" },
+    undefined,
+    study,
+  );
+  assert.deepEqual(report.notRunSteps, ["check:types", "test"]);
 });
 
 test("changed mode records its paths and stays partial", (t) => {

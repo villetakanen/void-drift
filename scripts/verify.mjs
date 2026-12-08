@@ -1,11 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 
 import { verificationUrls } from "../packages/core/src/lib/schemas/verification-ports.mjs";
 import { fingerprint } from "./verification-source.mjs";
 import { runBackend } from "./verify-backend.mjs";
-import { selectSteps } from "./verify-selection.mjs";
+import { selectSteps, studyOnly } from "./verify-selection.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -135,7 +136,17 @@ for (const name of selectedSteps) {
   }
   console.log(`Running ${name}…`);
   const started = Date.now();
-  const result = spawnSync("pnpm", ["run", name], {
+  // A positional Vitest filter applies across projects; --dir does not.
+  const args =
+    name === "test" && mode === "changed" && studyOnly(changedPaths)
+      ? [
+          "run",
+          name,
+          `${resolve("packages/design-studies")}${sep}`,
+          "--passWithNoTests",
+        ]
+      : ["run", name];
+  const result = spawnSync("pnpm", args, {
     encoding: "utf8",
     timeout: name === "test:browser" ? 600_000 : 180_000,
     maxBuffer: 20 * 1024 * 1024,
@@ -147,6 +158,11 @@ for (const name of selectedSteps) {
   );
   const step = {
     command: `pnpm run ${name}`,
+    ...(args.length > 2
+      ? {
+          executedCommand: `pnpm ${args.map((arg) => JSON.stringify(arg)).join(" ")}`,
+        }
+      : {}),
     status:
       result.status === 0 && !result.error && !result.signal
         ? "passed"

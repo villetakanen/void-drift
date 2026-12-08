@@ -29,6 +29,13 @@ const touchesBackend = (path) =>
   path === "packages/mode-a/src/schemas/highscore.ts" ||
   path === "packages/mode-a/tests/firestore.test.mjs";
 
+export function studyOnly(paths) {
+  return (
+    paths.length > 0 &&
+    paths.every((path) => path.startsWith("packages/design-studies/"))
+  );
+}
+
 /** Stage names for the changed paths, in the order `allSteps` lists them. */
 export function selectSteps(paths, allSteps) {
   if (paths.length === 0) return [];
