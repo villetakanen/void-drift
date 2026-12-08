@@ -1,6 +1,5 @@
-import { Vec2 } from "@void-drift/core";
+import { AHK_MK1_DRAWING, Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
-import { AHK_FACETS } from "./ahk-art";
 import {
   BUILD_FLIGHT_SCALE,
   buildCollisionRadius,
@@ -12,7 +11,7 @@ import {
 import { AHK_LOADOUT } from "./schemas/loadout";
 import { AHK_STABILIZERS, lhiStabilizers } from "./stabilizers";
 
-describe("A/H-K art and mounts", () => {
+describe("A/H-K mounts and collision", () => {
   it("keeps the fixed fitting and both stabilizer pairs at their selected poses", () => {
     const mounts = buildMounts(AHK_LOADOUT);
     expect(
@@ -46,7 +45,7 @@ describe("A/H-K art and mounts", () => {
 
   it("uses hull and fitting geometry for collision and weapon poses", () => {
     const radius = buildCollisionRadius(AHK_LOADOUT);
-    for (const facet of AHK_FACETS)
+    for (const facet of AHK_MK1_DRAWING.facets)
       for (const [x, y] of facet.points)
         expect(radius).toBeGreaterThanOrEqual(
           Math.hypot(x, y) * BUILD_FLIGHT_SCALE,

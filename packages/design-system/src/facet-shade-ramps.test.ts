@@ -1,6 +1,10 @@
 import css from "@void-drift/design-system/styles/facet-shade-ramps.css?raw";
 import { describe, expect, it } from "vitest";
-import { LEGACY_SHIP_SHADES } from "./canvas/facet-shades";
+import {
+  FACET_RAMPS,
+  type FacetRamp,
+  LEGACY_SHIP_SHADES,
+} from "./canvas/facet-shades";
 import {
   parseAllFacetShadeRamps,
   parseFacetShadeRamps,
@@ -103,4 +107,21 @@ describe("authored facet ramps", () => {
       parseFacetShadeRamps(css.replace(/(--facet-ship-40:[^;]+;)/, "$1\n$1")),
     ).toThrow();
   });
+});
+
+describe("Canvas facet ramp mirror", () => {
+  const authored = parseAllFacetShadeRamps(css);
+  for (const id of Object.keys(FACET_RAMPS) as FacetRamp[]) {
+    it(`matches the authored ${id} ramp at every stop`, () => {
+      const ramp = authored.find((entry) => entry.id === id);
+      expect(ramp).toBeDefined();
+      const mirror: Record<string, string> = FACET_RAMPS[id];
+      // Integer-like keys reorder in objects, so compare sorted.
+      expect(Object.keys(mirror).sort()).toEqual(
+        ramp?.shades.map(({ label }) => label).sort(),
+      );
+      for (const { label, value } of ramp?.shades ?? [])
+        expect(mirror[label]).toBe(value);
+    });
+  }
 });

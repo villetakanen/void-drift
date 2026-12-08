@@ -1,4 +1,5 @@
 import {
+  AHK_MK1_DRAWING,
   COLOR,
   canvasFont,
   FIGHTER_MK1_DRAWING,
@@ -6,7 +7,6 @@ import {
   LEGACY_SHIP_SHADES,
   type PlumeEmitter,
 } from "@void-drift/core";
-import { AHK_FACETS } from "./ahk-art";
 import { drawCockpitMaterial } from "./cockpit-material";
 import { CRUISER } from "./cruiser";
 import {
@@ -462,7 +462,8 @@ export function drawBuild(
   ctx.save();
   if (slots) ctx.globalAlpha = 0.7;
   if (build.chassis === "ahk-mk1") {
-    for (const facet of AHK_FACETS) polygon(ctx, facet.points, facet.color);
+    for (const facet of AHK_MK1_DRAWING.facets)
+      polygon(ctx, facet.points, facet.color);
   } else if (isWasp) {
     for (const facet of WASP.facets) polygon(ctx, facet.points, facet.color);
   } else if (build.chassis === "fiddler") {
@@ -919,7 +920,7 @@ function baseBuildCollisionRadius(build: FlightLoadout) {
   ) {
     const hull = Math.max(
       ...(build.chassis === "ahk-mk1"
-        ? AHK_FACETS
+        ? AHK_MK1_DRAWING.facets
         : (build.chassis === "wasp" ? WASP : FIDDLER).facets
       ).flatMap((facet) => facet.points.map(([x, y]) => Math.hypot(x, y))),
     );

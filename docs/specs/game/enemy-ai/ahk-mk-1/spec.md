@@ -23,7 +23,7 @@ player loadout or build-store entry, and never appears as the player’s ship
 in a score record. The production
 [chassis and fitting](../../../../../packages/mode-a/src/lib/schemas/loadout.ts)
 (`AHK_CHASSIS` and `AHK_LOADOUT`),
-[hull artwork](../../../../../packages/mode-a/src/lib/ahk-art.ts) and
+[hull artwork](../../../../../packages/core/src/ships/ahk-mk1.ts) and
 [mount geometry](../../../../../packages/mode-a/src/lib/build-renderer.ts)
 define the craft this pilot flies.
 
