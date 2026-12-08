@@ -1,6 +1,6 @@
+import { FIGHTER_MK1_DRAWING } from "@void-drift/core";
 import { CRUISER } from "./cruiser";
 import { FIDDLER } from "./fiddler";
-import { FIGHTER } from "./fighter";
 import type { FlightLoadout } from "./schemas/loadout";
 import { SCOUT } from "./scout";
 import { WASP } from "./wasp";
@@ -46,7 +46,7 @@ export function stabilizerMount(chassis: FlightLoadout["chassis"]) {
   }
   const points =
     chassis === "fighter"
-      ? FIGHTER.hull
+      ? FIGHTER_MK1_DRAWING.hull
       : (chassis === "scout" ? SCOUT : CRUISER).facets.flatMap(
           (face) => face.points,
         );

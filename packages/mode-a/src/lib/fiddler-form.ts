@@ -1,4 +1,4 @@
-import { FIGHTER } from "./fighter";
+import { LEGACY_SHIP_SHADES as shade } from "@void-drift/core";
 import { WASP } from "./wasp";
 
 type Point = readonly [number, number];
@@ -6,7 +6,14 @@ interface Face {
   points: readonly Point[];
   color: string;
 }
-const [light, top, left, dark, right, mid] = FIGHTER.facets;
+const {
+  "95": light,
+  "70": top,
+  "30": left,
+  "01": dark,
+  "10": right,
+  "50": mid,
+} = shade;
 const face = (color: string, points: readonly Point[]): Face => ({
   color,
   points,

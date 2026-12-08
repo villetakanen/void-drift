@@ -5,6 +5,8 @@ const ramps = [
   { id: "adv-mk2", label: "ADVmk.2" },
 ] as const;
 
+const legacyRamp = { id: "legacy-ship", label: "Legacy ship" } as const;
+
 const stops = [
   "01",
   "05",
@@ -50,7 +52,7 @@ function isStandaloneLiteral(value: string) {
 // Read authored values, not the browser's serialized colors. Reject missing,
 // extra, duplicate or reordered facet declarations rather than hiding drift.
 // Mask comments without shifting offsets so values can still come from the source.
-export function parseFacetShadeRamps(css: string) {
+function parseRamps(css: string, includeLegacy: boolean) {
   const uncommented = css.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
     comment.replace(/[^\r\n]/g, " "),
   );
@@ -60,9 +62,14 @@ export function parseFacetShadeRamps(css: string) {
   const names = [...uncommented.matchAll(/--facet-[\w-]+/g)].map(
     (match) => match[0],
   );
-  const expected = ramps.flatMap(({ id }) =>
+  const definitions = [...ramps, legacyRamp];
+  const expected = definitions.flatMap(({ id }) =>
     stops.map((stop) => `--facet-${id}-${stop}`),
   );
+  // The original four-ramp parser also accepts its original 44-token input.
+  if (!includeLegacy && declarations.length === ramps.length * stops.length) {
+    expected.splice(ramps.length * stops.length);
+  }
   if (
     declarations.length !== expected.length ||
     names.length !== expected.length ||
@@ -72,11 +79,11 @@ export function parseFacetShadeRamps(css: string) {
     names.some((name, index) => name !== expected[index])
   ) {
     throw new Error(
-      "Facet shade ramp CSS must contain the 44 expected declarations in order, exactly once.",
+      "Facet shade ramp CSS must contain the expected declarations in order, exactly once.",
     );
   }
 
-  return ramps.map((ramp, rampIndex) => ({
+  return (includeLegacy ? definitions : ramps).map((ramp, rampIndex) => ({
     id: ramp.id,
     label: ramp.label,
     shades: declarations
@@ -97,4 +104,18 @@ export function parseFacetShadeRamps(css: string) {
         };
       }),
   }));
+}
+
+/** The original four authored ramps, retained for ShipCAD. */
+export function parseFacetShadeRamps(css: string) {
+  return parseRamps(css, false) as Array<{
+    id: (typeof ramps)[number]["id"];
+    label: (typeof ramps)[number]["label"];
+    shades: { label: (typeof stops)[number]; name: string; value: string }[];
+  }>;
+}
+
+/** All reference ramps, including the exact legacy ship compatibility ramp. */
+export function parseAllFacetShadeRamps(css: string) {
+  return parseRamps(css, true);
 }

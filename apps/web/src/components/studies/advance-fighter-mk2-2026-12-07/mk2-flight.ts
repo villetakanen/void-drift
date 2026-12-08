@@ -1,11 +1,10 @@
-import { type GameObject, Vec2 } from "@void-drift/core";
+import { FIGHTER_MK1_DRAWING, type GameObject, Vec2 } from "@void-drift/core";
 import {
   ASSEMBLED_ION_DEFAULTS,
   advanceAngularMotion,
   angularBurn,
   buildStats,
   engineImpulse,
-  FIGHTER,
   type FlightLoadout,
   flightChassis,
   ION_REFERENCE_MASS,
@@ -59,8 +58,8 @@ export function outletGeometry(outlet: Outlet) {
 
 /** The game's rotational inertia per unit mass for the Fighter's hull bounds. */
 export const FIGHTER_INERTIA_PER_MASS = (() => {
-  const xs = FIGHTER.hull.map((point) => point[0]);
-  const ys = FIGHTER.hull.map((point) => point[1]);
+  const xs = FIGHTER_MK1_DRAWING.hull.map((point) => point[0]);
+  const ys = FIGHTER_MK1_DRAWING.hull.map((point) => point[1]);
   const nose = Math.max(...xs);
   const stern = Math.min(...xs);
   const width = 2 * Math.max(...ys.map(Math.abs));

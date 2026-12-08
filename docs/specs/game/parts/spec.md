@@ -23,7 +23,7 @@ A slot accepts a part by category. Every fitted part adds its mass and the capab
 | --- | --- |
 | [Parts catalog and loadout schema](../../../../packages/mode-a/src/lib/schemas/loadout.ts) | `PARTS` is the single catalog for flight, screens, specs and tests. `PartSchema` validates names, descriptions, fluff, category, mass, release class and kind-specific values. Stable IDs keep compatible saved fittings loadable, including `fusion` for the [Fission engine](../fission-engine/spec.md). |
 | `slotAccepts` in the loadout schema | One slot type and one part category determine compatibility for both [Hangar](../hangar/spec.md) choices and saved-fitting validation. |
-| [Ships](../ships/spec.md) and [Playground](../experimental/spec.md) | Ships defines slots, energy and fitted ship figures; Playground defines sanctioning. |
+| [Ships](../../core/ships/spec.md) and [Playground](../experimental/spec.md) | Ships defines slots, energy and fitted ship figures; Playground defines sanctioning. |
 | [Part figures](../../../../packages/mode-a/src/lib/part-figures.ts) | Card figures derive from the same part data and rules as flight. |
 
 ### Constraints

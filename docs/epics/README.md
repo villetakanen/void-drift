@@ -7,26 +7,35 @@ verified: []
 
 # Epics
 
-An epic is an active work package: a goal, a scope, acceptance criteria and the
-rules for working on it beside other work. Specs in `docs/specs/` own expected
-behaviour; plans in `docs/plans/` map territory; an epic says what is being done
-now and how to tell when it is done.
+An epic names an overarching direction for related work. It can hold plans and
+tasks without committing to deliver them all. Closing an epic does not depend
+on completing any fixed share of its tasks. Specs in `docs/specs/` own expected
+behaviour; plans in `docs/plans/` map territory; tasks define their own outcomes.
 
 | Epic | Kind | Horizon |
 | --- | --- | --- |
-| [Factory Repair, Part Two](factory-repair-2/work-package.md) | Architecture and harness | Longer than a week. That week: root specs exist, and one package has moved |
+| [Factory Repair, Part Four](factory-repair-4/work-package.md) | Architecture and harness | Draft. Open-ended: a path for moving code to its stated owner as it is touched |
+| [Factory Repair, Part Three](factory-repair-3/work-package.md) | Architecture and harness | Closed — planning failure; retained for the lesson |
 | [Ship CAD](shipCAD/work-package.md) | Feature | Slower. That week: a proof of concept shipped on the package-and-mount model |
 
-## Verification state
+Factory Repair, Part Two is retired. Its work package remains in Git history;
+the [Design System cutover evidence](factory-repair-2/design-system-content-collection-blocker.md)
+and the [0.7.6 release record](../releases/0.7.6.md) record what landed.
+
+## Historical working arrangement for Part Two
+
+The proposal below records the 2026-11-29 coordination discussion, not current
+branch or worktree policy. See [Development](../development.md) for the current
+workflow.
+
+### Verification state
 
 This arrangement is a proposal by the generating agent and has not been
 verified by a human. It has not been tried: no worktree or branch was created in
 writing it. The repository facts it rests on were read at `91e532e4` on
 2026-11-29.
 
-## Working arrangement
-
-### What the repository does today
+### Repository baseline on 2026-11-29
 
 - All work happens in one shared checkout, on `feat/0-7-0`, which tracks
   `origin/feat/0-7-0` and was level with it. The branch is 26 commits ahead of
@@ -123,8 +132,8 @@ Before the worktree is created, in the shared checkout:
    `apps/web`, the path entries in `tsconfig.check.json`, the lockfile, and the
    isolation check. After this the worktree needs no shared wiring. This is
    also the first proof of the
-   [mount mechanism](factory-repair-2/work-package.md#how-a-package-is-mounted)
-   that Lab, Studies and the Design system will use, and follows the
+   [package mount](../../packages/ship-cad/src/route/integration.mjs)
+   proposed for the other developer applications, and follows the
    [amended ShipCAD spec](shipCAD/work-package.md#route-ownership-amendment).
 4. Create the worktree from that commit.
 

@@ -1,3 +1,4 @@
+import { FIGHTER_MK1_DRAWING } from "@void-drift/core";
 import {
   CHASSIS,
   defaultLoadout,
@@ -12,7 +13,7 @@ import { type FlightGeometry, flyHunterKiller } from "./hk-flight";
 // The study model must agree with the game where the game can fly the same
 // thing: a Fighter with two side engines, its one stabilizer pair and nothing
 // else fitted.
-const xs = FIGHTER.hull.map((point) => point[0]);
+const xs = FIGHTER_MK1_DRAWING.hull.map((point) => point[0]);
 const nose = Math.max(...xs);
 const stern = Math.min(...xs);
 const fighter: FlightGeometry = {

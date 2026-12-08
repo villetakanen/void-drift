@@ -25,7 +25,7 @@ ship has a default fitting the player can return to.
   active ship and the per-chassis fittings for the title page and the Hangar.
   `TitleScreen.svelte`, `GameWrapper.svelte`, `FlightDeck.svelte` and
   `ShipBuilder.svelte` read it; only the Hangar writes it.
-- **Neighbours.** [Ships](../ships/spec.md) and [parts](../parts/spec.md) own
+- **Neighbours.** [Ships](../../core/ships/spec.md) and [parts](../parts/spec.md) own
   what a ship and a fitting are. [Hangar](../hangar/spec.md) owns how ships are
   chosen and fitted on screen. [Playground](../experimental/spec.md) owns which
   ships and parts may be chosen and when launch is unavailable for unsanctioned

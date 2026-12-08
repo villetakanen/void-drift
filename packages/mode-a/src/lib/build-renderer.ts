@@ -1,7 +1,9 @@
 import {
   COLOR,
   canvasFont,
+  FIGHTER_MK1_DRAWING,
   type GameObject,
+  LEGACY_SHIP_SHADES,
   type PlumeEmitter,
 } from "@void-drift/core";
 import { AHK_FACETS } from "./ahk-art";
@@ -480,27 +482,20 @@ export function drawBuild(
     for (const facet of CRUISER.facets) polygon(ctx, facet.points, facet.color);
     ctx.restore();
   } else if (build.chassis === "fighter") {
-    for (const [index, point] of FIGHTER.hull.entries()) {
-      const next = FIGHTER.hull[(index + 1) % FIGHTER.hull.length];
+    const drawing = FIGHTER_MK1_DRAWING;
+    for (const [index, point] of drawing.hull.entries()) {
+      const next = drawing.hull[(index + 1) % drawing.hull.length];
       polygon(
         ctx,
-        [[-3, 0], point, next],
-        FIGHTER.facets[
+        [drawing.facetOrigin, point, next],
+        drawing.facets[
           (point[1] + next[1]) / 2 < 0 ? index % 3 : 3 + (index % 3)
         ],
       );
     }
-    polygon(ctx, FIGHTER.ridge, "#a2d8df");
-    polygon(
-      ctx,
-      [
-        [38, 0],
-        [-21, 0],
-        [-15, 4],
-      ],
-      "#51869e",
-    );
-    polygon(ctx, FIGHTER.cockpit, "#000000");
+    polygon(ctx, drawing.ridge, drawing.ridgeColor);
+    polygon(ctx, drawing.ridgeShade, drawing.ridgeShadeColor);
+    polygon(ctx, drawing.cockpit, drawing.cockpitColor);
   } else {
     for (const [index, facet] of SCOUT.facets.entries())
       polygon(
@@ -514,7 +509,7 @@ export function drawBuild(
     for (const [radius, color] of [
       [
         cockpit.collarRadius,
-        hullVariant === "charcoal" ? "#82879b" : FIGHTER.facets[2],
+        hullVariant === "charcoal" ? "#82879b" : LEGACY_SHIP_SHADES["30"],
       ],
       [cockpit.radius, "#000000"],
     ] as const) {

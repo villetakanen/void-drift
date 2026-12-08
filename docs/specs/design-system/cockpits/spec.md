@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T13:29:27Z"
+  at: "2026-12-08T07:01:49Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-01T19:56:13Z"
+    at: "2026-12-08T07:24:04Z"
 ---
 
 # Ship cockpits
@@ -64,7 +64,7 @@ are length × width in ship-body units, before the perimeter stroke.
 | --- | --- | --- | --- | --- |
 | `daehan` | Daehan cockpit | Daehan | Scout | Round dome, `radius: 6`, with a lit gold-to-bronze collar, `collarRadius: 6.8`. Continuous green–space–gold gradient at −70° with dark radial edge roll-off. A crisp bowed dark reflection at −30° crosses both glass and collar. |
 | `aegis` | Aegis cockpit | Aegis | XF-1 | Continuous visor in an elongated six-corner hexagon, 17 × 6, with no centre ridge. Continuous green–space–gold gradient at −79°; bowed blue reflection (`#427fe0`) at −39° and 32% opacity. Thin gold perimeter. |
-| `aegis-advance-mk2` | Aegis/Advance Mk.2 | Aegis | None | Rounded, tapered continuous visor, 17 × 6, using the [fighter artwork](../../../../public/fighter.svg) outline. Keeps the `aegis` gradient and bowed blue reflection, with the same thin gold stroke along its outline. |
+| `aegis-advance-mk2` | Aegis/Advance Mk.2 | Aegis | None | Rounded, tapered continuous visor, 17 × 6. The [standalone Aegis/Advance Mk.2 master](../../../../packages/design-system/src/cockpits/aegis-advance-mk2.svg) defines its outline. Keeps the `aegis` gradient and bowed blue reflection, with the same thin gold stroke along its outline. |
 | `lhi` | LHI cockpit | LHI | Wasp and Fiddler | Faceted two-pane canopy, 19.5 × 6, using the Wasp outline. Both panes use green–space–gold glass, with a darker right pane and a crisp centre ridge. Straight reflection edges change direction at the ridge; the right reflection shifts aft by 13% of canopy length. Thin gold perimeter, with no gold line on the ridge. |
 
 Both Aegis visors and LHI use `#bba14e` for the gold perimeter, a 0.35-unit mitered

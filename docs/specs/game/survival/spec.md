@@ -36,8 +36,9 @@ sets arrival windows and occupancy independently of Derelicts mode.
 Ranked runs use `RANKED_SURVIVAL_ENCOUNTER`. Unranked runs use
 `SURVIVAL_ENCOUNTER`, with its longer repeat interval and salvage-group limit.
 
-Playground hostile encounter configuration owns its first-arrival and
-replacement timings and hostile odds independently of ranked Survival.
+[Playground hostile encounter configuration](../../../../packages/mode-a/src/lib/hostile-encounter.ts)
+owns its first-arrival and replacement timings and hostile odds independently
+of ranked Survival.
 Ranked Scout timing follows the simulation's
 [first arrival](../../../../packages/mode-a/src/lib/simulation.ts#L445) and
 [seeded replacement interval](../../../../packages/mode-a/src/lib/simulation.ts#L1394).
@@ -62,7 +63,7 @@ require a decision on the `CHALLENGE` board under the [game contract](../spec.md
   count apply at release. The shared [screen input-clearing rules](../game-screen/spec.md)
   apply during arrival as during play; an interruption requires fresh input.
 - **Two resources.** The ship has hull and energy. A run starts with both full.
-  Energy follows the [ship's energy rules](../ships/spec.md).
+  Energy follows the [ship's energy rules](../../core/ships/spec.md).
 - **Hull loss.** Hull is lost to exposure close to the star, to collisions with
   planets, and to contact with derelicts and their pieces.
 - **Endings.** A run ends on contact with the star, when hull reaches zero, or
@@ -87,7 +88,7 @@ require a decision on the `CHALLENGE` board under the [game contract](../spec.md
   determines its replacement delay.
 - **Playground hostile.** With Playground On, the first hostile arrives 45 s
   after GO. Each admitted arrival uses the run seed and arrival index to
-  select one Scout or one [A/H-K Mk.1](../ships/spec.md#ah-k-mk1) with equal
+  select one Scout or one [A/H-K Mk.1](../enemy-ai/ahk-mk-1/spec.md) with equal
   odds. A Mk.1 that permanently leaves at the warp boundary frees the slot
   as destruction does. Each time the slot is freed, a seeded 45–60 s
   replacement delay starts. Playground runs are unscored under the

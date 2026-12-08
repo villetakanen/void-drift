@@ -1,8 +1,8 @@
-import { FIGHTER } from "./fighter";
+import { LEGACY_SHIP_SHADES as shade } from "@void-drift/core";
 
 type Point = readonly [number, number];
 const convert = ([across, aft]: Point): Point => [-aft, across];
-const planes: { points: Point[]; color: number }[] = [
+const planes: { points: Point[]; color: string }[] = [
   {
     points: [
       [0, -23],
@@ -18,7 +18,7 @@ const planes: { points: Point[]; color: number }[] = [
       [-11, 14],
       [-21, 24],
     ],
-    color: 3,
+    color: shade["01"],
   },
   {
     points: [
@@ -28,7 +28,7 @@ const planes: { points: Point[]; color: number }[] = [
       [-8, 4],
       [0, -4],
     ],
-    color: 1,
+    color: shade["70"],
   },
   {
     points: [
@@ -38,7 +38,7 @@ const planes: { points: Point[]; color: number }[] = [
       [8, 4],
       [0, -4],
     ],
-    color: 4,
+    color: shade["10"],
   },
   {
     points: [
@@ -47,7 +47,7 @@ const planes: { points: Point[]; color: number }[] = [
       [-5, 20],
       [0, 29],
     ],
-    color: 0,
+    color: shade["95"],
   },
   {
     points: [
@@ -56,7 +56,7 @@ const planes: { points: Point[]; color: number }[] = [
       [5, 20],
       [0, 29],
     ],
-    color: 5,
+    color: shade["50"],
   },
   {
     points: [
@@ -64,7 +64,7 @@ const planes: { points: Point[]; color: number }[] = [
       [-6, -9],
       [-11, 14],
     ],
-    color: 2,
+    color: shade["30"],
   },
 ];
 
@@ -72,7 +72,7 @@ const planes: { points: Point[]; color: number }[] = [
 export const SCOUT = {
   facets: planes.map((plane) => ({
     points: plane.points.map(convert),
-    color: FIGHTER.facets[plane.color],
+    color: plane.color,
   })),
   cockpit: { x: 21, y: 0, radius: 6, collarRadius: 6.8 },
   // Forward extent including the cockpit collar, used as the existing turning proxy.

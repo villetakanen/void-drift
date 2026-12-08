@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-07T12:31:06Z"
+  at: "2026-12-08T07:13:40Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T12:43:02Z"
+    at: "2026-12-08T07:24:04Z"
 ---
 
 # Drone Launcher
@@ -13,7 +13,7 @@ verified:
 
 A pilot can fit a Drone Launcher to send an autonomous craft after an enemy. From the carrier the pilot can follow its rail departure, unpowered coast, ion-powered pursuit and fission burst. A drone that loses its target can return its build energy to the carrier.
 
-The drone is a small craft in its own right: a light body with a base speed, one engine and stabilizers, moved by gravity and the flight laws that move ships. That makes its pursuit readable in ship terms. In a straight line it matches the Fighter in its [starter fitting](../../../../packages/mode-a/src/lib/schemas/loadout.ts), so among player ships only the Scout and Wasp can outrun it and a Fighter at full thrust stays level with it. It gathers spin three times as hard as that Fighter, and its turn limit is the one that suits machine-operated craft.
+The drone is a small craft in its own right: a light body with a base speed, one engine and stabilizers, moved by gravity and the flight laws that move ships. That makes its pursuit readable in ship terms. In a straight line it matches the Fighter in its [starter fitting](../../../../packages/mode-a/src/lib/schemas/loadout.ts), so among player ships only the Scout and Wasp can outrun it and a Fighter at full thrust stays level with it. It gathers spin three times as hard as that Fighter.
 
 ## Blueprint
 
@@ -32,7 +32,7 @@ Player and enemy ships use the same Drone Launcher. Its launch and pursuit range
 
 A drone seeks the centre of its enemy or carrier, measured from the drone’s own centre. Launch and pursuit both use direct distances without arena wrap. An enemy or carrier is within pursuit range only when the distance is strictly less than that range. Derelicts are ineligible as pursuit targets. [Ion Point Defence](../ion-point-defence/spec.md) can acquire and hit a hostile drone.
 
-The drone is a body with mass. Gravity acts on it as on ships. Its engine and stabilizers move it under the ships’ [propulsion and stabilizer rules](../ships/spec.md#constraints). The drone engine and drone stabilizer belong to the drone alone; no ship can fit them.
+The drone is a body with mass. Gravity acts on it as on ships. Its engine and stabilizers move it under the ships’ [propulsion and stabilizer rules](../../core/ships/spec.md#constraints). The drone engine and drone stabilizer belong to the drone alone; no ship can fit them.
 
 | Drone flight property | Value | Relation to the reference |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ The drone is a body with mass. Gravity acts on it as on ships. Its engine and st
 | Forward acceleration from rest | 618 u/s² | The starter Fighter reaches 628 u/s². |
 | Powered cruise ceiling | 362 u/s | Equal to the starter Fighter’s. |
 | Turn acceleration under a turn command | 610°/s² | Three times the starter Fighter’s 203°/s². |
-| Turn limit | 195°/s | Equal to the [A/H-K Mk.1](../ships/spec.md#ah-k-mk1) turn cap. The Fighter’s is 180°/s. |
+| Turn limit | 195°/s | |
 
 The engine sits on the centreline, so the drone keeps full forward thrust while it turns. All turning and spin braking come from the drone stabilizers. They work as standard stabilizers do under the ships’ turn law and draw no plumes. Their strength is derived: it is the share of a standard stabilizer’s strength that gives the drone its turn acceleration.
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { COLOR } from "@void-drift/core";
+import { COLOR, FIGHTER_MK1_DRAWING } from "@void-drift/core";
 import { loadCanvasFonts } from "@void-drift/design-system/canvas/load-fonts";
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
@@ -14,7 +14,6 @@ import {
   drawBuild,
   EngineIdSchema,
   FIDDLER,
-  FIGHTER,
   isScoredEligible,
   LIFE_SUPPORT_DRAIN,
   LoadoutSchema,
@@ -83,7 +82,7 @@ let titleHeight = $state(48);
 const framing = $derived.by(() => {
   const hull =
     chosen === "fighter"
-      ? FIGHTER.hull
+      ? FIGHTER_MK1_DRAWING.hull
       : (chosen === "fiddler"
           ? FIDDLER.facets
           : chosen === "wasp"

@@ -29,7 +29,7 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
 - **Shared definitions.** The Hangar keeps no ship, part, slot or figure of its
   own. Ships and parts come from the [catalogs](../../../../packages/mode-a/src/lib/schemas/loadout.ts). The chooser uses the same `slotAccepts` compatibility rule as `LoadoutSchema`, and each edit is validated before saving. The workbench takes
   slots and drawing from `buildMounts` and `drawBuild`, and figures from
-  `buildStats` ([ships](../ships/spec.md), [parts](../parts/spec.md)).
+  `buildStats` ([ships](../../core/ships/spec.md), [parts](../parts/spec.md)).
 - **State.** The Hangar reads and writes the active ship and each ship's
   fitting through the [ship setup store](../../../../apps/web/src/lib/stores/ship-setup.ts), which also exposes the [Playground setting](../experimental/spec.md).
 - **Flight.** [FlightDeck](../../../../apps/web/src/components/FlightDeck.svelte) receives the active
@@ -105,7 +105,7 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
   Hangar framing use the same `buildSlotLinks` paths. These values only route
   the schematic; they do not move mounts or change fitting coupling.
 - **Systems.** The stabilizer and linked-engines choices of the
-  [ship](../ships/spec.md) are made here, kept per ship and used in flight.
+  [ship](../../core/ships/spec.md) are made here, kept per ship and used in flight.
 - **Estimates.** The Hangar shows the assembled ship's figures and says under
   what conditions they hold. The cruise ceiling is shown with its hull and
   engine parts, and each engine shows its contribution. The Hangar displays the figures supplied by Ships and Parts with their supplied units.

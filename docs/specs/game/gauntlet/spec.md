@@ -20,7 +20,7 @@ scheduled encounter and fight to clear it.
 ### Architecture
 
 Encounter configuration sets the roster size and launch sequence. The
-[roster settings](../../../../packages/mode-a/src/lib/simulation.ts#L170)
+[roster settings](../../../../packages/mode-a/src/lib/hostile-encounter.ts)
 supply the schedule to the simulation, which owns the clock, issues arrivals,
 resolves combat and determines the result.
 
@@ -41,7 +41,7 @@ appearance, fields and World HUD denomination.
 
 The shared countdown shows `3`, `2`, `1`, then `FIGHT` in space purple.
 The first simulation tick at `FIGHT` starts the encounter clock and admits
-one [A/H-K Mk.1](../ships/spec.md#ah-k-mk1). The seven Scouts follow one at a
+one [A/H-K Mk.1](../enemy-ai/ahk-mk-1/spec.md). The seven Scouts follow one at a
 time: the first Scout arrives one configured reinforcement interval after
 `FIGHT`, and each remaining Scout arrives one interval after the previous
 arrival. Pause freezes the encounter clock. The simulation tracks issued

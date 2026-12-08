@@ -1,4 +1,4 @@
-import { FIGHTER } from "./fighter";
+import { LEGACY_SHIP_SHADES as shade } from "@void-drift/core";
 
 type Point = readonly [number, number];
 const convert = ([across, aft]: Point): Point => [-aft, across];
@@ -31,10 +31,9 @@ export const CRUISER = {
       const n = outline[(i + 1) % outline.length];
       return {
         points: ([[0, -5], p, n] as Point[]).map(convert),
-        color:
-          FIGHTER.facets[
-            (p[0] + n[0]) / 2 < 0 ? [0, 1, 2][i % 3] : [3, 4, 5][i % 3]
-          ],
+        color: ((p[0] + n[0]) / 2 < 0
+          ? [shade["95"], shade["70"], shade["30"]]
+          : [shade["01"], shade["10"], shade["50"]])[i % 3],
       };
     }),
     ...[
@@ -48,7 +47,7 @@ export const CRUISER = {
           [-14, 7],
           [-12, -27],
         ],
-        color: FIGHTER.facets[1],
+        color: shade["70"],
       },
       {
         points: [
@@ -60,7 +59,7 @@ export const CRUISER = {
           [6, 14],
           [5, -26],
         ],
-        color: FIGHTER.facets[3],
+        color: shade["01"],
       },
       {
         points: [
@@ -71,7 +70,7 @@ export const CRUISER = {
           [-7, 17],
           [-6, -26],
         ],
-        color: FIGHTER.facets[0],
+        color: shade["95"],
       },
       {
         points: [
@@ -81,7 +80,7 @@ export const CRUISER = {
           [0, 30],
           [0, -25],
         ],
-        color: FIGHTER.facets[5],
+        color: shade["50"],
       },
       {
         points: [

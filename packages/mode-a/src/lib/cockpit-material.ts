@@ -1,6 +1,6 @@
+import { FIGHTER_MK1_DRAWING } from "@void-drift/core";
 import { CRUISER } from "./cruiser";
 import { FIDDLER } from "./fiddler";
-import { FIGHTER } from "./fighter";
 import { SCOUT } from "./scout";
 import { WASP } from "./wasp";
 
@@ -11,7 +11,7 @@ function glass(
 ) {
   const panes: readonly (readonly Point[])[] =
     ship === "fighter"
-      ? [FIGHTER.cockpit]
+      ? [FIGHTER_MK1_DRAWING.cockpit]
       : ship === "wasp"
         ? WASP.facets.slice(-2).map((f) => f.points)
         : ship === "fiddler"
@@ -144,7 +144,7 @@ export function drawAegisGlass(
   colour: string,
   opacity: number,
 ) {
-  const outline = FIGHTER.cockpit;
+  const outline = FIGHTER_MK1_DRAWING.cockpit;
   ctx.save();
   ctx.beginPath();
   outline.forEach(([x, y], i) => {

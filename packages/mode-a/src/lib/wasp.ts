@@ -1,4 +1,4 @@
-import { FIGHTER } from "./fighter";
+import { LEGACY_SHIP_SHADES as shade } from "@void-drift/core";
 
 type Point = readonly [number, number];
 const convert = ([across, aft]: Point): Point => [-aft, across];
@@ -138,12 +138,12 @@ const planes: { points: Point[]; shade: number }[] = [
 ];
 
 const shadeToPalette = [
-  FIGHTER.facets[0],
-  FIGHTER.facets[1],
-  FIGHTER.facets[5],
-  FIGHTER.facets[2],
-  FIGHTER.facets[4],
-  FIGHTER.facets[3],
+  shade["95"],
+  shade["70"],
+  shade["50"],
+  shade["30"],
+  shade["10"],
+  shade["01"],
 ] as const;
 
 const cockpitPlanes: Point[][] = [

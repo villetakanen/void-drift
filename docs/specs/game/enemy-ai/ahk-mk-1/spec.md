@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-07T12:34:07Z"
+  at: "2026-12-08T07:13:40Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T12:43:02Z"
+    at: "2026-12-08T07:24:04Z"
 ---
 
 # A/H-K Mk.1 pilot
@@ -17,6 +17,15 @@ predictable place to find it in a planetary gravity well. The pilot follows
 the [shared enemy planning rules](../spec.md).
 
 ## Blueprint
+
+The A/H-K Mk.1 is enemy-only. It has no player profile, is not a valid
+player loadout or build-store entry, and never appears as the player’s ship
+in a score record. The production
+[chassis and fitting](../../../../../packages/mode-a/src/lib/schemas/loadout.ts)
+(`AHK_CHASSIS` and `AHK_LOADOUT`),
+[hull artwork](../../../../../packages/mode-a/src/lib/ahk-art.ts) and
+[mount geometry](../../../../../packages/mode-a/src/lib/build-renderer.ts)
+define the craft this pilot flies.
 
 At zero energy, the carrier leaves the system permanently at the warp boundary.
 Departure takes precedence over either retreat.

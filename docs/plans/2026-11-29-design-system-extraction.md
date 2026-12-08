@@ -1,7 +1,7 @@
 # Design system extraction
 
 Open planning document, started 29 November 2026. It maps the Design system
-move in [Factory Repair, Part Two](../epics/factory-repair-2/work-package.md)
+move in Factory Repair, Part Two (see the [cutover record](../epics/factory-repair-2/design-system-content-collection-blocker.md))
 and settles nothing unless a point is marked agreed with a date. The intent is
 one reusable visual language and one canonical set of live examples, with
 wrong-way imports made visible as errors. This is a source move within one

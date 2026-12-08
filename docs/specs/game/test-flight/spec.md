@@ -43,7 +43,7 @@ let the player fly until they choose to leave.
   [dialogs](../dialogs/spec.md) specs.
   [Hangar](../hangar/spec.md) owns fitting and its launch action;
   [active ship](../active-ship/spec.md) owns what is flown;
-  [ships](../ships/spec.md) owns handling and energy.
+  [ships](../../core/ships/spec.md) owns handling and energy.
 
 ### Constraints
 

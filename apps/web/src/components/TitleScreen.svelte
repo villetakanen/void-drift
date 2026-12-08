@@ -1,5 +1,5 @@
 <script lang="ts">
-import { COLOR, paintBeam } from "@void-drift/core";
+import { COLOR, FIGHTER_MK1_DRAWING, paintBeam } from "@void-drift/core";
 import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
 import Logo from "@void-drift/design-system/Logo.svelte";
 import {
@@ -11,7 +11,6 @@ import {
   drawBuild,
   type ExperimentalSetting,
   FIDDLER,
-  FIGHTER,
   type Loadout,
   PARTS,
   SCOUT,
@@ -46,7 +45,7 @@ function drawArrival() {
   if (!ctx) return;
   const hullPoints =
     loadout.chassis === "fighter"
-      ? FIGHTER.hull
+      ? FIGHTER_MK1_DRAWING.hull
       : (loadout.chassis === "fiddler"
           ? FIDDLER.facets
           : loadout.chassis === "wasp"

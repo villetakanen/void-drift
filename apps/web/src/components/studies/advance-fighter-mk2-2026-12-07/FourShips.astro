@@ -19,6 +19,7 @@ const views = [
 </div>
 
 <script>
+import { FIGHTER_MK1_DRAWING } from "@void-drift/core";
 import {
   AHK_LOADOUT,
   BUILD_FLIGHT_SCALE,
@@ -87,7 +88,7 @@ for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
     ctx,
     starterLoadout("fighter"),
     centre(0),
-    nose + FIGHTER.hull[0][0] * s,
+    nose + FIGHTER_MK1_DRAWING.hull[0][0] * s,
     -Math.PI / 2,
     s,
   );
