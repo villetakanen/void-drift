@@ -1,9 +1,9 @@
 import {
   COCKPIT_IDS,
-  COCKPITS,
   type CockpitId,
 } from "@void-drift/design-system/cockpits";
 import { z } from "zod";
+import { COCKPITS } from "./cockpit-catalog";
 
 export const HEIGHT_MIN = -12;
 export const HEIGHT_MAX = 12;

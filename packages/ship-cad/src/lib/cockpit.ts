@@ -1,4 +1,5 @@
-import { type CockpitId, getCockpit } from "@void-drift/design-system/cockpits";
+import type { CockpitId } from "@void-drift/design-system/cockpits";
+import { getCockpit } from "./cockpit-catalog";
 import type { CadPoint2D } from "./model";
 import {
   COCKPIT_NAMES,

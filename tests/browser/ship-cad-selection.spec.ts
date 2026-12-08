@@ -58,7 +58,7 @@ test("overlapping layers pick the top target and leave the covered layer keyboar
   await page.goto("/lab/ship-cad-selection-fixture");
   await rail(page, "Select Layer").click();
   const stage = page.getByRole("listbox", { name: "Layers on stage" });
-  const cockpit = stage.getByRole("option", { name: "Aegis cockpit" });
+  const cockpit = stage.getByRole("option", { name: "Advance visor Mk.1" });
   const body = stage.getByRole("option", { name: "Hull" });
   await stage.click({ position: await stagePoint(stage, 0, 0) });
   await expect(cockpit).toHaveAttribute("aria-selected", "true");

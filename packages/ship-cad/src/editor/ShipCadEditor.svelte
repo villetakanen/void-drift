@@ -19,6 +19,7 @@ import {
   snapAddFacePosition,
 } from "../lib/add-face";
 import { faceCentroid } from "../lib/body";
+import { getCockpit } from "../lib/cockpit-catalog";
 import { colormaps } from "../lib/colormaps";
 import { canMove, type MeshMove } from "../lib/mesh-order";
 import { projectMeshStamp } from "../lib/mesh-stamp-projection";
@@ -909,12 +910,9 @@ $effect(() => {
   void signature;
   cancelMeshDrag();
 });
-const cockpitChoices: { id: CockpitId; label: string }[] = [
-  { id: "aegis", label: "Aegis" },
-  { id: "aegis-advance-mk2", label: "Aegis/Advance Mk.2" },
-  { id: "daehan", label: "Daehan" },
-  { id: "lhi", label: "LHI" },
-];
+const cockpitChoices = (
+  ["aegis", "aegis-advance-mk2", "daehan", "lhi"] as CockpitId[]
+).map((id) => ({ id, label: getCockpit(id).name }));
 const cockpitLabels = cockpitChoices.map((choice) => choice.label);
 const selectedCockpitLabel = $derived(
   canEditCockpits &&

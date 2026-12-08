@@ -47,7 +47,7 @@ describe("restore without names", () => {
       ["plate", "Mesh 2"],
       ["tail", "Mesh 4"],
       ["c1", "LHI cockpit"],
-      ["c2", "Aegis cockpit"],
+      ["c2", "Advance visor Mk.1"],
       ["c3", "Daehan cockpit"],
     ]);
     expect(model.nodes).toEqual(seed.nodes);

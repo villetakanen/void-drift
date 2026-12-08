@@ -121,7 +121,7 @@ test("fixture and failed writes leave the previous draft intact", async ({
   await expect(
     page
       .getByRole("listbox", { name: "Layers on stage" })
-      .getByRole("option", { name: "Aegis cockpit", exact: true }),
+      .getByRole("option", { name: "Advance visor Mk.1", exact: true }),
   ).toHaveCount(1);
   await page.getByRole("radio", { name: "Select Node" }).click();
   await page.getByRole("slider", { name: "Shoulder half-width" }).press("Home");

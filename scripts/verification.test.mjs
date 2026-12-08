@@ -306,13 +306,22 @@ test("changed paths select the checks that fit them", () => {
   const firebaseTest = select("tests/firebase/competition.spec.ts");
   const firebaseHelper = select("tests/helpers/competition-flight.ts");
   const browserHelper = select("tests/helpers/thrust-pads.ts");
-  const journeys = select("tests/browser/alpha.spec.ts");
+  const journeys = select("tests/browser/flight-deck.spec.ts");
+  const modeAJourney = select("packages/mode-a/tests/e2e/hangar.spec.ts");
   const browserConfig = select("playwright.config.ts");
   const competitionConfig = select("playwright.firebase.config.ts");
   const ports = select("packages/core/src/lib/schemas/verification-ports.mjs");
 
   assert.deepEqual(select(), []);
   assert.deepEqual(documents, ["check:repo", "lint"]);
+  assert.deepEqual(modeAJourney, [
+    "check:repo",
+    "lint",
+    "check:types",
+    "test",
+    "build",
+    "test:browser",
+  ]);
   // One code path among documents brings the code checks for the whole tree.
   assert.deepEqual(code, ["check:repo", "lint", "check:types", "test"]);
   for (const name of ["test:rules", "test:competition"]) {

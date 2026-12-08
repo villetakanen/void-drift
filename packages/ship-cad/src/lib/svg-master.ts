@@ -1,4 +1,4 @@
-import { getCockpit } from "@void-drift/design-system/cockpits";
+import { getCockpit } from "./cockpit-catalog";
 import {
   groupMeshStampPieces,
   projectMeshStamp,

@@ -1,8 +1,5 @@
-import {
-  COCKPIT_LIST,
-  type CockpitId,
-  getCockpit,
-} from "@void-drift/design-system/cockpits";
+import type { CockpitId } from "@void-drift/design-system/cockpits";
+import { COCKPIT_LIST, getCockpit } from "../lib/cockpit-catalog";
 import type { PlacedCockpit } from "../lib/model-schema";
 
 const images = new Map<CockpitId, HTMLImageElement>();

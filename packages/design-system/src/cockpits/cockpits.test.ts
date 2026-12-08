@@ -1,12 +1,19 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import {
-  COCKPIT_IDS,
-  COCKPIT_LIST,
-  getCockpit,
-  isCockpitId,
-  toCockpitSvgStamp,
-} from "./index";
+import { COCKPIT_IDS, createCockpitCatalog, isCockpitId } from "./index";
+
+const fixture = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -9.5 8 19"><defs><linearGradient id="cockpit-aegis-glass" /></defs><path fill="url(#cockpit-aegis-glass)" /></svg>`;
+const { COCKPIT_LIST, getCockpit, toCockpitSvgStamp } = createCockpitCatalog({
+  svg: fixture,
+  outline: [
+    [0, -8.5],
+    [-3, -2.5],
+    [-3, 6.5],
+    [0, 8.5],
+    [3, 6.5],
+    [3, -2.5],
+  ],
+});
 
 describe("cockpit catalog", () => {
   it("identifies the approved manufacturers and geometry", () => {
@@ -25,7 +32,7 @@ describe("cockpit catalog", () => {
       ]),
     ).toEqual([
       ["Daehan cockpit", "Daehan", 12, 12],
-      ["Aegis cockpit", "Aegis", 17, 6],
+      ["Advance visor Mk.1", "Aegis", 17, 6],
       ["Aegis/Advance Mk.2", "Aegis", 17, 6],
       ["LHI cockpit", "LHI", 19.5, 6],
     ]);

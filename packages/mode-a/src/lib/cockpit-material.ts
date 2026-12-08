@@ -145,6 +145,7 @@ export function drawAegisGlass(
   opacity: number,
 ) {
   const outline = FIGHTER_MK1_DRAWING.cockpit;
+  const [centreX, centreY] = FIGHTER_MK1_DRAWING.cockpitCentre;
   ctx.save();
   ctx.beginPath();
   outline.forEach(([x, y], i) => {
@@ -155,15 +156,15 @@ export function drawAegisGlass(
   ctx.clip();
   const a = (gradientDegrees * Math.PI) / 180;
   const projections = outline.map(
-    ([x, y]) => (x - 17.5) * Math.cos(a) + y * Math.sin(a),
+    ([x, y]) => (x - centreX) * Math.cos(a) + (y - centreY) * Math.sin(a),
   );
   const lo = Math.min(...projections),
     hi = Math.max(...projections);
   const gradient = ctx.createLinearGradient(
-    17.5 + hi * Math.cos(a),
-    hi * Math.sin(a),
-    17.5 + lo * Math.cos(a),
-    lo * Math.sin(a),
+    centreX + hi * Math.cos(a),
+    centreY + hi * Math.sin(a),
+    centreX + lo * Math.cos(a),
+    centreY + lo * Math.sin(a),
   );
   for (const [stop, color] of [
     [0, "#ecd365"],
@@ -175,9 +176,15 @@ export function drawAegisGlass(
   ] as const)
     gradient.addColorStop(stop, color);
   ctx.fillStyle = gradient;
-  ctx.fillRect(8, -5, 19, 10);
+  const xs = outline.map(([x]) => x);
+  const ys = outline.map(([, y]) => y);
+  const left = Math.min(...xs),
+    right = Math.max(...xs);
+  const top = Math.min(...ys),
+    bottom = Math.max(...ys);
+  ctx.fillRect(left, top, right - left, bottom - top);
   ctx.save();
-  ctx.translate(17.5, 0);
+  ctx.translate(centreX, centreY);
   ctx.rotate((reflectionDegrees * Math.PI) / 180);
   ctx.beginPath();
   ctx.moveTo(2, -20);

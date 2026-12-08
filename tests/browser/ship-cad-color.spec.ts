@@ -13,7 +13,7 @@ test("Color preserves and shares the layer keyboard position", async ({
   const hull = list.getByRole("option", { name: "Hull", exact: true });
   const mesh = list.getByRole("option", { name: "Mesh 2", exact: true });
   const cockpit = list.getByRole("option", {
-    name: "Aegis cockpit",
+    name: "Advance visor Mk.1",
     exact: true,
   });
   const hullId = (await hull.getAttribute("id")) as string;

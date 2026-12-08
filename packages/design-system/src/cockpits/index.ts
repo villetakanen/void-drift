@@ -1,4 +1,3 @@
-import aegisSvg from "./aegis.svg?raw";
 import advanceSvg from "./aegis-advance-mk2.svg?raw";
 import daehanSvg from "./daehan.svg?raw";
 import lhiSvg from "./lhi.svg?raw";
@@ -112,70 +111,78 @@ function advanceFootprint(svg: string): CockpitFootprint {
   return perimeter(points.reverse(), 0.18);
 }
 
-export const COCKPITS: Readonly<Record<CockpitId, CockpitDefinition>> = {
-  daehan: {
-    id: "daehan",
-    name: "Daehan cockpit",
-    manufacturer: "Daehan",
-    referenceShips: ["Scout"],
-    dimensions: { length: 12, width: 12 },
-    viewBox: { x: -7.5, y: -7.5, width: 15, height: 15 },
-    footprint: { kind: "circle", radius: 6.8 },
-    svg: daehanSvg,
-  },
-  aegis: {
-    id: "aegis",
-    name: "Aegis cockpit",
-    manufacturer: "Aegis",
-    referenceShips: ["XF-1"],
-    dimensions: { length: 17, width: 6 },
-    viewBox: { x: -4, y: -9.5, width: 8, height: 19 },
-    footprint: perimeter([
-      [0, -8.5],
-      [3, -2.5],
-      [3, 6.5],
-      [0, 8.5],
-      [-3, 6.5],
-      [-3, -2.5],
-    ]),
-    svg: aegisSvg,
-  },
-  "aegis-advance-mk2": {
-    id: "aegis-advance-mk2",
-    name: "Aegis/Advance Mk.2",
-    manufacturer: "Aegis",
-    referenceShips: [],
-    dimensions: { length: 17, width: 6 },
-    viewBox: { x: -4, y: -9.5, width: 8, height: 19 },
-    footprint: advanceFootprint(advanceSvg),
-    svg: advanceSvg,
-  },
-  lhi: {
-    id: "lhi",
-    name: "LHI cockpit",
-    manufacturer: "LHI",
-    referenceShips: ["Wasp", "Fiddler"],
-    dimensions: { length: 19.5, width: 6 },
-    viewBox: { x: -4, y: -10.5, width: 8, height: 21 },
-    footprint: perimeter([
-      [0, -9.75],
-      [3, -3.75],
-      [3, 5.25],
-      [0, 9.75],
-      [-3, 5.25],
-      [-3, -3.75],
-    ]),
-    svg: lhiSvg,
-  },
-};
-export const COCKPIT_LIST: readonly CockpitDefinition[] = COCKPIT_IDS.map(
-  (id) => COCKPITS[id],
-);
+export function createCockpitCatalog(master: {
+  svg: string;
+  outline: readonly (readonly [number, number])[];
+}) {
+  const COCKPITS: Readonly<Record<CockpitId, CockpitDefinition>> = {
+    daehan: {
+      id: "daehan",
+      name: "Daehan cockpit",
+      manufacturer: "Daehan",
+      referenceShips: ["Scout"],
+      dimensions: { length: 12, width: 12 },
+      viewBox: { x: -7.5, y: -7.5, width: 15, height: 15 },
+      footprint: { kind: "circle", radius: 6.8 },
+      svg: daehanSvg,
+    },
+    aegis: {
+      id: "aegis",
+      name: "Advance visor Mk.1",
+      manufacturer: "Aegis",
+      referenceShips: ["XF-1"],
+      dimensions: { length: 17, width: 6 },
+      viewBox: { x: -4, y: -9.5, width: 8, height: 19 },
+      // Core's authored polygon runs opposite to the perimeter helper.
+      footprint: perimeter([...master.outline].reverse()),
+      svg: master.svg,
+    },
+    "aegis-advance-mk2": {
+      id: "aegis-advance-mk2",
+      name: "Aegis/Advance Mk.2",
+      manufacturer: "Aegis",
+      referenceShips: [],
+      dimensions: { length: 17, width: 6 },
+      viewBox: { x: -4, y: -9.5, width: 8, height: 19 },
+      footprint: advanceFootprint(advanceSvg),
+      svg: advanceSvg,
+    },
+    lhi: {
+      id: "lhi",
+      name: "LHI cockpit",
+      manufacturer: "LHI",
+      referenceShips: ["Wasp", "Fiddler"],
+      dimensions: { length: 19.5, width: 6 },
+      viewBox: { x: -4, y: -10.5, width: 8, height: 21 },
+      footprint: perimeter([
+        [0, -9.75],
+        [3, -3.75],
+        [3, 5.25],
+        [0, 9.75],
+        [-3, 5.25],
+        [-3, -3.75],
+      ]),
+      svg: lhiSvg,
+    },
+  };
+  const COCKPIT_LIST: readonly CockpitDefinition[] = COCKPIT_IDS.map(
+    (id) => COCKPITS[id],
+  );
+  function getCockpit(id: CockpitId): CockpitDefinition {
+    return COCKPITS[id];
+  }
+  return {
+    COCKPITS,
+    COCKPIT_LIST,
+    getCockpit,
+    toCockpitSvgStamp: (
+      id: CockpitId,
+      options?: { x?: number; y?: number; instanceId?: string },
+    ) => toCockpitSvgStamp(getCockpit(id), options),
+  };
+}
 export function isCockpitId(value: string): value is CockpitId {
   return (COCKPIT_IDS as readonly string[]).includes(value);
-}
-export function getCockpit(id: CockpitId): CockpitDefinition {
-  return COCKPITS[id];
 }
 export interface CockpitSvgStamp {
   readonly id: CockpitId;
@@ -191,11 +198,11 @@ let sequence = 0;
  * merging fragments from separate processes. Scopes authored id="...",
  * url(#...) and href="#..." references.
  */
-export function toCockpitSvgStamp(
-  id: CockpitId,
+function toCockpitSvgStamp(
+  cockpit: CockpitDefinition,
   options: { x?: number; y?: number; instanceId?: string } = {},
 ): CockpitSvgStamp {
-  const cockpit = getCockpit(id);
+  const { id } = cockpit;
   const prefix = (options.instanceId ?? `cockpit-${id}`).replace(
     /[^a-zA-Z0-9_-]/g,
     "-",

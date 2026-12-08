@@ -5,10 +5,6 @@ source: "production"
 order: 22
 defines:
   - "packages/design-system/src/cockpits/index.ts"
-  - "packages/design-system/src/cockpits/daehan.svg"
-  - "packages/design-system/src/cockpits/aegis.svg"
-  - "packages/design-system/src/cockpits/aegis-advance-mk2.svg"
-  - "packages/design-system/src/cockpits/lhi.svg"
 spec: "docs/specs/design-system/cockpits/spec.md#architecture"
 ---
 
@@ -18,7 +14,7 @@ import CockpitGallery from "../components/CockpitGallery.astro";
 
 ## Manufacturer glass
 
-Cockpits mark a ship's front and scale. The catalog includes Daehan's round Scout dome, Aegis's continuous XF-1 visor and rounded Advance Mk.2, and LHI's faceted Wasp and Fiddler canopy. All share green–space–gold glass; each has its own reflection and frame.
+Cockpits mark a ship's front and scale. The catalog includes Daehan's round Scout dome, the continuous Advance visor Mk.1 for XF-1 and rounded Aegis/Advance Mk.2, and LHI's faceted Wasp and Fiddler canopy. All share green–space–gold glass; each has its own reflection and frame.
 
 | Manufacturer | Glass, reflection and frame |
 | --- | --- |
@@ -45,9 +41,13 @@ Each stamp scopes its definitions to avoid collisions, even when the same cockpi
 ## Import and place
 
 ```ts
-import { getCockpit, toCockpitSvgStamp } from "@void-drift/design-system/cockpits";
-import aegisSvg from "@void-drift/design-system/cockpits/aegis.svg?raw";
+import { AEGIS_VISOR_OUTLINE, AEGIS_VISOR_SVG } from "@void-drift/core/ships/aegis-visor";
+import { createCockpitCatalog } from "@void-drift/design-system/cockpits";
 
+const { getCockpit, toCockpitSvgStamp } = createCockpitCatalog({
+  svg: AEGIS_VISOR_SVG,
+  outline: AEGIS_VISOR_OUTLINE,
+});
 const cockpit = getCockpit("aegis"); // dimensions, footprint and standalone SVG
 const stamp = toCockpitSvgStamp("aegis", { x: 12, y: -4 });
 // Add stamp.defs inside the host <defs>, and stamp.group to the host body.

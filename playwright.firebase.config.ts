@@ -6,6 +6,7 @@ const baseURL = verificationUrls().competition;
 export default defineConfig({
   ...base,
   testDir: "./tests/firebase",
+  projects: [{ name: "chromium", use: { browserName: "chromium" } }],
   timeout: 60000,
   outputDir: "artifacts/competition/results",
   reporter: [

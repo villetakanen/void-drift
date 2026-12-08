@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-06T12:27:52Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-08T09:57:24Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T12:58:05Z"
+    at: "2026-12-08T10:20:30Z"
 ---
 
 # Layers pane
@@ -26,7 +26,7 @@ The Layers pane is the only layer-management pane in Tool options and appears wh
 | Command | Available when | Effect |
 | --- | --- | --- |
 | `Add mesh` | Always. | Adds a mesh with no nodes and no faces, a fresh identity under Model's [identity rules](../../../model/spec.md#constraints) and the default name Model's Name rule gives a new mesh. |
-| `Add cockpit` | Always. | Adds an `aegis` cockpit with a fresh identity, the default name `Aegis cockpit` and centre `x = 0`, `y = 0`. |
+| `Add cockpit` | Always. | Adds an `aegis` cockpit with a fresh identity, the master's [default name](../../../model/spec.md#constraints) and centre `x = 0`, `y = 0`. |
 | `Raise` | At least one selected mesh or cockpit has an unselected one after it in the order. | Moves selected meshes and cockpits one step later in the order, so they draw over one more. |
 | `Lower` | At least one selected mesh or cockpit has an unselected one before it in the order. | Moves selected meshes and cockpits one step earlier in the order, so they draw under one more. |
 | `Remove cockpit` | The selection contains at least one layer and no mesh. | Removes all selected cockpits from the model and the selection. |
@@ -70,7 +70,7 @@ The field accepts at most the 32 characters Model's [Name](../../../model/spec.m
 
 Cockpit options sits below the layer list and scrolls with the Layers pane. Enable it only for a non-empty selection of cockpits with no mesh selected. Otherwise keep its controls visible, disabled and without values.
 
-Use the Design System [Choices](../../../../design-system/choices/spec.md) `SegmentedControl`, labelled `Cockpit`, to choose a [catalog master](../../../../design-system/cockpits/spec.md#manufacturer-cockpits). Show these segments in order: `Aegis` (`aegis`), `Aegis/Advance Mk.2` (`aegis-advance-mk2`), `Daehan` (`daehan`) and `LHI` (`lhi`).
+Use the Design System [Choices](../../../../design-system/choices/spec.md) `SegmentedControl`, labelled `Cockpit`, to choose a [catalog master](../../../../design-system/cockpits/spec.md#manufacturer-cockpits). Use the catalog display names as segment labels, in this order by master ID: `aegis`, `aegis-advance-mk2`, `daehan`, `lhi`.
 
 When enabled, check the segment for the shared master ID if all selected cockpits use it. If the IDs differ, show `Mixed` beside the group and leave all segments unchecked and available. When disabled, leave all segments unchecked and disabled, without `Mixed`. Choosing a master updates every selected cockpit. If a cockpit's name equals its previous master's [default name](../../../model/spec.md#constraints), replace it with the new default name; otherwise keep the custom name.
 
@@ -144,18 +144,18 @@ Feature: Layers pane
     And the fin and hull are selected, with the hull selected last
     When I choose Add cockpit
     Then the order is hull, fin, new cockpit, plate, cockpit
-    And the new layer is an Aegis cockpit named `Aegis cockpit`, centred at `x = 0`, `y = 0` with a fresh identity
+    And the new layer uses `aegis` and its catalog display name, centred at `x = 0`, `y = 0` with a fresh identity
     And only the new cockpit is selected and marked Editing, with the keyboard position on it
 
   Scenario: Replace mixed Aegis masters without losing a custom name
-    Given Select Layer is active with an `aegis` layer named `Aegis cockpit` and an `aegis-advance-mk2` layer named `Nose glass` both selected
+    Given Select Layer is active with an `aegis` layer using its default name and an `aegis-advance-mk2` layer named `Nose glass` both selected
     Then Cockpit shows Mixed with no segment checked
-    When I choose Aegis/Advance Mk.2
-    Then both cockpits use the `aegis-advance-mk2` master and the Aegis/Advance Mk.2 segment is checked
-    And the names are `Aegis/Advance Mk.2` and `Nose glass` respectively
-    When I choose Daehan
-    Then both cockpits use the Daehan master and the Daehan segment is checked
-    And the names are `Daehan cockpit` and `Nose glass` respectively
+    When I choose the segment for `aegis-advance-mk2`
+    Then both cockpits use that master and its segment is checked
+    And the first layer takes that master's default name and the second keeps `Nose glass`
+    When I choose the segment for `daehan`
+    Then both cockpits use that master and its segment is checked
+    And the first layer takes that master's default name and the second keeps `Nose glass`
 
   Scenario: Set a shared X from a mixed value
     Given Select Layer is active with two selected cockpits centred at `x = -2` and `x = 1`

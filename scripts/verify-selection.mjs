@@ -14,6 +14,7 @@ const isDocument = (path) =>
 
 const touchesBrowser = (path) =>
   /^tests\/(browser|helpers)\//.test(path) ||
+  path.startsWith("packages/mode-a/tests/e2e/") ||
   path === "playwright.config.ts" ||
   path === "packages/core/src/lib/schemas/verification-ports.mjs";
 

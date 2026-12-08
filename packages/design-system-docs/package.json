@@ -10,6 +10,7 @@
     "./entries": "./src/entries.ts"
   },
   "dependencies": {
+    "@void-drift/core": "workspace:*",
     "@void-drift/design-system": "workspace:*",
     "@void-drift/mode-a": "workspace:*"
   },

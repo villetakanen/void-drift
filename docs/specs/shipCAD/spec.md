@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-06T11:18:02Z"
+  at: "2026-12-08T10:10:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T12:54:05Z"
+    at: "2026-12-08T10:20:30Z"
 ---
 
 # ShipCAD
@@ -30,7 +30,8 @@ flowchart LR
     Shell["apps/web · Astro shell"] -->|lists the integration| Route
     Editor -->|composes shared UI| DS["Design system"]
     Editor <-->|saves and restores designs| Local["Browser localStorage"]
-    CAD -->|reads cockpit masters and footprints| Catalog["@void-drift/design-system/cockpits"]
+    CAD -->|reads cockpit entries and footprints| Catalog["Production cockpit catalog"]
+    CAD -->|imports shared standalone SVG masters| Core["Core ship artwork"]
     CAD -->|reads flight scale, Practice sky and fleet references| Mode["@void-drift/mode-a"]
     CAD -->|exports| SVG["Self-contained SVG master"]
 ```
@@ -42,10 +43,14 @@ flowchart LR
 | Svelte editor | `packages/ship-cad/src/editor/` | Owns editing, design switching and model autosave. |
 | CAD logic | `packages/ship-cad/src/lib/` | Owns model geometry, artwork colormaps, selection rules and hit-testing, validation and file export. Does not import Svelte or Astro. |
 | Workbench UI | `packages/ship-cad/src/ui/` | May hold domain-free primitives built strictly with Svelte 5 Runes and `@void-drift/design-system` CSS tokens, with no ShipCAD domain imports, so they can be promoted cleanly to `@void-drift/design-system`. |
-| [Design system](../design-system/spec.md) | Shared UI boundary, independent of the game engine and Astro host | Owns the tokens, surfaces and controls ShipCAD composes, and supplies the approved bow-up [cockpit masters and footprints](../design-system/cockpits/spec.md) from `@void-drift/design-system/cockpits`. |
-| Game library | `packages/mode-a` | Supplies flight scale, Practice sky and production fleet references. Owns any ship later integrated into the game. |
+| [Design system](../design-system/spec.md) | Shared UI boundary, independent of the game engine and Astro host | Provides the tokens, surfaces and controls ShipCAD composes. |
+| Mode A | `packages/mode-a` | Supplies flight scale, Practice sky and production fleet references. Defines its roster using [Core ship definitions](../core/ships/spec.md#architecture). |
 
 `apps/web` declares `@void-drift/ship-cad` as a `workspace:*` dependency and adds the package's integration to its Astro configuration. The route, the editor and the CAD logic live in that one pnpm workspace package. ShipCAD has no separate deployment.
+
+For shared Core [cockpit artwork](../design-system/cockpits/spec.md#architecture),
+ShipCAD uses the same standalone SVG master as `/lab/ds/cockpits` and places it
+as a cockpit stamp.
 
 ### Constraints
 
@@ -90,7 +95,7 @@ Feature: ShipCAD
   Scenario: Author with a production cockpit
     Given I am editing a layered model in Select Layer
     When I add a cockpit and choose Aegis/Advance Mk.2 in the Cockpit control
-    Then the stage shows that Design System master in the cockpit's layer at its fixed production size and bow-up orientation
+    Then the stage shows that cockpit artwork in the cockpit's layer at its fixed production size and bow-up orientation
     And I can move or remove the cockpit but cannot scale or rotate it
 
   Scenario: Inspect the model beside the fleet

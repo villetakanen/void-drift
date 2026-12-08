@@ -1,10 +1,5 @@
 import { verificationUrls } from "../../packages/core/src/lib/schemas/verification-ports.mjs";
 import {
-  buildStats,
-  defaultLoadout,
-} from "../../packages/mode-a/src/lib/schemas/loadout";
-import { CHALLENGE } from "../../packages/mode-a/src/schemas/highscore";
-import {
   type CompetitionChassis,
   competitionFlightResult,
   waitForFlightPhase,
@@ -90,16 +85,15 @@ test("title launches recover from failed score replies and share a leaderboard",
       })
       .click();
     await waitForFlightPhase(page, "playing");
+    const predicted = await competitionFlightResult(page, chassis, arrivalSeed);
     if (pilot.source === "hangar") {
-      const fitted = defaultLoadout("scout");
-      fitted.hull[0] = "battery";
       await expect(page.locator(".flight-page")).toHaveAttribute(
         "data-chassis",
         "scout",
       );
       await expect(
         page.getByRole("progressbar", { name: "Power" }),
-      ).toHaveAttribute("max", String(buildStats(fitted).capacity));
+      ).toHaveAttribute("max", String(predicted.capacity));
     }
     await expect(page.locator(".flight-page")).toHaveAttribute(
       "data-status",
@@ -113,7 +107,6 @@ test("title launches recover from failed score replies and share a leaderboard",
       await page.locator(".flight-page").getAttribute("data-seed"),
     );
     expect(seed).toBe(arrivalSeed);
-    const predicted = competitionFlightResult(chassis, seed);
     expect(predicted.status).toBe("GAME_OVER");
     expect(predicted.cause).toBe("STAR");
     expect(predicted.ticks).toBeLessThan(1000);
@@ -316,7 +309,7 @@ test("Experimental On completes a stable ship run without submitting a score", a
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.getByRole("button", { name: "Survival", exact: true }).click();
   await waitForFlightPhase(page, "playing");
-  const predicted = competitionFlightResult("wasp", 21, "On");
+  const predicted = await competitionFlightResult(page, "wasp", 21, "On");
   await page.clock.runFor((predicted.ticks * 1000) / 60 + 40);
   const result = page.getByRole("dialog", { name: "Run complete" });
   await expect(result).toBeVisible();
@@ -329,7 +322,7 @@ test("Experimental On completes a stable ship run without submitting a score", a
   await page.clock.runFor(1000);
   expect(commits).toEqual([]);
   const row = await request.get(
-    `${firestore}/v1/projects/demo-void-drift/databases/(default)/documents/artifacts/void-drift/scores/${CHALLENGE}_${localId}_wasp`,
+    `${firestore}/v1/projects/demo-void-drift/databases/(default)/documents/artifacts/void-drift/scores/${predicted.challenge}_${localId}_wasp`,
     { headers: { Authorization: "Bearer owner" } },
   );
   expect(row.status()).toBe(404);

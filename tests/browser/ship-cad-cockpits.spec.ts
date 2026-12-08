@@ -12,7 +12,7 @@ test("cockpit names, ordering and removals survive reload", async ({
   await page.getByRole("button", { name: "Add cockpit" }).click();
   await page
     .getByRole("radiogroup", { name: "Cockpit" })
-    .getByText("Daehan")
+    .getByText("Daehan cockpit")
     .click();
   await expect(
     list.getByRole("option", { name: "Daehan cockpit" }),
@@ -41,7 +41,7 @@ test("cockpit names, ordering and removals survive reload", async ({
   await expect(labels).toHaveText(["Hull"]);
   await expect(rows.first()).toHaveAccessibleDescription("Editing");
   await page.getByRole("button", { name: "Add cockpit" }).click();
-  await list.getByRole("option", { name: "Aegis cockpit" }).click();
+  await list.getByRole("option", { name: "Advance visor Mk.1" }).click();
   await list.press("Delete");
   await page.reload();
   await page.getByRole("radio", { name: "Select Layer" }).click();
@@ -55,7 +55,7 @@ test("Delete preserves both parts of a mixed layer selection", async ({
   await page.getByRole("radio", { name: "Select Layer" }).click();
   await page.getByRole("button", { name: "Add cockpit" }).click();
   const list = page.getByRole("listbox", { name: "Layers", exact: true });
-  const cockpit = list.getByRole("option", { name: "Aegis cockpit" });
+  const cockpit = list.getByRole("option", { name: "Advance visor Mk.1" });
   const hull = list.getByRole("option", { name: "Hull" });
   const draft = () =>
     page.evaluate(() => localStorage.getItem("void-drift.ship-cad.designs"));

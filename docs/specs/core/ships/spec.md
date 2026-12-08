@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-08T07:58:25Z"
+  at: "2026-12-08T10:10:32Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-08T08:57:59Z"
+    at: "2026-12-08T10:20:30Z"
 ---
 
 # Ships
@@ -27,7 +27,7 @@ The assembled ship derives its performance from the chassis and fitted parts. Ea
 
 For the [Hangar schematic](../../game/hangar/spec.md#constraints) alone, production chassis authors record each linked pair in `slotLinkLines`. The secondary mount identifies the pair. Its entry gives the finite crossbar position along ship-local +x. Chassis without linked pairs supply an empty map.
 
-Core owns ship code in [`packages/core/src/ships/`](../../../../packages/core/src/ships/) and ship artwork masters in [`packages/core/assets/ships/`](../../../../packages/core/assets/ships/). [Game modes](../../game/spec.md#architecture) own their rosters, not ship definitions. Artwork does not define a playable build.
+Ship definitions live in [`packages/core/src/ships/`](../../../../packages/core/src/ships/), and ship artwork masters live in [`packages/core/assets/ships/`](../../../../packages/core/assets/ships/). [Game modes](../../game/spec.md#architecture) define their rosters using those ship definitions. Mode A and future game packages consume ship artwork from Core, which chooses its internal representation. Artwork does not define a playable build.
 
 ### Constraints
 

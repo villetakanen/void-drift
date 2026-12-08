@@ -1,4 +1,7 @@
 import { LEGACY_SHIP_SHADES as shade } from "@void-drift/design-system/canvas";
+import { AEGIS_VISOR_OUTLINE } from "./aegis-visor";
+
+const cockpitCentre = [17.5, 0] as const;
 
 /** Mk.1 Fighter artwork in local units (+x forward), independent of a playable build. */
 export const FIGHTER_MK1_DRAWING = {
@@ -32,13 +35,9 @@ export const FIGHTER_MK1_DRAWING = {
     [-15, 4],
   ],
   ridgeShadeColor: "#51869e",
-  cockpit: [
-    [26, 0],
-    [20, -3],
-    [11, -3],
-    [9, 0],
-    [11, 3],
-    [20, 3],
-  ],
+  cockpitCentre,
+  cockpit: AEGIS_VISOR_OUTLINE.map(
+    ([x, y]) => [cockpitCentre[0] - y, cockpitCentre[1] + x] as const,
+  ),
   cockpitColor: "#000000",
 } as const;

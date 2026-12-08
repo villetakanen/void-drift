@@ -14,7 +14,7 @@ behaviour; plans in `docs/plans/` map territory; tasks define their own outcomes
 
 | Epic | Kind | Horizon |
 | --- | --- | --- |
-| [Factory Repair, Part Four](factory-repair-4/work-package.md) | Architecture and harness | Draft. Open-ended: a path for moving code to its stated owner as it is touched |
+| [Factory Repair, Part Four](factory-repair-4/work-package.md) | Architecture and harness | Draft. Open-ended: a path for moving code and tests to where the architecture places them, as they are touched |
 | [Factory Repair, Part Three](factory-repair-3/work-package.md) | Architecture and harness | Closed — planning failure; retained for the lesson |
 | [Ship CAD](shipCAD/work-package.md) | Feature | Slower. That week: a proof of concept shipped on the package-and-mount model |
 

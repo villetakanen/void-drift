@@ -1,4 +1,8 @@
-import { COCKPIT_IDS, getCockpit } from "@void-drift/design-system/cockpits";
+import {
+  AEGIS_VISOR_OUTLINE,
+  AEGIS_VISOR_SVG,
+} from "@void-drift/core/ships/aegis-visor";
+import { COCKPIT_IDS } from "@void-drift/design-system/cockpits";
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
 import {
@@ -10,10 +14,47 @@ import {
   setCockpitAxis,
   setCockpitType,
 } from "./cockpit";
+import { getCockpit, toCockpitSvgStamp } from "./cockpit-catalog";
 import { addMesh } from "./mesh-order";
 import { modelSchema } from "./model-schema";
 
+it("scopes all real visor references independently across two stamps", () => {
+  const stamps = [toCockpitSvgStamp("aegis"), toCockpitSvgStamp("aegis")];
+  const allIds = new Set<string>();
+  for (const stamp of stamps) {
+    const markup = `${stamp.defs}${stamp.group}`;
+    const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+    const urls = [...markup.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
+    const hrefs = [...markup.matchAll(/\bhref="#([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(urls.length).toBeGreaterThan(0);
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const id of ids) {
+      expect(allIds.has(id)).toBe(false);
+      allIds.add(id);
+    }
+    for (const ref of [...urls, ...hrefs]) expect(ids).toContain(ref);
+  }
+});
+
 describe("catalog footprints", () => {
+  it("uses the Core master and expands its outline to the painted perimeter", () => {
+    const cockpit = getCockpit("aegis");
+    expect(cockpit.svg).toBe(AEGIS_VISOR_SVG);
+    if (cockpit.footprint.kind !== "polygon")
+      throw new Error("expected polygon");
+    expect(cockpit.footprint.points).toHaveLength(AEGIS_VISOR_OUTLINE.length);
+    const outlineWidth = Math.max(...AEGIS_VISOR_OUTLINE.map(([x]) => x));
+    expect(Math.max(...cockpit.footprint.points.map(([x]) => x))).toBeCloseTo(
+      outlineWidth + 0.175,
+    );
+    expect(
+      hitCockpit(
+        { cockpit: "aegis", x: 0, y: 0 },
+        { x: outlineWidth + 0.1, y: 0 },
+      ),
+    ).toBe(true);
+  });
   it.each(COCKPIT_IDS)("translates and hits %s", (id) => {
     const placed = { cockpit: id, x: 11, y: -7 };
     const footprint = getCockpit(id).footprint;
@@ -62,7 +103,7 @@ describe("cockpit model edits", () => {
       kind: "cockpit",
       id: "c",
       cockpit: "aegis",
-      name: "Aegis cockpit",
+      name: "Advance visor Mk.1",
       x: 0,
       y: 0,
     });
@@ -93,7 +134,7 @@ describe("cockpit model edits", () => {
     delete saved.parts.at(-1).name;
     const restored = modelSchema.parse(saved);
     expect(restored.parts.slice(-2)).toMatchObject([
-      { cockpit: "aegis", name: "Aegis cockpit" },
+      { cockpit: "aegis", name: "Advance visor Mk.1" },
       { cockpit: "aegis-advance-mk2", name: "Aegis/Advance Mk.2" },
     ]);
     const next = setCockpitType(restored, ["a", "b"], "daehan");
@@ -101,6 +142,19 @@ describe("cockpit model edits", () => {
       { cockpit: "daehan", name: "Daehan cockpit" },
       { cockpit: "daehan", name: "Daehan cockpit" },
     ]);
+  });
+  it("preserves a legacy supplied name when changing type", () => {
+    const model = addCockpit(seed, [], "a");
+    const saved = JSON.parse(JSON.stringify(model));
+    saved.parts.at(-1).name = "Aegis cockpit";
+    const restored = modelSchema.parse(saved);
+    expect(restored.parts.at(-1)).toMatchObject({
+      cockpit: "aegis",
+      name: "Aegis cockpit",
+    });
+    expect(
+      setCockpitType(restored, ["a"], "daehan").parts.at(-1),
+    ).toMatchObject({ cockpit: "daehan", name: "Aegis cockpit" });
   });
   it("snaps and clamps each axis, without changing other parts or the other axis", () => {
     const model = addCockpit(seed, [], "a");
