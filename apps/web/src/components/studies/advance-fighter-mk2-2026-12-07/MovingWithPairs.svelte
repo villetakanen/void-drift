@@ -15,7 +15,7 @@ const tracks = $derived(tracksFor(burn, withFighter));
   bind:burn
   measures={FLIGHT_MEASURES}
   label="Advance Fighter Mk.2: one pair and two"
-  note="Rest, no gravity, no power limits · Fighter chassis values assumed · Fixed pair alone, or with the forward pair"
+  note="Rest, no gravity, no power limits · Fighter chassis values assumed · Rear pair alone, or with the forward pair"
 >
   <h3>Advance Fighter Mk.2</h3>
   <div class="reference">
@@ -24,7 +24,7 @@ const tracks = $derived(tracksFor(burn, withFighter));
   </div>
   <p>
     Side engines: two Light ions at the Fighter's mounts. Aft: both mounts
-    empty, or two Light ions. One pair is the fixed pair at x 29, y 5.5. Two
+    empty, or two Light ions. One pair is the rear pair at x 29, y 5.5. Two
     pairs add the forward pair at x 35.5, y 3.5. Both at 73°, mirrored.
   </p>
   <p>

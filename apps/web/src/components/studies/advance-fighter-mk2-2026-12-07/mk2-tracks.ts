@@ -15,7 +15,9 @@ import {
   FIXED_OUTLET,
   FORWARD_OUTLET,
   flyFitting,
+  slotsSide,
 } from "./mk2-flight";
+import { SELECTED_SLOTS } from "./mk2-slots";
 
 /**
  * Light ion side engines on the Fighter chassis, with the aft mounts empty or
@@ -42,6 +44,7 @@ function mk2Tracks(burn: BurnId): Track[] {
     const samples = flyFitting(
       {
         loadout: fighter(c.aft),
+        side: slotsSide(SELECTED_SLOTS),
         outlets:
           c.pairs === 1 ? [FIXED_OUTLET] : [FIXED_OUTLET, FORWARD_OUTLET],
         inertiaPerMass: FIGHTER_INERTIA_PER_MASS,

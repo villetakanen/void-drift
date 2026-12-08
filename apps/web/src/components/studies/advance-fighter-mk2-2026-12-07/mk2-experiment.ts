@@ -2,14 +2,11 @@ import type { PlumeEmitter } from "@void-drift/core";
 import {
   BUILD_FLIGHT_SCALE,
   type BuildMount,
-  buildMounts,
-  buildPlumeEmitters,
   drawStabilizerSlits,
-  ENGINE_ACCENT,
-  ENGINE_ART,
-  type FlightLoadout,
   LIGHT_ION_BEAM,
+  nozzleOffset,
   PARTS,
+  partIon,
   STEP,
 } from "@void-drift/mode-a";
 import type { FlightExperiment } from "../../../lib/flight-scene/experiment";
@@ -19,7 +16,15 @@ import {
   FORWARD_OUTLET,
   mk2Stepper,
   outletGeometry,
+  slotsSide,
 } from "./mk2-flight";
+import {
+  drawMk2Ship,
+  loadMk2Hull,
+  type Mk2Slots,
+  mk2Mounts,
+  SELECTED_SLOTS,
+} from "./mk2-slots";
 import { fighter } from "./mk2-tracks";
 
 export interface Mk2Flight {
@@ -56,52 +61,56 @@ let loading = false;
 function loadArtwork() {
   if (artwork || loading || typeof document === "undefined") return;
   loading = true;
-  const image = new Image();
-  image.onload = () => {
-    const raster = document.createElement("canvas");
-    raster.width = Math.ceil(MK2_ART.width * MK2_ART.pixelsPerUnit);
-    raster.height = Math.ceil(MK2_ART.length * MK2_ART.pixelsPerUnit);
-    raster
-      .getContext("2d")
-      ?.drawImage(image, 0, 0, raster.width, raster.height);
-    artwork = raster;
-  };
-  image.onerror = () => {
-    loading = false;
-  };
-  image.src = MK2_ART.src;
+  loadMk2Hull().then(
+    (raster) => {
+      artwork = raster;
+    },
+    () => {
+      loading = false;
+    },
+  );
 }
 
-/** One fitted engine at its Fighter mount, in the game's own artwork. */
-function drawEngine(ctx: CanvasRenderingContext2D, mount: BuildMount) {
-  if (!mount.part) return;
-  const pose = mount.key === "left" ? 1 : mount.key === "right" ? 2 : 3;
-  ctx.save();
-  ctx.translate(mount.x, mount.y);
-  ctx.rotate(mount.angle);
-  ctx.translate(PARTS[mount.part].mount, 0);
-  for (const face of ENGINE_ART[mount.part][pose]) {
-    ctx.fillStyle =
-      face.color === "currentColor"
-        ? mount.part === "fusion"
-          ? ENGINE_ACCENT.fusion
-          : ENGINE_ACCENT.plasma
-        : face.color;
-    ctx.beginPath();
-    face.points.forEach(([x, y], i) => {
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
+/** The selected slots with the parts a configuration flies: engines only. */
+export function mk2FlownSlots(flight: Mk2Flight): Mk2Slots {
+  const aft = flight.aft ? "ion" : null;
+  return {
+    ...SELECTED_SLOTS,
+    engine: "ion",
+    aftLeft: aft,
+    aftRight: aft,
+    hullLeft: null,
+    hullRight: null,
+  };
+}
+
+/** The engine mounts, left, right, then any aft ones, at the selected slots. */
+export function mk2EngineMounts(flight: Mk2Flight): BuildMount[] {
+  return mk2Mounts(mk2FlownSlots(flight)).filter(
+    (mount) => mount.part && PARTS[mount.part].category === "E",
+  );
+}
+
+/** The game's nozzle geometry over the study's mounts, as the precedent does. */
+export function mk2EnginePlumes(flight: Mk2Flight): PlumeEmitter[] {
+  return mk2EngineMounts(flight).map((mount) => {
+    const part = mount.part ? PARTS[mount.part] : undefined;
+    const offset = (part?.mount ?? 0) - nozzleOffset(mount);
+    return {
+      style: "default",
+      beam: part ? partIon(part)?.beam : undefined,
+      x: (mount.x + offset * Math.cos(mount.angle)) * BUILD_FLIGHT_SCALE,
+      y: (mount.y + offset * Math.sin(mount.angle)) * BUILD_FLIGHT_SCALE,
+      angle: mount.angle,
+      output: 0,
+    };
+  });
 }
 
 /**
  * The Advance Fighter Mk.2 as a Flight scene study hull: the study's model of
- * the game's laws moves the staged ship over Fighter chassis values, and the
- * study draws the first draft over the Fighter's mounts. Power limits and
+ * the game's laws moves the staged ship over Fighter chassis values and the selected side engines, and the
+ * study draws the first draft over the selected slots. Power limits and
  * fittings other than engines are not modelled.
  */
 export function mk2Experiment(flight: Mk2Flight): FlightExperiment {
@@ -117,14 +126,12 @@ export function mk2Experiment(flight: Mk2Flight): FlightExperiment {
       loadArtwork();
       const stepper = mk2Stepper({
         loadout,
+        side: slotsSide(SELECTED_SLOTS),
         outlets,
         inertiaPerMass: FIGHTER_INERTIA_PER_MASS,
       });
-      // The game's nozzle geometry at the Fighter's mounts: left, right, then
-      // any aft engines. The loadout carries no stabilizers, so these are all.
-      const engines: PlumeEmitter[] = buildPlumeEmitters(
-        loadout as FlightLoadout,
-      );
+      // Left, right, then any aft engines, at the selected slots.
+      const engines = mk2EnginePlumes(flight);
       const stabilizerOutlets: PlumeEmitter[] = pairs.flatMap((pair) =>
         [-1, 1].map((side) => ({
           beam: LIGHT_ION_BEAM,
@@ -135,9 +142,7 @@ export function mk2Experiment(flight: Mk2Flight): FlightExperiment {
         })),
       );
       const emitters = [...engines, ...stabilizerOutlets];
-      const mounts = buildMounts(loadout as FlightLoadout).filter(
-        (mount) => mount.part && PARTS[mount.part].category === "E",
-      );
+      const slots = mk2FlownSlots(flight);
       return {
         step(sim, _tick, input) {
           let output = stepper.substep(sim.ship, input, STEP / 4);
@@ -155,25 +160,7 @@ export function mk2Experiment(flight: Mk2Flight): FlightExperiment {
         },
         drawShip(ctx) {
           // Side engines sit under the hull, aft engines over it.
-          for (const mount of mounts)
-            if (mount.group === "side") drawEngine(ctx, mount);
-          if (artwork) {
-            // ShipCAD +x is starboard and -y is forward; ship-local +x is
-            // forward and +y starboard, so a quarter turn about the nose.
-            ctx.save();
-            ctx.translate(MK2_ART.nose, 0);
-            ctx.rotate(Math.PI / 2);
-            ctx.drawImage(
-              artwork,
-              MK2_ART.left,
-              0,
-              MK2_ART.width,
-              MK2_ART.length,
-            );
-            ctx.restore();
-          }
-          for (const mount of mounts)
-            if (mount.group === "aft") drawEngine(ctx, mount);
+          drawMk2Ship(ctx, slots, artwork);
           for (const pair of pairs) drawStabilizerSlits(ctx, pair);
         },
       };

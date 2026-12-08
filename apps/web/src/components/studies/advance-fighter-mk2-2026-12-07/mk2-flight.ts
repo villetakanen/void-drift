@@ -19,6 +19,7 @@ import {
   type Sample,
   TOTAL_TICKS,
 } from "../../../lib/instrument";
+import type { Mk2Slots } from "./mk2-slots";
 
 /**
  * The game flies one stabilizer pair on the Fighter, so it cannot fly the Mk.2
@@ -66,8 +67,41 @@ export const FIGHTER_INERTIA_PER_MASS = (() => {
   return ((nose - stern) ** 2 + width ** 2) / 12 + ((nose + stern) / 2) ** 2;
 })();
 
+/**
+ * Where the mirrored side engines sit, in the game's chassis terms: the port
+ * engine at (x, -out) turned by `angle`, the starboard one at (x, out) by its
+ * negative. The thrust direction and turning lever come from it.
+ */
+export interface SidePlacement {
+  /** Ship-local x, +x forward. */
+  x: number;
+  /** Distance out from the centreline. */
+  out: number;
+  /** Degrees, as the game's chassis `angle`. */
+  angle: number;
+}
+
+/** A ship's own side placement as the game holds it, unrounded. */
+export function chassisSide(loadout: FlightLoadout): SidePlacement {
+  const chassis = flightChassis(loadout);
+  return { x: chassis.sideX, out: chassis.arm, angle: chassis.angle };
+}
+
+/** The side placement of a study slot layout. */
+export function slotsSide(slots: Mk2Slots): SidePlacement {
+  return { x: slots.sideX, out: slots.sideY, angle: slots.sideAngle };
+}
+
+/** Turning lever of one side engine about the origin, as the game computes it. */
+export function sideLever(side: SidePlacement) {
+  const angle = (side.angle * Math.PI) / 180;
+  return Math.cos(angle) * side.out + Math.sin(angle) * side.x;
+}
+
 export interface Mk2Fitting {
   loadout: FlightLoadout;
+  /** Side engine placement; the loadout's chassis is used for nothing else here. */
+  side: SidePlacement;
   outlets: readonly Outlet[];
   inertiaPerMass: number;
 }
@@ -93,15 +127,13 @@ export interface Mk2StepOutput {
 export function mk2Stepper(fitting: Mk2Fitting) {
   const { loadout, outlets, inertiaPerMass } = fitting;
   const stats = buildStats(loadout);
-  const chassis = flightChassis(loadout);
   const settings = ASSEMBLED_ION_DEFAULTS;
   const geometry = outlets.map(outletGeometry);
   const lever = geometry.reduce((sum, g) => sum + g.lever, 0);
   const sumFx = geometry.reduce((sum, g) => sum + g.fx, 0);
   const sumFy = geometry.reduce((sum, g) => sum + g.fy, 0);
-  const angle = (chassis.angle * Math.PI) / 180;
-  const mainLever =
-    Math.cos(angle) * chassis.arm + Math.sin(angle) * chassis.sideX;
+  const angle = (fitting.side.angle * Math.PI) / 180;
+  const mainLever = sideLever(fitting.side);
   const maxTurn = ((stats.maxTurn ?? settings.maxTurn) * Math.PI) / 180;
   const unit = settings.acceleration * ION_REFERENCE_MASS;
   const strengthOf = (id: keyof typeof PARTS) => {

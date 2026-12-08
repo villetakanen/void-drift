@@ -8,7 +8,7 @@ import {
 import FlightSceneInstrument from "../../lab/flight-scene/FlightSceneInstrument.svelte";
 import { mk2Experiment, mk2Loadout } from "./mk2-experiment";
 
-const PAIRS = ["Fixed pair", "Both pairs"];
+const PAIRS = ["Rear pair", "Both pairs"];
 const ENGINES = ["Side", "Side + aft"];
 
 // The carrier gives the study hull its place in the simulation. Its thrusters
@@ -34,7 +34,7 @@ const stats = $derived(buildStats(mk2Loadout(flight) as FlightLoadout));
   {config}
   {experiment}
   label="Advance Fighter Mk.2 in flight: a study hull over a withheld Fighter"
-  summary={`Mk.2 study hull · Light ion ${flight.aft ? "side + aft" : "side"} · ${flight.pairs === 1 ? "fixed pair" : "both pairs"} · ceiling ${Math.round(stats.poweredCruiseCeiling)} u/s · fitted mass ${stats.mass.toFixed(1)}`}
+  summary={`Mk.2 study hull · Light ion ${flight.aft ? "side + aft" : "side"} · ${flight.pairs === 1 ? "rear pair" : "both pairs"} · ceiling ${Math.round(stats.poweredCruiseCeiling)} u/s · fitted mass ${stats.mass.toFixed(1)}`}
 >
   {#snippet pane()}
     <h3>Stabilizers</h3>

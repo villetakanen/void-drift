@@ -17,13 +17,17 @@ import {
   TOTAL_TICKS,
 } from "../../../lib/instrument";
 import {
+  chassisSide,
   FIGHTER_INERTIA_PER_MASS,
   FIGHTER_OUTLET,
   flyFitting,
   mk2Stepper,
   type Outlet,
   outletGeometry,
+  sideLever,
+  slotsSide,
 } from "./mk2-flight";
+import { SELECTED_SLOTS } from "./mk2-slots";
 
 // The study model must agree with the game where the game can fly the same
 // thing: the Fighter with its one pair, and the A/H-K Mk.1 with its two.
@@ -38,7 +42,10 @@ function expectSame(loadout: FlightLoadout, outlets: Outlet[], ipm: number) {
     const game = // The instrument types its vehicles as player loadouts; the A/H-K Mk.1 flies
       // through the same function.
       calculate({ label: "game", loadout: loadout as Loadout }, burn);
-    const study = flyFitting({ loadout, outlets, inertiaPerMass: ipm }, burn);
+    const study = flyFitting(
+      { loadout, side: chassisSide(loadout), outlets, inertiaPerMass: ipm },
+      burn,
+    );
     expect(study).toHaveLength(game.length);
     for (const [i, s] of study.entries()) {
       expect(Math.abs(s.x - game[i].x)).toBeLessThan(1e-9);
@@ -78,9 +85,34 @@ describe("Mk.2 study flight model", () => {
       m.inertiaPerMass,
     );
   });
+  it("the selected side engines have a shorter turning lever than the Fighter's", () => {
+    const fighterLever = sideLever(chassisSide(fighter(null) as FlightLoadout));
+    const selected = sideLever(slotsSide(SELECTED_SLOTS));
+    expect(selected).toBeLessThan(fighterLever);
+    // Out 15.5 at x -13.5 against out 15 at x -12: the engine sits further
+    // aft, and aft of the origin the sine term takes more away than the longer
+    // arm adds.
+    const a = (26 * Math.PI) / 180;
+    expect(selected).toBeCloseTo(Math.cos(a) * 15.5 + Math.sin(a) * -13.5, 6);
+  });
+  it("the Mk.2 tracks turn differently from the same fitting on the Fighter's mounts", () => {
+    const loadout = fighter(null) as FlightLoadout;
+    const base = {
+      loadout,
+      outlets: [],
+      inertiaPerMass: FIGHTER_INERTIA_PER_MASS,
+    };
+    const heading = (side: ReturnType<typeof chassisSide>) =>
+      flyFitting({ ...base, side }, "turn").at(-1)?.heading ?? 0;
+    expect(heading(slotsSide(SELECTED_SLOTS))).not.toBeCloseTo(
+      heading(chassisSide(loadout)),
+      3,
+    );
+  });
   it("the stepper driven tick by tick reproduces the flown samples", () => {
     const fitting = {
       loadout: fighter("ion"),
+      side: chassisSide(fighter("ion") as FlightLoadout),
       outlets: [FIGHTER_OUTLET, { x: 35.5, y: 3.5, angle: 73 }],
       inertiaPerMass: FIGHTER_INERTIA_PER_MASS,
     };

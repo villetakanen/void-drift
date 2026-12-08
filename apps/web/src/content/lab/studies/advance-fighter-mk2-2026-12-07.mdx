@@ -1,6 +1,6 @@
 ---
 title: Advance Fighter Mk.2
-phase: exploration
+phase: scope
 status: open
 question: What should the Advance Fighter Mk.2 look like when it replaces the Fighter, and must anything besides its graphics change?
 ---
@@ -10,14 +10,15 @@ import InstrumentBand from '../../../components/lab/instrument/InstrumentBand.as
 import Mk2FlightScene from '../../../components/studies/advance-fighter-mk2-2026-12-07/Mk2FlightScene.svelte';
 import MovingWithPairs from '../../../components/studies/advance-fighter-mk2-2026-12-07/MovingWithPairs.svelte';
 import FourShips from '../../../components/studies/advance-fighter-mk2-2026-12-07/FourShips.astro';
+import SlotPlacement from '../../../components/studies/advance-fighter-mk2-2026-12-07/SlotPlacement.svelte';
 import StabilizerPlacement from '../../../components/studies/advance-fighter-mk2-2026-12-07/StabilizerPlacement.svelte';
 
 <section>
 
 ## 01 / Develop the problem
 
-A ShipCAD draft of the Advance Fighter Mk.2 exists. The game’s Fighter is named
-the Aegis XF-1 Interceptor today and is due to take the Advance name; the
+The game’s Fighter is named the Aegis XF-1 Interceptor today and is due to
+take the Advance name; the
 [Hunter-Killer study](/lab/studies/hunter-killer-2026-12-06) records the
 Fighter as the head of the Advance family. The Mk.2 cockpit
 (`aegis-advance-mk2`) is in the cockpit catalogue, whose spec says that
@@ -26,8 +27,7 @@ availability does not assign it to a ship.
 ### Hypothesis
 
 The Mk.2 is a graphics-only replacement of the Fighter: the same slots,
-fitting, handling and collision. This is a starting position, not a finding.
-The unknowns below are the places where it may not hold.
+fitting, handling and collision.
 
 <figure>
   <img src="/studies/advance-fighter-mk2-2026-12-07/01-shipcad-draft.svg" alt="A bow-up faceted hull in blue-grey and violet: a narrow pointed bow, a raised spine, wide swept wings that step out toward the stern, and two thin spikes trailing behind the stern." loading="lazy" style="width: 20rem; max-width: 100%; height: auto;" />
@@ -74,21 +74,18 @@ The draft is within 1.6 units of the Fighter’s width and 3.6 of its length at
 Fighter’s width. Excluding the tail spikes the draft is about 71.8 long.
 
 The A/H-K Mk.1 carries two fixed, always-on nose stabilizer pairs. The
-Fighter’s single pair is an optional fitting. The Hunter-Killer study records
-the two-pair nose layout as a candidate for later Advance craft and decides
-nothing about it.
+Hunter-Killer study records the two-pair nose layout as a candidate for later
+Advance craft.
 
 The ship-drawing guide (`docs/ship-drawing.md`) calls for flat fills only, 6 to 12 planes,
 judged at flight scale.
 
 ### Specimen
 
-Assumed: the draft’s nose is aligned to the Fighter’s nose. The Fighter, the
-A/H-K Mk.1 and the draft are drawn at one scale, bow up, noses level. The
-Fighter’s mount positions are marked on the Fighter and the draft. The Fighter
-and the A/H-K Mk.1 are drawn by the game’s own drawing code, the Fighter with
-the starter fitting and the A/H-K Mk.1 with its fixed fitting; the draft is
-drawn from its SVG.
+Assumed, 7 December 2026: the draft’s nose is aligned to the Fighter’s nose.
+One scale, bow up. The Fighter (starter fitting) and the A/H-K Mk.1 are the
+game’s drawings; the draft is its SVG. Marks are the Fighter’s mount
+positions.
 
 <FighterAndDraft />
 
@@ -97,7 +94,7 @@ drawn from its SVG.
 - **Mounts.** Whether the side engines, hull mounts, aft mounts or the
   stabilizer pair must move to suit the new hull.
 - **Draft geometry.** Whether the draft itself needs changes.
-- **Nose stabilizers.** Whether the Mk.2 takes the Mk.1’s two nose stabilizer
+- **Nose stabilizers.** Whether the Mk.2 takes the A/H-K Mk.1’s two nose stabilizer
   pairs. That would change flight, not only graphics.
 - **Palette.** The adv-mk2 ramp against today’s `FIGHTER.facets`, and what
   happens to the ships that borrow the Fighter’s facets.
@@ -117,8 +114,6 @@ drawn from its SVG.
 
 ### 02.1 / Where the rear flaps begin
 
-Where the draft’s rear flaps begin against the Fighter’s.
-
 On the Fighter the rear panels fold along lines that run from the widest point
 of each wing to a point on the centreline 51 units behind the nose. The draft
 has the same arrangement: its flap mesh (“Mesh 2”) lies under the hull and
@@ -129,7 +124,7 @@ shows where the hull’s trailing edge uncovers it.
   <figcaption>The draft with the Fighter’s outline (dashed) and rear fold lines (solid), noses aligned, at 20 pixels per unit. The image spans x −22 to 22 and y −36 to 44 in ShipCAD units. Also as [SVG](/studies/advance-fighter-mk2-2026-12-07/02-1-fighter-rear-lines.svg).</figcaption>
 </figure>
 
-Positions in ShipCAD units, with the draft’s nose on the Fighter’s nose:
+ShipCAD units, noses aligned:
 
 | | Reaches the centreline at | Meets the wing edge at |
 | --- | --- | --- |
@@ -148,13 +143,9 @@ model. The hull nodes that set the trailing edge are (±5.625, 23.0625),
 (±7.875, 24.75) and (±11.7, 27.5625).
 
 Uncertain: whether the fold should also meet the wing edge 2.6 units further
-forward, as on the Fighter, and whether the near-black starboard stern face
-changes when the trailing edge moves.
+forward, as on the Fighter.
 
 ### 02.2 / The amended draft
-
-How the amended draft’s rear flaps and size compare with the Fighter, the
-A/H-K Mk.1 and the first draft.
 
 The amended draft is a new ShipCAD export with the rear flaps redrawn after
 02.1. Its parts in draw order: “Mesh 4” (weapon, 8 faces), “Mesh 2” (adv-mk2,
@@ -170,16 +161,14 @@ raster stamp is the lettering “MK.2” on the port wing in place of the “2�
 The amended draft was drawn larger than intended: 50.5 wide and 96.75 long
 against the Fighter’s 40 and 73.
 
-Selected, 7 December 2026: the Mk.2 is the Fighter’s width. The amended hull
-scales by 40 / 50.5, about 0.792. The cockpit does not scale: it keeps the
+Selected, 7 December 2026: the Mk.2 is the Fighter’s width. Superseded in
+02.3, which selects the first draft at its own size. The amended hull scales
+by 40 / 50.5, about 0.792. The cockpit does not scale: it keeps the
 catalogue’s 8 by 19, and its lowest point stays on the hull point the amended
 draft gives it.
 
-The four ships at one scale, bow up, noses level. The Fighter and the A/H-K
-Mk.1 are drawn by the game’s own drawing code with their fittings. The first
-draft is drawn from its export with one ShipCAD unit as one hull unit. The
-amended draft is a reconstruction at the Fighter’s width, not a ShipCAD
-export: its meshes and stamp are scaled by 0.792 and its cockpit is unscaled.
+The four ships at one scale, noses level. The amended draft is a
+reconstruction at the Fighter’s width.
 [Reconstruction SVG](/studies/advance-fighter-mk2-2026-12-07/02-2-mk2-fighter-width.svg).
 
 <FourShips />
@@ -193,26 +182,22 @@ export: its meshes and stamp are scaled by 0.792 and its cockpit is unscaled.
 | Cockpit | 6 by 17 | 8 by 19 | 8 by 19 |
 | Cockpit’s lowest point, behind the nose | 39 | 32.8 | 34.1 |
 
-At the Fighter’s width the amended draft’s flaps begin where the Fighter’s do,
-and its length equals the first draft’s. The near-black stern face of the
-first draft is gone: the darkest adv-mk2 face is `oklch(23% 0.054 284)`. The
-cockpit is 8 wide over a spine 5.9 wide at its widest, so the glass overhangs
-the spine by about one unit a side.
+The near-black stern face of the first draft is gone: the darkest adv-mk2 face
+is `oklch(23% 0.054 284)`. The cockpit is 8 wide over a spine 5.9 wide at its
+widest, so the glass overhangs the spine by about one unit a side.
 
-For ShipCAD, the same result is the amended design with every node scaled by
-0.792 about the origin and the cockpit placed at (0, −12.86).
+In ShipCAD: every node scaled by 0.792 about the origin, cockpit at
+(0, −12.86).
 
 ### 02.3 / Chrome lettering on the first draft
-
-Lettering for both wings of the first draft, drawn in the flat facet style.
 
 Selected, 7 December 2026: the first draft is the better fit for the feeling
 of the ship. Its rear flaps still begin late (02.1) and its starboard stern
 face is still near-black.
 
 The amended draft carries “MK.2” as a raster stamp in Zen Dots, `#ffccaa`.
-ShipCAD stores every stamp as a raster; the ship-drawing guide allows flat
-fills only. The lettering is chrome, and the orange is chrome in bright light.
+ShipCAD stores every stamp as a raster, against the flat-fill rule. The
+lettering is chrome, and the orange is chrome in bright light.
 
 Proposed, 7 December 2026: a chrome ramp in the design system’s 11 stops.
 Chrome shows what it reflects, so the ramp runs from the void, through cool
@@ -243,7 +228,8 @@ the face it sits on.
 
 Both are Zen Dots Regular outlines at the font’s own spacing. Their baselines
 mirror each other, so both sit the same distance from their wing edge with
-letter tops toward the centreline.
+letter tops toward the centreline. At flight scale “MK.2” is about 10 pixels
+long and “ADVANCE X-F” is under 1 pixel tall.
 
 <figure>
   <img src="/studies/advance-fighter-mk2-2026-12-07/02-3-chrome-ramp.svg" alt="Two rows of eleven swatches. The upper row runs from near-black violet through steel blue and neutral silver to pale orange and warm white. The lower row is the adv-mk2 ramp, with a small pale orange square on its eighth swatch and a small steel square on its fourth." loading="lazy" style="width: 44rem; max-width: 100%; height: auto;" />
@@ -252,7 +238,7 @@ letter tops toward the centreline.
 
 <figure>
   <img src="/studies/advance-fighter-mk2-2026-12-07/02-3-lettering-both.svg" alt="The first Mk.2 draft, bow up, with MK.2 in pale orange on the lit port wing and smaller ADVANCE X-F lettering in steel grey-blue on the shaded starboard wing, each running along its wing edge at the same distance from it." loading="lazy" style="width: 24rem; max-width: 100%; height: auto;" />
-  <figcaption>A reconstruction, not a ShipCAD export: the first draft without its “2” stamp, with both letterings as filled outlines. [SVG](/studies/advance-fighter-mk2-2026-12-07/02-3-lettering-both.svg).</figcaption>
+  <figcaption>A reconstruction: the first draft without its “2” stamp, with both letterings as filled outlines. [SVG](/studies/advance-fighter-mk2-2026-12-07/02-3-lettering-both.svg).</figcaption>
 </figure>
 
 Ruled out for “ADVANCE X-F”:
@@ -264,134 +250,310 @@ Ruled out for “ADVANCE X-F”:
 
 Uncertain: the ramp’s other nine stops, which no face yet uses; the final
 size and tilt of both letterings; and whether the Mk.2 is the first draft
-with the amended draft’s flap line. At flight scale “MK.2” is about 10 pixels
-long and “ADVANCE X-F” is under 1 pixel tall. The chrome ramp is local to
-this study; the design system has none.
+with the amended draft’s flap line.
 
 ### 02.4 / Placing the stabilizers
-
-Whether the Mk.2 carries one pair of nose stabilizer outlets or two, where each
-pair sits on the nose, and which way it pushes.
 
 The Fighter has one optional pair at x 34, 2.5 out from the centreline and 14
 units behind the bow, at 73°: its force is normal to its bow edge, 73.1° by
 the game’s own geometry. The A/H-K Mk.1 has two fixed pairs at (15.5, 4) and
-(10, 6), both at 68°, both always acting, on a hull 43.9 long. The
-[Hunter-Killer study](/lab/studies/hunter-killer-2026-12-06) recorded the
-two-pair nose as a candidate for later Advance craft and decided nothing about
-it. Two pairs would change flight, not only graphics, so they bear on the
-hypothesis that the Mk.2 is a graphics-only replacement.
+(10, 6), both at 68°, both always acting, on a hull 43.9 long.
 
 The hull is the first draft with both letterings (02.3), at one ship unit per
-hull unit. Assumed: its nose is on the Fighter’s nose, at ship x 48, with ship
-x = 13.69 − ShipCAD y and ship y = ShipCAD x. The enlarged view stops at ship
-x −4. The nose is narrow: the bow edge runs from the nose to the shoulder at
-(22.1, ±7.9), and 14 units behind the nose the hull is about 4.3 half-wide. The
-cockpit glass is 8 wide and its tip is at x 32.2 on the centreline.
+hull unit. Assumed, 7 December 2026: its nose is on the Fighter’s nose, at
+ship x 48, with ship x = 13.69 − ShipCAD y and ship y = ShipCAD x. The nose is
+narrow: the bow edge runs from the nose to the shoulder at (22.1, ±7.9), and
+14 units behind the nose the hull is about 4.3 half-wide. The cockpit glass is
+8 wide and its tip is at x 32.2 on the centreline.
 
-Each pair is mirrored across the centreline. An outlet’s angle is measured
-from aft towards outboard: at 0° it pushes the bow straight aft, at 90°
-straight sideways. The arrows show the push on the hull; exhaust leaves the
-opposite way. The outlets are the game’s own slit drawing. The readout gives
-each outlet’s lever about the origin, computed as the game does for the
-Fighter (x × fy + y × fx), with the Fighter’s and the A/H-K Mk.1’s values for
-reference: 31.80 for the Fighter, 12.87 and 7.02 for the A/H-K Mk.1. The same
-hull is also drawn at flight scale, 0.65 pixels per unit, with the outlets as
-set.
+An outlet’s angle is measured from aft towards outboard: at 0° it pushes the
+bow straight aft, at 90° straight sideways. Lever about the origin is
+x × fy + y × fx, as the game computes it: 31.81 for the Fighter, 12.87 and
+7.02 for the A/H-K Mk.1.
 
 <StabilizerPlacement client:load />
 
-Selected, 7 December 2026: the second pair, nearer the rear, is fixed to the
-hull at the position below. The forward pair is under consideration: its
-position is a candidate, and whether the ship carries it is open.
+Selected, 7 December 2026: the rear pair’s position is settled. The forward
+pair’s position is a candidate. Selected in 02.6: the ship carries both pairs.
 
-| Pair | x | Out from centreline | Behind the bow | Angle | Lever about the origin |
-| --- | --- | --- | --- | --- | --- |
-| Forward, under consideration | 35.5 | 3.5 | 12.5 | 73° | 32.93 |
-| Second, fixed | 29 | 5.5 | 19 | 73° | 26.12 |
+| Pair | x | Out from centreline | Behind the bow | Angle | Lever about the origin | From the Fighter’s |
+| --- | --- | --- | --- | --- | --- | --- |
+| Forward | 35.5 | 3.5 | 12.5 | 73° | 32.93 | 1.5 forward, 1 further out, lever 1.12 greater |
+| Rear | 29 | 5.5 | 19 | 73° | 26.12 | 5 aft, 3 further out, lever 5.69 shorter |
 
-The forward pair sits 1.5 further forward and 1 further out than the
-Fighter’s single pair, and its lever is 1.12 greater than the Fighter’s 31.81.
-The second pair is 6.5 behind it and 2 further out, beside the cockpit glass.
-The two pairs are spaced as the A/H-K Mk.1’s are across the hull, 2 apart,
-and 1 further apart along it.
+The rear pair sits beside the cockpit glass, and the two pairs are spaced as
+the A/H-K Mk.1’s are across the hull, 2 apart, and 1 further apart along it.
 
-The Mk.2 is no longer a graphics-only replacement of the Fighter. Its fixed
-pair replaces the Fighter’s optional one, further aft and further out, with a
-lever of 26.12 against 31.81. A forward pair would add turning force to it.
-
-Uncertain: whether the ship carries the forward pair, and how it moves with
-one pair and with both (02.5).
+The Mk.2 is no longer a graphics-only replacement of the Fighter: its rear
+pair has a lever of 26.12 against 31.81, and a forward pair would add turning
+force.
 
 ### 02.5 / Moving with one pair and with two
 
-How the Mk.2 accelerates and turns with the fixed stabilizer pair alone and
-with the forward pair as well, on side engines only and on side and aft
-engines.
+Four configurations: the rear pair alone or both pairs, on side engines only
+or on side and aft engines.
 
-From 02.4: the pair nearer the rear is fixed at x 29, 5.5 out, 73°, lever
-26.12. The forward pair, at x 35.5, 3.5 out, 73°, lever 32.93, is under
-consideration. The Fighter’s one optional pair is at x 34, 2.5 out, with lever
-31.81. The game’s Fighter has two Light ion side engines, an optional pair of
-Light ion aft engines, a mass of 95 plus its engines and a base speed of 330
-u/s.
+Stabilizer placements are those of 02.4. The game’s Fighter has two Light ion
+side engines, an optional pair of Light ion aft engines, a mass of 95 plus its
+engines and a base speed of 330 u/s.
 
-The Motion instrument flies the four configurations through the same burn
-programs, from rest, without gravity or power limits. Its paths show where the
-ships go, its graphs show speed, acceleration and turn acceleration on one
-timeline, and the burn row selects B1, B2 or B3. Two pairs fire
-together as the A/H-K Mk.1’s do: their forces and levers add. The game has no
-rule for a second pair on a Fighter, so the study’s model flies all four; the
-same model reproduces the game’s Fighter and the A/H-K Mk.1 under every burn.
-A switch in the menu adds the game’s Fighter, with its own optional pair on,
-for both engine arrangements.
+All four fly the same burns (B1, B2, B3), from rest, without gravity or power
+limits. Two pairs fire together as the A/H-K Mk.1’s do: their forces and
+levers add. The game has no rule for a second pair on a Fighter. The model
+reproduces the game’s Fighter and the A/H-K Mk.1 under every burn.
 
-- **Assumed, 7 December 2026:** the Mk.2 has the Fighter’s mass, base speed,
-  engine mounts and turning inertia. Hull slots are empty, so the starter
-  fitting’s battery is not carried.
-- **Not shown:** energy. Stabilizer draw, which doubles with two pairs, does not
-  affect these paths.
+- **Assumed, 7 December 2026:** the Mk.2 has the Fighter’s mass, base speed
+  and turning inertia. Hull slots are empty, so the starter fitting’s battery
+  is not carried.
+- **Side engines:** at the placement selected in 02.7.
 
 <InstrumentBand>
   <MovingWithPairs client:visible />
 </InstrumentBand>
 
-Uncertain: whether the ship carries the forward pair; the Mk.2’s own mass and
-mounts.
+Two pairs reach the 180°/s turn cap in about 0.6 s, against 0.8 to 1.0 s for
+one pair, and stop a spin in about 0.8 s, against about 2 s. The cap sets the
+top turn rate in every configuration.
 
 ### 02.6 / Flying it
 
-How the Mk.2 looks and moves in flight, with the fixed stabilizer pair alone
-or with both pairs, on side engines only or on side and aft engines.
-
-From 02.3: the first draft with its chrome lettering is the selected artwork.
-From 02.4 and 02.5: the stabilizer placements and the four configurations.
-
 The Flight scene flies the Mk.2 through the Motion instrument’s burns in the
-Practice star system, in the game’s own layers, sky and camera. The menu
-switches between the fixed pair and both pairs, and between side engines and
-side and aft engines.
+Practice star system, in the game’s own layers, sky and camera.
 
-The Mk.2 is not a game hull, so it flies as a study hull. A Fighter with its
-thrusters withheld carries it through the game’s simulation, which supplies
-gravity, contacts and the camera. The 02.5 model moves the ship. The first
-draft is drawn with its nose on the Fighter’s nose, over the game’s Light ion
-engines at the Fighter’s mounts, with the game’s stabilizer slits at the 02.4
-placements.
+Substitution: the 02.5 model moves the ship; the game’s simulation supplies
+gravity, contacts and the camera. Engines sit at the 02.7 slots and stabilizer
+slits at the 02.4 placements.
 
-- **Assumed, 7 December 2026:** as in 02.5, the Mk.2 has the Fighter’s mass,
-  base speed, engine mounts and turning inertia, and its hull slots are empty.
-- **Light:** ion plumes and stabilizer exhaust are the game’s.
-- **Not shown:** power limits and energy, which the model does not include.
+- **Assumed, 7 December 2026:** as in 02.5.
 
 <InstrumentBand>
   <Mk2FlightScene client:visible />
 </InstrumentBand>
 
-Selected, 7 December 2026: the Mk.2 carries both stabilizer pairs, the fixed
-pair and the forward pair, at their 02.4 placements.
+Selected, 7 December 2026: the Mk.2 carries both stabilizer pairs at their
+02.4 placements.
 
-Uncertain: side engines alone or with aft engines; the Mk.2’s own mass and
+Uncertain: side engines alone or with aft engines.
+
+### 02.7 / Slots and their placement
+
+The Fighter has six slots in three mirrored pairs. Positions are in hull
+units, with +x towards the bow and the nose at x 48.
+
+| Pair | Fore–aft | Out from centreline | Angle | Carries | Drawn |
+| --- | --- | --- | --- | --- | --- |
+| Side engines | −12 | 15 | 26° | One engine choice, mirrored | Beneath the hull |
+| Aft | −17 | 5 | 0° | Any part, one each | Above the hull |
+| Hull mounts | 5 | 11 | 0° | Weapons and equipment, one each | Beneath the hull |
+
+The starter Fighter fits Light ion engines in the side and aft slots and a
+Potential Well in the port hull mount.
+
+The Fighter’s positions do not sit on the same parts of the first draft’s
+hull (01, 02.1).
+
+- **Assumed, 7 December 2026:** the Mk.2 keeps the Fighter’s six slots and
+  what each accepts.
+
+<SlotPlacement client:load />
+
+Positions are to half a unit.
+
+Selected, 7 December 2026:
+
+| Pair | Fore–aft | Out from centreline | Angle | From the Fighter’s |
+| --- | --- | --- | --- | --- |
+| Side engines | −13.5 | 15.5 | 26° | 1.5 aft, 0.5 further out |
+| Aft | −14 | 6 | 0° | 3 forward, 1 further out |
+| Hull mounts | 12 | 10.5 | 0° | 7 forward, 0.5 further in |
+
+Fitted for the selection: Light ion side engines; Ion point defence and a
+Light ion engine aft; a Light Ion Cannon and a Drone Launcher in the hull
 mounts.
+
+The side engines’ turning lever is 8.01 at the selected position, 2.5% shorter
+than the Fighter’s 8.22. On B2 with side engines and both pairs the ship turns
+387° in all at either position: the 180°/s cap, not the lever, sets the turn.
+
+### 02.8 / Colour
+
+Whether the first draft’s colours belong to the design system’s ramps.
+
+Every hull face of the first draft is a stop of the Advance Mk.2 ramp: 01, 10,
+20, 30, 40, 50 and 60. The six faces of the centre body are stops 10, 30, 50
+and 60 of the weapon ramp. The cockpit is a stamp. The lettering uses the
+chrome ramp proposed in 02.3.
+
+Selected, 7 December 2026: the first draft’s colours stand as drawn.
+
+</section>
+
+<section>
+
+## 03 / Fit the game
+
+Figures are the game’s on 7 December 2026.
+
+### What changes for the player
+
+| | Fighter today | Mk.2 as explored |
+| --- | --- | --- |
+| Name | Aegis XF-1 Interceptor | Lettered MK.2 and ADVANCE X-F |
+| Hull | Six-facet wedge, 40 wide and 73 long | First draft, 41.6 wide and 76.6 long, with chrome lettering |
+| Slots | Two side engines, two aft, two hull mounts | The same six, moved: hull mounts 7 units forward, aft 3 forward, side engines 1.5 aft |
+| Stabilizers | One pair, a choice made in the Hangar | Two pairs |
+| Turning | Reaches the 180°/s cap in about 0.8 s and stops a spin in about 2 s | Reaches the cap in about 0.6 s and stops a spin in about 0.8 s |
+| Top turn rate, speed, mass | 180°/s; 362 u/s as the starter fitting | Assumed unchanged |
+
+With a second stabilizer pair the Mk.2 is not a graphics-only replacement: it
+does not turn faster, but it starts and stops a turn sooner.
+
+### Tensions
+
+Settled, 7 December 2026:
+
+| Tension | Settled as |
+| --- | --- |
+| **Whose trait four stabilizers are.** The Wasp’s trait reads “One rear Light ion + 4 turning stabilizers”. | No conflict. The LHI ships carry opposed stabilizers, which let them spin in place. The Mk.2’s two pairs are both on the nose: it still turns like a plane or a speedboat. |
+| **A choice or a fixture.** The Fighter’s stabilizers can be turned off in the Hangar. The A/H-K Mk.1’s two pairs are fixed. | The choice stays, for pilots looking for a challenge. Turning the stabilizers off turns off both pairs. |
+| **What two pairs cost.** Full-duty stabilizers draw a quarter of a Light ion’s energy on the Fighter, and twice that on the A/H-K Mk.1. | Two pairs draw double. |
+| **Replacing or joining.** The Mk.2 replaces the Fighter. | Once retired, the Mk.1 Fighter is no longer flyable. Its name stays in the fiction and its drawing stays in the gallery. |
+| **The name.** The ship is the Aegis XF-1 Interceptor. | Aegis becomes Advance, and the mark number is added: Advance X-F Interceptor Mk.2. The ship it replaces is the Advance X-F Interceptor Mk.1. |
+| **Flown values.** Part 02 flew the Mk.2 on the Fighter’s mass, base speed and turning inertia, and the first draft is longer and wider. | The values stay the Fighter’s. The larger outline is canopy and does not change them. |
+
+- **Assumed, 7 December 2026:** the short name stays Fighter.
+
+The Fighter’s trait line reads “Four Light ions. One extra energy pack.”
+
+Selected, 7 December 2026: the Mk.2’s trait line is “The Angry Triangle,
+sharpened.” It carries no list of engines or energy, unlike every other
+ship’s.
+
+### Scope of each choice
+
+| Choice | Applies to |
+| --- | --- |
+| First draft, chrome lettering, slot placement, two nose stabilizer pairs | The Mk.2 only. |
+| Chrome ramp | Proposed, 8 December 2026, as the design system’s fifth facet ramp. The Mk.2’s lettering is its first use. |
+| Stabilizers off means both pairs off; two pairs draw double | The Mk.2. The A/H-K Mk.1 already draws double for its two pairs. |
+| Aegis becomes Advance | The maker’s name wherever it is shown, including the Mk.1 Fighter in the fiction and the gallery. Ids keep `aegis`: saved ShipCAD models store the cockpit id. |
+| The Mk.1 Fighter not flyable | Every mode, from release 0.8.0. |
+
+</section>
+
+<section>
+
+## 04 / Map the implications
+
+Paths and contracts are the repository’s on 8 December 2026.
+
+### When it replaces the Fighter
+
+A ruleset has one score board and never changes once it has one
+(`docs/ARCHITECTURE.md`). The current ruleset is `fires-in-the-sky`, in
+release 0.7.6. A run with Playground on is unranked.
+
+The Mk.2 changes a sanctioned ship, so it is a change to the ruleset.
+
+Proposed, 8 December 2026:
+
+| When | Fighter Mk.1 | Mk.2 |
+| --- | --- | --- |
+| Until release 0.8.0 | The Fighter, in every mode. Ranked runs fly it. | Flyable with Playground on only. |
+| From release 0.8.0 | Retired. | The Fighter, under that release’s ruleset. |
+
+A ship’s short name must equal its id, so the two cannot both be `fighter`
+before 0.8.0.
+
+### Mounts and contact
+
+- **A weapon fires from its mount.** Every firing path places a weapon at its
+  mount’s position. Moving the hull mounts from x 5 to x 12 moves a fitted
+  weapon’s pivot and muzzle 7 hull units forward, 4.55 units in flight. The
+  Light Ion Cannon’s acquisition starts at the ship, not the mount, and does
+  not move.
+- **The outline does not set contact.** A ship’s contact is a circle. The
+  Fighter’s base radius is a constant, 48 hull units at flight scale, 31.2,
+  widened only by fitted parts at their mounts. Not computed: the radius with
+  launchers, rifles and engines at the Mk.2’s mounts.
+
+### Specs that would change
+
+| Spec | What it says today | What adoption needs |
+| --- | --- | --- |
+| Ships, `docs/specs/game/ships/spec.md` | Optional stabilizers are one pair. Two pairs acting together at twice the draw are written for the A/H-K Mk.1 only. Drawing, exhaust, estimates and collision share one mount geometry. | A player ship with two optional pairs behind one choice, and the Mk.2’s mounts. |
+| Hangar, `docs/specs/game/hangar/spec.md` | The stabilizer choice is made in the Hangar and kept per ship. | That one choice switches both pairs. The Hangar’s note on stabilizer energy is fixed text for one pair. |
+| Cockpit catalogue, `docs/specs/design-system/cockpits/spec.md` | “Catalog availability does not assign Mk.2 to a ship.” Both visors are Aegis. | The Mk.2 cockpit assigned to the ship, and the Aegis name. |
+| Cockpit materials, ShipCAD tool options and previews | Show the Aegis name. | The Advance name. Ids are unchanged, so the file format is too. |
+| Drone Launcher, `docs/specs/game/drone-launcher/spec.md` | States the drone against “the starter Fighter’s 203°/s²”. | The figure rechecked with two pairs. |
+| Facet shade ramps, `docs/specs/design-system/facet-shade-ramps/spec.md` | Four ramps of eleven stops. | The chrome ramp as a fifth. |
+| Typography, `docs/specs/design-system/typography/spec.md` | B612 Mono and Noto Sans. | Zen Dots as baked outlines, if the lettering is adopted. |
+| Scores, `docs/specs/game/scores/spec.md` | A score is kept per ship id. | Nothing, if the Mk.2 is ranked only under a new ruleset. |
+| Gravity tuning and Targeting bench | Name Fighters in their fleets. | Nothing, if the id stays `fighter`. |
+
+No spec exists for these:
+
+- How a ShipCAD model becomes a game hull. The integration guide,
+  `docs/ShipCAD-model-integration-guide.md`, is a checklist and asks for a verified spec or a waiver for a new hull.
+- Ship names, makers and trait lines. They live in code only.
+- Lettering on a hull.
+- A gallery of ship drawings. None exists, so the Mk.1 Fighter’s drawing has
+  no place to stay.
+
+### Code that would change
+
+| Place | Today | Adoption |
+| --- | --- | --- |
+| `packages/mode-a/src/lib/fighter.ts` | The Fighter’s hull, facets, cockpit outline, side-engine position and hull mounts. | The Mk.2’s. Its `facets` are also the palette of the Wasp, Scout, Cruiser and Fiddler. |
+| `build-renderer.ts` | Draws the six-facet hull, one slit pair and one plume pair; builds the Fighter’s mounts; uses a constant contact radius. | The Mk.2 hull drawn in Canvas from its triangles, as `ahk-art.ts` does for the A/H-K Mk.1; two slit and plume pairs; the 02.7 mounts. |
+| `stabilizers.ts`, `build-flight.ts`, `schemas/loadout.ts` | One pair at (34, 2.5). Turning inertia is derived from the hull’s outline. Two pairs and double draw are branches for the A/H-K Mk.1. | Two pairs at the 02.4 placements with double draw. Inertia held at the Fighter’s value, since the Mk.2’s outline would raise it by about 2.5%. |
+| `cockpit-material.ts` | A Canvas visor shaped for the Mk.1 Fighter’s outline. The Mk.2 cockpit has no Canvas drawing. | The Mk.2 cockpit added in Canvas, as the game draws every cockpit. |
+| `config.ts` | “Aegis XF-1 Interceptor”, “Four Light ions. One extra energy pack.” | The name and trait from part 03. A ship’s short name must equal its id, so Fighter stays. |
+| `ShipBuilder.svelte` | “0.22 Light-ion thrust · 0.25 Light-ion energy while firing.” | Text for two pairs. |
+| Saved ships and scores | Hold the chassis id, parts and one stabilizer setting. | No migration. |
+
+The trait line is shown on no game surface, only in a design-system example.
+
+Moving the side engines shortens their turning lever from 8.22 to 8.01 (02.7).
+
+### Lab, studies and design system
+
+- **Lab.** About twenty instruments and fixtures fly or draw the Fighter by
+  id and would show the Mk.2.
+- **Closed studies.** Several draw the Fighter live. They would show the
+  Mk.2 in place of the ship they studied. The specimens in parts 01 and 02 of
+  this study are among them.
+- **Tests.** Tests pin the Fighter’s one-pair stabilizer output, its turn
+  figures, its muzzle position and its mount geometry.
+- **Chrome ramp.** Joining the design system touches the ramp file, its
+  parser’s list and its documentation page. ShipCAD’s colourmap list is
+  separate.
+- **Lettering.** In flight it is a mark on the wing, read as text only in the
+  Hangar and enlarged views (02.3).
+- **Zen Dots.** The outlines are already baked in the study’s artwork, as the
+  logomark’s are. The typeface’s licence is not in the repository and would
+  be added beside the outlines.
+
+### Collateral: where ship drawings live
+
+Not caused by the Mk.2; adoption has to resolve it.
+
+- **No home for ships.** Ship drawings are loose modules in
+  `packages/mode-a/src/lib/`: `fighter.ts`, `wasp.ts`, `scout.ts`,
+  `cruiser.ts`, `fiddler-form.ts` and `ahk-art.ts`. There is no ships folder
+  in `packages/core`, for code or for artwork.
+- **Ships take their colours from the Fighter.** The Wasp, Scout, Cruiser and
+  Fiddler read the Fighter’s six facet colours. None reads the design system’s
+  ramps. The A/H-K Mk.1 holds its own copy of two ramps, because the game
+  package does not depend on the design system.
+- **Ships take their size from the Fighter.** The A/H-K Mk.1’s drawn size and
+  the cannon’s acquisition width come from the Fighter’s width.
+- **Cockpits are drawn twice.** The design system holds the cockpit masters,
+  and its spec says game packages consume them. No game package uses the
+  masters: the game draws its own copies in Canvas.
+- **Two pairs, two prices.** The Wasp and Fiddler fire two stabilizer pairs
+  at a single pair’s draw. The A/H-K Mk.1 and the Mk.2 draw double.
+- **The Mk.1 Fighter’s data has two jobs.** Closed studies draw the Fighter
+  from `fighter.ts`. The Mk.2 cannot take its place until those are separated.
 
 </section>
