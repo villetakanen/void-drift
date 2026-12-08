@@ -1,17 +1,17 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-08T19:00:54Z"
+  at: "2026-12-08T20:12:47Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-08T19:01:15Z"
+    at: "2026-12-08T20:17:50Z"
 ---
 
 # Ships
 
 ## Context
 
-A ship has a chassis and a fitting. The chassis gives the craft its shape and fixes its mounts. The chassis, slotted parts and internal equipment together determine how the craft moves and what it can do.
+A ship has a chassis and a fitting. The chassis gives the craft its shape and fixes its mounts. The chassis, slotted parts and internal equipment together determine how the craft moves and what it can do. Authoring stabilizer mounts and turning inertia independently of the artwork lets the drawing change without changing handling.
 
 Hull strength and energy capacity describe the assembled ship, and fitted storage adds to its base energy capacity. Remaining hull and stored energy describe its condition in flight.
 
@@ -19,7 +19,9 @@ Hull strength and energy capacity describe the assembled ship, and fitted storag
 
 ### Architecture
 
-The Core chassis defines the ship’s dimensions, mount layout, base contact radius, mass, base speed, and intrinsic handling. For player and NPC ships alike, it sets the position and orientation of slot and engine mounts on the frame, including the side-engine angle, and fixes the [position and exhaust direction of each stabilizer outlet](../../../../packages/mode-a/src/lib/stabilizers.ts). Intrinsic handling includes turn response.
+The Core chassis defines the ship’s dimensions, mount layout, base contact radius, mass, base speed, and intrinsic handling, including turn response. For player and NPC ships alike, it sets the position and orientation of slot and engine mounts on the frame, including the side-engine angle, and declares its stabilizer pairs.
+
+The chassis explicitly authors each stabilizer outlet’s position and direction relative to the ship-local origin. Wing, canopy, cockpit and slot edits do not implicitly move or reorient an outlet. Flight forces, visible slits and exhaust plumes use the same mount data.
 
 The fitting records which part occupies each slot. The [fitting rules](../../../../packages/mode-a/src/lib/schemas/loadout.ts) reject incompatible parts. Linked slots take the same part. Required main-engine slots always carry an engine. Other slots may be empty.
 
@@ -44,12 +46,13 @@ A commanded engine fires only when ready and powered.
 
 **Energy.** A ship starts at full capacity. Installed collectors determine which energy sources it can use. Additional collectors increase collection from their source, up to the ship’s storage capacity. Life support draws energy at a constant rate. While the pilot holds thrust, the engines can use incoming charge as it arrives, up to the energy available.
 
-**Stabilizers.** Optional stabilizers default to on. Loading a fitting restores their saved setting. Built-in stabilizers stay on. Stabilizer energy draw scales with use. The fitting, available energy and turn limit bound turn assistance.
+**Turning inertia.** Turning inertia is the assembled mass times an intrinsic chassis factor that reflects the physical hull’s length and width in the plane of rotation. The chassis supplies the factor independently of rendering, including canopy geometry. Moving or reorienting a stabilizer mount changes its leverage, not turning inertia. Existing chassis keep their factors and turn caps.
 
-On a chassis configured with multiple built-in stabilizer pairs, the outlets
-assigned to assist a turn or brake spin fire together from their own mounts.
-When the chassis charges per pair, total stabilizer draw is the sum of the
-active pairs’ draws at their burn duty.
+**Stabilizers.** A chassis can declare multiple optional pairs. One fitting value controls all its optional pairs: it defaults to on, loading a fitting restores its saved value, and off disables every optional pair together. Built-in stabilizers stay enabled.
+
+Enabled outlets assigned to assist a turn or brake spin fire together from their own mounts, and only when powered. The A/H-K Mk.1 fires same-side outlets across its pairs; the Wasp and Fiddler fire opposing-side outlets. The fitting, available energy and turn limit bound turn assistance.
+
+Each chassis declares how it prices a stabilizer burn. It charges either one pair’s draw at the burn duty for the whole active group, or the sum of the active pairs’ draws at their respective duties. The Wasp and Fiddler pay one pair’s draw for the group; the A/H-K Mk.1 pays per active pair.
 
 ## Scenarios
 
@@ -91,6 +94,13 @@ Feature: Ships
     Then the outlets assigned to that turn fire from their chassis-defined mounts to reinforce it
     When the input is released
     Then the stabilizers brake spin without reversing it
+
+  Scenario: One fitting value controls two optional pairs
+    Given a chassis with two optional stabilizer pairs and a fitting with no saved stabilizer value
+    When the fitting is loaded and the pilot turns with power available
+    Then the assigned outlets from both pairs fire together
+    When the pilot loads a fitting for that chassis with stabilizers saved off and turns again
+    Then neither optional pair fires
 
   Scenario: Multiple built-in pairs assist and brake together
     Given a chassis with two built-in stabilizer pairs, each drawing the same energy separately, and enough energy to power both

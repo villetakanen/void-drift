@@ -1,11 +1,13 @@
 import { LEGACY_SHIP_SHADES as shade } from "@void-drift/design-system/canvas";
 import { AEGIS_VISOR_OUTLINE } from "./aegis-visor";
+import { FIGHTER_MK1_STABILIZERS } from "./stabilizers";
 
 const cockpitCentre = [17.5, 0] as const;
 const length = 48;
 
 /** Chassis geometry in ship-local units (+x forward); angle is in radians. */
 export const FIGHTER_MK1_CHASSIS = {
+  stabilizers: FIGHTER_MK1_STABILIZERS,
   mass: 95,
   baseSpeed: 330,
   sideX: -12,

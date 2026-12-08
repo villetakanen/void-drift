@@ -3,6 +3,7 @@ const ramps = [
   { id: "weapon", label: "Weapon" },
   { id: "equipment", label: "Equipment" },
   { id: "adv-mk2", label: "ADVmk.2" },
+  { id: "chrome", label: "Chrome" },
 ] as const;
 
 const legacyRamp = { id: "legacy-ship", label: "Legacy ship" } as const;
@@ -62,14 +63,19 @@ function parseRamps(css: string, includeLegacy: boolean) {
   const names = [...uncommented.matchAll(/--facet-[\w-]+/g)].map(
     (match) => match[0],
   );
-  const definitions = [...ramps, legacyRamp];
+  // Preserve the original four-ramp inputs, with or without legacy tokens.
+  const originalInput =
+    !includeLegacy &&
+    (declarations.length === 4 * stops.length ||
+      declarations[4 * stops.length]?.[1] === "--facet-legacy-ship-01");
+  const sharedRamps = originalInput ? ramps.slice(0, 4) : ramps;
+  const hasLegacy =
+    includeLegacy ||
+    declarations.length === (sharedRamps.length + 1) * stops.length;
+  const definitions = hasLegacy ? [...sharedRamps, legacyRamp] : sharedRamps;
   const expected = definitions.flatMap(({ id }) =>
     stops.map((stop) => `--facet-${id}-${stop}`),
   );
-  // The original four-ramp parser also accepts its original 44-token input.
-  if (!includeLegacy && declarations.length === ramps.length * stops.length) {
-    expected.splice(ramps.length * stops.length);
-  }
   if (
     declarations.length !== expected.length ||
     names.length !== expected.length ||
@@ -83,7 +89,7 @@ function parseRamps(css: string, includeLegacy: boolean) {
     );
   }
 
-  return (includeLegacy ? definitions : ramps).map((ramp, rampIndex) => ({
+  return (includeLegacy ? definitions : sharedRamps).map((ramp, rampIndex) => ({
     id: ramp.id,
     label: ramp.label,
     shades: declarations
@@ -106,7 +112,7 @@ function parseRamps(css: string, includeLegacy: boolean) {
   }));
 }
 
-/** The original four authored ramps, retained for ShipCAD. */
+/** Shared authored ramps, excluding the legacy compatibility ramp. */
 export function parseFacetShadeRamps(css: string) {
   return parseRamps(css, false) as Array<{
     id: (typeof ramps)[number]["id"];

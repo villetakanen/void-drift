@@ -15,18 +15,18 @@ describe("Colormap commits", () => {
     const before = state.model;
     changed.mockClear();
     saved.mockClear();
-    state.setColormap(["body", empty, cockpit, "missing"], "equipment");
+    state.setColormap(["body", empty, cockpit, "missing"], "chrome");
     expect(
       state.model.parts
         .filter((part) => part.kind === "mesh")
         .map((part) => part.colormap),
-    ).toEqual(["equipment", "equipment"]);
+    ).toEqual(["chrome", "chrome"]);
     expect(state.model.nodes).toBe(before.nodes);
     expect(state.model.faces).toBe(before.faces);
     expect(state.model.parts.find((part) => part.id === cockpit)).toBe(
       before.parts.find((part) => part.id === cockpit),
     );
-    state.setColormap(["body", empty], "equipment");
+    state.setColormap(["body", empty], "chrome");
     expect(changed).toHaveBeenCalledOnce();
     expect(saved).toHaveBeenCalledOnce();
   });

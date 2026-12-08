@@ -48,12 +48,7 @@ import {
   type SlotType,
 } from "./schemas/loadout";
 import { SCOUT } from "./scout";
-import {
-  AHK_STABILIZERS,
-  drawStabilizerSlits,
-  lhiStabilizers,
-  stabilizerMount,
-} from "./stabilizers";
+import { drawStabilizerSlits, stabilizerGroup } from "./stabilizers";
 import { drawTestingMarking } from "./testing-marking";
 import { drawUtilityArtwork } from "./utility-art";
 import { WASP } from "./wasp";
@@ -439,7 +434,7 @@ export function drawBuild(
   ctx.scale(scale, scale);
   const mounts = mountOverride ?? buildMounts(build);
   const isWasp = build.chassis === "wasp";
-  const lhi = lhiStabilizers(build.chassis);
+  const stabilizers = stabilizerGroup(build.chassis);
   const below = (mount: BuildMount) =>
     mount.underHull ??
     (isWasp
@@ -522,13 +517,8 @@ export function drawBuild(
   if (cockpitMaterial && build.chassis !== "ahk-mk1")
     drawCockpitMaterial(ctx, build.chassis);
   ctx.restore();
-  if (build.chassis === "ahk-mk1") {
-    drawStabilizerSlits(ctx, AHK_STABILIZERS.front);
-    drawStabilizerSlits(ctx, AHK_STABILIZERS.rear);
-  } else if (lhi) {
-    drawStabilizerSlits(ctx, lhi.front);
-    drawStabilizerSlits(ctx, lhi.rear);
-  }
+  if (stabilizers.installation === "built-in")
+    for (const pair of stabilizers.pairs) drawStabilizerSlits(ctx, pair);
   if (slots && build.chassis !== "ahk-mk1") {
     for (const { primary, points } of buildSlotLinks(
       build.chassis,
@@ -576,8 +566,8 @@ export function drawBuild(
     if (slots) drawSlot(ctx, mount, index + 1, selected === mount.key, slots);
     ctx.restore();
   }
-  if (build.chassis !== "ahk-mk1" && !lhi && build.stabilizers)
-    drawStabilizerSlits(ctx, stabilizerMount(build.chassis));
+  if (stabilizers.installation === "optional" && build.stabilizers)
+    for (const pair of stabilizers.pairs) drawStabilizerSlits(ctx, pair);
   ctx.restore();
 }
 
@@ -783,10 +773,9 @@ export function buildPlumeEmitters(build: FlightLoadout): PlumeEmitter[] {
       ...buildNozzlePose(build, mount),
       output: 0,
     }));
-  const lhi = lhiStabilizers(build.chassis);
-  const pairs = build.chassis === "ahk-mk1" ? AHK_STABILIZERS : lhi;
-  if (pairs) {
-    for (const m of [pairs.front, pairs.rear]) {
+  const group = stabilizerGroup(build.chassis);
+  if (group.installation === "built-in" || build.stabilizers) {
+    for (const m of group.pairs)
       for (const side of [-1, 1])
         emitters.push({
           beam: LIGHT_ION_BEAM,
@@ -795,17 +784,6 @@ export function buildPlumeEmitters(build: FlightLoadout): PlumeEmitter[] {
           angle: Math.atan2(-side * m.fy, m.fx),
           output: 0,
         });
-    }
-  } else if (build.stabilizers) {
-    const m = stabilizerMount(build.chassis);
-    for (const side of [-1, 1])
-      emitters.push({
-        beam: LIGHT_ION_BEAM,
-        x: (m.x - m.fx) * BUILD_FLIGHT_SCALE,
-        y: (side * m.y + side * m.fy) * BUILD_FLIGHT_SCALE,
-        angle: Math.atan2(-side * m.fy, m.fx),
-        output: 0,
-      });
   }
   return emitters;
 }

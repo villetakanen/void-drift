@@ -166,6 +166,7 @@ export const colormapIdSchema = z.enum([
   "weapon",
   "equipment",
   "adv-mk2",
+  "chrome",
 ]);
 export type ColormapId = z.infer<typeof colormapIdSchema>;
 

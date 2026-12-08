@@ -1,18 +1,22 @@
-import { FIGHTER_MK1_DRAWING } from "@void-drift/core";
-import { CRUISER } from "./cruiser";
+import { AHK_MK1_STABILIZERS } from "@void-drift/core";
 import { FIDDLER } from "./fiddler";
-import type { FlightLoadout } from "./schemas/loadout";
-import { SCOUT } from "./scout";
+import { AHK_CHASSIS, CHASSIS, type FlightLoadout } from "./schemas/loadout";
+import { stabilizerGroupLever } from "./stabilizer-helpers";
 import { WASP } from "./wasp";
 
-export const STABILIZER_PLACEMENTS = {
-  scout: { back: 67, inset: 38, angle: 67 },
-  corvette: { back: 76, inset: 23, angle: 63 },
-} as const;
-const ahkAngle = (68 * Math.PI) / 180;
+export {
+  stabilizerEnergyMultiplier,
+  stabilizerGroupLever,
+} from "./stabilizer-helpers";
+
+export function stabilizerGroup(chassis: FlightLoadout["chassis"]) {
+  return (chassis === "ahk-mk1" ? AHK_CHASSIS : CHASSIS[chassis]).stabilizers;
+}
+
+// Compatibility views retained for existing tests and Lab callers.
 export const AHK_STABILIZERS = {
-  front: { x: 15.5, y: 4, fx: -Math.cos(ahkAngle), fy: Math.sin(ahkAngle) },
-  rear: { x: 10, y: 6, fx: -Math.cos(ahkAngle), fy: Math.sin(ahkAngle) },
+  front: AHK_MK1_STABILIZERS.pairs[0],
+  rear: AHK_MK1_STABILIZERS.pairs[1],
 } as const;
 
 export function lhiStabilizers(chassis: FlightLoadout["chassis"]) {
@@ -23,68 +27,15 @@ export function lhiStabilizers(chassis: FlightLoadout["chassis"]) {
       : null;
 }
 export function stabilizerMount(chassis: FlightLoadout["chassis"]) {
-  if (chassis === "ahk-mk1") {
-    const { x, y, fx, fy } = AHK_STABILIZERS.front;
-    const length = (62 * 40) / 56.5;
-    return {
-      x,
-      y,
-      fx,
-      fy,
-      lever: x * fy + y * fx,
-      inertiaPerMass: (length ** 2 + 40 ** 2) / 12,
-    };
-  }
-  if (chassis === "wasp" || chassis === "fiddler") {
-    const geometry =
-      chassis === "wasp" ? WASP.stabilizers : FIDDLER.stabilizers;
-    return {
-      ...geometry.front,
-      lever: geometry.coupledLever,
-      inertiaPerMass: geometry.inertiaPerMass,
-    };
-  }
-  const points =
-    chassis === "fighter"
-      ? FIGHTER_MK1_DRAWING.hull
-      : (chassis === "scout" ? SCOUT : CRUISER).facets.flatMap(
-          (face) => face.points,
-        );
-  const nose = Math.max(...points.map((p) => p[0]));
-  const stern = Math.min(...points.map((p) => p[0]));
-  const width = 2 * Math.max(...points.map((p) => Math.abs(p[1])));
-  const length = nose - stern;
-  if (chassis === "fighter") {
-    // Follow the bow edge from (-18, ±20) to (48, 0). The force is normal
-    // to that edge, so the recessed slits run along the hull's silhouette.
-    const x = 34;
-    const y = 2.5;
-    const edgeLength = Math.hypot(66, 20);
-    const fx = -20 / edgeLength;
-    const fy = 66 / edgeLength;
-    return {
-      x,
-      y,
-      fx,
-      fy,
-      lever: x * fy + y * fx,
-      inertiaPerMass:
-        (length ** 2 + width ** 2) / 12 + ((nose + stern) / 2) ** 2,
-    };
-  }
-  const placement = STABILIZER_PLACEMENTS[chassis];
-  const x = nose - (length * placement.back) / 100;
-  const y = width * (0.5 - placement.inset / 100);
-  const angle = (placement.angle * Math.PI) / 180;
-  const fx = -Math.cos(angle),
-    fy = Math.sin(angle);
+  const group = stabilizerGroup(chassis);
+  const pair = group.pairs[0];
   return {
-    x,
-    y,
-    fx,
-    fy,
-    lever: x * fy + y * fx,
-    inertiaPerMass: (length ** 2 + width ** 2) / 12 + ((nose + stern) / 2) ** 2,
+    ...pair,
+    lever:
+      chassis === "wasp" || chassis === "fiddler"
+        ? stabilizerGroupLever(group)
+        : pair.x * pair.fy + pair.y * pair.fx,
+    inertiaPerMass: group.inertiaPerMass,
   };
 }
 export function drawWaspStabilizerSlits(ctx: CanvasRenderingContext2D) {

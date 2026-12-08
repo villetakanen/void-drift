@@ -178,6 +178,12 @@ changes code.
 - [Give the Fighter's chassis geometry one definition in Core](../../../plans/tasks/0005-fighter-chassis-definition.md).
 - [Make stabilizer pairs chassis data](../../../plans/tasks/0006-stabilizer-pairs-as-chassis-data.md).
 - [Move the A/H-K Mk.1 drawing to Core and colour it from the ramps](../../../plans/tasks/0007-ahk-drawing-in-core.md).
+- [Give Core the Advance visor Mk.2 master and draw it in flight](../../../plans/tasks/0011-advance-visor-mk2-master.md).
+- [Put the Advance Fighter Mk.2 hull drawing in Core](../../../plans/tasks/0009-mk2-hull-drawing-in-core.md).
+
+[Field the Advance Fighter Mk.2 as a preview ship](../../../plans/tasks/0010-field-the-mk2-as-preview.md)
+is a product change, not a walk of the path. It uses what these tasks leave in
+Core.
 
 ## Collateral
 

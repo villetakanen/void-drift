@@ -1,3 +1,4 @@
+import { FIDDLER_STABILIZERS } from "@void-drift/core";
 import { FIDDLER_DRAFT_FACES, fiddlerDraftPoint } from "./fiddler-form";
 import { WASP } from "./wasp";
 
@@ -54,12 +55,6 @@ const points = facets.flatMap((face) => face.points);
 const nose = Math.max(...points.map((p) => p[0]));
 const stern = Math.min(...points.map((p) => p[0]));
 const width = 2 * Math.max(...points.map((p) => Math.abs(p[1])));
-function stabilizer(x: number, y: number, angle: number) {
-  const rad = (angle * Math.PI) / 180;
-  return { x, y, angle, fx: -Math.sin(rad), fy: Math.cos(rad) };
-}
-const front = stabilizer(43, 24, 8.5);
-const rear = stabilizer(-33, 14.5, -16.5);
 /** Ship 05, accepted for flight trials 2026-11-03. Coordinates are +x forward. */
 export const FIDDLER = {
   facets,
@@ -87,14 +82,12 @@ export const FIDDLER = {
     [-20, 0],
   ] as const,
   stabilizers: {
-    front,
-    rear,
-    coupledLever:
-      front.x * front.fy -
-      front.y * front.fx -
-      rear.x * rear.fy +
-      rear.y * rear.fx,
-    inertiaPerMass:
-      ((nose - stern) ** 2 + width ** 2) / 12 + ((nose + stern) / 2) ** 2,
+    front: { ...FIDDLER_STABILIZERS.pairs[0], angle: 8.5 },
+    rear: { ...FIDDLER_STABILIZERS.pairs[1], angle: -16.5 },
+    coupledLever: FIDDLER_STABILIZERS.pairs.reduce(
+      (sum, p) => sum + p.side * (p.x * p.fy - p.forceYSide * p.y * p.fx),
+      0,
+    ),
+    inertiaPerMass: FIDDLER_STABILIZERS.inertiaPerMass,
   },
 } as const;

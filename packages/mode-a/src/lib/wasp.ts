@@ -1,4 +1,7 @@
-import { LEGACY_SHIP_SHADES as shade } from "@void-drift/core";
+import {
+  LEGACY_SHIP_SHADES as shade,
+  WASP_STABILIZERS,
+} from "@void-drift/core";
 
 type Point = readonly [number, number];
 const convert = ([across, aft]: Point): Point => [-aft, across];
@@ -161,15 +164,6 @@ const cockpitPlanes: Point[][] = [
   ],
 ];
 
-const FRONT_RAD = (8.5 * Math.PI) / 180;
-const REAR_RAD = (10.0 * Math.PI) / 180;
-const frontFx = -Math.sin(FRONT_RAD);
-const frontFy = Math.cos(FRONT_RAD);
-const rearFx = Math.sin(REAR_RAD);
-const rearFy = Math.cos(REAR_RAD);
-const frontLever = 18.5 * frontFy - 4.4 * frontFx;
-const rearLever = 13.5 * rearFy + 4.9 * rearFx;
-
 /** Accepted 06.9 LHI Wasp hull, mounts, and 4-slit stabilizer geometry (+x forward). */
 export const WASP = {
   facets: [
@@ -198,22 +192,23 @@ export const WASP = {
   engineMount: [-17.5, 0] as const,
   stabilizers: {
     front: {
-      x: 18.5,
-      y: 4.4,
+      ...WASP_STABILIZERS.pairs[0],
       angle: 8.5,
-      fx: frontFx,
-      fy: frontFy,
-      lever: frontLever,
+      lever:
+        WASP_STABILIZERS.pairs[0].x * WASP_STABILIZERS.pairs[0].fy -
+        WASP_STABILIZERS.pairs[0].y * WASP_STABILIZERS.pairs[0].fx,
     },
     rear: {
-      x: -13.5,
-      y: 4.9,
-      angle: -10.0,
-      fx: rearFx,
-      fy: rearFy,
-      lever: rearLever,
+      ...WASP_STABILIZERS.pairs[1],
+      angle: -10,
+      lever:
+        -WASP_STABILIZERS.pairs[1].x * WASP_STABILIZERS.pairs[1].fy +
+        WASP_STABILIZERS.pairs[1].y * WASP_STABILIZERS.pairs[1].fx,
     },
-    coupledLever: frontLever + rearLever,
-    inertiaPerMass: (49.5 ** 2 + 36 ** 2) / 12 + ((25 - 24.5) / 2) ** 2,
+    coupledLever: WASP_STABILIZERS.pairs.reduce(
+      (sum, p) => sum + p.side * (p.x * p.fy - p.forceYSide * p.y * p.fx),
+      0,
+    ),
+    inertiaPerMass: WASP_STABILIZERS.inertiaPerMass,
   },
 } as const;

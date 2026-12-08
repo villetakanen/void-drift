@@ -16,12 +16,13 @@ const replaceShip40 = (value: string) =>
   css.replace(/(--facet-ship-40\s*:\s*)[^;]+/, `$1${value}`);
 
 describe("authored facet ramps", () => {
-  it("keeps the original four-ramp contract and exposes exact legacy shades", () => {
+  it("exposes shared ramps in order and exact legacy shades", () => {
     expect(parseFacetShadeRamps(css).map(({ id }) => id)).toEqual([
       "ship",
       "weapon",
       "equipment",
       "adv-mk2",
+      "chrome",
     ]);
     expect(
       parseAllFacetShadeRamps(css)
@@ -53,6 +54,62 @@ describe("authored facet ramps", () => {
       "#6193a9",
     ]);
   });
+  it("exposes the exact Chrome literals through the parser and Canvas API", () => {
+    const chrome = parseFacetShadeRamps(css).find(({ id }) => id === "chrome");
+    expect(chrome?.label).toBe("Chrome");
+    expect(chrome?.shades.map(({ value }) => value)).toEqual([
+      "oklch(8% 0.020 290)",
+      "oklch(17% 0.030 282)",
+      "oklch(26% 0.038 274)",
+      "oklch(35% 0.040 266)",
+      "oklch(44% 0.036 258)",
+      "oklch(53% 0.028 250)",
+      "oklch(62% 0.016 240)",
+      "oklch(71% 0.012 70)",
+      "oklch(80% 0.045 60)",
+      "oklch(88% 0.074 55)",
+      "oklch(98% 0.030 80)",
+    ]);
+    expect(
+      chrome?.shades.map(({ label, name, value }) => [
+        name,
+        facetRampColor("chrome", label),
+        value,
+      ]),
+    ).toEqual(
+      chrome?.shades.map(({ label, value }) => [
+        `--facet-chrome-${label}`,
+        value,
+        value,
+      ]),
+    );
+    expect(parseAllFacetShadeRamps(css).map(({ id }) => id)).toEqual([
+      "ship",
+      "weapon",
+      "equipment",
+      "adv-mk2",
+      "chrome",
+      "legacy-ship",
+    ]);
+  });
+
+  it("accepts original four-ramp input with or without legacy", () => {
+    const original = css.replace(/\s*--facet-chrome-[^;]+;/g, "");
+    const withoutLegacy = original.replace(
+      /\s*--facet-legacy-ship-[^;]+;/g,
+      "",
+    );
+    expect(parseFacetShadeRamps(original)).toEqual(
+      parseFacetShadeRamps(withoutLegacy),
+    );
+    expect(parseFacetShadeRamps(original).map(({ id }) => id)).toEqual([
+      "ship",
+      "weapon",
+      "equipment",
+      "adv-mk2",
+    ]);
+  });
+
   it("mirrors every legacy CSS shade in the Canvas API", () => {
     const legacy = parseAllFacetShadeRamps(css).find(
       ({ id }) => id === "legacy-ship",
@@ -114,7 +171,14 @@ describe("authored facet ramps", () => {
 describe("Canvas facet ramps", () => {
   it("derives every authored ramp and resolves stops to authored values", () => {
     expect(Object.keys(FACET_RAMPS).sort()).toEqual(
-      ["adv-mk2", "equipment", "legacy-ship", "ship", "weapon"].sort(),
+      [
+        "adv-mk2",
+        "chrome",
+        "equipment",
+        "legacy-ship",
+        "ship",
+        "weapon",
+      ].sort(),
     );
     expect(facetRampColor("weapon", "01")).toBe("lch(7.5% 4.0 258.0)");
     expect(facetRampColor("adv-mk2", "95")).toBe("oklch(95% 0.032 98)");

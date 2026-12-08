@@ -49,6 +49,18 @@
   --facet-adv-mk2-80: oklch(86% 0.050 125);
   --facet-adv-mk2-95: oklch(95% 0.032 98);
 
+  --facet-chrome-01: oklch(8% 0.020 290);
+  --facet-chrome-05: oklch(17% 0.030 282);
+  --facet-chrome-10: oklch(26% 0.038 274);
+  --facet-chrome-20: oklch(35% 0.040 266);
+  --facet-chrome-30: oklch(44% 0.036 258);
+  --facet-chrome-40: oklch(53% 0.028 250);
+  --facet-chrome-50: oklch(62% 0.016 240);
+  --facet-chrome-60: oklch(71% 0.012 70);
+  --facet-chrome-70: oklch(80% 0.045 60);
+  --facet-chrome-80: oklch(88% 0.074 55);
+  --facet-chrome-95: oklch(98% 0.030 80);
+
   --facet-legacy-ship-01: #264d6b;
   --facet-legacy-ship-05: #264d6b;
   --facet-legacy-ship-10: #365d79;

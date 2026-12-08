@@ -24,6 +24,7 @@ import {
   type ShipProfileId,
   SLOT_STYLE,
   slotAccepts,
+  stabilizerGroup,
   WASP,
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
@@ -306,7 +307,8 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
               >
                 <label class="system-setting" for="hangar-stabilizers">
                   <span
-                    >Ion stabilizers{chosen === "wasp" || chosen === "fiddler"
+                    >Ion stabilizers{stabilizerGroup(chosen).installation ===
+                    "built-in"
                       ? " (forced on)"
                       : ""}</span
                   >
@@ -316,7 +318,8 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
                       () => build.stabilizers,
                       (value) => saveFitting(LoadoutSchema.parse({ ...build, stabilizers: value }))
                     }
-                    disabled={chosen === "wasp" || chosen === "fiddler"}
+                    disabled={stabilizerGroup(chosen).installation ===
+                      "built-in"}
                   />
                 </label>
                 <p class="assembly-note">

@@ -15,4 +15,5 @@ export const colormaps = {
   weapon: { label: "Weapon", colors: colors("weapon") },
   equipment: { label: "Equipment", colors: colors("equipment") },
   "adv-mk2": { label: "ADVmk.2", colors: colors("adv-mk2") },
+  chrome: { label: "Chrome", colors: colors("chrome") },
 } as const;

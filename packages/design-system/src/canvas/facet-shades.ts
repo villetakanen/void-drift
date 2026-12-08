@@ -25,6 +25,7 @@ export type FacetRamp =
   | "weapon"
   | "equipment"
   | "adv-mk2"
+  | "chrome"
   | "legacy-ship";
 
 /**

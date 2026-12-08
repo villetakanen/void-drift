@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-06T12:57:00Z"
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-12-08T20:27:20Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T12:57:22Z"
+    at: "2026-12-08T20:48:18Z"
 ---
 
 # Color
@@ -37,6 +37,7 @@ The table lists the colormap IDs, chooser labels and shade-token prefixes in cho
 | `weapon` | Weapon | Gunmetal blacks. | `--facet-weapon-` |
 | `equipment` | Equipment | Chartreuse yellows. | `--facet-equipment-` |
 | `adv-mk2` | ADVmk.2 | Oxidized verdigris ablative ceramic armor. | `--facet-adv-mk2-` |
+| `chrome` | Chrome | Cool steel, near-neutral silver and warm highlights. | `--facet-chrome-` |
 
 Append the stop label for the face's shade step to the prefix. ShipCAD steps `0` through `10` run brightest to darkest, so they map to `95`, `80`, `70`, `60`, `50`, `40`, `30`, `20`, `10`, `05`, `01`, respectively. Flat faces use step `5`, stop `40`.
 
@@ -93,6 +94,12 @@ Feature: Color
     And the stage and the 1×, 2×, 4× and 8× previews show the hull's new fills at once
     When I switch to Add Face and build faces on the still-active empty mesh
     Then its new faces shade with the equipment colormap
+
+  Scenario: Choose Chrome for a mesh
+    Given Color is active with a Ship mesh selected and a flat face on that mesh
+    When I choose Chrome, the segment immediately after ADVmk.2
+    Then Chrome is checked and the selected mesh stores `chrome` as its colormap ID
+    And the flat face uses `--facet-chrome-40` without changing the selection, active layer or shade step
 
   Scenario: Restore a legacy mesh alongside an explicit colormap
     Given an otherwise valid saved model has a mesh with colormap `weapon` followed by a mesh saved without a colormap

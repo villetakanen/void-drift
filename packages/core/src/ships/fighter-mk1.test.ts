@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { FIGHTER_MK1_CHASSIS } from "./fighter-mk1";
+import { FIGHTER_MK1_STABILIZERS } from "./stabilizers";
 
 describe("Fighter Mk.1 chassis", () => {
   it("preserves its intrinsic geometry and handling in local units", () => {
     expect(FIGHTER_MK1_CHASSIS).toEqual({
+      stabilizers: FIGHTER_MK1_STABILIZERS,
       mass: 95,
       baseSpeed: 330,
       sideX: -12,

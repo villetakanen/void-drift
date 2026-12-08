@@ -6,7 +6,7 @@ import { colormaps } from "./colormaps";
 import { addMesh } from "./mesh-order";
 import { resolveFaces } from "./model";
 import { modelSchema } from "./model-schema";
-import { serializeModel } from "./saved-model";
+import { decodeModel, serializeModel } from "./saved-model";
 import { toSvgMaster } from "./svg-master";
 
 describe("mesh colormaps", () => {
@@ -38,7 +38,7 @@ describe("mesh colormaps", () => {
     });
   });
 
-  it.each(["weapon", "adv-mk2"] as const)(
+  it.each(["weapon", "adv-mk2", "chrome"] as const)(
     "resolves and exports %s without changing shade steps",
     (id) => {
       const seed = seedModel();
@@ -57,6 +57,9 @@ describe("mesh colormaps", () => {
       expect(faces.map((face) => face.color)).toEqual(
         faces.map((face) => colormaps[id].colors[face.shade]),
       );
+      const saved = serializeModel(model);
+      expect(saved).not.toBeNull();
+      expect(decodeModel(saved ?? "")).toEqual({ kind: "valid", model });
       const svg = toSvgMaster(model);
       expect(svg).toContain(`fill="${colormaps[id].colors[5]}"`);
       expect(svg).toContain(`&quot;colormap&quot;:&quot;${id}&quot;`);
@@ -93,9 +96,10 @@ describe("mesh colormaps", () => {
       "weapon",
       "equipment",
       "adv-mk2",
+      "chrome",
     ]);
     expect(Object.values(colormaps).map((ramp) => ramp.colors.length)).toEqual([
-      11, 11, 11, 11,
+      11, 11, 11, 11, 11,
     ]);
   });
 });

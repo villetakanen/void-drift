@@ -2,13 +2,24 @@ export const LIFE_SUPPORT_DRAIN = 0.8;
 /** Light ion draw; Heavy ion draws 2× and full-duty stabilizers 0.25× this. */
 export const LIGHT_ION_DRAW = 1.75;
 
-import { BeamSchema } from "@void-drift/core";
+import {
+  AHK_MK1_STABILIZERS,
+  BeamSchema,
+  CORVETTE_STABILIZERS,
+  FIDDLER_STABILIZERS,
+  SCOUT_STABILIZERS,
+  StabilizerGroupSchema,
+  WASP_STABILIZERS,
+} from "@void-drift/core";
 import { z } from "zod";
 import { CRUISER } from "../cruiser";
 import { FIDDLER } from "../fiddler";
 import { FIGHTER } from "../fighter";
 import { SCOUT } from "../scout";
-import { lhiStabilizers, stabilizerMount } from "../stabilizers";
+import {
+  stabilizerEnergyMultiplier,
+  stabilizerGroupLever,
+} from "../stabilizer-helpers";
 import { WASP } from "../wasp";
 import {
   ION_DEFAULTS,
@@ -136,6 +147,7 @@ export function slotAccepts(type: SlotType, category: "E" | "G" | "U") {
   );
 }
 export const ChassisSchema = z.object({
+  stabilizers: StabilizerGroupSchema,
   releaseClass: ReleaseClassSchema,
   mass: z.number().positive(),
   baseSpeed: z.number().finite().positive(),
@@ -159,6 +171,7 @@ export const ChassisSchema = z.object({
 export const CHASSIS = {
   fiddler: ChassisSchema.parse({
     ...FIDDLER,
+    stabilizers: FIDDLER_STABILIZERS,
     releaseClass: "preview",
     hull: 5,
     aft: 2,
@@ -167,6 +180,7 @@ export const CHASSIS = {
   }),
   wasp: ChassisSchema.parse({
     releaseClass: "scored",
+    stabilizers: WASP_STABILIZERS,
     mass: WASP.mass,
     baseSpeed: 420,
     hull: 2,
@@ -181,6 +195,7 @@ export const CHASSIS = {
   }),
   scout: ChassisSchema.parse({
     releaseClass: "scored",
+    stabilizers: SCOUT_STABILIZERS,
     mass: SCOUT.mass,
     baseSpeed: 370,
     hull: 1,
@@ -195,6 +210,7 @@ export const CHASSIS = {
   }),
   fighter: ChassisSchema.parse({
     releaseClass: "scored",
+    stabilizers: FIGHTER.stabilizers,
     mass: FIGHTER.mass,
     baseSpeed: FIGHTER.baseSpeed,
     hull: FIGHTER.hullMounts.length,
@@ -209,6 +225,7 @@ export const CHASSIS = {
   }),
   corvette: ChassisSchema.parse({
     releaseClass: "preview",
+    stabilizers: CORVETTE_STABILIZERS,
     mass: 140,
     baseSpeed: 240,
     hull: 3,
@@ -225,6 +242,7 @@ export const CHASSIS = {
 export const AHK_CHASSIS = Object.freeze(
   ChassisSchema.parse({
     releaseClass: "preview",
+    stabilizers: AHK_MK1_STABILIZERS,
     mass: 70,
     baseSpeed: 359,
     hull: 0,
@@ -510,7 +528,9 @@ export const LoadoutSchema = z
     }
   })
   .transform((build): typeof build =>
-    lhiStabilizers(build.chassis) ? { ...build, stabilizers: true } : build,
+    CHASSIS[build.chassis].stabilizers.installation === "built-in"
+      ? { ...build, stabilizers: true }
+      : build,
   );
 export type Loadout = z.infer<typeof LoadoutSchema>;
 /** The hostile fitting is fixed and is not accepted by player persistence schemas. */
@@ -614,8 +634,9 @@ export function isScoredEligible(build: Loadout): boolean {
 export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
   const chassis = flightChassis(build);
   const isWasp = build.chassis === "wasp";
-  const lhi =
-    build.chassis === "ahk-mk1" ? null : lhiStabilizers(build.chassis);
+  const stabilizers = chassis.stabilizers;
+  // LHI drive layout estimates turning from stabilizers rather than side engines.
+  const lhiDrive = build.chassis === "wasp" || build.chassis === "fiddler";
   const ids = fittedParts(build);
   let mass = chassis.mass,
     capacity = chassis.baseCapacity,
@@ -639,11 +660,11 @@ export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
     count,
     contribution: count * parts[id].speedContribution,
   }));
-  if (lhi || build.stabilizers)
+  if (stabilizers.installation === "built-in" || build.stabilizers)
     engineDraw +=
       PARTS.ion.draw *
       STABILIZER_ENERGY *
-      (build.chassis === "ahk-mk1" ? 2 : 1);
+      stabilizerEnergyMultiplier(stabilizers);
   const side = parts[build.side];
   const angle = (chassis.angle * Math.PI) / 180;
   const aftThrust = build.aft.reduce(
@@ -654,12 +675,14 @@ export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
   const acceleration = isWasp
     ? sideThrust / mass
     : (2 * sideThrust * Math.cos(angle) + aftThrust) / mass;
-  const turnRate = lhi
-    ? (PARTS.ion.thrust * STABILIZER_STRENGTH * lhi.coupledLever) /
-      (mass * lhi.inertiaPerMass)
+  const turnRate = lhiDrive
+    ? (PARTS.ion.thrust *
+        STABILIZER_STRENGTH *
+        stabilizerGroupLever(stabilizers)) /
+      (mass * stabilizers.inertiaPerMass)
     : (sideThrust *
         (Math.cos(angle) * chassis.arm + Math.sin(angle) * chassis.sideX)) /
-      (mass * stabilizerMount(build.chassis).inertiaPerMass);
+      (mass * stabilizers.inertiaPerMass);
   return {
     poweredCruiseCeiling: chassis.baseSpeed + installedEngineContribution,
     hullBaseSpeed: chassis.baseSpeed,

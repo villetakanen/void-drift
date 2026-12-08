@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "eab5e532-db24-4f09-8a13-328bc598d9ed",
+  "recorded_at": "2026-12-08T20:33:20Z",
+  "loop": "Task 0006: stabilizer pairs as chassis data",
+  "worked": [
+    "Concrete Scout and Fighter examples helped separate authored mount offsets, artwork, turning inertia and the turn cap before the Ships spec was verified.",
+    "Splitting the migration into declarations, flight, other consumers and the fixture let each assignment finish with a checkable result. Independent review caught the parallel lookup, which was replaced by the parsed chassis field.",
+    "Focused checks covered the migrated areas and the two-pair fixture. The review identified a legacy Wasp/Fiddler force and exhaust discrepancy and the follow-up keeps it out of the refactor."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially described a Core fitting rule in terms of a Hangar switch and did not distinguish physical geometry from a rendered outline.",
+      "effect": "The design discussion needed clarification before the spec could be drafted and verified.",
+      "interpretation": "Using the Scout example up front would likely have made the choices easier to judge."
+    },
+    {
+      "area": "context",
+      "observation": "The first implementation assignment returned with no code changes.",
+      "effect": "I had to split the migration and reassign it before implementation advanced.",
+      "interpretation": "The first brief likely combined too many independently checkable changes."
+    },
+    {
+      "area": "project",
+      "observation": "Scoped Ships spec lint passed, but the full check reported 64 findings outside Ships. The last full test run had one ShipCAD colormap failure while other design-system and ShipCAD work was in the checkout.",
+      "effect": "The scoped results were useful, but I could not report a green checkout-wide verification at that point.",
+      "interpretation": "The findings are outside this task; I did not establish the cause of the test failure."
+    }
+  ]
+}

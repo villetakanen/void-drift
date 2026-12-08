@@ -8,7 +8,7 @@ A walk of [the Factory Repair 4 path](../../docs/epics/factory-repair-4/work-pac
 
 Decisions the specs must state; this ticket decides none:
 
-- Whether a chassis may carry more than one optional pair, and whether one Hangar choice switches all of them.
+- Whether a chassis may carry more than one optional pair, and whether one fitting value controls them together.
 - Whether charging per pair is a property each chassis declares, with the Wasp's and Fiddler's single-pair price recorded as it is today.
 - Whether an outlet's placement is stated as coordinates or derived from the hull outline, as the Scout's and Corvette's percentages are.
 - Whether turning inertia is chassis data or derived from the outline. Today it is derived for some chassis and constant for the A/H-K Mk.1.
