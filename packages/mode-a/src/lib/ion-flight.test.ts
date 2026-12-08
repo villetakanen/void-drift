@@ -1,4 +1,4 @@
-import { Vec2 } from "@void-drift/core";
+import { type StabilizerGroup, Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { applyBuildEngines, buildDrain } from "./build-flight";
 import { ION_DEFAULTS } from "./schemas/ion";
@@ -49,8 +49,8 @@ describe("stabilizers", () => {
         { x: 30, y: 3, fx: -0.3, fy: 0.9, side: 1, forceYSide: -1 },
         { x: -20, y: 4, fx: -0.3, fy: 0.9, side: -1, forceYSide: -1 },
       ],
-    } as const;
-    const onePair = { ...group, pairs: [group.pairs[0]] };
+    } satisfies StabilizerGroup;
+    const onePair: StabilizerGroup = { ...group, pairs: [group.pairs[0]] };
     const on = { ...defaultLoadout("fighter"), stabilizers: true };
     const off = { ...on, stabilizers: false };
     const output = (build: typeof on) =>
@@ -76,7 +76,7 @@ describe("stabilizers", () => {
     expect(active[2]).toBe(0);
     expect(output(off)).toEqual([0, 0, 0, 0]);
 
-    const drain = (build: typeof on, fixture: typeof group | typeof onePair) =>
+    const drain = (build: typeof on, fixture: StabilizerGroup) =>
       buildDrain(
         build,
         left,
