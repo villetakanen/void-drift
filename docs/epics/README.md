@@ -12,6 +12,10 @@ tasks without committing to deliver them all. Closing an epic does not depend
 on completing any fixed share of its tasks. Specs in `docs/specs/` own expected
 behaviour; plans in `docs/plans/` map territory; tasks define their own outcomes.
 
+The link between a task and an epic runs one way. A task can link to its epic;
+an epic never links to a task. To find an epic's tasks, search `plans/tasks/`
+for links to the epic.
+
 | Epic | Kind | Horizon |
 | --- | --- | --- |
 | [Factory Repair, Part Four](factory-repair-4/work-package.md) | Architecture and harness | Draft. Open-ended: a path for moving code and tests to where the architecture places them, as they are touched |

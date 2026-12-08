@@ -85,7 +85,7 @@ Observed at `72c283b2` on 2026-12-07 by the generating agent.
 | [Check selection](../../../scripts/verify-selection.mjs) | Separates documents from everything else. A study page selects type checks and every unit test |
 
 Observed at `5e23244b` with the uncommitted
-[Advance visor Mk.1 work](../../../plans/tasks/0002-aegis-visor-master.md) on
+Advance visor Mk.1 work on
 2026-12-08 by the generating agent.
 
 | Subject | Observation |
@@ -165,25 +165,9 @@ None is a condition for closing.
   for specs. Count runner-side imports of package source the same way.
 - Select checks by package, so that a study change runs no tests and a Mode A
   or Core change runs Mode A's end-to-end tests.
-- [Give Mode A its end-to-end tests](../../../plans/tasks/0004-mode-a-end-to-end-tests.md),
-  the first walk of step 4.
+- Give Mode A its end-to-end tests, the first walk of step 4.
 - Move Studies into a separate package.
 - Move the flight viewport out of the application shell.
-
-Further walks of the path, proposed on 2026-12-08 from the
-[Advance Fighter Mk.2 study](../../../apps/web/src/content/lab/studies/advance-fighter-mk2-2026-12-07.mdx).
-The study is discovery; each task settles its decisions in specs before it
-changes code.
-
-- [Give the Fighter's chassis geometry one definition in Core](../../../plans/tasks/0005-fighter-chassis-definition.md).
-- [Make stabilizer pairs chassis data](../../../plans/tasks/0006-stabilizer-pairs-as-chassis-data.md).
-- [Move the A/H-K Mk.1 drawing to Core and colour it from the ramps](../../../plans/tasks/0007-ahk-drawing-in-core.md).
-- [Give Core the Advance visor Mk.2 master and draw it in flight](../../../plans/tasks/0011-advance-visor-mk2-master.md).
-- [Put the Advance Fighter Mk.2 hull drawing in Core](../../../plans/tasks/0009-mk2-hull-drawing-in-core.md).
-
-[Field the Advance Fighter Mk.2 as a preview ship](../../../plans/tasks/0010-field-the-mk2-as-preview.md)
-is a product change, not a walk of the path. It uses what these tasks leave in
-Core.
 
 ## Collateral
 
@@ -215,7 +199,7 @@ The study decides whether the Mk.1 data keeps a separate name.
 ### The Mode A journeys
 
 Logged 2026-12-08 from the review of the
-[Advance visor Mk.1 work](../../../plans/tasks/0002-aegis-visor-master.md).
+Advance visor Mk.1 work.
 Moving the visor master into Core stopped the browser suite from collecting.
 The observations are in [Where the repository stands](#where-the-repository-stands).
 

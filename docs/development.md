@@ -46,6 +46,9 @@ failure or source change during verification. It never auto-fixes source.
 | `pnpm test:rules`       | Firestore emulator allowed/rejected access cases                                                                                                 |
 | `pnpm test:competition` | Two browser identities submit completed runs; third reads both scores via emulators                                                              |
 
+`check:repo` skips links in Markdown files under `plans/`. Links from other
+tracked docs must still resolve, even when they point into `plans/`.
+
 `pnpm check:contracts` remains an alias for `pnpm check:repo` for existing references.
 
 `pnpm lint:fix` applies Biome's formatting, import order and safe lint fixes in
