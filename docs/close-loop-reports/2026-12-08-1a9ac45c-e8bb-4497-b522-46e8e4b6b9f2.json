@@ -1,0 +1,58 @@
+{
+  "schema_version": 2,
+  "run_id": "1a9ac45c-e8bb-4497-b522-46e8e4b6b9f2",
+  "recorded_at": "2026-12-08T16:23:30Z",
+  "loop": "First-mate adversarial review of implemented task 0004 (Mode A end-to-end tests), followed by human-authorized fixes: restored dropped guards, tightened three tests, added a controls spec scenario and its test, recorded human verification.",
+  "worked": [
+    "Giving the read-only reviewer a prepared diff file and HEAD copies of the deleted test files in the scratchpad, since it cannot run git.",
+    "Splitting the work: reviewer reads, I run the gates (collection, factory tests, browser suite, competition suite) and spot-check the reviewer's main claims against the old files and specs before reporting.",
+    "Telling each developer up front that Chromium cannot launch in the sandbox, so they reported tests as unrun and I ran them myself.",
+    "Constraining the developer to existing scenario names and asking for a report instead of spec edits where none fit; this surfaced the blur spec gap as a decision for the human rather than an invented title.",
+    "Routing the new scenario through spec-writer, which flagged that pause-on-blur was shipped behaviour not required by any rule, so the human verified with that stated.",
+    "Final state after fixes, observed by me: 11 Mode A end-to-end tests pass, lint, types and the controls spec check are clean."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "Playwright's Chromium failed to launch inside the Bash sandbox with 'icudtl.dat not found in bundle'; my first sandboxed full-suite run reported every test failed.",
+      "effect": "One wasted full run and a tail-truncated log that hid the cause; I had to rerun a single test to see the error, then rerun suites with the sandbox disabled. Subagents could not run browser tests at all.",
+      "interpretation": "Suspected: the sandbox denies reads of ~/Library/Caches/ms-playwright. Not confirmed beyond the error text and the unsandboxed run passing."
+    },
+    {
+      "area": "project",
+      "observation": "pnpm test:browser with VOID_DRIFT_PUSH_EVIDENCE set refused to start because port 4321 was already serving; without it the suite relies on an already-running dev server.",
+      "effect": "One failed run before testing anything. The passing browser runs used a server I did not start, so I assumed, without checking, that it served this checkout.",
+      "interpretation": "The shared preview server was already up; whether it was this working tree's server is unverified."
+    },
+    {
+      "area": "project",
+      "observation": "pnpm test:competition failed with no Java runtime on PATH; docs/development.md names tools.local/java21 as the expected JAVA_HOME.",
+      "effect": "One failed run; passed after exporting JAVA_HOME and PATH from the documented location.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "The working tree mixed uncommitted work from tasks 0001, 0002, 0003 and 0004.",
+      "effect": "The 'Core and Mode A source unchanged' criterion could only be judged by attributing the two source diffs to other tasks from their content; the ship-cad spec edits had to be attributed to 0002 by inference. Other modified specs' verification state was left unexamined and reported as such.",
+      "interpretation": "Attribution is my inference from file names and task text, not from commit history."
+    },
+    {
+      "area": "context",
+      "observation": "After the fixes I reran only the Mode A project, not the remaining 43 browser tests or the competition suite; the blur test addition and spec edit were likewise followed by a Mode A-only run.",
+      "effect": "The full acceptance gates were observed passing before the fixes, not after. I stated this in the reports.",
+      "interpretation": "I judged the later edits could not affect the other suites because they touched only the e2e folder, one doc row and one spec; that is a judgment, not an observation."
+    },
+    {
+      "area": "context",
+      "observation": "The 'Forward from two thumbs' test still cannot strictly distinguish one thruster from two by its power check; only the LR action and two lit pads show both fired.",
+      "effect": "Reported to the human as a remaining weakness; not fixed.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "I recorded the human's spec verification by editing the verified timestamp with sed rather than the Edit tool.",
+      "effect": "None observed; the spec check passed and the read-back showed the intended line.",
+      "interpretation": null
+    }
+  ]
+}
