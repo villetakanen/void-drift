@@ -2,23 +2,20 @@ import {
   antipodalWrap,
   type GameObject,
   type Planet,
+  planetPull,
   STANDARD_SUN,
   type Star,
+  starPull,
   Vec2,
 } from "@void-drift/core";
 import { z } from "zod";
-import { engineImpulse } from "./build-flight";
 import { type BuildMount, droneRailPose } from "./build-renderer";
 import { positionAt, sweptFront } from "./drone-contact";
-import {
-  COMMANDS,
-  DRONE_ACCELERATION,
-  DRONE_ENGINE_LIMIT,
-  droneSteering,
-  planDrone,
-} from "./drone-pilot";
+import { advanceDroneAngle, applyDroneForwardImpulse } from "./drone-motion";
+import { COMMANDS, planDrone, REPLAN_TICKS } from "./drone-pilot";
 import { contactTime, type SalvageBody } from "./salvage";
 import { DRONE_LAUNCHER, ENCOUNTER } from "./schemas/salvage";
+import { STEP } from "./simulation-timing";
 
 import { isDroneEnemyHull } from "./targeting";
 
@@ -139,6 +136,10 @@ export class DroneFlight {
     });
     return true;
   }
+  removeCarrierDrones(carrierId: number) {
+    for (let i = this.drones.length - 1; i >= 0; i--)
+      if (this.drones[i].carrierId === carrierId) this.drones.splice(i, 1);
+  }
   bodies(): SalvageBody[] {
     return this.drones
       .filter((drone) => drone.hull > 0)
@@ -161,7 +162,12 @@ export class DroneFlight {
         },
       }));
   }
-  move(dt: number, roster: readonly SalvageBody[]) {
+  move(
+    dt: number,
+    roster: readonly SalvageBody[],
+    star?: Star,
+    planets: readonly Planet[] = [],
+  ) {
     for (const drone of this.drones) {
       drone.previousX = drone.x;
       drone.previousY = drone.y;
@@ -176,11 +182,12 @@ export class DroneFlight {
         freeDt,
         Math.max(0, 32 / 70 - (drone.age - freeDt)),
       );
+      if (ballistic > 0) this.advanceGravity(drone, ballistic, star, planets);
       drone.x += drone.vx * ballistic;
       drone.y += drone.vy * ballistic;
       const powered = freeDt - ballistic;
       if (powered > 1e-12)
-        this.advancePowered(drone, roster, carrier, powered, dt);
+        this.advancePowered(drone, roster, carrier, powered, dt, star, planets);
       const landing = drone.released
         ? antipodalWrap(drone.x, drone.y, ENCOUNTER.centerX, ENCOUNTER.centerY)
         : null;
@@ -198,6 +205,24 @@ export class DroneFlight {
         adapter.vy = drone.vy;
       }
     }
+  }
+  private advanceGravity(
+    drone: Drone,
+    dt: number,
+    star: Star | undefined,
+    planets: readonly Planet[],
+  ) {
+    const pos = new Vec2(drone.x, drone.y);
+    const gravity = star
+      ? starPull(pos, star, "inverse-square")
+      : new Vec2(0, 0);
+    for (const planet of planets) {
+      const pull = planetPull(pos, 3, planet);
+      gravity.x += pull.x;
+      gravity.y += pull.y;
+    }
+    drone.vx += gravity.x * dt;
+    drone.vy += gravity.y * dt;
   }
   private advanceRail(
     drone: Drone,
@@ -262,11 +287,15 @@ export class DroneFlight {
     carrier: SalvageBody | undefined,
     powered: number,
     dt: number,
+    star: Star | undefined,
+    planets: readonly Planet[],
   ) {
     const target = roster.find((b) => b.id === drone.target && b.hull > 0);
     const destination =
       target ??
-      (carrier && Math.hypot(drone.x - carrier.x, drone.y - carrier.y) < 500
+      (carrier &&
+      Math.hypot(drone.x - carrier.x, drone.y - carrier.y) <
+        DRONE_LAUNCHER.seekRadius
         ? carrier
         : undefined);
     const body: GameObject = {
@@ -286,36 +315,28 @@ export class DroneFlight {
         destination,
         target ? "Pursuit" : "Return",
       ).command;
-      drone.nextPlan = drone.age + 8 / 60;
+      drone.nextPlan = drone.age + REPLAN_TICKS * STEP;
     }
     if (!destination) drone.command = 0;
     drone.destination = destination?.id ?? null;
     const command = COMMANDS[drone.command];
-    const steering = droneSteering(
+    const steering = advanceDroneAngle(
       drone.rotation,
       drone.spin,
       command.turn,
       powered,
-      command.burn,
     );
-    drone.rotation = steering.angle;
-    drone.spin = steering.angularVelocity;
+    drone.rotation = body.rotation = steering.angle;
+    drone.spin = steering.velocity;
     drone.thrust =
-      destination && steering.mainFraction > 0
-        ? engineImpulse(
-            body,
-            steering.direction,
-            DRONE_ACCELERATION * steering.accelerationFraction,
-            DRONE_ENGINE_LIMIT,
-            powered,
-          ) * steering.mainFraction
-        : 0;
+      destination && command.burn ? applyDroneForwardImpulse(body, powered) : 0;
     if (!drone.armed && drone.thrust > 0) {
       drone.armed = true;
       drone.armedFrom = 1 - powered / dt;
     }
     drone.vx = body.vel.x;
     drone.vy = body.vel.y;
+    this.advanceGravity(drone, powered, star, planets);
     drone.x += drone.vx * powered;
     drone.y += drone.vy * powered;
   }

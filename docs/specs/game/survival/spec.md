@@ -1,17 +1,15 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-25T08:40:18Z"
+  at: "2026-12-07T07:52:36Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-25T09:16:37+02:00"
+    at: "2026-12-07T07:56:50Z"
 ---
 
 # Survival
 
-## Blueprint
-
-### Context
+## Context
 
 Survival is the mode for ranked play. The pilot competes for a score under
 the client's ruleset, with time alive contributing to that score. Ranking
@@ -23,6 +21,8 @@ energy and scoring opportunities at the cost of weapon energy and collision
 risk. A run ends when the ship is lost; its result includes the time survived
 and, for a ranked run, its score.
 
+## Blueprint
+
 ### Architecture
 
 [`Simulation`](../../../../packages/mode-a/src/lib/simulation.ts) advances the run
@@ -31,8 +31,21 @@ and effects display that state without changing it. The simulation exposes the t
 
 Survival, Derelicts and Gauntlet use the same
 [seeded solar-system generator](../../../../packages/mode-a/src/lib/solar-system.ts).
-Ranked Survival uses `RANKED_SURVIVAL_ENCOUNTER` and unranked Survival uses
-`SURVIVAL_ENCOUNTER` from the [encounter configuration](../../../../packages/mode-a/src/lib/schemas/salvage.ts).
+Survival's [derelict configuration](../../../../packages/mode-a/src/lib/schemas/salvage.ts#L425)
+sets arrival windows and occupancy independently of Derelicts mode.
+Ranked runs use `RANKED_SURVIVAL_ENCOUNTER`. Unranked runs use
+`SURVIVAL_ENCOUNTER`, with its longer repeat interval and salvage-group limit.
+
+[Playground hostile encounter configuration](../../../../packages/mode-a/src/lib/hostile-encounter.ts)
+owns its first-arrival and replacement timings and hostile odds independently
+of ranked Survival.
+Ranked Scout timing follows the simulation's
+[first arrival](../../../../packages/mode-a/src/lib/simulation.ts#L445) and
+[seeded replacement interval](../../../../packages/mode-a/src/lib/simulation.ts#L1394).
+
+The flight screen, run complete and submission use the same simulation score.
+The same seed and inputs reproduce it. Changes to scoring events or awards
+require a decision on the `CHALLENGE` board under the [game contract](../spec.md).
 
 ### Constraints
 
@@ -41,7 +54,8 @@ Ranked Survival uses `RANKED_SURVIVAL_ENCOUNTER` and unranked Survival uses
 
 - **A fresh system.** Every Survival launch gets a fresh seed. The seed decides
   the yellow-family star profile, mercurial radius, retained planets' starting
-  orbital phase and where the ship enters the shared default system.
+  orbital phase and where the ship enters the shared default system. No arrival
+  is aimed at or placed relative to the player.
 - **Arrival.** The ship arrives at the edge of the system, already moving
   inward at speed. The world is shown and held still for a 3, 2, 1 count, and
   GO releases play. Time, resources and score do not advance during the count;
@@ -49,30 +63,36 @@ Ranked Survival uses `RANKED_SURVIVAL_ENCOUNTER` and unranked Survival uses
   count apply at release. The shared [screen input-clearing rules](../game-screen/spec.md)
   apply during arrival as during play; an interruption requires fresh input.
 - **Two resources.** The ship has hull and energy. A run starts with both full.
-  Energy follows the [ship's energy rules](../ships/spec.md).
+  Energy follows the [ship's energy rules](../../core/ships/spec.md).
 - **Hull loss.** Hull is lost to exposure close to the star, to collisions with
   planets, and to contact with derelicts and their pieces.
 - **Endings.** A run ends on contact with the star, when hull reaches zero, or
   when energy reaches zero. When more than one applies in the same step, the
   cause is the first of these in that order. The run records its cause.
-- **Time.** The run's time is gameplay time: it stops while paused and when the
+- **Time.** The run's time is gameplay time: it starts at zero and stops while paused and when the
   run ends. Its contribution to score uses whole gameplay seconds;
   partial seconds do not count.
-- **Ranked derelicts.** The seed schedules the first arrival 5–40 gameplay
-  seconds after GO and each subsequent attempt 5–40 gameplay seconds after
-  the previous attempt. A living wreck, including one that has shed shards,
-  occupies the single slot. Skip an occupied deadline and sample the next
-  interval. Once the wreck leaves or breaks up, the next deadline can admit
-  another even while shards, cells or a pirate remain. Entry paths are seeded
-  independently of player movement. Unranked Survival retains its existing
-  first window, longer repeat interval and salvage-group limit.
-- **Ranked pirate.** The first armed [Gauntlet Scout](../gauntlet/spec.md)
-  arrives exactly 45 gameplay seconds after GO. Its fitting, pilot and entry
-  use the Gauntlet Scout behavior. It wraps at the system boundary exactly
-  like the player, retaining its identity and active encounter. Only its
-  destruction starts a seeded 45–60 gameplay second wait for the next Scout.
-  An arriving or active Scout occupies the single pirate slot independently
-  of derelicts. The run continues until the player dies.
+- **Ranked derelicts.** The seed schedules the first attempt from GO and each
+  subsequent attempt from the previous deadline. A living wreck occupies the
+  single derelict slot even after shedding shards. Skip an occupied deadline
+  and sample the next interval. Once the wreck leaves or breaks up, the next
+  deadline can admit another even while shards, cells or a hostile remain.
+  Entry paths are seeded independently of player movement.
+- **Hostile slot.** An arriving or active hostile occupies one slot independently
+  of derelicts. The first arrival is due after GO. Destroying the occupant frees
+  the slot and starts the replacement delay immediately. The run continues
+  until the player dies.
+- **Ranked hostile.** Every arrival uses the armed [Scout fitting and entry](../../../../packages/mode-a/src/lib/gauntlet.ts#L201)
+  and its [pilot](../enemy-ai/spec.md). The Scout wraps at the system boundary
+  like the player and retains its identity and slot until destruction. The seed
+  determines its replacement delay.
+- **Playground hostile.** With Playground On, the first hostile arrives 45 s
+  after GO. Each admitted arrival uses the run seed and arrival index to
+  select one Scout or one [A/H-K Mk.1](../enemy-ai/ahk-mk-1/spec.md) with equal
+  odds. A Mk.1 that permanently leaves at the warp boundary frees the slot
+  as destruction does. Each time the slot is freed, a seeded 45–60 s
+  replacement delay starts. Playground runs are unscored under the
+  [game contract](../spec.md).
 - **Score.** Ranked Survival awards 1 point per whole gameplay second alive and
   20 per cell collected. Destroying an intact derelict earns 10, a shard earns
   2 and a pirate earns 50. Each body scores once when the player's weapon or
@@ -85,48 +105,15 @@ Ranked Survival uses `RANKED_SURVIVAL_ENCOUNTER` and unranked Survival uses
 - **Same run everywhere.** Survival is the same from the title screen and from
   the Hangar, and for every ship.
 
-## Contract
-
-### Definition of Done
-
-- S1: Every Survival launch uses a fresh seed; the same seed gives the same
-  shared solar system, entry and derelict arrivals.
-- S2: The ship enters at the system edge moving inward at speed.
-- S3: The world holds still through a 3, 2, 1 count with time, resources and
-  score not advancing; pause and a hidden page hold the count; GO releases
-  play with continuously held controls applied, subject to the shared screen
-  input-clearing rules.
-- S4: A run starts with full hull and full energy for the fitted ship.
-- S5: Star contact, zero hull and zero energy each end the run and record
-  their cause, with star contact first and hull before energy.
-- S6: Exposure near the star and collisions with planets reduce hull.
-- S7: Time freezes when the run ends and starts from zero on a fresh run.
-- S8: Ranked derelict deadlines fall in the seeded 5–40 second window for
-  both first arrival and repeats. Each deadline admits at most one living wreck.
-- S9: The score equals `Simulation.survivalScore`, is deterministic for a
-  seed and inputs, and its time term counts whole gameplay seconds only.
-- S10: The running score shows during a scored run and the final score on
-  run complete.
-
-### Regression guardrails
-
-- The simulation alone decides resources, endings, time and score; nothing
-  drawn changes them.
-- One score formula serves the flight screen, run complete and submission.
-- Changing what scores or how much needs a decision on the `CHALLENGE` board,
-  as the [game contract](../spec.md) states.
-- Survival's derelict arrivals and Derelicts mode's are separate
-  configurations; changing one never changes the other.
-- No arrival is aimed at, or placed relative to, the player.
-
-### Scenarios
+## Scenarios
 
 ```gherkin
 Feature: Survival
 
   Scenario: Arriving in a system
+    Given I am ready to launch Survival
     When I start a Survival run
-    Then my ship is at the edge of a fresh system, moving inward
+    Then my ship is at the edge of a fresh system, moving inward with full hull and energy
     And the world holds still for a count of 3, 2, 1
     And my time, resources and score do not change until GO
 
@@ -150,10 +137,10 @@ Feature: Survival
 
   Scenario: Ranked wreck occupancy
     Given a ranked Survival run reaches GO
-    When the first seeded deadline falls 5 to 40 gameplay seconds later
+    When the first configured derelict deadline arrives
     Then one derelict arrives
     When another deadline falls while that wreck is alive
-    Then the arrival is skipped and a fresh 5 to 40 second interval begins
+    Then the arrival is skipped and the next seeded interval begins
     When the next deadline finds only shards, cells and a pirate
     Then one new intact derelict arrives alongside them
 
@@ -165,21 +152,34 @@ Feature: Survival
 
   Scenario: Recurring ranked Scout
     Given a ranked Survival run has reached GO
-    When 45 gameplay seconds have elapsed
-    Then the first Gauntlet Scout arrives
+    When gameplay reaches the configured first hostile deadline
+    Then the first armed Scout arrives
     And no other Scout arrives while it is present
     When it is destroyed
-    Then one replacement arrives 45 to 60 gameplay seconds later
+    Then one replacement Scout arrives at the configured seeded deadline
     And replaying the same seed and inputs reproduces that timing
 
   Scenario: Ranked Scout wraps and remains in play
     Given a living Scout in a ranked Survival run
     When it crosses the system boundary outward
     Then that same Scout wraps to the opposite side like the player
-    And it remains active in the single pirate slot
+    And it remains active in the single hostile slot
     And crossing starts no replacement countdown
-    When more than 60 gameplay seconds pass without its destruction
+    When the longest configured replacement delay passes without its destruction
     Then that same Scout still occupies the slot with no replacement
+
+  Scenario: Replay a Playground hostile arrival
+    Given a Playground Survival run reaches GO
+    When 45 seconds of gameplay elapse
+    Then one Scout or Mk.1 arrives in the hostile slot
+    And replaying with the same seed and inputs reproduces the hostile type and timing for each admitted arrival
+
+  Scenario: A departing Playground carrier frees the hostile slot
+    Given a Playground Survival run with an A/H-K Mk.1 in the hostile slot
+    When the Mk.1 permanently leaves at the warp boundary
+    Then the hostile slot is immediately empty
+    And it stays empty until the configured replacement delay has elapsed from departure
+    And at that deadline one Scout or Mk.1 arrives
 
   Scenario: Ranked competition
     Given Playground is Off and my fitting is eligible for ranked play

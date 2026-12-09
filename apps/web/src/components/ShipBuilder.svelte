@@ -1,5 +1,9 @@
 <script lang="ts">
-import { COLOR } from "@void-drift/core";
+import {
+  COLOR,
+  FIGHTER_MK1_DRAWING,
+  FIGHTER_MK2_DRAWING,
+} from "@void-drift/core";
 import { loadCanvasFonts } from "@void-drift/design-system/canvas/load-fonts";
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
@@ -13,8 +17,8 @@ import {
   CRUISER,
   drawBuild,
   EngineIdSchema,
+  encodeBuildLink,
   FIDDLER,
-  FIGHTER,
   isScoredEligible,
   LIFE_SUPPORT_DRAIN,
   LoadoutSchema,
@@ -24,7 +28,10 @@ import {
   SHIP_IDENTITY,
   type ShipProfileId,
   SLOT_STYLE,
+  STABILIZER_ENERGY,
   slotAccepts,
+  stabilizerEnergyMultiplier,
+  stabilizerGroup,
   WASP,
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
@@ -40,8 +47,6 @@ import FlightDeck from "./FlightDeck.svelte";
 import PartCard from "./hangar/PartCard.svelte";
 import PlaygroundStatus from "./PlaygroundStatus.svelte";
 
-const shipIds = ["wasp", "scout", "fighter", "corvette", "fiddler"] as const;
-
 // Explicit Astro hydration attributes avoid the empty-props integration mismatch.
 let _props: { "client:only"?: string } = $props();
 let chosen = $derived($shipSetup.builds.activeChassis);
@@ -51,9 +56,17 @@ let flying = $state<"test" | "derelicts" | "gauntlet" | "survival" | null>(
   null,
 );
 let fontsLoaded = $state(false);
+let badLink = $state(false);
 let canvas = $state<HTMLCanvasElement>();
 const build = $derived($shipSetup.builds[chosen]);
 const experimental = $derived($shipSetup.experimental);
+const shipIds = $derived<ShipProfileId[]>([
+  "wasp",
+  "scout",
+  experimental === "On" ? "fighter-mk2" : "fighter",
+  "corvette",
+  "fiddler",
+]);
 const shipTabs = $derived(
   shipIds.map((id) => ({
     id,
@@ -83,15 +96,17 @@ let titleHeight = $state(48);
 const framing = $derived.by(() => {
   const hull =
     chosen === "fighter"
-      ? FIGHTER.hull
-      : (chosen === "fiddler"
-          ? FIDDLER.facets
-          : chosen === "wasp"
-            ? WASP.facets
-            : chosen === "scout"
-              ? SCOUT.facets
-              : CRUISER.facets
-        ).flatMap((f) => f.points);
+      ? FIGHTER_MK1_DRAWING.hull
+      : chosen === "fighter-mk2"
+        ? FIGHTER_MK2_DRAWING.facets.flatMap((f) => f.points)
+        : (chosen === "fiddler"
+            ? FIDDLER.facets
+            : chosen === "wasp"
+              ? WASP.facets
+              : chosen === "scout"
+                ? SCOUT.facets
+                : CRUISER.facets
+          ).flatMap((f) => f.points);
   const points: number[][] = hull.map((p) => [p[0], p[1]]);
   for (const m of mounts) {
     // Bounds include the fitting, slot number, caption and selection brackets.
@@ -148,7 +163,19 @@ onMount(() => {
   loadCanvasFonts().then(() => {
     fontsLoaded = true;
   });
-  initializeShipSetup();
+  badLink =
+    initializeShipSetup(undefined, window.location.search) === "malformed";
+  return shipSetup.subscribe((setup) => {
+    const query = encodeBuildLink(
+      setup.builds[setup.builds.activeChassis],
+      setup.experimental === "On",
+    );
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}?${query}${window.location.hash}`,
+    );
+  });
 });
 $effect(() => {
   // Read so slot labels redraw once webfonts load; canvas text does not load them.
@@ -235,6 +262,12 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
       </PageHeader>
     </div>
     <div class="builder-content">
+      {#if badLink}
+        <p role="status">
+          This build link could not be opened. Your saved build is shown
+          instead.
+        </p>
+      {/if}
       <Tabs
         label="Choose chassis"
         tabs={shipTabs}
@@ -307,7 +340,8 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
               >
                 <label class="system-setting" for="hangar-stabilizers">
                   <span
-                    >Ion stabilizers{chosen === "wasp" || chosen === "fiddler"
+                    >Ion stabilizers{stabilizerGroup(chosen).installation ===
+                    "built-in"
                       ? " (forced on)"
                       : ""}</span
                   >
@@ -317,11 +351,19 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
                       () => build.stabilizers,
                       (value) => saveFitting(LoadoutSchema.parse({ ...build, stabilizers: value }))
                     }
-                    disabled={chosen === "wasp" || chosen === "fiddler"}
+                    disabled={stabilizerGroup(chosen).installation ===
+                      "built-in"}
                   />
                 </label>
                 <p class="assembly-note">
-                  0.22 Light-ion thrust · 0.25 Light-ion energy while firing.
+                  {#if chosen === "fighter-mk2"}
+                    0.22 Light-ion thrust ·
+                    {STABILIZER_ENERGY *
+                      stabilizerEnergyMultiplier(stabilizerGroup(chosen))}
+                    Light-ion energy while firing (both pairs).
+                  {:else}
+                    0.22 Light-ion thrust · 0.25 Light-ion energy while firing.
+                  {/if}
                   Assist turns and brake spin automatically.
                 </p>
 
@@ -547,10 +589,11 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
       <p class="footnote">
         Practice: fly a repeatable star system with full health and energy.
         Derelicts: survive, destroy wrecks and collect energy. Gauntlet: an
-        unranked seven-enemy encounter. Survival is ranked while Playground is
-        Off and your active setup is eligible. Press Shift to toggle automatic
-        weapons in Practice, or once inside the arena in Derelicts and Gauntlet.
-        Pause to resume or abort back to the Hangar.
+        unranked encounter: defeat seven Scouts; the Mk.1 is optional. Survival
+        is ranked while Playground is Off and your active setup is eligible.
+        Press Shift to toggle automatic weapons in Practice, or once inside the
+        arena in Derelicts and Gauntlet. Pause to resume or abort back to the
+        Hangar.
       </p>
     </div>
   </main>

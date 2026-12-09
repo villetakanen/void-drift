@@ -23,7 +23,7 @@ routes existing production-linked slot crossbars. Mount creation, deletion, type
 changes, resizing, hull editing and flight tuning are outside its scope. The tool
 is a Lab authoring surface, not a player editor.
 
-Related contracts: [Hangar](../spec.md), [Ships](../../ships/spec.md),
+Related contracts: [Hangar](../spec.md), [Ships](../../../core/ships/spec.md),
 [Motion instrument](../../../lab/motion-instrument/spec.md), [design system](../../../design-system/spec.md).
 Structure follows ASDLC's [Spec](https://asdlc.io/patterns/the-spec/) and
 [Living Specs](https://asdlc.io/practices/living-specs/) guidance.

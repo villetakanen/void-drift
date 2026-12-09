@@ -1,4 +1,4 @@
-import { Vec2 } from "@void-drift/core";
+import { type StabilizerGroup, Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { applyBuildEngines, buildDrain } from "./build-flight";
 import { ION_DEFAULTS } from "./schemas/ion";
@@ -38,6 +38,61 @@ describe("stabilizers", () => {
         Math.abs(unassisted.velocity),
       );
     }
+  });
+
+  it("fires and prices two optional pairs together per pair", () => {
+    const group = {
+      installation: "optional",
+      energy: "per-pair",
+      inertiaPerMass: 500,
+      pairs: [
+        { x: 30, y: 3, fx: -0.3, fy: 0.9, side: 1, forceYSide: -1 },
+        { x: -20, y: 4, fx: -0.3, fy: 0.9, side: -1, forceYSide: -1 },
+      ],
+    } satisfies StabilizerGroup;
+    const onePair: StabilizerGroup = { ...group, pairs: [group.pairs[0]] };
+    const on = { ...defaultLoadout("fighter"), stabilizers: true };
+    const off = { ...on, stabilizers: false };
+    const output = (build: typeof on) =>
+      applyBuildEngines(
+        body(),
+        build,
+        left,
+        STEP / 4,
+        true,
+        {},
+        1,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        false,
+        group,
+      ).stabilizers;
+    const active = output(on);
+    expect(active[0]).toBeGreaterThan(0);
+    expect(active[3]).toBe(active[0]);
+    expect(active[1]).toBe(0);
+    expect(active[2]).toBe(0);
+    expect(output(off)).toEqual([0, 0, 0, 0]);
+
+    const drain = (build: typeof on, fixture: StabilizerGroup) =>
+      buildDrain(
+        build,
+        left,
+        0,
+        STEP / 4,
+        undefined,
+        1,
+        undefined,
+        undefined,
+        fixture,
+      );
+    const baseline = drain(off, group);
+    expect(baseline).toBe(drain(off, onePair));
+    const onePairDraw = drain(on, onePair) - baseline;
+    expect(onePairDraw).toBeGreaterThan(0);
+    expect(drain(on, group) - baseline).toBeCloseTo(2 * onePairDraw);
   });
 
   it("brake spin to rest without reversing it", () => {

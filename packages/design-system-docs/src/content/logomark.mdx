@@ -8,8 +8,6 @@ defines:
 spec: "docs/specs/design-system/identity/spec.md#architecture"
 ---
 
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
-import Controls from "@ds-host/Controls";
 import Logo from "@void-drift/design-system/Logo.svelte";
 
 export const SIZES = ["sm", "md", "lg"];
@@ -20,11 +18,17 @@ export const SURFACES = [
 ];
 export const FAVICON_SIZES = [16, 32, 64];
 
-<DesignSystemLayout title="Logomark">
-  <div class="logomark-lab">
+# Logomark
+
+∅·Δ (void · drift) was converted once from Noto Sans Math (SIL OFL 1.1) by `scripts/convert-logomark.py`. The font is never served. The rules are in `docs/specs/design-system/identity/spec.md`.
+
+## Size steps and favicon
+
+The production `Logo.svelte` uses `--logomark-height-*` for height and `currentColor` for fill. The favicon `public/favicon.svg` uses the same outlines.
+
+  <div class="logomark-lab" data-specimen>
     <section>
       <h2 class="section-title">Size steps</h2>
-      <p class="note">The production <code>Logo.svelte</code> on each surface. Height comes from <code>--logomark-height-*</code>; the fill is <code>currentColor</code>.</p>
       <div class="surfaces">
         {SURFACES.map((surface) => (
           <article
@@ -41,7 +45,7 @@ export const FAVICON_SIZES = [16, 32, 64];
                 <figure>
                   <Logo size={size} />
                   <figcaption>
-                    {size} · var(--logomark-height-{size})
+                    {size} · {`var(--logomark-height-${size})`}
                   </figcaption>
                 </figure>
               ))}
@@ -53,7 +57,6 @@ export const FAVICON_SIZES = [16, 32, 64];
 
     <section>
       <h2 class="section-title">Favicon</h2>
-      <p class="note"><code>public/favicon.svg</code>, generated with the outlines.</p>
       <div class="favicons">
         {FAVICON_SIZES.map((px) => (
           <figure>
@@ -70,10 +73,6 @@ export const FAVICON_SIZES = [16, 32, 64];
     </section>
   </div>
 
-  <Controls slot="inspector" title="Details">
-    <p class="details logomark-details">∅·Δ (void · drift) converted once from Noto Sans Math (SIL OFL 1.1) by <code>scripts/convert-logomark.py</code>. The font is never served. The rules are in <code>docs/specs/design-system/identity/spec.md</code> (Identity).</p>
-  </Controls>
-</DesignSystemLayout>
 
 <style>{`
 .logomark-lab {
@@ -83,7 +82,7 @@ export const FAVICON_SIZES = [16, 32, 64];
   color: var(--color-text);
 }
 
-.section-title {
+.logomark-lab .section-title {
   font-size: var(--font-size-caption);
   letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
@@ -93,42 +92,35 @@ export const FAVICON_SIZES = [16, 32, 64];
   margin-bottom: var(--spacing-md);
 }
 
-.note,
-.details {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-  margin-bottom: var(--spacing-md);
-}
-
-.logomark-lab code, .logomark-details code {
+.logomark-lab code {
   font-family: var(--font-family-ui);
   font-size: var(--font-size-caption);
   overflow-wrap: anywhere;
 }
 
-.surfaces {
+.logomark-lab .surfaces {
   display: grid;
   gap: var(--spacing-md);
 }
 
-.surface {
+.logomark-lab .surface {
   display: grid;
   gap: var(--spacing-md);
   padding: var(--spacing-lg);
   border: 1px solid var(--color-border);
 }
 
-.surface[data-mark="brand"] {
+.logomark-lab .surface[data-mark="brand"] {
   --mark: var(--color-brand);
   --caption: var(--color-text-muted);
 }
 
-.surface[data-mark="void"] {
+.logomark-lab .surface[data-mark="void"] {
   --mark: var(--color-void);
   --caption: var(--color-void);
 }
 
-.surface header {
+.logomark-lab .surface header {
   display: flex;
   gap: var(--spacing-md);
   align-items: baseline;
@@ -136,12 +128,12 @@ export const FAVICON_SIZES = [16, 32, 64];
   font-size: var(--font-size-caption);
 }
 
-.surface code {
+.logomark-lab .surface code {
   color: var(--caption);
 }
 
-.steps,
-.favicons {
+.logomark-lab .steps,
+.logomark-lab .favicons {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;

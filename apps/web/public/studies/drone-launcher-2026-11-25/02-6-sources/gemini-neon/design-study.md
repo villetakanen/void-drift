@@ -23,7 +23,7 @@
 
 ## Part 2: Visual Concept Document
 
-See `fission-concept-sheet.jpg` for the full frame-strip visual sheet and `preview.html` for a live Canvas 2D implementation.
+See `fission-concept-sheet.jpg` for the full frame-strip visual sheet. The original live Canvas preview is retained in Git history.
 
 ### Rendering Stack Constraints
 | Layer | Holds | Blend |

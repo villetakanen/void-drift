@@ -20,7 +20,7 @@ export function createSelectionState(
 ): SelectionState {
   return {
     mode,
-    selections: { node: [], surface: [], object: [] },
+    selections: { node: [], surface: [], mesh: [] },
     hover: null,
   };
 }

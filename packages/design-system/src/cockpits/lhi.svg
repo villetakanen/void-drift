@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -10.5 8 21">
+  <title>LHI cockpit</title>
+  <defs>
+    <linearGradient
+      id="cockpit-lhi-port"
+      gradientUnits="userSpaceOnUse"
+      x1="-2"
+      y1="-9.75"
+      x2="2"
+      y2="9.75"
+    >
+      <stop offset="0" stop-color="#ecd365" />
+      <stop offset="0.21" stop-color="#827331" />
+      <stop offset="0.43" stop-color="#07121a" />
+      <stop offset="0.57" stop-color="#03070c" />
+      <stop offset="0.82" stop-color="#127045" />
+      <stop offset="1" stop-color="#71b76c" />
+    </linearGradient>
+    <linearGradient
+      id="cockpit-lhi-starboard"
+      gradientUnits="userSpaceOnUse"
+      x1="3"
+      y1="-9.75"
+      x2="-3"
+      y2="9.75"
+    >
+      <stop offset="0" stop-color="#ecd365" />
+      <stop offset="0.21" stop-color="#827331" />
+      <stop offset="0.43" stop-color="#07121a" />
+      <stop offset="0.57" stop-color="#03070c" />
+      <stop offset="0.82" stop-color="#127045" />
+      <stop offset="1" stop-color="#71b76c" />
+    </linearGradient>
+    <clipPath id="cockpit-lhi-port-clip">
+      <path d="M 0 -9.75 L -3 -3.75 L -3 5.25 L 0 9.75 Z" />
+    </clipPath>
+    <clipPath id="cockpit-lhi-starboard-clip">
+      <path d="M 0 -9.75 L 3 -3.75 L 3 5.25 L 0 9.75 Z" />
+    </clipPath>
+  </defs>
+  <path
+    d="M 0 -9.75 L -3 -3.75 L -3 5.25 L 0 9.75 Z"
+    fill="url(#cockpit-lhi-port)"
+  />
+  <path
+    d="M 0 -9.75 L 3 -3.75 L 3 5.25 L 0 9.75 Z"
+    fill="url(#cockpit-lhi-starboard)"
+  />
+  <path
+    d="M 0 -9.75 L 3 -3.75 L 3 5.25 L 0 9.75 Z"
+    fill="#02070e"
+    fill-opacity="0.35"
+  />
+  <g clip-path="url(#cockpit-lhi-port-clip)">
+    <path
+      d="M 0 -3.12 L -5 -4.92 L -5 -0.435 L 0 1.365 Z"
+      fill="#03070c"
+      fill-opacity="0.65"
+    />
+  </g>
+  <g clip-path="url(#cockpit-lhi-starboard-clip)">
+    <path
+      d="M 0 -0.585 L 5 -2.385 L 5 2.1 L 0 3.9 Z"
+      fill="#03070c"
+      fill-opacity="0.65"
+    />
+  </g>
+  <path
+    d="M 0 -9.75 L -3 -3.75 L -3 5.25 L 0 9.75 L 3 5.25 L 3 -3.75 Z"
+    fill="none"
+    stroke="#bba14e"
+    stroke-width="0.35"
+    stroke-linejoin="miter"
+  />
+</svg>

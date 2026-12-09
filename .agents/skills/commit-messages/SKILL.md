@@ -4,8 +4,8 @@ description: Prepare meaningful Conventional Commit messages when committing or 
 ---
 # Commit messages
 - Stage the whole checkout; other sessions' in-flight work belongs to the snapshot.
-- Run `pnpm verify:changed` first; it picks the checks that fit the changed paths. Fix forward when another session's work fails it or the hook.
-- Leave full `pnpm verify`, the browser suite and the emulators to a release unless `verify:changed` selects them.
+- Commit normally. Lefthook checks the staged files and message on commit, then verifies outgoing commits on push. Fix forward if a check fails; do not bypass it.
+- Do not require a separate verification run before committing. See [development and verification](../../../docs/development.md#which-checks-to-run) for the push and release gates.
 - Name the headline change; the type describes it, not every hunk.
 - Follow the repository's commitlint configuration for message syntax.
 - Use feat for capabilities and fix for corrected behavior.

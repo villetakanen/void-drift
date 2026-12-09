@@ -7,7 +7,7 @@ verified: []
 
 # Complete the Design System content collection migration
 
-**Collateral blocker resolved (2026-11-29).** The Design System content collection cutover met the exit gate below. This does not close [Factory Repair, Part Two](work-package.md) or establish a green release gate.
+**Collateral blocker resolved (2026-11-29).** The Design System content collection cutover met the exit gate below. This record covers the cutover only; the later release gate is recorded in [0.7.6](../../releases/0.7.6.md).
 
 Previously, the designer did not accept the Design System package move as complete: the files moved, but the move to an Astro content collection was not delivered. The extraction in `a72439e2` and its closeout in `9bb7152a` did not satisfy the epic's package-move criterion.
 
@@ -15,7 +15,7 @@ Previously, the designer did not accept the Design System package move as comple
 
 The following observations record the state before the content collection cutover; they are not a current-state assessment.
 
-- The epic's [mount architecture](work-package.md#how-a-package-is-mounted) calls for a content-owning package to export its Astro collection and schema for the shell to register.
+- Factory Repair, Part Two called for a content-owning package to export its Astro collection and schema for the shell to register. The cutover now supplies that export to the [shell collection config](../../../apps/web/src/content.config.ts).
 - [`apps/web/src/content.config.ts`](../../../apps/web/src/content.config.ts) registers Field Guide and Studies, but no Design System collection.
 - The former `packages/design-system-docs/src/catalog.ts` supplied the Design System overview and sidebar, while [`integration.mjs`](../../../packages/design-system-docs/src/integration.mjs) separately enumerated Astro and MDX routes. Working routes did not prove a collection-backed move; adding a page required maintaining both lists.
 - The [Design System spec](../../specs/design-system/spec.md#architecture) then named a registry without requiring a collection behind it, and the [Tray spec](../../specs/design-system/tray/spec.md#architecture) named the static catalog. The specs needed to state the intended architecture before implementation.

@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T08:23:30Z"
+  at: "2026-12-08T07:13:40Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-26T14:46:14Z"
+    at: "2026-12-08T07:24:04Z"
 ---
 
 # Drone Launcher
@@ -12,6 +12,8 @@ verified:
 ## Context
 
 A pilot can fit a Drone Launcher to send an autonomous craft after an enemy. From the carrier the pilot can follow its rail departure, unpowered coast, ion-powered pursuit and fission burst. A drone that loses its target can return its build energy to the carrier.
+
+The drone is a small craft in its own right: a light body with a base speed, one engine and stabilizers, moved by gravity and the flight laws that move ships. That makes its pursuit readable in ship terms. In a straight line it matches the Fighter in its [starter fitting](../../../../packages/mode-a/src/lib/schemas/loadout.ts), so among player ships only the Scout and Wasp can outrun it and a Fighter at full thrust stays level with it. It gathers spin three times as hard as that Fighter.
 
 ## Blueprint
 
@@ -25,13 +27,26 @@ The encounter owns each launched drone as a damageable body with its own identit
 | --- | --- |
 | Mass | 17.5 |
 | Part category | Weapon. Fits any slot that accepts weapons under the [Parts fitting rules](../parts/spec.md#architecture). |
-| Availability in 0.7.x | [Playground](../spec.md) only |
 
-The launcher enters play ready. Launch requires weapons permission, an enemy within 250 u of the carrier and 2 energy per drone payable under the [shared weapon reserve](../parts/spec.md#weapon-operation).
+Player and enemy ships use the same Drone Launcher. Its launch and pursuit ranges come from [DroneLauncherSchema](../../../../packages/mode-a/src/lib/schemas/salvage.ts). The launcher enters play ready. Launch requires weapons permission, an enemy no farther from the carrier’s centre than the launch range, measured centre to centre, and 2 energy per drone payable under the [shared weapon reserve](../parts/spec.md#weapon-operation).
 
-An enemy or carrier is within pursuit range when its centre is strictly less than 500 u from the drone’s centre. Derelicts are ineligible as pursuit targets. [Ion Point Defence](../ion-point-defence/spec.md) can acquire and hit a hostile drone.
+A drone seeks the centre of its enemy or carrier, measured from the drone’s own centre. Launch and pursuit both use direct distances without arena wrap. An enemy or carrier is within pursuit range only when the distance is strictly less than that range. Derelicts are ineligible as pursuit targets. [Ion Point Defence](../ion-point-defence/spec.md) can acquire and hit a hostile drone.
 
-The drone can sustain a turn. Its angular acceleration, braking torque and maximum turn rate are each three times those of a stabilized Fighter. Its full forward acceleration is 90 u/s² and its speed envelope is 279 u/s.
+The drone is a body with mass. Gravity acts on it as on ships. Its engine and stabilizers move it under the ships’ [propulsion and stabilizer rules](../../core/ships/spec.md#constraints). The drone engine and drone stabilizer belong to the drone alone; no ship can fit them.
+
+| Drone flight property | Value | Relation to the reference |
+| --- | --- | --- |
+| Mass | 9 | |
+| Chassis base speed | 330 u/s | The Fighter chassis value. |
+| Drone engine | One centred engine with 22% of a Light ion’s thrust and a cruise contribution of +32 u/s | The thrust of one standard stabilizer. A Light ion contributes +8 u/s. |
+| Forward acceleration from rest | 618 u/s² | The starter Fighter reaches 628 u/s². |
+| Powered cruise ceiling | 362 u/s | Equal to the starter Fighter’s. |
+| Turn acceleration under a turn command | 610°/s² | Three times the starter Fighter’s 203°/s². |
+| Turn limit | 195°/s | |
+
+The engine sits on the centreline, so the drone keeps full forward thrust while it turns. All turning and spin braking come from the drone stabilizers. They work as standard stabilizers do under the ships’ turn law and draw no plumes. Their strength is derived: it is the share of a standard stabilizer’s strength that gives the drone its turn acceleration.
+
+When an [A/H-K Mk.1](../enemy-ai/ahk-mk-1/spec.md) is destroyed or permanently leaves the system, all its airborne drones disappear without detonating. Blast waves already expanding from its drones continue normally.
 
 At detonation the drive cuts out. A white flash lights the full 180 u radius immediately, catching the sides of nearby hulls that face the blast. The flash is softer on the second simulation tick and then ends. Only radiation and contact with the expanding particle wave deal blast damage.
 
@@ -54,7 +69,7 @@ Feature: Drone Launcher
 
   Scenario: Four ready launchers share three airborne slots
     Given a carrier has four ready launchers, weapons permission, sufficient energy and no airborne drones
-    When an enemy enters launch range
+    When an enemy reaches the outer edge of launch range
     Then three drones launch immediately for a total of 6 energy
     And each firing mount begins its own 3 s reload
     And the fourth launcher cannot release another drone while all three are airborne
@@ -66,6 +81,30 @@ Feature: Drone Launcher
     When its main drive first produces thrust
     Then the ion plume lights and the fuse arms
 
+  Scenario: A drone burns up to its ceiling
+    Given a powered drone at rest in open space, clear of gravity
+    When it holds full forward thrust
+    Then it starts accelerating at 618 u/s²
+    And its acceleration tapers to zero as its speed reaches 362 u/s
+
+  Scenario: Gravity carries a drone past its ceiling
+    Given a powered drone flying at 362 u/s into a planet’s gravity well
+    When gravity accelerates it along its course
+    Then its speed rises above 362 u/s
+    And its engine does not clip that speed
+
+  Scenario: A coasting drone falls towards a planet
+    Given a drone with its main drive off inside a planet’s gravity well
+    When the simulation advances
+    Then gravity accelerates it as it would a ship at the same position
+
+  Scenario: A drone turns at full thrust
+    Given a powered drone flying straight with no spin
+    When it holds a turn command and full forward thrust
+    Then its spin rises at 610°/s² and holds at 195°/s
+    And its forward thrust stays at full strength throughout
+    And no stabilizer plume appears
+
   Scenario: An enemy interrupts the return to the carrier
     Given a drone is returning to its carrier
     When an enemy enters pursuit range before the drone touches the carrier
@@ -73,16 +112,18 @@ Feature: Drone Launcher
     And touching the carrier during pursuit gives no energy refund
 
   Scenario: Only the carrier is within pursuit range
-    Given the only enemy is 600 u from the drone and its surviving carrier is 400 u from the drone
+    Given the only enemy is beyond pursuit range and the surviving carrier is within pursuit range
     When the drone chooses whom to pursue
     Then it returns towards its carrier
     When the returning drone touches any part of the carrier's hull
     Then the drone disappears and the carrier recovers 2 energy once
 
   Scenario: Both ships are outside pursuit range
-    Given the only enemy and the carrier are each 600 u from the drone
+    Given the only enemy and the carrier are both beyond pursuit range
     When the drone chooses whom to pursue
     Then it drifts with its main drive off while its stabilizers settle its rotation
+    When both ships move to exactly the pursuit range limit
+    Then the drone still drifts with its main drive off
 
   Scenario: A drone warps across the system boundary
     Given an airborne drone approaches the same warp boundary used by ships
@@ -116,11 +157,19 @@ Feature: Drone Launcher
     When radiation from another detonation hits it
     Then it disappears without starting another explosion
 
-  Scenario: The attack outlives the carrier
-    Given an airborne drone is pursuing an enemy
+  Scenario: The attack outlives the player’s carrier
+    Given an airborne drone from the player’s carrier is pursuing an enemy
     When its carrier is destroyed
     Then the drone continues pursuit
     When its armed fuse comes within 25 u of the target hull
     Then the drone detonates
     And a surviving target caught by both radiation and wave takes 33 damage in total
+
+  Scenario: A depleted Mk.1 leaves while a blast wave is expanding
+    Given one of the Mk.1’s drones has detonated and its wave is approaching a derelict
+    And the Mk.1 has two drones airborne and another carrier has one airborne
+    When the depleted Mk.1 crosses the warp boundary and permanently leaves the system
+    Then its two airborne drones disappear without detonating
+    And the other carrier’s drone continues flying
+    And the derelict takes 3 damage when the expanding wave reaches it
 ```

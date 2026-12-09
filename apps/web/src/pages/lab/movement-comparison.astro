@@ -1,0 +1,343 @@
+---
+import LabLayout from "../../layouts/LabLayout.astro";
+import {
+  movementBurnTimes,
+  movementComparisonRows,
+  movementFootnotes,
+} from "../../lib/movement-comparison";
+
+const reading = (value: number | string) =>
+  typeof value === "number" ? Number(value.toFixed(1)).toString() : value;
+---
+
+<LabLayout title="Movement comparison" wide>
+  <div class="comparison">
+    <p>
+      Compare bare bodies and a common Light ion reference. Speeds are in world
+      units per second.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <caption>
+          Movement readings and system boundary outcomes
+        </caption>
+        <colgroup>
+          <col class="body-col">
+          <col class="short-col">
+          <col class="short-col">
+          <col class="turn-col">
+          <col class="accel-col">
+        </colgroup>
+        <colgroup>
+          <col class="burn-col" span="4">
+        </colgroup>
+        <colgroup>
+          <col class="boundary-col">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" rowspan="2">Body</th>
+            <th scope="col" rowspan="2">Mass<br><span>game units</span></th>
+            <th scope="col" rowspan="2">Speed<br><span>u/s</span></th>
+            <th scope="col" rowspan="2">Turn<br><span>°/s</span></th>
+            <th scope="col" rowspan="2">IonC acc.<br><span>u/s²</span></th>
+            <th scope="colgroup" colspan="4">
+              IonC burn speed <span>u/s</span>
+            </th>
+            <th scope="col" rowspan="2">Warp</th>
+          </tr>
+          <tr>
+            {movementBurnTimes.map((time) => <th scope="col">{time} s</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {movementComparisonRows.map((row) => (
+            <tr>
+              <th scope="row">
+                <div class="body-name">
+                  <span aria-hidden="true">
+                    <canvas
+                      width="144"
+                      height="104"
+                      data-body={row.id}
+                    ></canvas>
+                  </span>
+                  <div>{row.name}</div>
+                </div>
+              </th>
+              <td>{reading(row.mass)}</td>
+              <td>
+                {reading(row.baseSpeed)}
+                {row.marks.speed && (
+                  <a class="mark" href={`#footnote-${row.marks.speed}`}>
+                    <sup>{row.marks.speed}</sup>
+                  </a>
+                )}
+              </td>
+              <td>
+                {reading(row.turn)}
+                {row.marks.turn && (
+                  <a class="mark" href={`#footnote-${row.marks.turn}`}>
+                    <sup>{row.marks.turn}</sup>
+                  </a>
+                )}
+              </td>
+              <td>
+                {reading(row.initialAcceleration)}
+                {row.marks.ion && (
+                  <a class="mark" href={`#footnote-${row.marks.ion}`}>
+                    <sup>{row.marks.ion}</sup>
+                  </a>
+                )}
+              </td>
+              {typeof row.burnSpeeds === "string" ? (
+                <td colspan="4">{row.burnSpeeds}</td>
+              ) : (
+                row.burnSpeeds.map((speed) => (
+                  <td>
+                    {reading(speed)}
+                    {row.marks.ion && (
+                      <a class="mark" href={`#footnote-${row.marks.ion}`}>
+                        <sup>{row.marks.ion}</sup>
+                      </a>
+                    )}
+                  </td>
+                ))
+              )}
+              <td>
+                {row.boundary}
+                {row.marks.boundary && (
+                  <a class="mark" href={`#footnote-${row.marks.boundary}`}>
+                    <sup>{row.marks.boundary}</sup>
+                  </a>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <ol class="footnotes" aria-label="Table footnotes">
+      {movementFootnotes.map(({ mark, text }) => (
+        <li id={`footnote-${mark}`}>
+          <sup>{mark}</sup>
+          {text}
+        </li>
+      ))}
+    </ol>
+    <section class="conditions" aria-labelledby="conditions-heading">
+      <h2 id="conditions-heading">Measurement conditions</h2>
+      <p>
+        Stabilizers: bare hull, no fitted equipment or main engines, with
+        built-in stabilizers enabled. The reading is steady clockwise turn from
+        rest at full power, using the chassis outlets and bare-hull inertia.
+      </p>
+      <p>
+        Light ion: exactly one centered nozzle exhausting straight aft; moving
+        mass includes the bare chassis and one Light ion. Its production
+        strength and speed contribution, the chassis base speed and
+        speed-dependent thrust fade determine the burn. Initial acceleration is
+        the first production substep’s speed gain divided by its duration; burn
+        speeds are sampled at completed game ticks.
+      </p>
+      <p>
+        The A/H-K Mk.1 and the Drone cannot fit a Light ion, so their centered
+        mount is synthetic. Each burn excludes the body's own engines; the
+        Drone's turn uses its built-in drone stabilizers alone.
+      </p>
+      <p>
+        Each burn starts at zero velocity and spin, with full forward thrust and
+        energy supplied throughout. Steering, AI, gravity, contacts and other
+        forces are excluded. Base speed precedes engine contributions to the
+        powered cruise ceiling; external forces can carry a ship above it.
+      </p>
+    </section>
+  </div>
+</LabLayout>
+
+<script>
+import {
+  AHK_LOADOUT,
+  defaultLoadout,
+  drawBuild,
+  drawDerelict,
+  drawDrone,
+  ShipProfileIdSchema,
+} from "@void-drift/mode-a";
+
+// Draw each production specimen once, then fit its actual painted bounds.
+for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
+  "canvas[data-body]",
+)) {
+  const id = canvas.dataset.body;
+  const scratch = document.createElement("canvas");
+  scratch.width = scratch.height = 1024;
+  const ctx = scratch.getContext("2d", { willReadFrequently: true });
+  const target = canvas.getContext("2d");
+  if (!ctx || !target) continue;
+  ctx.translate(512, 512);
+  const drawingScale = id === "drone" ? 12 : 3;
+  ctx.scale(drawingScale, drawingScale);
+  if (id === "drone") {
+    ctx.rotate(-Math.PI / 2);
+    drawDrone(ctx, { omitExhaust: true });
+  } else if (id === "derelict") {
+    drawDerelict(ctx, 0, 0, 0, 0);
+  } else if (id === "ahk-mk1") {
+    drawBuild(ctx, AHK_LOADOUT, 0, 0, -Math.PI / 2, 1, "", undefined, []);
+  } else {
+    const chassis = ShipProfileIdSchema.safeParse(id);
+    if (!chassis.success) continue;
+    drawBuild(
+      ctx,
+      defaultLoadout(chassis.data),
+      0,
+      0,
+      -Math.PI / 2,
+      1,
+      "",
+      undefined,
+      [],
+    );
+  }
+  const pixels = ctx.getImageData(0, 0, 1024, 1024).data;
+  let left = 1024,
+    top = 1024,
+    right = -1,
+    bottom = -1;
+  for (let y = 0; y < 1024; y++)
+    for (let x = 0; x < 1024; x++) {
+      if (pixels[(y * 1024 + x) * 4 + 3] === 0) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  if (right < left || bottom < top) continue;
+  const width = right - left + 1,
+    height = bottom - top + 1;
+  const scale = Math.min(128 / width, 92 / height);
+  target.drawImage(
+    scratch,
+    left,
+    top,
+    width,
+    height,
+    (144 - width * scale) / 2,
+    (104 - height * scale) / 2,
+    width * scale,
+    height * scale,
+  );
+}
+</script>
+
+<style>
+.comparison {
+  padding: var(--spacing-lg);
+}
+.comparison > p {
+  margin: 0 0 var(--spacing-md);
+}
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  min-width: 960px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+caption {
+  text-align: left;
+  font-weight: bold;
+  margin-bottom: var(--spacing-sm);
+}
+th,
+td {
+  padding: 0.45rem 0.3rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: normal;
+}
+thead th {
+  vertical-align: bottom;
+}
+thead tr:nth-child(2) th {
+  padding-inline: 0.15rem;
+  white-space: nowrap;
+}
+thead span {
+  color: var(--color-text-muted);
+  font-weight: normal;
+}
+.body-col {
+  width: 18%;
+}
+.short-col {
+  width: 8%;
+}
+.turn-col {
+  width: 11%;
+}
+.accel-col {
+  width: 12%;
+}
+.burn-col {
+  width: 6%;
+}
+.boundary-col {
+  width: 19%;
+}
+.body-name {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.body-name > span {
+  flex: none;
+}
+canvas {
+  display: block;
+  width: 72px;
+  height: 52px;
+}
+.mark {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+.mark:hover,
+.mark:focus-visible {
+  color: inherit;
+  text-decoration: underline;
+}
+.footnotes {
+  max-width: 100ch;
+  margin: var(--spacing-sm) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+.footnotes li {
+  margin-block: 0.25rem;
+}
+.footnotes li:target {
+  color: inherit;
+}
+.footnotes sup {
+  margin-right: 0.3rem;
+}
+.conditions {
+  max-width: 100ch;
+  margin-top: var(--spacing-lg);
+}
+.conditions h2 {
+  font-size: 1rem;
+}
+.conditions p {
+  margin-block: var(--spacing-sm);
+}
+</style>

@@ -4,10 +4,10 @@ title: "Spec: Hangar"
 status: draft
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T05:10:24Z"
+  at: "2026-12-09T08:50:27Z"
 verified:
-  - by: human:ville-takanen
-    at: "2026-11-27T06:36:11Z"
+  - by: "human:ville-takanen"
+    at: "2026-12-09T09:02:03Z"
 
 ---
 
@@ -17,6 +17,8 @@ verified:
 
 The Hangar is the player's workbench between flights. Here the player chooses a ship, sees how a fitting changes what it can do, and tries it in Practice before flying for a score.
 
+The browser address lets players pass a fitting to someone else without a separate Share control. It shares the parts, not the sender's ship-system choices: the recipient keeps their own choices for the ship the link opens.
+
 ## Blueprint
 
 Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at once, with no Apply step. The title screen shows it and every launch flies it.
@@ -25,13 +27,19 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
 
 - **Route.** [The Hangar route](../../../../apps/web/src/pages/hangar.astro) mounts
   [the workbench](../../../../apps/web/src/components/ShipBuilder.svelte) at `/hangar`.
-  Every player-facing Hangar link targets `/hangar`.
+  Ordinary navigation to the Hangar targets plain `/hangar`.
 - **Shared definitions.** The Hangar keeps no ship, part, slot or figure of its
   own. Ships and parts come from the [catalogs](../../../../packages/mode-a/src/lib/schemas/loadout.ts). The chooser uses the same `slotAccepts` compatibility rule as `LoadoutSchema`, and each edit is validated before saving. The workbench takes
   slots and drawing from `buildMounts` and `drawBuild`, and figures from
-  `buildStats` ([ships](../ships/spec.md), [parts](../parts/spec.md)).
+  `buildStats` ([ships](../../core/ships/spec.md), [parts](../parts/spec.md)).
 - **State.** The Hangar reads and writes the active ship and each ship's
   fitting through the [ship setup store](../../../../apps/web/src/lib/stores/ship-setup.ts), which also exposes the [Playground setting](../experimental/spec.md).
+- **Build-link boundary.** The Zod build-link schema, query parser, fitting
+  conversion and encoder belong to Mode A, with the schema in its
+  [build-link schema module](../../../../packages/mode-a/src/lib/schemas/build-link.ts).
+  The web app passes the query to Mode A rather than parsing it itself.
+  Mode A validates the resulting fitting with `LoadoutSchema` before the
+  store applies it and the setting.
 - **Flight.** [FlightDeck](../../../../apps/web/src/components/FlightDeck.svelte) receives the active
   ship, the mode and the return to the Hangar.
 - **Interface.** The opening composes the shared [Page header](../../design-system/page-header/spec.md)
@@ -59,16 +67,17 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
 - **Regions.** Below the opening the Hangar has distinct regions for the ship
   chooser, the ship display, the parts, the ship's systems, the flight
   estimates and the flight actions.
-- **Opens on the active ship.** The Hangar opens showing the active ship in its
-  fitting. No link or query chooses a ship.
-- **Choosing.** The chooser shows every ship in the catalog. Choosing one makes
+- **Opening fitting.** Without a valid build link, the Hangar shows the local
+  active ship in its fitting. A valid [build link](#build-links) replaces the
+  target's parts and makes that ship active.
+- **Choosing.** [Playground](../experimental/spec.md#constraints) governs which
+  ships the chooser lists and which tabs are unavailable. Choosing a ship makes
   it the active ship and shows the fitting the player left on it. Shared `Tabs`
   owns the workbench panel. Each tab shows the ship's short name, slot count
   and chassis mass, with no catalog badge. The row stretches across its host
-  and stays one button tall. Playground Off makes unsanctioned ships unavailable
-  using the shared tab state; an already active unsanctioned ship stays selected.
-  Keyboard activation is manual: arrows, Home and End move focus without saving
-  a choice; Enter or Space selects. Pointer and touch select immediately.
+  and stays one button tall. Keyboard activation is manual: arrows, Home and
+  End move focus without saving a choice; Enter or Space selects. Pointer and
+  touch select immediately.
 - **Fitting.** The player selects a slot and fits a part the slot accepts, or
   empties an optional slot. A required engine can be swapped but not removed.
   A linked engine pair is one choice, made on its primary slot; the other
@@ -105,7 +114,7 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
   Hangar framing use the same `buildSlotLinks` paths. These values only route
   the schematic; they do not move mounts or change fitting coupling.
 - **Systems.** The stabilizer and linked-engines choices of the
-  [ship](../ships/spec.md) are made here, kept per ship and used in flight.
+  [ship](../../core/ships/spec.md) are made here, kept per ship and used in flight.
 - **Estimates.** The Hangar shows the assembled ship's figures and says under
   what conditions they hold. The cruise ceiling is shown with its hull and
   engine parts, and each engine shows its contribution. The Hangar displays the figures supplied by Ships and Parts with their supplied units.
@@ -114,9 +123,9 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
   normal actions. Gauntlet launches its mode; the [Gauntlet contract](../gauntlet/spec.md)
   owns its behaviour. Every launch flies the active ship, and Abort or game over
   returns to the Hangar with the ship unchanged.
-- **Playground.** The Playground control is the only place the setting
-  changes. What it locks, marks and blocks is owned by
-  [Playground](../experimental/spec.md).
+- **Playground.** The Hangar Switch controls the setting manually. A valid
+  [build link](#build-links) can also enable it. [Playground](../experimental/spec.md)
+  owns what the setting locks, marks and blocks.
 - **Launch context.** With Playground On, the launch row uses the title screen's
   shared red `PlaygroundStatus`: “PLAYGROUND ACTIVE” and “UNRANKED PLAY” on
   separate lines. With Playground Off and an unsanctioned build, it instead
@@ -133,6 +142,59 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
 
 - **Continuity.** Editing one ship never changes another ship's fitting. Selecting a slot, switching Plan/View and finishing a flight do not edit the fitting. Storage failure leaves choosing, fitting and flying usable without claiming a successful save. Returning from Settings preserves the active ship, fitting and preferences; selected slot and Plan/View need not be restored.
 
+### Build links
+
+The query at `/hangar` carries a version, a ship, a positional list of parts and
+an optional Playground instruction.
+
+| Parameter | Value |
+| --- | --- |
+| `v` | Required. `1`. |
+| `ship` | Required. A player catalog chassis ID, except that `fighter` names either Fighter revision and `fighter-mk2` is not a link ID. |
+| `parts` | Required. A comma-separated list of catalog part IDs or `-` for an empty mount. `rail` is not a shareable part ID. |
+| `playground` | Optional. `on` enables Playground; absence keeps the recipient's setting. A link never turns it Off. |
+
+List one entry per settable mount, in side, hull, then aft order, by mount
+index within each group. Keep explicit empty entries. Omit each linked follower
+and derive its part from its primary, including both the blade-root and rear
+engine pairs on Fiddler. This order is not the raw `buildMounts` display order,
+and the list is not `fittedParts`, which omits empties. Neither `stabilizers`
+nor `linkedEngines` is part of the link.
+
+Treat the presence of any of the four parameters as a build-link attempt.
+Ignore unrelated parameters, including legacy `chassis`; a query with none of
+the four does not attempt an import. Reject the whole link if a required
+parameter is missing, any build parameter is duplicated, the version or
+Playground value is unsupported, the ship or part token is invalid (including
+`rail`), or the list length differs from the resolved chassis's settable mount
+count.
+
+1. Resolve the effective Playground setting without changing stored state.
+   For `fighter`, resolve the target to the revision [offered in that setting](../experimental/spec.md#constraints).
+2. Match each supplied entry to its mount using the chooser's `slotAccepts`
+   rule. Drop a known but incompatible part without shifting later entries. An empty marker or a dropped part leaves an
+   optional mount empty. A required engine mount with no usable supplied part
+   gets Light ion (`ion`), not the recipient's previous engine. Copy the
+   resulting primary part to each linked follower. Replace all target parts,
+   including clearing any saved rail; keep the target's local system choices.
+3. Apply the validated result through the [active ship store contract](../active-ship/spec.md).
+   This is an import, not a manual Playground toggle. With Playground Off,
+   compatible unsanctioned content can still be imported. Unsanctioned fitted
+   parts show the red card state, and the [launch block](../experimental/spec.md#constraints)
+   still applies to an unsanctioned ship or part.
+
+A malformed link changes neither the active ship, any fitting nor Playground,
+including when it requests `playground=on`. Ordinary storage migration and
+recovery still apply. Show a brief, nonblocking bad-link notice outside the
+header, and replace the bad address with the address for the local active build.
+
+The Hangar address follows the active ship, its parts and Playground on
+opening and as they change. Encode `playground=on` only when On, use `fighter`
+for either revision, and encode any saved rail as `-` without removing it from
+the local fitting. Replace the current history entry without re-importing the
+build or adding an entry. Players copy the browser address; the Hangar has no
+Share control.
+
 ## Scenarios
 
 ```gherkin
@@ -142,6 +204,74 @@ Feature: Hangar
     Given I previously selected a ship other than the starter ship
     When I open the Hangar
     Then it shows that ship in its fitting
+
+  Scenario: Open a shared build
+    Given my Wasp is active and my Scout has its own fitting and system choices
+    And browser storage is available
+    When I open /hangar?v=1&ship=scout&parts=ion,-,battery
+    Then the Scout becomes active with Light ion, an empty hull mount and an aft battery
+    And it keeps its local stabilizers and linked-engines choices
+    And my Wasp's fitting is unchanged
+    When I later open plain /hangar
+    Then the imported Scout fitting is still active
+
+  Scenario: An entry does not fit its mount
+    Given my Wasp has a Plasma engine and both wing mounts fitted
+    When I open /hangar?v=1&ship=wasp&parts=battery,plasma,battery
+    Then the Wasp has a Light ion engine rather than its saved Plasma engine
+    And its first wing mount is empty and its second wing mount has a battery
+
+  Scenario: A malformed build leaves local choices intact
+    Given Playground is Off and my Wasp is active
+    When I open /hangar?v=1&ship=scout&parts=ion,-&playground=on
+    Then my Wasp is still active and every fitting is unchanged
+    And Playground stays Off
+    And a brief nonblocking bad-link notice appears outside the header
+    And the address is replaced with my Wasp's build address
+
+  Scenario: A shared Fighter turns Playground On
+    Given Playground is Off and Mk.1 is active
+    And the two Fighters have different saved parts and system choices
+    When I open /hangar?v=1&ship=fighter&parts=ion,battery,-,-,-&playground=on
+    Then Playground is On and Mk.2 is active with the linked build's parts
+    And Mk.2 keeps its own local system choices
+    And Mk.1's saved fitting is unchanged
+
+  Scenario: A build link enables Playground without swapping the outgoing Fighter
+    Given Playground is Off and Mk.1 is active
+    And the two Fighters have different saved fittings
+    When I open /hangar?v=1&ship=wasp&parts=ion,-,-&playground=on
+    Then Playground is On and the Wasp is active
+    And both Fighters' saved fittings are unchanged
+
+  Scenario: A Fiddler link supplies one part per engine pair
+    Given Playground is already On
+    When I open /hangar?v=1&ship=fiddler&parts=ion,-,light-ion-cannon,battery,-,gravity-coil,heavy-ion
+    Then Playground stays On and the Fiddler is active
+    And both blade-root engines are Light ion and both rear engines are Heavy ion
+    And the five hull mounts show empty, Light ion cannon, Battery, empty and Gravity coil in order
+
+  Scenario: A saved rail shares as an empty mount
+    Given my active Scout has a saved rail in its aft mount
+    When I copy the Hangar address
+    Then the aft entry is - and the local rail is still fitted
+    When I open that address as a build link
+    Then the aft mount is empty
+
+  Scenario: Import an unsanctioned part with Playground Off
+    Given Playground is Off
+    When I open /hangar?v=1&ship=wasp&parts=fusion,-,-
+    Then Playground stays Off and the Wasp has the Fission engine fitted
+    And the fitted engine has the red unsanctioned state
+    And every flight launch is unavailable
+
+  Scenario: The address follows a Hangar edit
+    Given my active Wasp has Light ion, a battery in its first wing mount and an empty second wing mount
+    When I empty the first wing mount
+    Then the address carries v=1, ship=wasp and parts=ion,-,- without adding a history entry
+    When I choose another ship and turn Playground On
+    Then the address carries the new active ship, its parts and playground=on
+    And opening that address in another browser shows the shared fitting with Playground On
 
   Scenario: Change preferences and return to the Hangar
     Given I chose a ship and changed its fitting in the Hangar

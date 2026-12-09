@@ -386,7 +386,12 @@ function sync() {
             worldDistance,
             active: screen.active.css,
           });
-        });
+        }).filter(
+          (contact) =>
+            mode !== "gauntlet" ||
+            phase === "playing" ||
+            contact.kind !== "pirate",
+        );
   ticks = simulation.ticks;
   runSeed = simulation.settings.seed;
   cause = simulation.state.deathCause ?? "";
@@ -681,6 +686,7 @@ onMount(() => {
           fx: flightFx,
           bodyAppearances: bodyAppearances,
           stockShip: chosen === "fiddler" ? undefined : chosen,
+          showOpponents: mode !== "gauntlet" || phase === "playing",
           lightTime: Math.max(0, countTime) + simulation.ticks * STEP,
           lightOverlay:
             countTime < 0
@@ -1020,7 +1026,13 @@ onMount(() => {
         {/if}
       {:else if status === "GAME_OVER"}
         {#snippet statistics()}
-          {#if !completedGauntlet && mode === "derelicts" && derelictsResult}
+          {#if completedGauntlet}
+            <p>
+              {completedGauntlet.scoutsDestroyed}
+              {completedGauntlet.scoutsDestroyed === 1 ? "Scout" : "Scouts"}
+              destroyed
+            </p>
+          {:else if mode === "derelicts" && derelictsResult}
             <p>{derelictsResult.playerKills} derelicts destroyed</p>
           {/if}
         {/snippet}

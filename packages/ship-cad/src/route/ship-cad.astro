@@ -4,12 +4,23 @@ import "@void-drift/design-system/styles/tokens.css";
 import "@void-drift/design-system/styles/surfaces.css";
 import "@void-drift/design-system/styles/typography.css";
 import "@void-drift/design-system/styles/buttons.css";
-import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
-import PageHeader from "@void-drift/design-system/PageHeader.svelte";
-import ShipCadEditor from "@void-drift/ship-cad/ShipCadEditor.svelte";
+import { COCKPIT_NAMES } from "../lib/model-schema";
+import ShipCadPage from "./ShipCadPage.svelte";
 
-const cockpits = Astro.url.pathname.endsWith("ship-cad-selection-fixture")
-  ? [{ id: "cockpit", cockpit: { ship: "fighter" as const, x: 0, y: 18 } }]
+const fixture = Astro.url.pathname
+  .replace(/\/+$/, "")
+  .endsWith("/ship-cad-selection-fixture");
+const cockpits = fixture
+  ? [
+      {
+        kind: "cockpit" as const,
+        id: "cockpit",
+        name: COCKPIT_NAMES.aegis,
+        cockpit: "aegis" as const,
+        x: 0,
+        y: 0,
+      },
+    ]
   : [];
 ---
 
@@ -22,14 +33,7 @@ const cockpits = Astro.url.pathname.endsWith("ship-cad-selection-fixture")
     <title>ShipCAD | Void Drift</title>
   </head>
   <body>
-    <div class="site-header">
-      <PageHeader
-        title="ShipCAD"
-        navigationLabel="Development sites"
-        links={developmentSiteLinks("/lab/ship-cad")}
-      />
-    </div>
-    <ShipCadEditor client:only="svelte" {cockpits} />
+    <ShipCadPage client:only="svelte" {cockpits} draftEnabled={!fixture} />
   </body>
 </html>
 
@@ -38,11 +42,6 @@ const cockpits = Astro.url.pathname.endsWith("ship-cad-selection-fixture")
 :global(body) {
   height: 100%;
   margin: 0;
-}
-.site-header {
-  padding: var(--spacing-xs) var(--spacing-md);
-  background: var(--color-elev-1);
-  border-bottom: 1px solid var(--color-border-subtle);
 }
 :global(body) {
   display: grid;

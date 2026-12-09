@@ -38,9 +38,10 @@ import {
 } from "./schemas/ion";
 import {
   buildStats,
-  CHASSIS,
   defaultLoadout,
+  type FlightLoadout,
   fittedParts,
+  flightChassis,
   type Loadout,
   PARTS,
   type PartId,
@@ -106,7 +107,7 @@ export interface SalvageBody extends SalvagePhysicalState {
   /** Seconds left; a shard has none and stays until destroyed. */
   life?: number;
   rotation: number;
-  /** Set only for a temporary opposing ship contact supplied to weapon queries. */
+  /** Delegate damage for a temporary contact owned by another system. */
   onDamage?: (amount: number) => void;
 }
 /** Temporary circle target inserted only while an existing weapon pass queries a live opponent. */
@@ -297,7 +298,7 @@ function isFunctionalWeapon(
   );
 }
 
-export function fittedWeaponKinds(loadout: Loadout) {
+export function fittedWeaponKinds(loadout: FlightLoadout) {
   return fittedParts(loadout).filter(isFunctionalWeapon);
 }
 
@@ -427,12 +428,14 @@ export class SalvageSystem {
   private readonly ionAcquisitionWidth: number;
   readonly loadoutChassis: Loadout["chassis"];
   constructor(
-    loadout: Loadout,
+    loadout: FlightLoadout,
     seed: number,
     ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
     private readonly encounter: EncounterConfig = ENCOUNTER,
   ) {
-    this.loadoutChassis = loadout.chassis;
+    // Launcher-only hostile builds never request a forward ion-cannon trigger.
+    this.loadoutChassis =
+      loadout.chassis === "ahk-mk1" ? "fighter" : loadout.chassis;
     this.plasmaKickVelocity =
       (PARTS.plasma.thrust * PLASMA_RIFLE.kickSeconds) /
       buildStats(loadout).mass;
@@ -441,7 +444,7 @@ export class SalvageSystem {
         PLASMA_RIFLE_VENT_REFERENCE_MASS) /
       buildStats(loadout).mass;
     this.ionAcquisitionWidth =
-      CHASSIS[loadout.chassis].width * BUILD_FLIGHT_SCALE;
+      flightChassis(loadout).width * BUILD_FLIGHT_SCALE;
     this.randomState = seed >>> 0;
     this.scheduleState = (seed ^ 0x9e3779b9) >>> 0;
     const { min, max } = encounter.firstPass;
@@ -755,6 +758,10 @@ export class SalvageSystem {
     playerWeapon = true,
   ) {
     if (body.hull <= 0) return;
+    if (body.kind !== "ship" && body.onDamage) {
+      body.onDamage(amount);
+      return;
+    }
     if (body.kind === "ship") {
       body.onDamage?.(amount);
       body.hull = Math.max(0, body.hull - amount);
@@ -1418,6 +1425,7 @@ export class SalvageSystem {
     acquisition: WeaponAcquisition,
     previousShip: { x: number; y: number; rotation: number } | undefined,
     allowFire: boolean,
+    allowLaunch: boolean | ((weapon: WeaponState) => boolean) = true,
   ) {
     let turretsFunded = true;
     for (const weapon of this.weapons)
@@ -1483,6 +1491,9 @@ export class SalvageSystem {
         if (
           target &&
           allowFire &&
+          (typeof allowLaunch === "function"
+            ? allowLaunch(weapon)
+            : allowLaunch) &&
           this.time + 1e-9 >= weapon.readyAt &&
           canFire(resources, DRONE_LAUNCHER.energy) &&
           this.launchDrone?.(ship, weapon, target.id)
@@ -2076,7 +2087,12 @@ export class SalvageSystem {
     planets: readonly Planet[],
     targets: SalvageBody | readonly SalvageBody[],
     aimTargets?: readonly SalvageBody[],
-    policy?: { shooterId: number; aimId?: number },
+    policy?: {
+      shooterId: number;
+      aimId?: number;
+      launcherTargetId?: number;
+      allowLaunch?: boolean | ((weapon: WeaponState) => boolean);
+    },
     acquisition?: WeaponAcquisition,
     previousShip?: { x: number; y: number; rotation: number },
     allowFire = true,
@@ -2105,6 +2121,7 @@ export class SalvageSystem {
               shooterId: policy?.shooterId,
               aimId: policy?.aimId,
               aimTargets,
+              launcherTargetId: policy?.launcherTargetId,
             },
           ],
           star,
@@ -2122,6 +2139,7 @@ export class SalvageSystem {
         selected,
         previousShip,
         allowFire,
+        policy?.allowLaunch ?? true,
       );
       const births = new Map<SalvageBody, number>();
       this.sweepPlasmaStreams(

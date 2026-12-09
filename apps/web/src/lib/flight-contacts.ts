@@ -1,4 +1,4 @@
-import type { Simulation } from "@void-drift/mode-a";
+import { isLiveGauntletActor, type Simulation } from "@void-drift/mode-a";
 export type FlightContactKind = "pirate" | "sun" | "wreck" | "cell";
 export interface FlightContactCue {
   kind: FlightContactKind;
@@ -35,11 +35,11 @@ export function enumerateFlightContacts(
     },
   ];
   for (const actor of simulation.opponents) {
-    if (actor.lifecycle !== "destroyed")
+    if (isLiveGauntletActor(actor))
       contacts.push({
         kind: "pirate",
         id: actor.id,
-        name: "Pirate",
+        name: actor.name,
         x: actor.ship.pos.x,
         y: actor.ship.pos.y,
       });

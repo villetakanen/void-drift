@@ -1,3 +1,5 @@
+import { DRONE_ART } from "./drone-art-envelope";
+
 /** Nose-up faces from the production weapon masters in art/weapons. */
 export const LAUNCHER_PATHS = [
   [
@@ -133,12 +135,11 @@ export const DRONE_PATHS = [
   ["#83c7d0", "M 0 0 L -0.726686 7.466304 L 0.726683 7.466304 Z"],
 ] as const;
 
-const sourceLength = 22.138202;
-const scale = 17 / sourceLength;
+const scale = DRONE_ART.scale;
 export const LAUNCHER_ANCHOR = 17 * 0.68;
 export const DRONE_SEAT =
   LAUNCHER_ANCHOR - ((13.202477 + 21.243787) / 2) * scale;
-export const DRONE_NOZZLE = (7.879079 - 9.39426 / 2) * scale;
+export const DRONE_NOZZLE = (7.879079 - DRONE_ART.length / 2) * scale;
 export const LAUNCHER_ENVELOPE = LAUNCHER_PATHS.flatMap(([, path]) => {
   const points = Array.from(path.matchAll(/-?\d+(?:\.\d+)?/g), (match) =>
     Number(match[0]),
@@ -154,12 +155,14 @@ function draw(
   faces: readonly (readonly [string, string])[],
   unit: number,
   offset: number,
+  omitExhaust = false,
 ) {
   ctx.save();
   ctx.rotate(Math.PI / 2);
   ctx.scale(scale / unit, scale / unit);
   ctx.translate(0, -offset);
   for (const [color, d] of faces) {
+    if (omitExhaust && color === "url(#ion-exhaust-gradient)") continue;
     let path = paths.get(d);
     if (!path) {
       path = new Path2D(d);
@@ -178,6 +181,9 @@ function draw(
 export function drawDroneLauncher(ctx: CanvasRenderingContext2D, unit: number) {
   draw(ctx, LAUNCHER_PATHS, unit, LAUNCHER_ANCHOR / scale);
 }
-export function drawDrone(ctx: CanvasRenderingContext2D) {
-  draw(ctx, DRONE_PATHS, 1, 9.39426 / 2);
+export function drawDrone(
+  ctx: CanvasRenderingContext2D,
+  options?: { omitExhaust?: boolean },
+) {
+  draw(ctx, DRONE_PATHS, 1, DRONE_ART.length / 2, options?.omitExhaust);
 }

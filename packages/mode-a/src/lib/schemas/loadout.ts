@@ -2,13 +2,25 @@ export const LIFE_SUPPORT_DRAIN = 0.8;
 /** Light ion draw; Heavy ion draws 2× and full-duty stabilizers 0.25× this. */
 export const LIGHT_ION_DRAW = 1.75;
 
-import { BeamSchema } from "@void-drift/core";
+import {
+  AHK_MK1_STABILIZERS,
+  BeamSchema,
+  CORVETTE_STABILIZERS,
+  FIDDLER_STABILIZERS,
+  FIGHTER_MK2_CHASSIS,
+  SCOUT_STABILIZERS,
+  StabilizerGroupSchema,
+  WASP_STABILIZERS,
+} from "@void-drift/core";
 import { z } from "zod";
 import { CRUISER } from "../cruiser";
 import { FIDDLER } from "../fiddler";
 import { FIGHTER } from "../fighter";
 import { SCOUT } from "../scout";
-import { lhiStabilizers, stabilizerMount } from "../stabilizers";
+import {
+  stabilizerEnergyMultiplier,
+  stabilizerGroupLever,
+} from "../stabilizer-helpers";
 import { WASP } from "../wasp";
 import {
   ION_DEFAULTS,
@@ -136,23 +148,34 @@ export function slotAccepts(type: SlotType, category: "E" | "G" | "U") {
   );
 }
 export const ChassisSchema = z.object({
+  stabilizers: StabilizerGroupSchema,
   releaseClass: ReleaseClassSchema,
   mass: z.number().positive(),
   baseSpeed: z.number().finite().positive(),
-  hull: z.number().int().positive(),
+  hull: z.number().int().nonnegative(),
   aft: z.number().int().nonnegative(),
+  baseCapacity: z.number().positive().default(100),
+  baseSolar: z.number().nonnegative().default(1),
+  lifeSupportDrain: z.number().positive().default(LIFE_SUPPORT_DRAIN),
+  gravityGeneration: z.number().nonnegative().default(0),
+  maxTurn: z.number().positive().optional(),
+  hullMultiplier: z.number().positive().default(1),
   angle: z.number().nonnegative(),
   arm: z.number().nonnegative(),
   sideX: z.number().default(0),
   turnResponse: z.number().positive().default(1),
   length: z.number().positive(),
   width: z.number().positive(),
+  contactRadius: z.number().positive().optional(),
+  hullMounts: z.array(z.tuple([z.number(), z.number()])).optional(),
+  aftMounts: z.array(z.tuple([z.number(), z.number()])).optional(),
   /** Schematic crossbar ship-local x, keyed by the secondary mount's stable key. */
   slotLinkLines: z.record(z.string().min(1), z.number().finite()),
 });
 export const CHASSIS = {
   fiddler: ChassisSchema.parse({
     ...FIDDLER,
+    stabilizers: FIDDLER_STABILIZERS,
     releaseClass: "preview",
     hull: 5,
     aft: 2,
@@ -161,6 +184,7 @@ export const CHASSIS = {
   }),
   wasp: ChassisSchema.parse({
     releaseClass: "scored",
+    stabilizers: WASP_STABILIZERS,
     mass: WASP.mass,
     baseSpeed: 420,
     hull: 2,
@@ -175,6 +199,7 @@ export const CHASSIS = {
   }),
   scout: ChassisSchema.parse({
     releaseClass: "scored",
+    stabilizers: SCOUT_STABILIZERS,
     mass: SCOUT.mass,
     baseSpeed: 370,
     hull: 1,
@@ -189,20 +214,29 @@ export const CHASSIS = {
   }),
   fighter: ChassisSchema.parse({
     releaseClass: "scored",
-    mass: 95,
-    baseSpeed: 330,
-    hull: 2,
-    aft: 2,
+    stabilizers: FIGHTER.stabilizers,
+    mass: FIGHTER.mass,
+    baseSpeed: FIGHTER.baseSpeed,
+    hull: FIGHTER.hullMounts.length,
+    aft: FIGHTER.aftMounts.length,
     angle: (FIGHTER.angle * 180) / Math.PI,
     arm: FIGHTER.arm,
     sideX: FIGHTER.sideX,
     turnResponse: FIGHTER.turnResponse,
     length: FIGHTER.length,
     width: FIGHTER.width,
-    slotLinkLines: { right: -40 },
+    slotLinkLines: FIGHTER.slotLinkLines,
+  }),
+  "fighter-mk2": ChassisSchema.parse({
+    ...FIGHTER_MK2_CHASSIS,
+    releaseClass: "preview",
+    hull: FIGHTER_MK2_CHASSIS.hullMounts.length,
+    aft: FIGHTER_MK2_CHASSIS.aftMounts.length,
+    angle: (FIGHTER_MK2_CHASSIS.angle * 180) / Math.PI,
   }),
   corvette: ChassisSchema.parse({
     releaseClass: "preview",
+    stabilizers: CORVETTE_STABILIZERS,
     mass: 140,
     baseSpeed: 240,
     hull: 3,
@@ -215,6 +249,30 @@ export const CHASSIS = {
     slotLinkLines: { right: -56 },
   }),
 };
+/** Flight-only hostile chassis; it is deliberately absent from the player catalog. */
+export const AHK_CHASSIS = Object.freeze(
+  ChassisSchema.parse({
+    releaseClass: "preview",
+    stabilizers: AHK_MK1_STABILIZERS,
+    mass: 70,
+    baseSpeed: 359,
+    hull: 0,
+    aft: 2,
+    angle: 35,
+    arm: 11,
+    sideX: -14.5,
+    length: (62 * 40) / 56.5,
+    width: 40,
+    slotLinkLines: {},
+    baseCapacity: 200,
+    baseSolar: 0,
+    lifeSupportDrain: 0.2,
+    gravityGeneration: 1,
+    maxTurn: 195,
+    hullMultiplier: 0.8,
+  }),
+);
+Object.freeze(AHK_CHASSIS.slotLinkLines);
 export const PARTS = {
   "drone-launcher": PartSchema.parse({
     id: "drone-launcher",
@@ -480,10 +538,41 @@ export const LoadoutSchema = z
       });
     }
   })
-  .transform((build) =>
-    lhiStabilizers(build.chassis) ? { ...build, stabilizers: true } : build,
+  .transform((build): typeof build =>
+    CHASSIS[build.chassis].stabilizers.installation === "built-in"
+      ? { ...build, stabilizers: true }
+      : build,
   );
 export type Loadout = z.infer<typeof LoadoutSchema>;
+/** The hostile fitting is fixed and is not accepted by player persistence schemas. */
+export const AhkLoadoutSchema = z
+  .object({
+    version: z.literal(2),
+    chassis: z.literal("ahk-mk1"),
+    side: z.literal("heavy-ion"),
+    stabilizers: z.literal(true),
+    linkedEngines: z.literal(false),
+    hull: z.tuple([]).readonly(),
+    aft: z
+      .tuple([z.literal("ion-point-defence"), z.literal("drone-launcher")])
+      .readonly(),
+  })
+  .strict()
+  .readonly();
+export const FlightLoadoutSchema = z.union([LoadoutSchema, AhkLoadoutSchema]);
+export type FlightLoadout = z.infer<typeof FlightLoadoutSchema>;
+export const AHK_LOADOUT = AhkLoadoutSchema.parse({
+  version: 2,
+  chassis: "ahk-mk1",
+  side: "heavy-ion",
+  stabilizers: true,
+  linkedEngines: false,
+  hull: [],
+  aft: ["ion-point-defence", "drone-launcher"],
+});
+export function flightChassis(build: FlightLoadout) {
+  return build.chassis === "ahk-mk1" ? AHK_CHASSIS : CHASSIS[build.chassis];
+}
 export function defaultLoadout(chassis: Loadout["chassis"]): Loadout {
   return LoadoutSchema.parse({
     version: 2,
@@ -504,7 +593,12 @@ export function starterLoadout(chassis: Loadout["chassis"]): Loadout {
     build.hull = ["ion-point-defence", "light-ion-cannon"];
   if (chassis === "fiddler")
     build.hull = [null, null, "battery", "battery", "gravity-coil"];
-  const packs = chassis === "fighter" ? 1 : chassis === "corvette" ? 2 : 0;
+  const packs =
+    chassis === "fighter" || chassis === "fighter-mk2"
+      ? 1
+      : chassis === "corvette"
+        ? 2
+        : 0;
   for (let i = 0; i < packs; i++) build.hull[i] = "battery";
   return LoadoutSchema.parse(build);
 }
@@ -515,6 +609,7 @@ export const BuildStoreSchema = z
     wasp: LoadoutSchema.default(() => starterLoadout("wasp")),
     scout: LoadoutSchema,
     fighter: LoadoutSchema,
+    "fighter-mk2": LoadoutSchema.default(() => defaultLoadout("fighter-mk2")),
     corvette: LoadoutSchema,
   })
   .strict()
@@ -524,6 +619,7 @@ export const BuildStoreSchema = z
       builds.wasp.chassis === "wasp" &&
       builds.scout.chassis === "scout" &&
       builds.fighter.chassis === "fighter" &&
+      builds["fighter-mk2"].chassis === "fighter-mk2" &&
       builds.corvette.chassis === "corvette",
   );
 export function defaultBuilds() {
@@ -532,6 +628,7 @@ export function defaultBuilds() {
     wasp: starterLoadout("wasp"),
     scout: defaultLoadout("scout"),
     fighter: defaultLoadout("fighter"),
+    "fighter-mk2": defaultLoadout("fighter-mk2"),
     corvette: defaultLoadout("corvette"),
   };
 }
@@ -539,7 +636,7 @@ export function defaultBuildStore(): z.infer<typeof BuildStoreSchema> {
   return { ...defaultBuilds(), activeChassis: "wasp" as const };
 }
 /** Every fitted part, one entry per mount: the Wasp has one side mount, other chassis two. */
-export function fittedParts(build: Loadout): PartId[] {
+export function fittedParts(build: FlightLoadout): PartId[] {
   const ids =
     build.chassis === "wasp"
       ? [build.side, ...build.hull]
@@ -553,14 +650,16 @@ export function isScoredEligible(build: Loadout): boolean {
     fittedParts(build).every((id) => PARTS[id].releaseClass === "scored")
   );
 }
-export function buildStats(build: Loadout, parts: FlightParts = PARTS) {
-  const chassis = CHASSIS[build.chassis];
+export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
+  const chassis = flightChassis(build);
   const isWasp = build.chassis === "wasp";
-  const lhi = lhiStabilizers(build.chassis);
+  const stabilizers = chassis.stabilizers;
+  // LHI drive layout estimates turning from stabilizers rather than side engines.
+  const lhiDrive = build.chassis === "wasp" || build.chassis === "fiddler";
   const ids = fittedParts(build);
   let mass = chassis.mass,
-    capacity = 100,
-    coils = 1,
+    capacity = chassis.baseCapacity,
+    coils = chassis.baseSolar,
     engineDraw = 0;
   let installedEngineContribution = 0;
   const engineCounts = new Map<PartId, number>();
@@ -580,8 +679,11 @@ export function buildStats(build: Loadout, parts: FlightParts = PARTS) {
     count,
     contribution: count * parts[id].speedContribution,
   }));
-  if (lhi || build.stabilizers)
-    engineDraw += PARTS.ion.draw * STABILIZER_ENERGY;
+  if (stabilizers.installation === "built-in" || build.stabilizers)
+    engineDraw +=
+      PARTS.ion.draw *
+      STABILIZER_ENERGY *
+      stabilizerEnergyMultiplier(stabilizers);
   const side = parts[build.side];
   const angle = (chassis.angle * Math.PI) / 180;
   const aftThrust = build.aft.reduce(
@@ -592,12 +694,14 @@ export function buildStats(build: Loadout, parts: FlightParts = PARTS) {
   const acceleration = isWasp
     ? sideThrust / mass
     : (2 * sideThrust * Math.cos(angle) + aftThrust) / mass;
-  const turnRate = lhi
-    ? (PARTS.ion.thrust * STABILIZER_STRENGTH * lhi.coupledLever) /
-      (mass * lhi.inertiaPerMass)
+  const turnRate = lhiDrive
+    ? (PARTS.ion.thrust *
+        STABILIZER_STRENGTH *
+        stabilizerGroupLever(stabilizers)) /
+      (mass * stabilizers.inertiaPerMass)
     : (sideThrust *
         (Math.cos(angle) * chassis.arm + Math.sin(angle) * chassis.sideX)) /
-      (mass * stabilizerMount(build.chassis).inertiaPerMass);
+      (mass * stabilizers.inertiaPerMass);
   return {
     poweredCruiseCeiling: chassis.baseSpeed + installedEngineContribution,
     hullBaseSpeed: chassis.baseSpeed,
@@ -607,10 +711,14 @@ export function buildStats(build: Loadout, parts: FlightParts = PARTS) {
     capacity,
     coils,
     engineDraw,
-    drain: LIFE_SUPPORT_DRAIN + engineDraw,
+    lifeSupportDrain: chassis.lifeSupportDrain,
+    gravityGeneration: chassis.gravityGeneration,
+    maxTurn: chassis.maxTurn,
+    hullMultiplier: chassis.hullMultiplier,
+    drain: chassis.lifeSupportDrain + engineDraw,
     acceleration,
     turnRate,
-    endurance: capacity / LIFE_SUPPORT_DRAIN,
-    fullEndurance: capacity / (LIFE_SUPPORT_DRAIN + engineDraw),
+    endurance: capacity / chassis.lifeSupportDrain,
+    fullEndurance: capacity / (chassis.lifeSupportDrain + engineDraw),
   };
 }

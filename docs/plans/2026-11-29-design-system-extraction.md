@@ -1,7 +1,7 @@
 # Design system extraction
 
 Open planning document, started 29 November 2026. It maps the Design system
-move in [Factory Repair, Part Two](../epics/factory-repair-2/work-package.md)
+move in Factory Repair, Part Two (see the [cutover record](../epics/factory-repair-2/design-system-content-collection-blocker.md))
 and settles nothing unless a point is marked agreed with a date. The intent is
 one reusable visual language and one canonical set of live examples, with
 wrong-way imports made visible as errors. This is a source move within one
@@ -10,8 +10,7 @@ Astro build, not a redesign, a route rename or a separate deployment.
 ## Where this started: observed in source
 
 No existing plan covers this extraction. The [tabs brief](2026-11-11-tabs-design-system-brief.md)
-is about a shared control; the [ship parts map](2026-11-24-ship-parts-territory.md)
-is about artwork and placement. At `5dcd0904`, `packages/` contained only `core`
+is about a shared control. At `5dcd0904`, `packages/` contained only `core`
 and `mode-a`. At the inspected `4c483230`, there is already a partial move:
 
 - The [Design system manifest](../../packages/design-system/package.json)

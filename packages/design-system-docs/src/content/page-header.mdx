@@ -13,29 +13,27 @@ verified: []
 ---
 
 import LabPageHeader from "../components/LabPageHeader.svelte";
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 
-<DesignSystemLayout title="Page header" contentClass="header-guide" documentProse wide>
 
 # Page header
 
 Identifies the current site and page, with optional navigation and controls.
 
 <div className="identity-examples">
-<div>
+<section>
 
 ## Site only
 
 <LabPageHeader variant="site" />
 
-</div>
-<div>
+</section>
+<section>
 
 ## Site and page
 
 <LabPageHeader variant="page" />
 
-</div>
+</section>
 </div>
 
 The site name links to its overview when a page name is shown.
@@ -73,13 +71,7 @@ The switch changes this example only. Your game settings stay unchanged.
 | `--focus-ring-offset-inset` | `-5px` — Focus outline inset. |
 | `--color-focus-ring` | `var(--color-text)` — Focus outline colour. |
 
-</DesignSystemLayout>
 
 <style>{`
 .identity-examples { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); }
-.identity-examples h2 { font-size: var(--font-size-body); margin-bottom: var(--spacing-md); }
-.header-guide table { width: 100%; border-collapse: collapse; font-size: var(--font-size-body); }
-.header-guide th, .header-guide td { padding: var(--spacing-sm) var(--spacing-md); text-align: left; border-bottom: 1px solid var(--color-border-subtle); }
-.header-guide th:first-child, .header-guide td:first-child { padding-left: 0; white-space: nowrap; }
-.header-guide th { color: var(--color-text-muted); font-weight: 400; }
 `}</style>

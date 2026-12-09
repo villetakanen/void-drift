@@ -125,13 +125,15 @@ export function ionCannonDamage(distance: number) {
   ];
 }
 export const DroneLauncherSchema = z.object({
-  range: z.literal(250),
+  range: z.literal(350),
+  seekRadius: z.literal(700),
   energy: z.literal(2),
   cooldown: z.literal(3),
   airborneLimit: z.literal(3),
 });
 export const DRONE_LAUNCHER = DroneLauncherSchema.parse({
-  range: 250,
+  range: 350,
+  seekRadius: 700,
   energy: 2,
   cooldown: 3,
   airborneLimit: 3,

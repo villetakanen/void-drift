@@ -1,7 +1,7 @@
 ---
 generated:
   by: openai-codex/gpt-6
-  at: "2026-11-26T10:07:50Z"
+  at: "2026-11-30T18:53:15Z"
 verified: []
 ---
 
@@ -9,7 +9,7 @@ verified: []
 
 ## Purpose
 
-Readers need a file containing only the rows they select in a table.
+Readers select the subset they intend to share before exporting, so they can hand off that subset without manually removing unrelated rows from the file.
 
 ## Requirements
 

@@ -1,33 +1,36 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-22T07:41:00Z"
+  at: "2026-12-03T12:16:40Z"
 verified: []
 ---
 
 # Documents grid
 
-## Blueprint
-
-### Context
+## Context
 
 Documents grid gives design-system documentation a readable prose column,
 room for asides and tables, and full-width space for examples. It adapts to
 its host's available width.
 
+## Blueprint
+
+**Contract:** `packages/design-system/src/styles/documents-grid.css`
+
+**Usage:** [/lab/ds/documents-grid](../../../../packages/design-system-docs/src/content/documents-grid.mdx)
+
 ### Architecture
 
 `packages/design-system/src/styles/documents-grid.css` owns the shared CSS component.
-`packages/design-system-docs/src/layouts/DesignSystemLayout.astro` applies it once to the main
-content, on `main` or its content wrapper. Pages supply content through the
-layout. A separate inline-size query wrapper can supply the width query when
-needed. The [Typography contract](../typography/spec.md) owns the layout's
-shared prose styling for MDX documentation; this contract owns placement and
-responsive layout. See [Surfaces and layers](../surfaces/spec.md#panels) for
-panel treatment of authored asides.
+The [Documentation layout](../documentation-layout/spec.md) hosts the grid in
+its main document. A separate inline-size query wrapper can supply the width
+query when needed. [Typography](../typography/spec.md) owns shared prose
+styling. [Surfaces and layers](../surfaces/spec.md#panels) owns the panel
+treatment of document asides.
 
-The canonical reference is the MDX page at `/lab/ds/documents-grid`. The
-Design system component catalog lists it with the stylesheet and this contract.
+The canonical MDX reference at `/lab/ds/documents-grid` demonstrates the column
+placements and the source-order fallback. Its [collection metadata](../spec.md#architecture)
+names the stylesheet and this contract.
 
 ### Constraints
 
@@ -44,25 +47,15 @@ Design system component catalog lists it with the stylesheet and this contract.
   `table` spans prose and gutter; `aside` occupies only the gutter.
 - Below the threshold, the content uses a flex column in source order.
 
-## Contract
-
-### Definition of Done
-
-- The shared layout applies the shared stylesheet to the main content across
-  Design system pages.
-- The catalog links the canonical MDX reference, names the stylesheet, and
-  links this contract. The reference demonstrates the column placements and
-  the source-order fallback.
-
-### Regression guardrails
-
-- The page header, navigation, and inspector retain their shell layout.
+- The page header and navigation retain their shell layout.
 - Placement rules apply to direct children; nested content keeps the layout
   of its own component.
 
-### Scenarios
+## Scenarios
 
 ```gherkin
+Feature: Documents grid
+
 Scenario: Follow the parent width
   Given a Documents grid in a parent whose width can change independently of the viewport
   When the parent is resized
@@ -91,8 +84,7 @@ Scenario: Stack content below the threshold
 
 Scenario: Use the shared layout and find its reference
   Given the Design system overview at /lab/ds
-  When I open Documents grid from the component catalog
-  Then its canonical MDX page is /lab/ds/documents-grid
-  And the catalog names packages/design-system/src/styles/documents-grid.css and links this contract
+  When I follow Documents grid in the Tray
+  Then its canonical MDX page opens at /lab/ds/documents-grid
   And the overview and reference both get the grid from DesignSystemLayout's main content area
 ```

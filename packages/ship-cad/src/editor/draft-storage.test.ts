@@ -1,0 +1,116 @@
+import { describe, expect, it, vi } from "vitest";
+import { seedModel } from "../lib/body";
+import * as validity from "../lib/model-validity";
+import { DesignStorage, LIBRARY_KEY } from "./design-storage";
+import { DRAFT_KEY } from "./draft-storage";
+
+function storageWithDraft(raw: string | null) {
+  const values = new Map<string, string>();
+  if (raw !== null) values.set(DRAFT_KEY, raw);
+  return {
+    getItem: vi.fn((key: string) => values.get(key) ?? null),
+    setItem: vi.fn((key: string, value: string) => {
+      values.set(key, value);
+    }),
+    removeItem: vi.fn((key: string) => {
+      values.delete(key);
+    }),
+  };
+}
+
+describe("legacy model draft", () => {
+  it("restores exact valid models including empty meshes and fractional heights", () => {
+    const model = seedModel();
+    model.nodes.forEach((node) => {
+      node.z = 0.25;
+    });
+    const empty = { parts: model.parts, nodes: [], faces: [], panels: [] };
+    for (const expected of [model, empty]) {
+      const storage = storageWithDraft(JSON.stringify(expected));
+      const session = DesignStorage.open(() => storage);
+      expect(session.failed).toBe(false);
+      expect(session.entries.find((entry) => entry.id === 1)?.model).toEqual(
+        expected,
+      );
+      expect(storage.getItem(DRAFT_KEY)).toBeNull();
+      expect(DesignStorage.open(() => storage).entries[0].model).toEqual(
+        expected,
+      );
+    }
+  });
+
+  it("removes readable malformed, schema-invalid and semantically invalid drafts", () => {
+    const broken = seedModel();
+    broken.faces[0].nodes[0] = "missing";
+    for (const raw of ["{", "{}", JSON.stringify(broken)]) {
+      const storage = storageWithDraft(raw);
+      const session = DesignStorage.open(() => storage);
+      expect(session.entries).toEqual([]);
+      expect(session.failed).toBe(false);
+      expect(storage.removeItem).toHaveBeenCalledWith(DRAFT_KEY);
+      expect(storage.getItem(DRAFT_KEY)).toBeNull();
+    }
+  });
+
+  it("preserves a draft when validation throws and refuses invalid writes", () => {
+    const invalid = seedModel();
+    invalid.faces[0].nodes[0] = "missing";
+    for (const model of [invalid, { ...seedModel(), nodes: null } as never]) {
+      const storage = storageWithDraft(null);
+      expect(DesignStorage.open(() => storage).save(1, model)).toBe(false);
+      expect(storage.setItem).not.toHaveBeenCalled();
+    }
+    const storage = storageWithDraft(JSON.stringify(seedModel()));
+    const validator = vi
+      .spyOn(validity, "validateModel")
+      .mockImplementation(() => {
+        throw Error("validator failed");
+      });
+    try {
+      const session = DesignStorage.open(() => storage);
+      expect(session.failed).toBe(true);
+      expect(session.entries).toEqual([]);
+      expect(session.save(1, seedModel())).toBe(false);
+      expect(storage.removeItem).not.toHaveBeenCalled();
+      expect(storage.setItem).not.toHaveBeenCalled();
+    } finally {
+      validator.mockRestore();
+    }
+  });
+
+  it("reports I/O errors without deleting after a failed read and recovers in a new session", () => {
+    const storage = storageWithDraft(null);
+    const unreadable = {
+      ...storage,
+      getItem: () => {
+        throw Error();
+      },
+    };
+    const session = DesignStorage.open(() => unreadable);
+    expect(session.failed).toBe(true);
+    expect(storage.removeItem).not.toHaveBeenCalled();
+    expect(session.save(1, seedModel())).toBe(false);
+    expect(
+      DesignStorage.open(() => {
+        throw Error();
+      }).failed,
+    ).toBe(true);
+    const invalid = storageWithDraft("{");
+    expect(
+      DesignStorage.open(() => ({
+        ...invalid,
+        removeItem: () => {
+          throw Error();
+        },
+      })).failed,
+    ).toBe(true);
+    const recovered = DesignStorage.open(() => storage);
+    const model = seedModel();
+    expect(recovered.save(1, model)).toBe(true);
+    expect(storage.setItem).toHaveBeenCalledWith(
+      LIBRARY_KEY,
+      expect.any(String),
+    );
+    expect(DesignStorage.open(() => storage).entries[0].model).toEqual(model);
+  });
+});

@@ -1,6 +1,6 @@
 {
   "name": "@void-drift/design-system",
-  "version": "0.7.6",
+  "version": "0.7.7",
   "private": true,
   "type": "module",
   "exports": {
@@ -8,7 +8,10 @@
     "./PageHeader.svelte": "./src/PageHeader.svelte",
     "./Logo.svelte": "./src/Logo.svelte",
     "./development-sites": "./src/development-sites.ts",
+    "./facet-shade-ramps": "./src/facet-shade-ramps.ts",
     "./canvas": "./src/canvas/index.ts",
+    "./cockpits": "./src/cockpits/index.ts",
+    "./cockpits/*.svg": "./src/cockpits/*.svg",
     "./canvas/load-fonts": "./src/canvas/load-fonts.ts",
     "./styles/*.css": "./src/styles/*.css",
     "./ActionGroup.svelte": "./src/ActionGroup.svelte",
@@ -25,6 +28,7 @@
     "./ToolRail.svelte": "./src/ToolRail.svelte",
     "./ToolToggleRail.svelte": "./src/ToolToggleRail.svelte",
     "./ToolToggle.svelte": "./src/ToolToggle.svelte",
+    "./ToolButton.svelte": "./src/ToolButton.svelte",
     "./tool-rail": "./src/tool-rail.ts",
     "./Tray.svelte": "./src/Tray.svelte"
   },

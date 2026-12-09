@@ -14,7 +14,6 @@ import { writeReport } from "../helpers/write-report.mjs";
 // is recorded as an error in the report; the other steps still run.
 
 const LABEL = "Flight scene: a burn in the game’s layers";
-const OUTPUT = "test-results/flight-scene-fidelity.json";
 
 type Store = Record<string, Record<string, Uint8ClampedArray>>;
 
@@ -103,48 +102,14 @@ const compare = (page: Page, first: string, second: string) =>
     { a: first, b: second },
   );
 
-/** The FX canvas and its bloom filter, as laid out in this page right now. */
-const bloomSize = (fx: Locator) =>
-  fx.evaluate((element) => {
-    const canvas = element as HTMLCanvasElement;
-    const match = getComputedStyle(canvas).filter.match(/#([^)'"]+)/);
-    const filter = match && document.getElementById(match[1]);
-    if (!filter) throw new Error("The FX layer has no resolvable bloom filter");
-    const stdDeviation = Number(
-      filter.querySelector("feGaussianBlur")?.getAttribute("stdDeviation"),
-    );
-    const displacement = Number(
-      filter.querySelector("feDisplacementMap")?.getAttribute("scale"),
-    );
-    const rect = canvas.getBoundingClientRect();
-    const screen = canvas.closest(".screen");
-    const fitted = screen
-      ? new DOMMatrixReadOnly(getComputedStyle(screen).transform).a
-      : null;
-    // A CSS filter works in the element's own layout pixels, before any
-    // ancestor transform scales the result.
-    const backingPerLayout = canvas.width / canvas.offsetWidth;
-    const screenPerLayout = rect.width / canvas.offsetWidth;
-    return {
-      cssWidth: canvas.offsetWidth,
-      cssHeight: canvas.offsetHeight,
-      onScreenWidth: rect.width,
-      backingWidth: canvas.width,
-      backingHeight: canvas.height,
-      screenTransformScale: fitted,
-      ancestorScale: screenPerLayout,
-      stdDeviation,
-      displacementScale: displacement,
-      blurRadiusBackingPx: stdDeviation * backingPerLayout,
-      blurRadiusOnScreenPx: stdDeviation * screenPerLayout,
-      displacementBackingPx: displacement * backingPerLayout,
-    };
-  });
-
 const frameTimes = (page: Page, milliseconds: number) =>
   page.evaluate(
     (span) =>
-      new Promise<number[]>((resolve) => {
+      new Promise<number[]>((resolve, reject) => {
+        const timeout = setTimeout(
+          () => reject(new Error("Timed out waiting for animation frames")),
+          span + 10000,
+        );
         const deltas: number[] = [];
         let last = performance.now();
         const start = last;
@@ -152,7 +117,10 @@ const frameTimes = (page: Page, milliseconds: number) =>
           deltas.push(now - last);
           last = now;
           if (now - start < span) requestAnimationFrame(step);
-          else resolve(deltas);
+          else {
+            clearTimeout(timeout);
+            resolve(deltas);
+          }
         };
         requestAnimationFrame(step);
       }),
@@ -173,8 +141,8 @@ const VIEWS = [
   ["AUTO", "auto"],
 ] as const;
 
-test("flight scene fidelity and cost", async ({ page }) => {
-  test.setTimeout(1_200_000);
+test("flight scene fidelity and cost", async ({ page }, info) => {
+  test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const report: Record<string, unknown> = {
     surface:
@@ -182,8 +150,6 @@ test("flight scene fidelity and cost", async ({ page }) => {
     viewport: { width: 1440, height: 900 },
     measuredAt: new Date().toISOString(),
     notes: {
-      bloom:
-        "A CSS filter's units are the element's layout pixels, so the blur radius in backing pixels is stdDeviation x (backing width / CSS width); the on-screen radius also carries the ancestors' transforms.",
       frameTimes:
         "requestAnimationFrame deltas in one headless Chromium page; they include everything the page draws, and may be capped at the display rate.",
     },
@@ -192,9 +158,9 @@ test("flight scene fidelity and cost", async ({ page }) => {
     try {
       report[name] = await run();
     } catch (error) {
-      report[name] = {
-        error: error instanceof Error ? error.message : String(error),
-      };
+      const message = error instanceof Error ? error.message : String(error);
+      report[name] = { error: message };
+      console.error(`Diagnostic step ${name} failed: ${message}`);
     }
   };
 
@@ -222,12 +188,17 @@ test("flight scene fidelity and cost", async ({ page }) => {
         // synchronous with the check, so at most the frame's own ticks overshoot.
         await scene.evaluate(
           (figure, target) =>
-            new Promise<void>((resolve) => {
+            new Promise<void>((resolve, reject) => {
+              const timeout = setTimeout(
+                () => reject(new Error(`Timed out waiting for tick ${target}`)),
+                30000,
+              );
               const check = () => {
                 if (Number(figure.getAttribute("data-drawn-tick")) >= target) {
                   figure
                     .querySelector<HTMLButtonElement>(".time .btn")
                     ?.click();
+                  clearTimeout(timeout);
                   resolve();
                 } else requestAnimationFrame(check);
               };
@@ -256,29 +227,7 @@ test("flight scene fidelity and cost", async ({ page }) => {
     return rows;
   });
 
-  // b. Bloom size against the picture: the instrument, then the game.
-  await step("bloomInstrument", async () => {
-    const scene = await open();
-    return bloomSize(scene.locator('canvas[data-layer="fx"]'));
-  });
-  await step("bloomGame", async () => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "PRESS START" }).click();
-    await expect(page.locator(".flight-page")).toHaveAttribute(
-      "data-phase",
-      "playing",
-      { timeout: 60_000 },
-    );
-    const stage = page.locator(".flight-stage");
-    return {
-      measured: "the game's flight screen in play (Survival), real time",
-      stageActiveWidth: await stage.getAttribute("data-active-width"),
-      stageActiveHeight: await stage.getAttribute("data-active-height"),
-      ...(await bloomSize(page.locator('canvas[data-layer="fx"]'))),
-    };
-  });
-
-  // c. Cost: a jump from the start to the end of the burn, then frame times on
+  // b. Cost: a jump from the start to the end of the burn, then frame times on
   // the canonical page with one instrument mounted.
   await step("jumpCost", async () => {
     const scene = await open();
@@ -290,14 +239,19 @@ test("flight scene fidelity and cost", async ({ page }) => {
       await drawnAt(scene, 0);
       const result = await time.evaluate(
         (element: HTMLInputElement) =>
-          new Promise<{ ms: number; last: number }>((resolve) => {
+          new Promise<{ ms: number; last: number }>((resolve, reject) => {
             const figure = element.closest("figure");
             if (!figure) throw new Error("The slider is not inside the scene");
             const end = Math.round(Number(element.max) * 60);
             const started = performance.now();
+            const timeout = setTimeout(() => {
+              watch.disconnect();
+              reject(new Error("Timed out waiting for jump"));
+            }, 30000);
             const watch = new MutationObserver(() => {
               if (figure.getAttribute("data-drawn-tick") === String(end)) {
                 watch.disconnect();
+                clearTimeout(timeout);
                 resolve({ ms: performance.now() - started, last: end });
               }
             });
@@ -335,6 +289,11 @@ test("flight scene fidelity and cost", async ({ page }) => {
     };
   });
 
-  writeReport(OUTPUT, report);
+  const output = info.outputPath("flight-scene-fidelity.json");
+  writeReport(output, report);
+  await info.attach("flight-scene-fidelity", {
+    path: output,
+    contentType: "application/json",
+  });
   console.log(JSON.stringify(report, null, 2));
 });

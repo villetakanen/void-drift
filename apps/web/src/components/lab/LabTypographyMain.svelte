@@ -93,8 +93,8 @@ function drawCanvasSample(ctx: CanvasRenderingContext2D) {
     <h2 class="section-title">Roles</h2>
     <p class="note">
       Rendered with the production tokens from
-      <code>core/styles/tokens.css</code>. Faces are self-hosted woff2 files
-      (SIL OFL 1.1).
+      <code>packages/design-system/src/styles/tokens.css</code>. Faces are
+      self-hosted woff2 files (SIL OFL 1.1).
     </p>
     <div class="roles">
       {#each ROLES as item}
@@ -122,7 +122,7 @@ function drawCanvasSample(ctx: CanvasRenderingContext2D) {
 
   <section>
     <h2 class="section-title">Loaded faces</h2>
-    <ul class="faces">
+    <ul class="faces" data-specimen>
       {#each FACES as face}
         <li>
           <span
@@ -143,7 +143,7 @@ function drawCanvasSample(ctx: CanvasRenderingContext2D) {
 
   <section>
     <h2 class="section-title">Size steps</h2>
-    <table>
+    <table data-specimen>
       <thead>
         <tr>
           <th>Token</th>

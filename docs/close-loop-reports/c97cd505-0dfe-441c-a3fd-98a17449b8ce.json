@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "c97cd505-0dfe-441c-a3fd-98a17449b8ce",
+  "recorded_at": "2026-12-02T15:09:17.304168Z",
+  "loop": "DS-only Aegis/Advance Mk.2 fighter SVG comparison, followed by designer-authorized ShipCAD integration",
+  "worked": [
+    "I found that previewing the Mk.2 beside the original separated shape and material review from integration.",
+    "I used explicit spec, implementation and independent review assignments to keep the old default and game unchanged.",
+    "I used preview and focused tests to exercise selector, autosave and export behavior."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "Review found that the sampled Bézier footprint missed a painted extremum that could clip tight SVG exports.",
+      "effect": "I needed a follow-up that placed a small conservative allowance with the DS geometry owner and covered translated Mk.2-only export.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The fourth, longer cockpit label needed an opt-in wrapped segmented control; the initial implementation lacked canonical Choices coverage, and global sheet grid sizing was a possible regression.",
+      "effect": "I followed up with a canonical example and checked Choices, Side sheet and ShipCAD at 1280px and above; I observed no regression in the checked states.",
+      "interpretation": null
+    }
+  ]
+}

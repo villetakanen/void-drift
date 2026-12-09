@@ -49,6 +49,8 @@ export interface AcquisitionShooter {
   shooterId?: number;
   aimId?: number;
   aimTargets?: readonly SalvageBody[];
+  launcherTargetId?: number;
+  pointDefenceEnemyHullsOnly?: boolean;
 }
 
 type AcquisitionChoice = {
@@ -249,7 +251,7 @@ export function acquireFleetTargets(
         if (!isDroneEnemyHull(drone.carrierId, body)) continue;
         if (metrics) metrics.comparisons++;
         const distance = (drone.x - body.x) ** 2 + (drone.y - body.y) ** 2;
-        if (distance >= 500 ** 2) continue;
+        if (distance >= DRONE_LAUNCHER.seekRadius ** 2) continue;
         const order = body.id === drone.target ? -1 : distance;
         if (
           order < pursuit.best ||
@@ -264,6 +266,11 @@ export function acquireFleetTargets(
       const { shooter, weapon } = request;
       if (
         body.id === shooter.shooterId ||
+        (request.kind === "ion-point-defence" &&
+          shooter.pointDefenceEnemyHullsOnly &&
+          body.kind === "ship" &&
+          body.carrierId === undefined &&
+          !isDroneEnemyHull(shooter.shooterId ?? PLAYER_BODY_ID, body)) ||
         (body.carrierId !== undefined &&
           (request.kind !== "ion-point-defence" ||
             ((shooter.shooterId ?? PLAYER_BODY_ID) === PLAYER_BODY_ID) ===
@@ -339,6 +346,8 @@ export function acquireFleetTargets(
       if (!weapon) continue;
       if (request.kind === "drone-launcher") {
         if (
+          (shooter.launcherTargetId !== undefined &&
+            body.id !== shooter.launcherTargetId) ||
           body.kind !== "ship" ||
           body.carrierId !== undefined ||
           centreSquared > DRONE_LAUNCHER.range ** 2

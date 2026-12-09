@@ -10,6 +10,7 @@ let {
   value = $bindable(),
   label,
   stretch = false,
+  wrap = false,
   details,
   disabledOptions = [],
   optionSuffix,
@@ -20,6 +21,8 @@ let {
   label: string;
   /** Fills the width of its container. */
   stretch?: boolean;
+  /** Arrange options in two columns and wrap their labels. */
+  wrap?: boolean;
   /** Optional supporting facts inside each option; enables the detailed variant. */
   details?: Record<string, string>;
   /** Options present in the current state but unavailable for selection. */
@@ -34,6 +37,7 @@ const name = `segmented-control-${Math.random().toString(36).slice(2, 8)}`;
 <div
   class="segmented-control"
   class:stretch
+  class:wrap
   class:detailed={!!details}
   role="radiogroup"
   aria-label={label}
@@ -91,6 +95,7 @@ const name = `segmented-control-${Math.random().toString(36).slice(2, 8)}`;
 .stretch {
   display: grid;
   width: 100%;
+  min-width: 0;
 }
 .part {
   position: relative;
@@ -104,6 +109,17 @@ const name = `segmented-control-${Math.random().toString(36).slice(2, 8)}`;
   background: var(--color-elev-2);
   color: var(--color-text);
   transition: var(--button-transition);
+}
+.wrap {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: var(--font-size-caption);
+}
+.wrap .part {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: var(--line-height-ui);
 }
 .unavailable {
   cursor: not-allowed;

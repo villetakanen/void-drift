@@ -9,8 +9,8 @@ verified: []
 
 Active work package. A slower-running feature epic that continues past the week
 of 2026-11-30 to 2026-12-04. Runs beside
-[Factory Repair, Part Two](../factory-repair-2/work-package.md) under the
-[working arrangement](../README.md).
+Factory Repair, Part Two for the initial package mount, which shipped in
+[0.7.6](../../releases/0.7.6.md).
 
 ## Verification state
 
@@ -55,7 +55,7 @@ agreed to amend the spec accordingly. The spec previously placed the route at
 `apps/web/src/pages/lab/ship-cad.astro`. It now says that the package exports an
 Astro integration that injects `/lab/ship-cad` from `packages/ship-cad/src/route/`
 and that `apps/web` holds no ShipCAD source, following the
-[mount mechanism](../factory-repair-2/work-package.md#how-a-package-is-mounted).
+[package mount](../../../packages/ship-cad/src/route/integration.mjs).
 The amended text awaits a human check.
 
 The draft also settles things the spec leaves open: eleven shade steps, the
@@ -176,4 +176,4 @@ separate from these checks and is not recorded as a gate.
 This epic owns `packages/ship-cad/`, the `/lab/ship-cad` route,
 `docs/specs/shipCAD/` and `docs/epics/shipCAD/`. It works in its own worktree
 and changes no shared boundary there. The rules and synchronisation points are
-in the [working arrangement](../README.md).
+in the [original working arrangement](../README.md#historical-working-arrangement-for-part-two).

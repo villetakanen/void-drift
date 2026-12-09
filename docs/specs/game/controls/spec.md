@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-25T08:37:38Z"
+  by: "claude-code/claude-fable-5-2"
+  at: "2026-12-08T16:17:23Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-25T09:16:37+02:00"
+    at: "2026-12-08T18:22:01+02:00"
 ---
 
 # Controls
@@ -258,6 +258,13 @@ Scenario: Cancelled touch
   Given a thumb holding the right lower pad
   When the touch is cancelled or loses pointer capture
   Then no action is held and no pad lights
+
+Scenario: Focus lost while thrusting
+  Given a keyboard player in flight holding a thrust key
+  When the game window loses focus
+  Then no action is held and no pad lights
+  And the Paused dialog opens and the deck is hidden
+  And the run stays paused until Resume
 
 Scenario: Inverted controls
   Given invertControls is on

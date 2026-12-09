@@ -1,5 +1,5 @@
 <script lang="ts">
-import { COLOR } from "@void-drift/core";
+import { COLOR, FIGHTER_MK1_DRAWING } from "@void-drift/core";
 import { loadCanvasFonts } from "@void-drift/design-system/canvas/load-fonts";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
@@ -10,7 +10,6 @@ import {
   CRUISER,
   drawBuild,
   FIDDLER,
-  FIGHTER,
   type Loadout,
   loadMountPlan,
   type MountPlan,
@@ -285,7 +284,7 @@ function fitView() {
   const mounts = [...previewMounts(plan), ...previewMounts(plan, true)];
   const hull =
     plan.chassis === "fighter"
-      ? FIGHTER.hull
+      ? FIGHTER_MK1_DRAWING.hull
       : (plan.chassis === "fiddler"
           ? FIDDLER.facets
           : plan.chassis === "wasp"

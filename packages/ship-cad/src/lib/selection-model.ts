@@ -1,7 +1,13 @@
 import { hitTestFace } from "./body";
 import { hitCockpit } from "./cockpit";
-import type { CadPoint2D, Model } from "./model-schema";
-import { createSelectionState, replaceSelection } from "./selection";
+import {
+  type CadPoint2D,
+  faceTwin,
+  type ResolvedFace,
+  resolveFaces,
+} from "./model";
+import type { Model } from "./model-schema";
+import { createSelectionState } from "./selection";
 import {
   ELEMENT_KINDS,
   type ElementKind,
@@ -14,7 +20,8 @@ import {
 function idsOfKind(model: Model, kind: ElementKind): readonly { id: string }[] {
   if (kind === "node") return model.nodes;
   if (kind === "surface") return model.faces;
-  return model.objects;
+  // Meshes and cockpits are both selected under the mesh kind.
+  return model.parts;
 }
 
 // The elements of a kind in the model's stable order.
@@ -22,13 +29,10 @@ export function listElements(model: Model, kind: ElementKind): ElementRef[] {
   return idsOfKind(model, kind).map(({ id }) => ({ kind, id }));
 }
 
-// The opening selection: Node is active with the model's first node selected;
-// no surface and no object is selected.
-export function openingSelection(model: Model): SelectionState {
-  return replaceSelection(
-    createSelectionState("node"),
-    listElements(model, "node").slice(0, 1),
-  );
+// The opening selection: Node is active with nothing selected, whether the
+// model is seeded or restored.
+export function openingSelection(_model: Model): SelectionState {
+  return createSelectionState("node");
 }
 
 export function resolvesInModel(model: Model, ref: ElementRef): boolean {
@@ -49,33 +53,39 @@ export function modelResolver(model: Model): (ref: ElementRef) => boolean {
 // The element a CAD point hits for a mode's kind, or null. `nodeTolerance` is
 // the node pick radius in CAD units; a tolerance that is not a positive finite
 // number picks no node. Overlaps, shared edges and seams hit the last drawn face in
-// model order; an Object hit is the object that owns the face hit.
+// model order; a Mesh hit is the mesh that owns the face hit. `faces` are the
+// model's resolved faces in model order; a caller that already holds them
+// passes them so a pointer move resolves nothing again.
 export function hitTestElement(
   model: Model,
   point: CadPoint2D,
   mode: ElementKind,
   nodeTolerance: number,
+  faces?: readonly ResolvedFace[],
+  meshesOnly = false,
 ): ElementRef | null {
-  if (mode === "object") {
-    for (let i = model.objects.length - 1; i >= 0; i--) {
-      const object = model.objects[i];
+  if (mode === "mesh") {
+    const resolved = faces ?? resolveFaces(model);
+    for (let i = model.parts.length - 1; i >= 0; i--) {
+      const part = model.parts[i];
+      if (meshesOnly && part.kind !== "mesh") continue;
       if (
-        object.cockpit
-          ? hitCockpit(object.cockpit, point)
+        part.kind === "cockpit"
+          ? hitCockpit(part, point)
           : hitTestFace(
-              model.faces.filter((face) => face.objectId === object.id),
+              resolved.filter((face) => face.mesh === part.id),
               point,
             ) !== null
       )
-        return { kind: "object", id: object.id };
+        return { kind: "mesh", id: part.id };
     }
     return null;
   }
   if (mode === "surface") {
-    const index = hitTestFace(model.faces, point);
+    const resolved = faces ?? resolveFaces(model);
+    const index = hitTestFace(resolved, point);
     if (index === null) return null;
-    const face = model.faces[index];
-    return { kind: "surface", id: face.id };
+    return { kind: "surface", id: resolved[index].id };
   }
   if (!(Number.isFinite(nodeTolerance) && nodeTolerance > 0)) return null;
   // Nodes are drawn in model order; the last drawn hit wins, even when
@@ -89,7 +99,7 @@ export function hitTestElement(
 }
 
 // The mirror twin of a node or face, or null when it has none or the reference
-// does not resolve. Objects have no mirror twin.
+// does not resolve. Meshes have no mirror twin.
 export function mirrorOf(model: Model, ref: ElementRef): ElementRef | null {
   if (ref.kind === "node") {
     const mirror = model.nodes.find((n) => n.id === ref.id)?.mirror;
@@ -98,18 +108,9 @@ export function mirrorOf(model: Model, ref: ElementRef): ElementRef | null {
       : null;
   }
   if (ref.kind === "surface") {
-    const face = model.faces.find((f) => f.id === ref.id);
-    if (!face) return null;
-    // A centreline node (no mirror) is its own twin across the centreline.
-    const across = (id: string) =>
-      model.nodes.find((n) => n.id === id)?.mirror ?? id;
-    // A face spans nodes a to b; its twin spans across(b) to across(a).
-    const a = across(face.edge[0]);
-    const b = across(face.edge[1]);
-    const twin = model.faces.find((f) => f.edge[0] === b && f.edge[1] === a);
-    return twin && twin.id !== face.id
-      ? { kind: "surface", id: twin.id }
-      : null;
+    // A face that is its own twin has no other face to pair with.
+    const twin = faceTwin(model, ref.id);
+    return twin && twin !== ref.id ? { kind: "surface", id: twin } : null;
   }
   return null;
 }

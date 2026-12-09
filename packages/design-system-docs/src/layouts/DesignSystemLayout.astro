@@ -2,7 +2,7 @@
 import { developmentSiteLinks } from "@void-drift/design-system/development-sites";
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import Tray from "@void-drift/design-system/Tray.svelte";
-import { readDesignSystemEntries } from "../entries";
+import { groupDesignSystemEntries, readDesignSystemEntries } from "../entries";
 import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
 import "@void-drift/design-system/styles/buttons.css";
@@ -13,16 +13,8 @@ import "@ds-host/styles";
 
 interface Props {
   title: string;
-  wide?: boolean;
-  contentClass?: string;
-  documentProse?: boolean;
 }
-const {
-  title = "Design system",
-  wide = true,
-  contentClass,
-  documentProse = false,
-} = Astro.props;
+const { title = "Design system" } = Astro.props;
 const section = "Design system";
 const designSystemPages = await readDesignSystemEntries();
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
@@ -34,9 +26,12 @@ const activeHref = designSystemPages
   .map((page) => page.href)
   .filter(covers)
   .sort((a, b) => b.length - a.length)[0];
-const componentLinks = designSystemPages
-  .filter((page) => page.href !== "/lab/ds")
-  .map(({ href, title }) => ({ href, label: title }));
+const groups = groupDesignSystemEntries(designSystemPages).map(
+  ({ label, entries }) => ({
+    label,
+    links: entries.map(({ href, title }) => ({ href, label: title })),
+  }),
+);
 ---
 
 <!doctype html>
@@ -46,10 +41,14 @@ const componentLinks = designSystemPages
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
-    <title>{title} | Void Drift {section}</title>
+    <title>
+      {title === section
+        ? `${section} | Void Drift`
+        : `${title} | Void Drift ${section}`}
+    </title>
   </head>
   <body>
-    <div class:list={["design-system-grid", { wide }]}>
+    <div class="design-system-grid">
       <!-- Full-width page identity -->
       <div class="page-header">
         <PageHeader
@@ -66,7 +65,7 @@ const componentLinks = designSystemPages
         <Tray
           label={section}
           links={[{ href: "/lab/ds", label: "Overview" }]}
-          groups={[{ label: "Components", links: componentLinks }]}
+          groups={groups}
           activeHref={activeHref}
         />
       </aside>
@@ -74,23 +73,11 @@ const componentLinks = designSystemPages
       <!-- Column 2 Row 2: Main Stage -->
       <main class="main-stage">
         <div class="documents-grid">
-          <div
-            data-panel-asides
-            class:list={[
-              "documents-grid__content",
-              contentClass,
-              { "document-prose": documentProse },
-            ]}
-          >
+          <div data-panel-asides class="documents-grid__content document-prose">
             <slot />
           </div>
         </div>
       </main>
-
-      <!-- Inspector beside the main stage -->
-      <aside class="inspector-rail" hidden={wide}>
-        <slot name="inspector" />
-      </aside>
     </div>
   </body>
 </html>
@@ -107,11 +94,9 @@ const componentLinks = designSystemPages
 
 .design-system-grid {
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr) 300px;
+  grid-template-columns: 250px minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas:
-    "header header header"
-    "nav main   inspector";
+  grid-template-areas: "header header" "nav main";
   height: 100vh;
   width: 100vw;
   overflow: hidden;
@@ -142,26 +127,30 @@ const componentLinks = designSystemPages
   border-right: 1px solid var(--color-border-subtle);
 }
 
+/* Tables are authored document content, not specimen UI. */
+.documents-grid__content > :global(table:not([data-specimen])) {
+  width: 100%;
+  border-collapse: collapse;
+}
+.documents-grid__content > :global(table:not([data-specimen])) :global(th),
+.documents-grid__content > :global(table:not([data-specimen])) :global(td) {
+  padding: var(--spacing-sm) var(--spacing-md);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.documents-grid__content
+  > :global(table:not([data-specimen]))
+  :global(th:first-child),
+.documents-grid__content
+  > :global(table:not([data-specimen]))
+  :global(td:first-child) {
+  padding-left: 0;
+}
+
 /* A top-level island is one full-width example, even with multiple roots. */
 .documents-grid__content > :global(astro-island) {
   display: flex;
   flex-direction: column;
-}
-
-/* Column 3: Inspector */
-.inspector-rail {
-  grid-area: inspector;
-  background: var(--color-elev-1);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.design-system-grid.wide {
-  grid-template-columns: 250px minmax(0, 1fr);
-  grid-template-areas: "header header" "nav main";
-}
-.wide .inspector-rail {
-  display: none;
 }
 </style>

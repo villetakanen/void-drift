@@ -1,18 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
-  bodyFaces,
-  bodyNodes,
-  buildModel,
   DEFAULT_SHOULDER_WIDTH,
   faceCentroid,
+  PRIMARY_BODY_ID,
+  seedModel,
+} from "./body";
+import { resolveFaces } from "./model";
+import {
   HEIGHT_MAX,
   HEIGHT_MIN,
   MIRROR_X_MIN,
-  PRIMARY_BODY_ID,
-  seedPositions,
+  type Model,
+  modelSchema,
   X_MAX,
-} from "./body";
-import { modelSchema } from "./model-schema";
+} from "./model-schema";
+import { validateModel } from "./model-validity";
 import {
   addToSelection,
   clearHover,
@@ -44,16 +46,19 @@ import {
   selectionStateSchema,
 } from "./selection-schema";
 
-// Seeded positions with some nodes moved to a height.
+// The seeded model with some nodes moved to a height.
 const shaped = (
   heights: Record<string, number> = {},
   width = DEFAULT_SHOULDER_WIDTH,
-  objectId = PRIMARY_BODY_ID,
-) => {
-  const positions = seedPositions(width, objectId);
-  for (const [id, z] of Object.entries(heights))
-    positions[id] = { ...positions[id], z };
-  return positions;
+  mesh = PRIMARY_BODY_ID,
+): Model => {
+  const model = seedModel(width, mesh);
+  return {
+    ...model,
+    nodes: model.nodes.map((node) =>
+      node.id in heights ? { ...node, z: heights[node.id] } : node,
+    ),
+  };
 };
 const ref = (kind: ElementKind, id: string): ElementRef => ({ kind, id });
 const nodes = (...ids: string[]) => ids.map((id) => ref("node", id));
@@ -66,7 +71,7 @@ const deepFreeze = <T>(value: T): T => {
   }
   return value;
 };
-const model = buildModel();
+const model = seedModel();
 
 describe("selection schemas", () => {
   it("parses a valid state and a reference", () => {
@@ -222,16 +227,16 @@ describe("rules", () => {
     let s = replaceSelection(createSelectionState("node"), nodes("a", "b"));
     s = setMode(
       replaceSelection(setMode(s, "surface"), faces("f", "g")),
-      "object",
+      "mesh",
     );
-    s = replaceSelection(s, [ref("object", "body")]);
-    s = setHover(s, ref("object", "body"));
+    s = replaceSelection(s, [ref("mesh", "body")]);
+    s = setHover(s, ref("mesh", "body"));
     const next = dropUnresolved(s, (r) => !["b", "g", "body"].includes(r.id));
     expect(ids(selectionOf(next, "node"))).toEqual(["a"]);
     expect(ids(selectionOf(next, "surface"))).toEqual(["f"]);
-    expect(selectionOf(next, "object")).toEqual([]);
+    expect(selectionOf(next, "mesh")).toEqual([]);
     expect(next.hover).toBeNull();
-    expect(next.mode).toBe("object");
+    expect(next.mode).toBe("mesh");
   });
   it("keeps a surviving hover candidate", () => {
     const s = setHover(createSelectionState("node"), ref("node", "a"));
@@ -275,7 +280,7 @@ describe("rules", () => {
     s = toggleSelection(s, nodes("b", "c"));
     s = setHover(s, ref("node", "q"));
     expect(selectionStateSchema.safeParse(s).success).toBe(true);
-    s = setMode(s, "object");
+    s = setMode(s, "mesh");
     expect(selectionStateSchema.safeParse(s).success).toBe(true);
   });
 });
@@ -299,24 +304,24 @@ describe("scenarios", () => {
     expect(twin).not.toBeNull();
     expect(twin && isSelected(s, twin)).toBe(false);
   });
-  it("object select, remove and replace on the shared state", () => {
-    let s = replaceSelection(createSelectionState("object"), [
-      ref("object", PRIMARY_BODY_ID),
+  it("mesh select, remove and replace on the shared state", () => {
+    let s = replaceSelection(createSelectionState("mesh"), [
+      ref("mesh", PRIMARY_BODY_ID),
     ]);
-    s = removeFromSelection(s, [ref("object", PRIMARY_BODY_ID)]);
+    s = removeFromSelection(s, [ref("mesh", PRIMARY_BODY_ID)]);
     expect(currentSelection(s)).toEqual([]);
-    s = replaceSelection(s, [ref("object", PRIMARY_BODY_ID)]);
-    expect(isSelected(s, ref("object", PRIMARY_BODY_ID))).toBe(true);
+    s = replaceSelection(s, [ref("mesh", PRIMARY_BODY_ID)]);
+    expect(isSelected(s, ref("mesh", PRIMARY_BODY_ID))).toBe(true);
   });
 });
 
 describe("opening selection", () => {
-  it("opens with the first node alone selected", () => {
+  it("opens with nothing selected", () => {
     const s = openingSelection(model);
     expect(s.mode).toBe("node");
-    expect(currentSelection(s)).toEqual([listElements(model, "node")[0]]);
+    expect(currentSelection(s)).toEqual([]);
     expect(selectionOf(s, "surface")).toEqual([]);
-    expect(selectionOf(s, "object")).toEqual([]);
+    expect(selectionOf(s, "mesh")).toEqual([]);
   });
 });
 
@@ -324,8 +329,10 @@ describe("stable identities", () => {
   it("lists unique non-empty ids for every element", () => {
     expect(model.nodes).toHaveLength(11);
     expect(model.faces).toHaveLength(10);
-    expect(model.objects).toEqual([{ id: PRIMARY_BODY_ID }]);
-    for (const kind of ["node", "surface", "object"] as const) {
+    expect(model.parts).toEqual([
+      { kind: "mesh", id: PRIMARY_BODY_ID, name: "Hull", colormap: "ship" },
+    ]);
+    for (const kind of ["node", "surface", "mesh"] as const) {
       const list = ids(listElements(model, kind));
       expect(new Set(list).size).toBe(list.length);
       for (const id of list) expect(id.length).toBeGreaterThan(0);
@@ -351,27 +358,23 @@ describe("stable identities", () => {
     );
   });
   it("keeps the same ids when width or height change", () => {
-    const base = buildModel(shaped({}, 14));
+    const base = shaped({}, 14);
     for (const [height, width] of [
       [HEIGHT_MAX, MIRROR_X_MIN],
       [HEIGHT_MIN, X_MAX],
     ]) {
       const heights = { "body/spine": height };
-      const other = buildModel(shaped(heights, width));
-      for (const kind of ["node", "surface", "object"] as const)
+      const other = shaped(heights, width);
+      for (const kind of ["node", "surface", "mesh"] as const)
         expect(listElements(other, kind)).toEqual(listElements(base, kind));
-      expect(bodyNodes(shaped(heights, width)).map((n) => n.id)).toEqual(
-        base.nodes.map((n) => n.id),
-      );
-      expect(bodyFaces(shaped(heights, width)).map((f) => f.id)).toEqual(
-        base.faces.map((f) => f.id),
-      );
+      expect(other.nodes.map((n) => n.id)).toEqual(base.nodes.map((n) => n.id));
+      expect(other.faces.map((f) => f.id)).toEqual(base.faces.map((f) => f.id));
     }
   });
   it("keeps a selected face selected and reshaded while geometry changes", () => {
     const id = "body/face:port-shoulder:port-wing-tip";
     const s = replaceSelection(createSelectionState("surface"), faces(id));
-    const next = buildModel(shaped({ "body/spine": HEIGHT_MAX }, X_MAX));
+    const next = shaped({ "body/spine": HEIGHT_MAX }, X_MAX);
     expect(dropUnresolved(s, modelResolver(next))).toBe(s);
     expect(next.faces.find((f) => f.id === id)).toBeDefined();
   });
@@ -381,7 +384,7 @@ describe("stable identities", () => {
       resolvesInModel(model, ref("node", "body/face:nose:port-shoulder")),
     ).toBe(false);
     expect(resolvesInModel(model, ref("surface", "body/nose"))).toBe(false);
-    expect(resolvesInModel(model, ref("object", PRIMARY_BODY_ID))).toBe(true);
+    expect(resolvesInModel(model, ref("mesh", PRIMARY_BODY_ID))).toBe(true);
     const gone = { ...model, faces: model.faces.slice(1) };
     const s = replaceSelection(
       createSelectionState("surface"),
@@ -395,20 +398,20 @@ describe("stable identities", () => {
 
 describe("hit-testing", () => {
   it("hits each face at its centroid", () => {
-    for (const face of model.faces)
+    for (const face of resolveFaces(model))
       expect(hitTestElement(model, faceCentroid(face), "surface", 1)).toEqual(
         ref("surface", face.id),
       );
   });
   it("hits the primary body inside it", () => {
-    expect(hitTestElement(model, { x: 0, y: 5 }, "object", 1)).toEqual(
-      ref("object", PRIMARY_BODY_ID),
+    expect(hitTestElement(model, { x: 0, y: 5 }, "mesh", 1)).toEqual(
+      ref("mesh", PRIMARY_BODY_ID),
     );
   });
   it("misses outside the body", () => {
     const far = { x: 100, y: 100 };
     expect(hitTestElement(model, far, "surface", 1)).toBeNull();
-    expect(hitTestElement(model, far, "object", 1)).toBeNull();
+    expect(hitTestElement(model, far, "mesh", 1)).toBeNull();
     expect(hitTestElement(model, far, "node", 1)).toBeNull();
   });
   it("hits nodes within tolerance, spine included", () => {
@@ -444,7 +447,7 @@ describe("hit-testing", () => {
     ]);
   });
   it("follows moved shoulders", () => {
-    const wide = buildModel(shaped({}, X_MAX));
+    const wide = shaped({}, X_MAX);
     expect(hitTestElement(wide, { x: X_MAX, y: 0 }, "node", 0.5)).toEqual(
       ref("node", "body/starboard-shoulder"),
     );
@@ -470,63 +473,65 @@ describe("mirror pairs", () => {
     for (const id of ["body/nose", "body/transom-centre", "body/spine"])
       expect(mirrorOf(model, ref("node", id))).toBeNull();
   });
-  it("gives no twin to objects or unresolved references", () => {
-    expect(mirrorOf(model, ref("object", PRIMARY_BODY_ID))).toBeNull();
+  it("gives no twin to meshes or unresolved references", () => {
+    expect(mirrorOf(model, ref("mesh", PRIMARY_BODY_ID))).toBeNull();
     expect(mirrorOf(model, ref("surface", "missing"))).toBeNull();
     expect(mirrorOf(model, ref("node", "missing"))).toBeNull();
   });
 });
 
 describe("document-wide identity and ownership", () => {
-  const other = buildModel(shaped({}, 14, "second"), "second");
+  const other = shaped({}, 14, "second");
 
   it("parses against the model schema", () => {
     expect(modelSchema.safeParse(model).success).toBe(true);
     expect(modelSchema.safeParse(other).success).toBe(true);
   });
   it("keeps ids unique across kinds within a model", () => {
-    const all = (["node", "surface", "object"] as const).flatMap((kind) =>
+    const all = (["node", "surface", "mesh"] as const).flatMap((kind) =>
       ids(listElements(model, kind)),
     );
     expect(new Set(all).size).toBe(all.length);
   });
-  it("gives two models built with different object ids no id in common", () => {
+  it("gives two models built with different mesh ids no id in common", () => {
     const all = (h: typeof model) =>
-      (["node", "surface", "object"] as const).flatMap((kind) =>
+      (["node", "surface", "mesh"] as const).flatMap((kind) =>
         ids(listElements(h, kind)),
       );
     const first = new Set(all(model));
     for (const id of all(other)) expect(first.has(id)).toBe(false);
-    expect(ids(listElements(other, "object"))).toEqual(["second"]);
+    expect(ids(listElements(other, "mesh"))).toEqual(["second"]);
   });
-  it("names the owning object on every node and face", () => {
+  it("names the owning mesh on every node and face", () => {
     for (const element of [...model.nodes, ...model.faces])
-      expect(element.objectId).toBe(PRIMARY_BODY_ID);
+      expect(element.mesh).toBe(PRIMARY_BODY_ID);
     for (const element of [...other.nodes, ...other.faces])
-      expect(element.objectId).toBe("second");
+      expect(element.mesh).toBe("second");
   });
-  it("points mirrors and edges at elements of the same object", () => {
+  it("points mirrors and face nodes at elements of the same mesh", () => {
     const nodeIds = new Set(other.nodes.map((n) => n.id));
     for (const node of other.nodes)
       if (node.mirror) expect(nodeIds.has(node.mirror)).toBe(true);
     for (const face of other.faces)
-      for (const id of face.edge) expect(nodeIds.has(id)).toBe(true);
+      for (const id of face.nodes) expect(nodeIds.has(id)).toBe(true);
     const twin = mirrorOf(other, ref("surface", other.faces[0].id));
     expect(twin).toEqual(ref("surface", other.faces[9].id));
   });
-  it("hits the object that owns the face, not the first object", () => {
-    const both = {
+  it("hits the mesh that owns the face, not the first mesh", () => {
+    const both: Model = {
+      parts: [...model.parts, ...other.parts],
       nodes: [...model.nodes, ...other.nodes],
       faces: [...model.faces, ...other.faces],
-      objects: [...model.objects, ...other.objects],
+      panels: [],
     };
-    expect(hitTestElement(both, { x: 0, y: 5 }, "object", 1)).toEqual(
-      ref("object", "second"),
+    expect(validateModel(both).valid).toBe(true);
+    expect(hitTestElement(both, { x: 0, y: 5 }, "mesh", 1)).toEqual(
+      ref("mesh", "second"),
     );
   });
-  it("does not resolve an object hit whose owner is not in the model", () => {
+  it("does not resolve a mesh hit whose owner is not in the model", () => {
     expect(
-      hitTestElement({ ...model, objects: [] }, { x: 0, y: 5 }, "object", 1),
+      hitTestElement({ ...model, parts: [] }, { x: 0, y: 5 }, "mesh", 1),
     ).toBeNull();
   });
 });
@@ -534,7 +539,7 @@ describe("document-wide identity and ownership", () => {
 describe("mirror geometry", () => {
   it("pairs every node reciprocally and reflects it across x = 0", () => {
     for (const width of [MIRROR_X_MIN, 14, X_MAX]) {
-      const h = buildModel(shaped({ "body/spine": 3 }, width));
+      const h = shaped({ "body/spine": 3 }, width);
       const byId = new Map(h.nodes.map((n) => [n.id, n]));
       for (const node of h.nodes) {
         const twinRef = mirrorOf(h, ref("node", node.id));
@@ -585,9 +590,10 @@ describe("hit-testing edge cases", () => {
     const covered = model.faces[0];
     const top = { ...covered, id: "overlapping-face" };
     const overlapping = { ...model, faces: [covered, top] };
-    expect(
-      hitTestElement(overlapping, faceCentroid(covered), "surface", 1),
-    ).toEqual(ref("surface", top.id));
+    const [centre] = resolveFaces(model).map(faceCentroid);
+    expect(hitTestElement(overlapping, centre, "surface", 1)).toEqual(
+      ref("surface", top.id),
+    );
     expect(listElements(overlapping, "surface")).toEqual([
       ref("surface", covered.id),
       ref("surface", top.id),
@@ -596,11 +602,11 @@ describe("hit-testing edge cases", () => {
   it("finds nothing without faces", () => {
     const bare = { ...model, faces: [] };
     expect(hitTestElement(bare, { x: 0, y: 5 }, "surface", 1)).toBeNull();
-    expect(hitTestElement(bare, { x: 0, y: 5 }, "object", 1)).toBeNull();
+    expect(hitTestElement(bare, { x: 0, y: 5 }, "mesh", 1)).toBeNull();
   });
-  it("finds no object when the model has none", () => {
-    const bare = { ...model, objects: [] };
-    expect(hitTestElement(bare, { x: 0, y: 5 }, "object", 1)).toBeNull();
+  it("finds no mesh when the model has none", () => {
+    const bare = { ...model, parts: [] };
+    expect(hitTestElement(bare, { x: 0, y: 5 }, "mesh", 1)).toBeNull();
   });
   it("picks no node for a zero, negative or NaN tolerance", () => {
     const onNose = { x: 0, y: -24 };
@@ -613,27 +619,41 @@ describe("hit-testing edge cases", () => {
   });
 });
 
-describe("placed cockpit object selection", () => {
+describe("placed cockpit mesh selection", () => {
   const cockpit = {
+    kind: "cockpit" as const,
     id: "cockpit",
-    cockpit: { ship: "fighter" as const, x: 0, y: 18 },
+    name: "Cockpit",
+    cockpit: "aegis" as const,
+    x: 0,
+    y: 18,
   };
-  const withCockpit = { ...model, objects: [...model.objects, cockpit] };
+  const withCockpit = { ...model, parts: [...model.parts, cockpit] };
+  it("can pick only mesh bodies underneath a cockpit", () => {
+    expect(
+      hitTestElement(withCockpit, { x: 0, y: 18 }, "mesh", 1, undefined, true),
+    ).toEqual(ref("mesh", "body"));
+    const cockpitOnly = { ...withCockpit, faces: [] };
+    expect(
+      hitTestElement(cockpitOnly, { x: 0, y: 18 }, "mesh", 1, undefined, true),
+    ).toBeNull();
+  });
   it("picks production silhouette above the body but misses its empty bounding corner", () => {
     expect(modelSchema.safeParse(withCockpit).success).toBe(true);
-    // Gold trim extends 0.175 units beyond the fighter glass polygon.
-    expect(hitTestElement(withCockpit, { x: 3.1, y: 3 }, "object", 1)).toEqual(
-      ref("object", "cockpit"),
+    expect(validateModel(withCockpit).valid).toBe(true);
+    // Gold trim extends beyond the Aegis glass polygon.
+    expect(hitTestElement(withCockpit, { x: 3.1, y: 18 }, "mesh", 1)).toEqual(
+      ref("mesh", "cockpit"),
     );
-    expect(hitTestElement(withCockpit, { x: 0, y: 0 }, "object", 1)).toEqual(
-      ref("object", "cockpit"),
+    expect(hitTestElement(withCockpit, { x: 0, y: 18 }, "mesh", 1)).toEqual(
+      ref("mesh", "cockpit"),
     );
-    expect(
-      hitTestElement(withCockpit, { x: 2.9, y: -7.9 }, "object", 1),
-    ).toEqual(ref("object", "body"));
-    expect(listElements(withCockpit, "object")).toEqual([
-      ref("object", "body"),
-      ref("object", "cockpit"),
+    expect(hitTestElement(withCockpit, { x: 2.9, y: 10 }, "mesh", 1)).toEqual(
+      ref("mesh", "body"),
+    );
+    expect(listElements(withCockpit, "mesh")).toEqual([
+      ref("mesh", "body"),
+      ref("mesh", "cockpit"),
     ]);
   });
 });

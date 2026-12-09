@@ -1,0 +1,136 @@
+---
+/** Static to-scale specimen: the two game ships, the first Mk.2 draft and the amended draft at the Fighter's width, noses level. */
+const views = [
+  { zoom: 7, label: "Enlarged, 4.55 pixels per hull unit" },
+  { zoom: 1, label: "Flight scale, 0.65 pixels per hull unit" },
+] as const;
+---
+
+<div class="specimen" data-four-ships-specimen>
+  {views.map((view) => (
+    <figure>
+      <canvas
+        data-zoom={view.zoom}
+        aria-label={`Left to right, bow up at one scale with noses level: the Fighter, the A/H-K Mk.1, the first Mk.2 draft and the amended Mk.2 draft at the Fighter's width. ${view.label}.`}
+      />
+      <figcaption>{view.label}</figcaption>
+    </figure>
+  ))}
+</div>
+
+<script>
+import { FIGHTER_MK1_DRAWING } from "@void-drift/core";
+import {
+  AHK_LOADOUT,
+  BUILD_FLIGHT_SCALE,
+  drawBuild,
+  FIGHTER,
+  starterLoadout,
+} from "@void-drift/mode-a";
+
+const MEDIA = "/studies/advance-fighter-mk2-2026-12-07/";
+/** ShipCAD viewBoxes: +x starboard, -y forward, one unit drawn as one hull unit. */
+const DRAFTS = [
+  {
+    label: "Mk.2 first draft",
+    src: `${MEDIA}01-shipcad-draft.svg`,
+    left: -20.8125,
+    width: 41.625,
+    length: 76.5625,
+  },
+  {
+    label: "Mk.2 amended, at the Fighter's width",
+    src: `${MEDIA}02-2-mk2-fighter-width.svg`,
+    left: -20,
+    width: 40,
+    length: 76.6337,
+  },
+];
+/** Layout in hull units: bow up, one column per ship, noses on one line. */
+const COLUMN = 52;
+const MARGIN = 12;
+const LONGEST = 76.6337;
+/** The A/H-K Mk.1's origin is the middle of its 62-unit draft, scaled to Fighter width. */
+const AHK_BOW = (31 * 2 * FIGHTER.width) / 56.5;
+
+function load(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = src;
+  });
+}
+
+const images = await Promise.all(DRAFTS.map((draft) => load(draft.src)));
+const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+
+for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
+  "[data-four-ships-specimen] canvas",
+)) {
+  const style = getComputedStyle(canvas);
+  const zoom = Number(canvas.dataset.zoom);
+  const s = BUILD_FLIGHT_SCALE * zoom; // pixels per hull unit
+  const width = Math.round(4 * COLUMN * s);
+  const height = Math.round((LONGEST + 2 * MARGIN) * s);
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) continue;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const centre = (column: number) => (column + 0.5) * COLUMN * s;
+  const nose = MARGIN * s;
+
+  // A game ship's origin sits its bow distance below the nose line.
+  drawBuild(
+    ctx,
+    starterLoadout("fighter"),
+    centre(0),
+    nose + FIGHTER_MK1_DRAWING.hull[0][0] * s,
+    -Math.PI / 2,
+    s,
+  );
+  drawBuild(ctx, AHK_LOADOUT, centre(1), nose + AHK_BOW * s, -Math.PI / 2, s);
+  DRAFTS.forEach((draft, i) => {
+    ctx.drawImage(
+      images[i],
+      centre(2 + i) + draft.left * s,
+      nose,
+      draft.width * s,
+      draft.length * s,
+    );
+  });
+
+  if (zoom > 1) {
+    ctx.fillStyle = style.getPropertyValue("--color-text-muted");
+    ctx.font = `12px ${style.fontFamily}`;
+    ctx.textAlign = "center";
+    const labels = ["Fighter", "A/H-K Mk.1", ...DRAFTS.map((d) => d.label)];
+    labels.forEach((text, i) => {
+      ctx.fillText(text, centre(i), height - 4);
+    });
+  }
+}
+</script>
+
+<style>
+.specimen {
+  display: grid;
+  gap: var(--spacing-md);
+  margin-block: var(--spacing-lg);
+  justify-items: start;
+}
+figure {
+  margin: 0;
+}
+canvas {
+  display: block;
+  background: var(--color-void);
+  border: var(--flight-border);
+}
+figcaption {
+  margin-top: var(--spacing-xs);
+}
+</style>

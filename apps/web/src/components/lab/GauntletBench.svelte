@@ -5,6 +5,7 @@ import {
   FlightFx,
   type FlightLayerCanvases,
   type FlightLayerContexts,
+  isLiveGauntletActor,
   resizeFlightLayers,
   Simulation,
   STEP,
@@ -30,7 +31,7 @@ let canvases = $state<FlightLayerCanvases>({});
 let hull = $state(100);
 type EnemyReadout = Pick<
   Simulation["opponents"][number],
-  "id" | "objective" | "lifecycle"
+  "id" | "kind" | "objective" | "lifecycle"
 > & {
   hull: number;
   energy: number;
@@ -41,6 +42,7 @@ let opponentCount = $state(0);
 let elapsed = $state(0);
 let result = $state("FIGHTING");
 let pilotPlan = $state<Simulation["opponentPlan"]>(null);
+let pilotId = $state("");
 let ticks = $state(0);
 let rendered = $state(false);
 let x = $state(0);
@@ -85,13 +87,12 @@ onMount(() => {
     opponentCount = sim.opponents.length;
     elapsed = 0;
     result = "FIGHTING";
-    pilotPlan = sim.opponentPlan;
+    pilotPlan = null;
+    pilotId = "";
     ticks = 0;
     x = sim.ship.pos.x;
     y = sim.ship.pos.y;
-    const living = sim.opponents.filter(
-      (actor) => actor.lifecycle !== "destroyed",
-    );
+    const living = sim.opponents.filter(isLiveGauntletActor);
     range = living.length
       ? Math.min(
           ...living.map((actor) =>
@@ -138,9 +139,7 @@ onMount(() => {
         accumulated -= STEP;
       }
     } else accumulated = 0;
-    const living = sim.opponents.filter(
-      (actor) => actor.lifecycle !== "destroyed",
-    );
+    const living = sim.opponents.filter(isLiveGauntletActor);
     const ships = [sim.ship, ...living.map((actor) => actor.ship)];
     const centerX =
       ships.reduce((sum, ship) => sum + ship.pos.x, 0) / ships.length;
@@ -161,6 +160,7 @@ onMount(() => {
     hull = sim.state.resources.hull;
     enemyRoster = sim.opponents.map((actor) => ({
       id: actor.id,
+      kind: actor.kind,
       hull: actor.resources.hull,
       energy: actor.resources.power,
       capacity: actor.stats.capacity,
@@ -174,9 +174,11 @@ onMount(() => {
       : "FIGHTING";
     simStatus = sim.state.status;
     const displayedPilot = sim.opponents.findIndex(
-      (actor) => actor.lifecycle === "active",
+      (actor, index) =>
+        actor.lifecycle === "active" && sim.opponentPlans[index] != null,
     );
     pilotPlan = sim.opponentPlans[displayedPilot] ?? null;
+    pilotId = sim.opponents[displayedPilot]?.id ?? "";
     ticks = sim.ticks;
     x = sim.ship.pos.x;
     y = sim.ship.pos.y;
@@ -221,7 +223,7 @@ onMount(() => {
   <header>
     <div>
       <p class="eyebrow">PRODUCTION SIMULATION · UNRANKED</p>
-      <h1>Gauntlet · Scout roster</h1>
+      <h1>Gauntlet · Production roster</h1>
       <p>Move with A/D or ←/→. Arrived enemies pilot and fire automatically.</p>
     </div>
     <button type="button" class="btn btn-normal" onclick={resetEncounter}>
@@ -236,7 +238,7 @@ onMount(() => {
         cameraY={skyY}
         width={(WIDTH / HEIGHT) * 1080}
         bind:canvases
-        label="Player Scout and hostile Scout roster"
+        label="Player Scout and Gauntlet opponents"
       />
     </section>
     <aside aria-label="Encounter status">
@@ -247,7 +249,10 @@ onMount(() => {
         <h2>ARRIVED ENEMIES</h2>
         {#each enemyRoster as enemy (enemy.id)}
           <p data-enemy-id={enemy.id} data-lifecycle={enemy.lifecycle}>
-            <span>{enemy.id} · {enemy.lifecycle.toUpperCase()}</span>
+            <span
+              >{enemy.kind === "ahk-mk1" ? "A/H-K Mk.1" : "Scout"}
+              · {enemy.id} · {enemy.lifecycle.toUpperCase()}</span
+            >
             <strong
               >{enemy.hull.toFixed(0)}% hull ·
               {enemy.energy.toFixed(0)}/{enemy.capacity.toFixed(0)}
@@ -257,8 +262,8 @@ onMount(() => {
         {/each}
       </section>
       {#if pilotPlan}
-        <section class="pilot-plan" aria-label="Pirate pilot plan">
-          <h2>PILOT COMMAND</h2>
+        <section class="pilot-plan" aria-label="Opponent pilot plan">
+          <h2>PILOT COMMAND · {pilotId}</h2>
           <strong>
             {pilotPlan.command.leftThruster && pilotPlan.command.rightThruster
               ? "BURN BOTH"

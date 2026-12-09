@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -48 40 73">
+  <title>Mk.1 Fighter</title>
+  <polygon points="0,3 0,-48 -20,18" fill="#c8f4f0" />
+  <polygon points="0,3 -20,18 -17,25" fill="#83c7d0" />
+  <polygon points="0,3 -17,25 0,19" fill="#437e99" />
+  <polygon points="0,3 0,19 17,25" fill="#264d6b" />
+  <polygon points="0,3 17,25 20,18" fill="#365d79" />
+  <polygon points="0,3 20,18 0,-48" fill="#6193a9" />
+  <polygon points="0,-38 -4,15 0,21 4,15" fill="#a2d8df" />
+  <polygon points="0,-38 0,21 4,15" fill="#51869e" />
+</svg>

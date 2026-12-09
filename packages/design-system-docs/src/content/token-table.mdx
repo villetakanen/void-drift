@@ -1,0 +1,45 @@
+---
+title: "TokenTable"
+purpose: "Compare token names, values and descriptions in a table."
+source: "production"
+order: 25
+category: "Helpers"
+defines:
+  - "packages/design-system-docs/src/components/TokenTable.astro"
+spec: "docs/specs/design-system/token-table/spec.md#blueprint"
+---
+
+import TokenTable from "../components/TokenTable.astro";
+import ComponentFrame from "../components/ComponentFrame.svelte";
+
+# TokenTable
+
+TokenTable brings token names, values and descriptions together for comparison. Supply the displayed values and descriptions as rows; the table does not resolve custom properties.
+
+<ComponentFrame fit>
+  <TokenTable rows={[
+    { token: "--font-family-ui", value: '"B612 Mono", ui-monospace, SFMono-Regular, Consolas, monospace', description: "Table and token/value text." },
+    { token: "--font-size-label", value: "0.875rem", description: "Table text size." },
+    { token: "--spacing-sm", value: "8px", description: "Cell padding." },
+    { token: "--color-border", value: "lch(100% 0 0 / 0.141)", description: "Cell dividers and frame border." },
+    { token: "--color-text-muted", value: "lch(56.7% 0 0)", description: "Headings and token/value text." },
+    { token: "--font-weight-regular", value: "400", description: "Column heading weight." },
+    { token: "--font-family-prose", value: '"Noto Sans", system-ui, sans-serif', description: "Description text." },
+    { token: "--line-height-prose", value: "1.65", description: "Description line height." },
+  ]} />
+</ComponentFrame>
+
+## Usage
+
+Every component's Design System reference is expected to use TokenTable to document the tokens it consumes. Import the helper and pass an array of `token`, `value` and `description` strings. Keep the supplied values in step with their source tokens.
+
+```mdx
+import TokenTable from "../components/TokenTable.astro";
+import ComponentFrame from "../components/ComponentFrame.svelte";
+
+<ComponentFrame fit>
+  <TokenTable rows={[
+    { token: "--font-size-label", value: "0.875rem", description: "Table text size." },
+  ]} />
+</ComponentFrame>
+```

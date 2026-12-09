@@ -1,6 +1,7 @@
 import { type FxPass, paintBeam } from "@void-drift/core";
 import { DRONE_NOZZLE } from "./drone-art";
 import { DRONE_WAVE_SECONDS, droneWaveRadius } from "./drone-flight";
+import { isLiveGauntletActor } from "./gauntlet";
 import { LIGHT_ION_BEAM, PARTS } from "./schemas/loadout";
 import type { Simulation } from "./simulation";
 
@@ -296,7 +297,7 @@ export class DroneLight {
           sim.ship.radius,
         );
         for (const actor of sim.opponents) {
-          if (actor.lifecycle !== "destroyed")
+          if (isLiveGauntletActor(actor))
             lightHullFace(
               ctx,
               pass,

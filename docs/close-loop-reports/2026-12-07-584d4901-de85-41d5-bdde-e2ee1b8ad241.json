@@ -1,0 +1,50 @@
+{
+  "schema_version": 2,
+  "run_id": "584d4901-de85-41d5-bdde-e2ee1b8ad241",
+  "recorded_at": "2026-12-07T14:00:00Z",
+  "loop": "Lab movement comparison table: shorter column headers, Flip/Warp values, row notes moved to linked footnotes, footnotes pruned (branch feat/hk-mk-1)",
+  "worked": [
+    "Keeping the footnote texts and per-row markers in the data module let the unit test assert them and kept the page markup thin.",
+    "Checking the rendered table in the Lab at 1440px after each round caught nothing broken and confirmed every marker resolves to a footnote.",
+    "Delegating each spec amendment to spec-writer in the background while verifying the page kept the rounds short; its reports listed doubts I could act on (stale page text, test title, unused CSS).",
+    "Stating plainly after each round that the amended spec blocks the commit until re-verified."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The first footnotes I wrote were long and included detail (what each body flies on, 'comparison only') that the human then called waste and asked to prune.",
+      "effect": "One extra round on the page and a third spec amendment that removed requirements the second amendment had just added.",
+      "interpretation": "Suspected: I read 'a bit more descriptive and longer' as licence for multi-sentence footnotes. Uncertain how long the human intended."
+    },
+    {
+      "area": "project",
+      "observation": "Each wording round on a Lab table needed a spec amendment because the spec pins column labels, footnote content and scenario wording.",
+      "effect": "Three spec-writer runs and three changes to the spec's generated stamp for one small page change; the verified entry now predates all of them.",
+      "interpretation": "Suspected: the spec specifies presentation wording closely for a Lab page. Whether that level of detail is wanted is the human's call."
+    },
+    {
+      "area": "context",
+      "observation": "The label 'IonC' was given by the human without an expansion; neither I nor spec-writer could find it in the codebase, and it resembles the Light Ion Cannon weapon name.",
+      "effect": "The page and spec use the label unexplained. No rework so far.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The page decides the 'different arrangement' footnote from the default loadout's Light ion count, while the spec states it in terms of production fitting rules.",
+      "effect": "None today; the two agree for the current fleet. Reported to the human, not changed.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "Running vitest through the web package filter failed at startup on a project path (apps/web/packages/ship-cad); running it from the workspace root worked. Sandboxed pnpm also prints repeated certificate trust-settings errors.",
+      "effect": "One failed test invocation and noisier output that once hid the test result until I filtered it.",
+      "interpretation": "Suspected: the vitest projects config resolves relative to the workspace root. Not investigated."
+    },
+    {
+      "area": "harness",
+      "observation": "I wrote a <Mark> component into the Astro page that did not exist, which produced a 500 until I inlined the markup.",
+      "effect": "One broken intermediate page state, fixed before verification.",
+      "interpretation": "My own slip in a scripted multi-edit; no project cause."
+    }
+  ]
+}

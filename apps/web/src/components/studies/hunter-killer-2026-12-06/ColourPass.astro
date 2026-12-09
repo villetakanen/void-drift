@@ -1,0 +1,106 @@
+---
+/** Three treatments of the dark meshes, each with every part fitted. */
+const treatments = [
+  {
+    id: "gunmetal",
+    label: "Gunmetal: the Weapon ramp at the draft’s stops",
+    dark: ["weapon", 0],
+  },
+  {
+    id: "yellow",
+    label: "Yellow: the Equipment ramp at the draft’s stops",
+    dark: ["equipment", 0],
+  },
+  {
+    id: "mk2",
+    label: "ADVmk.2, three stops darker, as selected in 02.1",
+    dark: ["adv-mk2", -3],
+  },
+] as const;
+---
+
+<div class="pass" data-hunter-killer-colour-pass>
+  {treatments.map((treatment) => (
+    <figure>
+      <canvas
+        data-dark={JSON.stringify(treatment.dark)}
+        aria-label={`Hunter-Killer with every part fitted, dark meshes in ${treatment.label}, at 16×, 8×, 4×, 2× and 1×`}
+      />
+      <figcaption>{treatment.label}</figcaption>
+    </figure>
+  ))}
+</div>
+
+<script>
+import { BUILD_FLIGHT_SCALE, drawStabilizerSlits } from "@void-drift/mode-a";
+import {
+  drawFittedHull,
+  SELECTED_COLOURING,
+  SELECTED_STABILIZERS,
+  slotsFor,
+} from "./hull";
+
+// The Flight scene's zoom levels and one above: a world unit spans half the
+// magnification in CSS pixels.
+const ZOOMS = [16, 8, 4, 2, 1];
+const HEIGHT = 300;
+const GAP = 32;
+/** World units a cell allows for the ship and its engines. */
+const SPAN = 36;
+const slots = slotsFor("ion");
+const outlets = SELECTED_STABILIZERS.map((pair) => {
+  const angle = (pair.angle * Math.PI) / 180;
+  return { ...pair, fx: -Math.cos(angle), fy: Math.sin(angle) };
+});
+const cells = ZOOMS.map((zoom) => ({ zoom, size: (SPAN * zoom) / 2 }));
+const WIDTH = cells.reduce((sum, cell) => sum + cell.size + GAP, GAP);
+
+for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
+  "[data-hunter-killer-colour-pass] canvas",
+)) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) continue;
+  const dark = JSON.parse(canvas.dataset.dark ?? "[]");
+  const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+  canvas.width = WIDTH * dpr;
+  canvas.height = HEIGHT * dpr;
+  canvas.style.width = `${WIDTH}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let x = GAP;
+  for (const { zoom, size } of cells) {
+    ctx.save();
+    // The engines run out past the stern, so the hull sits above centre.
+    ctx.translate(x + size / 2, HEIGHT / 2 - zoom);
+    ctx.rotate(-Math.PI / 2);
+    const scale = (BUILD_FLIGHT_SCALE * zoom) / 2;
+    ctx.scale(scale, scale);
+    drawFittedHull(ctx, slots, {
+      colouring: { hull: SELECTED_COLOURING.hull, dark },
+    });
+    for (const outlet of outlets) drawStabilizerSlits(ctx, outlet);
+    ctx.restore();
+    x += size + GAP;
+  }
+}
+</script>
+
+<style>
+.pass {
+  display: grid;
+  gap: var(--spacing-md);
+  margin-block: var(--spacing-lg);
+}
+figure {
+  margin: 0;
+}
+canvas {
+  display: block;
+  height: 300px;
+  max-width: 100%;
+  background: var(--color-void);
+  border: var(--flight-border);
+}
+figcaption {
+  margin-top: var(--spacing-xs);
+}
+</style>

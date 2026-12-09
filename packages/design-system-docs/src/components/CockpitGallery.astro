@@ -1,0 +1,86 @@
+---
+import { COCKPIT_LIST, toCockpitSvgStamp } from "./cockpit-catalog";
+
+interface Props {
+  duplicate?: boolean;
+}
+const { duplicate = false } = Astro.props;
+const stamps = [
+  toCockpitSvgStamp("aegis", { x: -6, instanceId: "gallery-left" }),
+  toCockpitSvgStamp("aegis", { x: 6, instanceId: "gallery-right" }),
+];
+const stampMarkup = `<defs>${stamps.map((stamp) => stamp.defs).join("")}</defs>${stamps.map((stamp) => stamp.group).join("")}`;
+const gallerySvg = (cockpit: (typeof COCKPIT_LIST)[number], scale: number) => {
+  const stamp = toCockpitSvgStamp(cockpit.id, {
+    instanceId: `gallery-${cockpit.id}-${scale}`,
+  });
+  const { x, y, width, height } = cockpit.viewBox;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width * scale}" height="${height * scale}"><defs>${stamp.defs}</defs>${stamp.group}</svg>`;
+};
+---
+
+{duplicate ? (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="-11 -10 22 20"
+    width="176"
+    height="160"
+    aria-label="Two Advance visor Mk.1 stamps"
+    set:html={stampMarkup}
+  ></svg>
+) : (
+  <div class="gallery">
+    {COCKPIT_LIST.map((cockpit) => (
+      <>
+        <figure>
+          <h3>{cockpit.name}</h3>
+          <div class="samples">
+            {[8, 0.65].map((scale) => (
+              <div>
+                <div class="sample" set:html={gallerySvg(cockpit, scale)}></div>
+                <small>{scale}×</small>
+              </div>
+            ))}
+          </div>
+          <figcaption>
+            {cockpit.referenceShips.length
+              ? `${cockpit.referenceShips.join(", ")} · `
+              : ""}
+            {cockpit.dimensions.length} × {cockpit.dimensions.width}
+          </figcaption>
+        </figure>
+      </>
+    ))}
+  </div>
+)}
+<style>
+.gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xl);
+}
+figure {
+  margin: 0;
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  min-width: 180px;
+}
+.samples {
+  display: flex;
+  gap: var(--spacing-lg);
+  align-items: end;
+  min-height: 180px;
+}
+.samples > div {
+  display: grid;
+  gap: var(--spacing-sm);
+  justify-items: center;
+}
+.sample :global(svg) {
+  display: block;
+}
+small,
+figcaption {
+  color: var(--color-text-muted);
+}
+</style>

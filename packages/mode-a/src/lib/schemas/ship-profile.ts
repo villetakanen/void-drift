@@ -4,6 +4,7 @@ export const ShipProfileIdSchema = z.enum([
   "wasp",
   "scout",
   "fighter",
+  "fighter-mk2",
   "corvette",
   "fiddler",
 ]);
@@ -18,9 +19,9 @@ export const ShipProfileSchema = z.object({
   tint: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
 });
 
-export const ShipProfilesSchema = z.array(ShipProfileSchema).length(5);
+export const ShipProfilesSchema = z.array(ShipProfileSchema).length(6);
 
-/** Display identity: the short name is the id; the long name is the full designation. */
+/** Display identity is independent of the roster id. */
 export const ShipIdentitySchema = z
   .object({
     shortName: z.string().min(1),
@@ -34,21 +35,11 @@ export const ShipIdentitiesSchema = z
     wasp: ShipIdentitySchema,
     scout: ShipIdentitySchema,
     fighter: ShipIdentitySchema,
+    "fighter-mk2": ShipIdentitySchema,
     corvette: ShipIdentitySchema,
     fiddler: ShipIdentitySchema,
   })
-  .strict()
-  .superRefine((ships, ctx) => {
-    for (const [id, ship] of Object.entries(ships)) {
-      if (ship.shortName.toLowerCase() !== id) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: [id, "shortName"],
-          message: "A ship's short name must be its id",
-        });
-      }
-    }
-  });
+  .strict();
 
 export type ShipProfileId = z.infer<typeof ShipProfileIdSchema>;
 export type ShipProfile = z.infer<typeof ShipProfileSchema>;

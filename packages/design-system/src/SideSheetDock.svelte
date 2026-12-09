@@ -31,6 +31,13 @@ let entries = $derived(
     return { sheet, state, panelId: `${uid}-${encodeURIComponent(sheet.id)}` };
   }),
 );
+export function isRestoreFocused(id: string) {
+  return states.get(id)?.restore === document.activeElement;
+}
+export function restore(id: string) {
+  const state = states.get(id);
+  if (state) state.open = true;
+}
 function setOpen(state: SheetState, open: boolean) {
   state.open = open;
   tick().then(() => {
@@ -39,7 +46,7 @@ function setOpen(state: SheetState, open: boolean) {
 }
 </script>
 <div class="dock">
-  {#each entries as { sheet, state, panelId } (sheet.id)}
+  {#each [...entries].reverse() as { sheet, state, panelId } (sheet.id)}
     <div
       class="dock-sheet"
       hidden={!state.open}
@@ -60,7 +67,7 @@ function setOpen(state: SheetState, open: boolean) {
   {/each}
   {#if entries.some(({ state }) => !state.open)}
     <div class="toolbar">
-      {#each [...entries].reverse() as { sheet, state, panelId } (sheet.id)}
+      {#each entries as { sheet, state, panelId } (sheet.id)}
         {#if !state.open}
           <SideSheetRestore
             id={panelId}

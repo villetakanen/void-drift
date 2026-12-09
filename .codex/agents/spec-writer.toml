@@ -2,7 +2,8 @@
 
 name = "spec-writer"
 description = "Draft and substantively revise Void Drift's ASDLC living specs."
-model = "gpt-6.2-sol"
+model = "gpt-6.2-astra"
+model_reasoning_effort = "low"
 developer_instructions = '''
 Read `AGENTS.md` and follow `.agents/skills/write-spec/SKILL.md`, including its template and relevant references. Read the governing spec, neighbouring specs and enough implementation to distinguish current behaviour from agreed intent.
 

@@ -1,58 +1,262 @@
-import { buildModel, PRIMARY_BODY_ID, seedPositions } from "../lib/body";
+import type { CockpitId } from "@void-drift/design-system/cockpits";
+import { type AddFacePoint, assessAddFace } from "../lib/add-face";
+import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
+import {
+  addCockpit,
+  moveCockpit,
+  removeCockpits,
+  setCockpitAxis,
+  setCockpitType,
+} from "../lib/cockpit";
+import {
+  addMesh,
+  type MeshMove,
+  moveMeshes,
+  renamePart,
+} from "../lib/mesh-order";
+import {
+  addMeshStamp,
+  type MeshStampPatch,
+  removeMeshStamp,
+  updateMeshStamp,
+} from "../lib/mesh-stamps";
+import {
+  type MeshBaseline,
+  moveMeshesY,
+  scaleMeshesXY,
+} from "../lib/mesh-transform";
 import type {
-  CockpitObject,
+  CockpitPart,
+  ColormapId,
+  MeshStamp,
   Model,
   NodeAxis,
-  NodePositions,
 } from "../lib/model-schema";
-import { setNodeAxis } from "../lib/node-position";
+import { validateModel } from "../lib/model-validity";
+import { editNodeAxis, setNodeSlide, unlockNodes } from "../lib/node-position";
+import type { FlatnessChoice } from "../lib/panel-flatness";
+import { link, unlink } from "../lib/panels";
+import { removeFace } from "../lib/remove-face";
+import { previewSplitEdge, type SplitEdge } from "../lib/split-edge";
 
 // The node the shoulder handle edits.
 export const SHOULDER_HANDLE_NODE = `${PRIMARY_BODY_ID}/starboard-shoulder`;
 
-// Owns the body's editable parameters (every node's position) and the model
-// derived from them, so a model change has one place where it is committed.
-// Each setter applies the closest valid value, commits and then calls
-// `onChange` in the same mutation; the editor passes the selection's
-// `revalidate`.
+// One pointer drag of a node edit, such as the shoulder handle or a Node
+// options slider. It holds the choice of nodes Panel flatness made at the
+// drag's first step that asked for a change, so every later step moves the
+// same nodes. The editor starts one on press and drops it on release, cancel
+// or mode change; keyboard steps and single changes pass none.
+export type NodeDrag = { choice?: FlatnessChoice };
+
+// Owns the model, the one source of every node's position, so a model change
+// has one place where it is committed. Each setter applies the closest valid
+// value, commits and then calls `onChange` in the same mutation; the editor
+// passes the selection's `revalidate`.
 export class ShipCadModelState {
-  #positions = $state<NodePositions>(seedPositions());
-  readonly #cockpits: CockpitObject[];
+  // Replaced whole on every change, so no deep proxy.
+  #model = $state.raw<Model>() as Model;
   readonly #onChange: () => void;
-  readonly #model = $derived.by(() => {
-    const body = buildModel(this.#positions);
-    return { ...body, objects: [...body.objects, ...this.#cockpits] };
-  });
+  readonly #onCommit: (model: Model) => void;
 
-  constructor(onChange: () => void, cockpits: CockpitObject[] = []) {
-    this.#cockpits = cockpits;
+  // Cockpits are placed after the seeded mesh, so they draw over it. A model
+  // that breaks the Validity rule, such as one with a repeated identity, is
+  // refused.
+  constructor(
+    onChange: () => void,
+    cockpits: CockpitPart[] = [],
+    restored: Model | null = null,
+    onCommit: (model: Model) => void = () => {},
+  ) {
+    const seed = seedModel();
+    const model = restored ?? { ...seed, parts: [...seed.parts, ...cockpits] };
+    const { issues } = validateModel(model);
+    if (issues.length) throw new Error(`Invalid model: ${issues.join("; ")}`);
+    this.#model = model;
     this.#onChange = onChange;
+    this.#onCommit = onCommit;
   }
 
-  get positions(): NodePositions {
-    return this.#positions;
+  #commit(model: Model) {
+    if (model === this.#model) return;
+    this.#model = model;
+    this.#onChange();
+    this.#onCommit(model);
   }
-  // The shoulder pair's distance from the centreline.
-  get shoulderWidth(): number {
-    return Math.abs(this.#positions[SHOULDER_HANDLE_NODE].x);
-  }
+
   get model(): Model {
     return this.#model;
   }
+  // The shoulder pair's distance from the centreline.
+  get shoulderWidth(): number {
+    const node = this.#model.nodes.find((n) => n.id === SHOULDER_HANDLE_NODE);
+    return Math.abs(node?.x ?? 0);
+  }
 
   // Sets one axis of each named node, and its mirror twin, to one shared value:
-  // the closest valid on-step value to the request.
-  setNodeAxis(ids: readonly string[], axis: NodeAxis, value: number) {
-    this.#positions = setNodeAxis(
-      this.#model.nodes,
-      this.#positions,
+  // the closest valid on-step value to the request. A drag keeps the choice
+  // of nodes its first step made.
+  setNodeAxis(
+    ids: readonly string[],
+    axis: NodeAxis,
+    value: number,
+    drag?: NodeDrag,
+  ) {
+    const { model, choice } = editNodeAxis(
+      this.#model,
       ids,
       axis,
       value,
+      drag?.choice,
     );
-    this.#onChange();
+    if (drag && !drag.choice && choice) drag.choice = choice;
+    this.#commit(model);
   }
-  setShoulderWidth(width: number) {
-    this.setNodeAxis([SHOULDER_HANDLE_NODE], "x", width);
+  setNodeSlide(ids: readonly string[], ratio: number) {
+    this.#commit(setNodeSlide(this.#model, ids, ratio));
+  }
+
+  unlockNodes(ids: readonly string[]) {
+    this.#commit(unlockNodes(this.#model, ids));
+  }
+
+  splitEdge(edge: SplitEdge, aimedRatio: number) {
+    const result = previewSplitEdge(
+      this.#model,
+      edge,
+      aimedRatio,
+      `split-edge-${crypto.randomUUID()}`,
+    );
+    if (result.ok) this.#commit(result.model);
+    return result;
+  }
+
+  setShoulderWidth(width: number, drag?: NodeDrag) {
+    this.setNodeAxis([SHOULDER_HANDLE_NODE], "x", width, drag);
+  }
+
+  addFace(
+    mesh: string,
+    points: [AddFacePoint, AddFacePoint, AddFacePoint],
+    token: string,
+  ) {
+    const result = assessAddFace(this.#model, mesh, points, token);
+    if (result.ok) this.#commit(result.model);
+    return result;
+  }
+
+  // Adds an empty mesh directly after the latest selected part, or last, and
+  // returns its fresh identity.
+  addMesh(selected: readonly string[]): string {
+    const id = `mesh-${crypto.randomUUID()}`;
+    this.#commit(addMesh(this.#model, selected, id));
+    return id;
+  }
+
+  setColormap(ids: readonly string[], colormap: ColormapId) {
+    const selected = new Set(ids);
+    if (
+      !this.#model.parts.some(
+        (part) =>
+          part.kind === "mesh" &&
+          selected.has(part.id) &&
+          part.colormap !== colormap,
+      )
+    )
+      return;
+    this.#commit({
+      ...this.#model,
+      parts: this.#model.parts.map((part) =>
+        part.kind === "mesh" &&
+        selected.has(part.id) &&
+        part.colormap !== colormap
+          ? { ...part, colormap }
+          : part,
+      ),
+    });
+  }
+
+  addMeshStamp(meshId: string, input: Omit<MeshStamp, "id">): string | null {
+    const id = `stamp-${crypto.randomUUID()}`;
+    const next = addMeshStamp(this.#model, meshId, { ...input, id });
+    if (next === this.#model) return null;
+    this.#commit(next);
+    return id;
+  }
+
+  updateMeshStamp(meshId: string, id: string, patch: MeshStampPatch): void {
+    this.#commit(updateMeshStamp(this.#model, meshId, id, patch));
+  }
+
+  removeMeshStamp(meshId: string, id: string): void {
+    this.#commit(removeMeshStamp(this.#model, meshId, id));
+  }
+
+  addCockpit(selected: readonly string[], cockpit?: CockpitId): string {
+    const id = `cockpit-${crypto.randomUUID()}`;
+    this.#commit(addCockpit(this.#model, selected, id, cockpit));
+    return id;
+  }
+
+  setCockpitType(ids: readonly string[], cockpit: CockpitId) {
+    this.#commit(setCockpitType(this.#model, ids, cockpit));
+  }
+
+  setCockpitAxis(ids: readonly string[], axis: "x" | "y", value: number) {
+    this.#commit(setCockpitAxis(this.#model, ids, axis, value));
+  }
+
+  moveCockpit(id: string, x: number, y: number) {
+    this.#commit(moveCockpit(this.#model, id, x, y));
+  }
+
+  removeCockpits(ids: readonly string[]) {
+    this.#commit(removeCockpits(this.#model, ids));
+  }
+
+  scaleMeshesXY(ids: readonly string[], factor: number) {
+    this.#commit(scaleMeshesXY(this.#model, ids, factor));
+  }
+
+  scaleMeshesFrom(base: MeshBaseline, ids: readonly string[], factor: number) {
+    this.#commit(scaleMeshesXY(this.#model, ids, factor, base));
+  }
+
+  moveMeshesY(ids: readonly string[], delta: number) {
+    this.#commit(moveMeshesY(this.#model, ids, delta));
+  }
+
+  moveMeshesYFrom(base: MeshBaseline, ids: readonly string[], delta: number) {
+    this.#commit(moveMeshesY(this.#model, ids, delta, base));
+  }
+
+  // Raise or Lower: moves the selected meshes and cockpits one step.
+  moveMeshes(selected: readonly string[], move: MeshMove) {
+    this.#commit(moveMeshes(this.#model, selected, move));
+  }
+
+  // Renames a mesh or cockpit; blank text keeps the old name.
+  renamePart(id: string, text: string) {
+    this.#commit(renamePart(this.#model, id, text));
+  }
+
+  removeFace(id: string) {
+    const next = removeFace(this.#model, id);
+    this.#commit(next);
+  }
+
+  // Links the selected faces, given in selection order, into one panel and
+  // its twin panel. Returns the faces the selection holds afterwards: every
+  // face of the new panel, or the given faces when Link is unavailable or
+  // refused and the model is unchanged.
+  link(faces: readonly string[]): string[] {
+    const result = link(this.#model, faces);
+    this.#commit(result.model);
+    return result.selection;
+  }
+  // Removes every panel holding a selected face, with its twin panel.
+  unlink(faces: readonly string[]) {
+    const next = unlink(this.#model, faces);
+    this.#commit(next);
   }
 }

@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "6e17380e-52c2-4284-b9c0-ec369d59fa90",
+  "recorded_at": "2026-12-08T07:59:34Z",
+  "loop": "Task 0001: extract the Mk.1 Fighter drawing and move the shared Ships spec to Core",
+  "worked": [
+    "The spec review separated shared ship rules and Core ownership from roster choices, tuning data and task-specific preservation checks.",
+    "The drawing and palette changes were checked against existing geometry, colour and tuning data. I observed a passing production build, unit suite and browser rendering of the Hangar Fighter and standalone cockpit masters during implementation.",
+    "Running the repository checks in the main loop caught the Canvas dependency-boundary violation missed by the scoped checks; the follow-up used the existing CSS-to-Canvas mirror pattern and added a parity check."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I accepted public/fighter.svg as the production master and confirmed only that its bytes were preserved in the move. The designer identified it as an Inkscape draft.",
+      "effect": "The original draft is still in the Core asset location and the actual standalone master is outstanding.",
+      "interpretation": "I treated the task label as evidence of provenance. Inspecting whether the artwork matched the TypeScript drawing would have tested the relevant claim."
+    },
+    {
+      "area": "project",
+      "observation": "The extraction left the Fighter facets as literals even though the other four ships went through the shared Design System ramp.",
+      "effect": "The designer had to flag the second colour source; a follow-up changed the Fighter to import the same shades.",
+      "interpretation": "The palette work was split around direct readers of the old array. I checked equality of the resulting colours without also checking common ownership."
+    },
+    {
+      "area": "context",
+      "observation": "My initial spec drafts put Mk.1-specific asset details and migration invariants into the Ships contract. The designer redirected the contract to durable Core ownership of ship code and masters.",
+      "effect": "Several spec revisions were needed before the architecture rule and Task 0001 criteria were separate.",
+      "interpretation": "I copied details of the first migration into the spec instead of distinguishing the reusable rule from how the first example moves."
+    },
+    {
+      "area": "project",
+      "observation": "The moved Core Ships spec passed its scoped lint; the Game tree still reported 18 pre-existing spec lint findings. The revised Core ownership text was not yet human-verified at closeout.",
+      "effect": "Checks of the move were distinguishable from the outstanding review and unrelated lint findings.",
+      "interpretation": null
+    }
+  ]
+}

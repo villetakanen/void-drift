@@ -1,0 +1,48 @@
+---
+title: "Color Token"
+purpose: "Show a CSS custom property, its colour and value."
+source: "production"
+order: 24
+category: "Helpers"
+defines:
+  - "packages/design-system-docs/src/components/ColorToken.astro"
+spec: "docs/specs/design-system/color-token/spec.md#blueprint"
+---
+
+import ColorToken from "../components/ColorToken.astro";
+import TokenTable from "../components/TokenTable.astro";
+import ComponentFrame from "../components/ComponentFrame.svelte";
+
+# Color Token
+
+Color Token shows a swatch, its custom property name and a supplied display value.
+
+<ComponentFrame fit>
+  <div style={{ display: "flex", gap: "var(--spacing-sm)" }}>
+    <ColorToken name="--color-action" value="var(--color-brand)" />
+    <ColorToken name="--color-alert" value="var(--color-red)" />
+  </div>
+</ComponentFrame>
+
+```mdx
+import ColorToken from "../components/ColorToken.astro";
+import ComponentFrame from "../components/ComponentFrame.svelte";
+
+<ComponentFrame fit>
+  <div style={{ display: "flex", gap: "var(--spacing-sm)" }}>
+    <ColorToken name="--color-action" value="var(--color-brand)" />
+    <ColorToken name="--color-alert" value="var(--color-red)" />
+  </div>
+</ComponentFrame>
+```
+
+## Consumed tokens
+
+<TokenTable rows={[
+  { token: "--cut-size-sm", value: "6px", description: "Swatch corner cut." },
+  { token: "--spacing-xs", value: "4px", description: "Vertical spacing and 40-unit minimum width." },
+  { token: "--font-size-caption", value: "0.75rem", description: "Token name and value size." },
+  { token: "--spacing-lg", value: "32px", description: "Swatch height." },
+  { token: "--color-text-muted", value: "lch(56.7% 0 0)", description: "Value text colour." },
+  { token: "--color-border", value: "lch(100% 0 0 / 0.141)", description: "Swatch edge." },
+]} />

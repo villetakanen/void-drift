@@ -10,9 +10,10 @@ spec: "docs/specs/design-system/actions/spec.md#architecture"
 ---
 
 import LabActions from "../components/LabActions.svelte";
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 
 {/* Shared action states and live native/directional ActionGroup examples. */}
-<DesignSystemLayout title="Actions" wide>
-  <LabActions client:load />
-</DesignSystemLayout>
+# Actions
+
+Action controls issue commands and show their available, focused and disabled states.
+
+<LabActions client:load />

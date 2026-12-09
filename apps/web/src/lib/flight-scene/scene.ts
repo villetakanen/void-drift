@@ -405,6 +405,24 @@ export class FlightScene {
           : pass,
       );
     }
+    const drawShip = this.run.experimentRun?.drawShip;
+    if (drawShip)
+      passes = (passes ?? FLIGHT_PASSES).map((pass) =>
+        pass.id === "ship"
+          ? {
+              ...pass,
+              source: "Flight scene experiment: study hull",
+              draw: ({ sim }, ctx) => {
+                ctx.save();
+                ctx.translate(sim.ship.pos.x, sim.ship.pos.y);
+                ctx.rotate(sim.ship.rotation);
+                ctx.scale(BUILD_FLIGHT_SCALE, BUILD_FLIGHT_SCALE);
+                drawShip(ctx);
+                ctx.restore();
+              },
+            }
+          : pass,
+      );
     const extra = this.run.experimentRun?.passes;
     if (extra) passes = [...(passes ?? FLIGHT_PASSES), ...extra];
     drawGameField(this.frame(), this.background, { passes });

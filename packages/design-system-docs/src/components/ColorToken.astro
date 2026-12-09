@@ -1,0 +1,37 @@
+---
+interface Props {
+  name: string;
+  value: string;
+}
+
+const { name, value } = Astro.props;
+---
+
+<span class="color-token">
+  <span
+    class="swatch cut-surface"
+    style={`--_cut: var(--cut-size-sm); --_fill: var(${name})`}
+    aria-hidden="true"
+  ></span>
+  <code>{name}</code>
+  <code class="value">{value}</code>
+</span>
+
+<style>
+.color-token {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: calc(var(--spacing-xs) * 40);
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-caption);
+}
+
+.swatch {
+  width: 100%;
+  height: var(--spacing-lg);
+}
+
+.value {
+  color: var(--color-text-muted);
+}
+</style>

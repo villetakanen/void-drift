@@ -13,6 +13,7 @@ import {
   drawNonEngineFitting,
 } from "./build-renderer";
 import { DRONE_SEAT, drawDrone } from "./drone-art";
+import { isLiveGauntletActor } from "./gauntlet";
 import type { FlightFx } from "./gravity-fold-fx";
 import {
   drawPlasmaRifleCharge,
@@ -20,6 +21,7 @@ import {
 } from "./plasma-rifle-art";
 import type { SalvageSystem } from "./salvage";
 import { drawSalvage, drawSalvageApertures } from "./salvage-renderer";
+import { defaultLoadout } from "./schemas/loadout";
 import type { ShipProfileId } from "./schemas/ship-profile";
 import { type Simulation, STEP } from "./simulation";
 
@@ -113,6 +115,8 @@ export interface FlightFrame {
   fx: FlightFx;
   /** The stock ship drawn when the simulation carries no loadout. */
   stockShip?: Exclude<ShipProfileId, "fiddler">;
+  /** Hide prepared opponents until the host presents their arrival. */
+  showOpponents?: boolean;
   /** Game time the light surface decays by; the simulation's own by default. */
   lightTime?: number;
   /** Extra emission stamped into the light surface, such as the countdown. */
@@ -267,7 +271,7 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
     space: "world",
     draws: "The fitted build, or the stock ship",
     source: "packages/mode-a/src/lib/build-renderer.ts",
-    draw: ({ renderer, sim, stockShip, camera }, ctx) => {
+    draw: ({ renderer, sim, stockShip, camera, showOpponents }, ctx) => {
       const view = camera.getViewRect();
       const fittingPainter = (
         combat: SalvageSystem | undefined,
@@ -341,10 +345,19 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
             sim.ship.radius,
           ),
         );
+      } else if (stockShip === "fighter-mk2") {
+        drawBuild(
+          ctx,
+          defaultLoadout("fighter-mk2"),
+          sim.ship.pos.x,
+          sim.ship.pos.y,
+          sim.ship.rotation,
+          BUILD_FLIGHT_SCALE,
+        );
       } else if (stockShip)
         renderer.drawShip(sim.ship, sim.settings.profile.tint, stockShip);
       for (const opponent of sim.opponents)
-        if (opponent.lifecycle !== "destroyed") {
+        if (showOpponents !== false && isLiveGauntletActor(opponent)) {
           drawBuild(
             ctx,
             opponent.loadout,

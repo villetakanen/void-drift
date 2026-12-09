@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -9.5 8 19">
+  <title>Aegis/Advance Mk.2</title>
+  <defs>
+    <linearGradient
+      id="cockpit-aegis-advance-mk2-glass"
+      gradientUnits="userSpaceOnUse"
+      x1="3.4219040387843545"
+      y1="0"
+      x2="-4.185140020290534"
+      y2="0"
+      gradientTransform="rotate(-169)"
+    >
+      <stop offset="0" stop-color="#ecd365" />
+      <stop offset="0.21" stop-color="#827331" />
+      <stop offset="0.43" stop-color="#07121a" />
+      <stop offset="0.57" stop-color="#03070c" />
+      <stop offset="0.82" stop-color="#127045" />
+      <stop offset="1" stop-color="#71b76c" />
+    </linearGradient>
+    <path
+      id="cockpit-aegis-advance-mk2-outline"
+      d="M 0 -8.5 c -3.10891 4.45252 -2.99998 7.91084 -2.99998 15 l 2.99998 2 2.99998 -2 c 0 -7.0789 0.24115 -10.52904 -2.99998 -15 z"
+    />
+    <clipPath id="cockpit-aegis-advance-mk2-clip">
+      <use href="#cockpit-aegis-advance-mk2-outline" />
+    </clipPath>
+  </defs>
+  <use
+    href="#cockpit-aegis-advance-mk2-outline"
+    fill="url(#cockpit-aegis-advance-mk2-glass)"
+  />
+  <g clip-path="url(#cockpit-aegis-advance-mk2-clip)">
+    <path
+      transform="rotate(-129)"
+      d="M 2 -20 Q -4 0 2 20 L -2 20 Q -8 0 -2 -20 Z"
+      fill="#427fe0"
+      fill-opacity="0.32"
+    />
+  </g>
+  <use
+    href="#cockpit-aegis-advance-mk2-outline"
+    fill="none"
+    stroke="#bba14e"
+    stroke-width="0.35"
+    stroke-linejoin="miter"
+  />
+</svg>

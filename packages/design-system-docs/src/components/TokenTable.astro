@@ -1,0 +1,64 @@
+---
+interface Props {
+  rows: { token: string; value: string; description: string }[];
+}
+
+const { rows } = Astro.props;
+---
+
+<table data-specimen>
+  <thead>
+    <tr>
+      <th scope="col">Token</th>
+      <th scope="col">Value</th>
+      <th scope="col">Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    {rows.map((row) => (
+      <tr>
+        <td>
+          <code>{row.token}</code>
+        </td>
+        <td>
+          <code>{row.value}</code>
+        </td>
+        <td class="description">{row.description}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+<style>
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-label);
+}
+
+th,
+td {
+  text-align: left;
+  padding: var(--spacing-sm);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: baseline;
+}
+
+th {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+code {
+  font-family: var(--font-family-ui);
+  font-size: inherit;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  font-family: var(--font-family-prose);
+  line-height: var(--line-height-prose);
+}
+</style>

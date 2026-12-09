@@ -2,6 +2,10 @@ import { Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { createStar } from "./game-loop";
 import { pirateLoadout } from "./gauntlet";
+import {
+  PLAYGROUND_HOSTILE_ARRIVALS,
+  playgroundHostileType,
+} from "./hostile-encounter";
 import { type SalvageBody, SalvageSystem } from "./salvage";
 import { defaultLoadout } from "./schemas/loadout";
 import { RANKED_SURVIVAL_ENCOUNTER } from "./schemas/salvage";
@@ -188,11 +192,108 @@ describe("ranked pirate encounters", () => {
     expect(sim.salvage.bodies.every((body) => body.kind !== "ship")).toBe(true);
   });
 
-  it("leaves Playground Survival pirate-free", () => {
-    const sim = new Simulation({ ...gameSettings("wasp"), experimental: "On" });
+  it("replaces a depleted Playground carrier only at its departure deadline", () => {
+    const seed = Array.from({ length: 100 }, (_, i) => i).find(
+      (value) => playgroundHostileType(value, 0) === "ahk-mk1",
+    );
+    if (seed === undefined) throw new Error("Expected a carrier seed");
+    const sim = new Simulation({
+      ...gameSettings("wasp"),
+      experimental: "On",
+      seed,
+    });
+    sim.planets.length = 0;
+    sim.star.pos.set(10000, 10000);
+    if (!sim.salvage) throw new Error("Expected Survival salvage");
+    sim.salvage.nextPass = Infinity;
+    sim.salvage.weapons.length = 0;
     sim.start();
-    sim.ticks = first - 1;
-    sim.step(idle);
-    expect(sim.opponent).toBeNull();
+    const tick = () => {
+      sim.ship.pos.set(500, 540);
+      sim.ship.vel.set(0, 0);
+      sim.state.resources.power = 100;
+      sim.step(idle);
+      expect(sim.state.status).toBe("PLAYING");
+    };
+    sim.ticks =
+      Math.round(PLAYGROUND_HOSTILE_ARRIVALS.firstArrivalSeconds / STEP) - 1;
+    tick();
+    const carrier = sim.opponent;
+    if (carrier?.kind !== "ahk-mk1")
+      throw new Error("Expected a Playground carrier");
+    const launcher = carrier.combat.weapons.find(
+      (w) => w.kind === "drone-launcher",
+    );
+    if (!launcher || !carrier.combat.launchDrone)
+      throw new Error("Expected carrier launcher");
+    carrier.combat.launchDrone(carrier.ship, launcher, 1);
+    const drone = sim.droneFlight.drones[0];
+    if (!drone) throw new Error("Expected launched drone");
+    Object.assign(drone, { released: true, x: 1500, y: 800, vx: 0, vy: 0 });
+    const wave = {
+      id: -100,
+      carrierId: drone.carrierId,
+      x: 1500,
+      y: 800,
+      time: sim.ticks * STEP,
+      hit: new Set<number>(),
+    };
+    sim.droneFlight.waves.push(wave);
+    carrier.resources.power = 0;
+    carrier.ship.pos.set(2159, 540);
+    carrier.ship.vel.set(100, 0);
+    expect(sim.opponents).toEqual([carrier]);
+    tick();
+    expect(carrier.lifecycle).toBe("departed");
+    expect(carrier.ship.pos.x).toBeGreaterThan(2160);
+    expect(sim.droneFlight.drones).not.toContain(drone);
+    expect(sim.droneFlight.waves).toContain(wave);
+    expect(sim.opponents).toHaveLength(0);
+
+    const departure = sim.ticks;
+    const config = PLAYGROUND_HOSTILE_ARRIVALS;
+    const timingSeed = seed ^ Math.imul(1, 0x85ebca6b);
+    const fraction = (Math.imul(timingSeed, 2654435761) >>> 0) / 4294967296;
+    const delay = Math.round(
+      (config.replacementMinSeconds +
+        (config.replacementMaxSeconds - config.replacementMinSeconds) *
+          fraction) /
+        STEP,
+    );
+    const deadline = departure + delay;
+    while (sim.ticks < deadline - 1) {
+      tick();
+      expect(sim.opponents).toHaveLength(0);
+    }
+    expect(sim.ticks).toBe(deadline - 1);
+    tick();
+    expect(sim.ticks).toBe(deadline);
+    expect(sim.opponents).toHaveLength(1);
+    expect(sim.opponent).not.toBe(carrier);
+    expect(sim.opponent?.kind).toBe(playgroundHostileType(seed, 1));
+  });
+
+  it("replays the seeded Playground hostile arrival", () => {
+    const make = () =>
+      new Simulation({
+        ...gameSettings("wasp"),
+        experimental: "On",
+        seed: 2026,
+      });
+    const a = make();
+    const b = make();
+    for (const sim of [a, b]) {
+      sim.start();
+      sim.ticks = first - 2;
+      sim.step(idle);
+      expect(sim.opponent).toBeNull();
+      sim.step(idle);
+      expect(["scout", "ahk-mk1"]).toContain(sim.opponent?.kind);
+    }
+    expect([a.opponent?.kind, a.opponent?.id, a.opponent?.ship.pos]).toEqual([
+      b.opponent?.kind,
+      b.opponent?.id,
+      b.opponent?.ship.pos,
+    ]);
   });
 });

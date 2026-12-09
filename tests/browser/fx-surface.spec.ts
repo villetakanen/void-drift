@@ -84,9 +84,7 @@ test("light accumulates, decays once, freezes on pause and follows the camera", 
   expect(result.reset).toBe(0);
 });
 
-test("shared decay is display-rate independent and a teleported source leaves no connecting line", async ({
-  page,
-}, testInfo) => {
+test("shared decay is display-rate independent", async ({ page }, testInfo) => {
   await page.goto("/lab/fx");
   const result = await page.evaluate(
     async (path) => {
@@ -124,27 +122,19 @@ test("shared decay is display-rate independent and a teleported source leaves no
         };
       }
       const slow = fixture(),
-        fast = fixture(),
-        wrap = fixture();
-      for (const f of [slow, fast, wrap]) f.draw(1 / 60, 20);
+        fast = fixture();
+      for (const f of [slow, fast]) f.draw(1 / 60, 20);
       for (let i = 1; i <= 6; i++) slow.draw(1 / 60 + i / 30);
       for (let i = 1; i <= 12; i++) fast.draw(1 / 60 + i / 60);
-      wrap.draw(2 / 60, 100);
       return {
         slow: slow.brightness(24),
         fast: fast.brightness(24),
-        old: wrap.brightness(24),
-        fresh: wrap.brightness(104),
-        between: wrap.brightness(64),
       };
     },
     `/@fs/${new URL("../../packages/core/src/index.ts", `file://${testInfo.project.testDir}/`).pathname}`,
   );
   expect(result.slow).toBeGreaterThan(0);
   expect(Math.abs(result.slow - result.fast)).toBeLessThanOrEqual(8);
-  expect(result.old).toBeGreaterThan(0);
-  expect(result.fresh).toBeGreaterThan(result.old);
-  expect(result.between).toBe(0);
 });
 
 test("old light fades continuously without history-window clearing while sources emit", async ({

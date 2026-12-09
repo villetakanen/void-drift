@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "b8bb5de1-52fb-4cfb-864c-7d77cf9130b0",
+  "recorded_at": "2026-12-02T08:36:26Z",
+  "loop": "ShipCAD Daily Pop on accessible layer names and First Mate follow-through on layer selection and active-layer status",
+  "worked": [
+    "The Pop traced the accessibility mismatch to a concrete source: the stage exposed internal IDs or a legacy label instead of the names designers could edit.",
+    "Delegating the spec, implementation, and independent review as separate assignments helped keep the final workflow consistent. Review caught a stale-hover case after panning, a mismatched unit assertion, and a collapsed-panel check that had actually reopened the panel.",
+    "The final follow-up checked that selecting a layer activates it, that the read-only status and stage focus survive with Tool options collapsed, and that geometry and whole-layer hover reset differently. The affected browser, unit, type, lint, and spec checks were reported as passing; manual screen-reader behavior and designer acceptance were not established."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The first implementation replaced the dropdown with a Make active command in the Layers pane. The intended behavior became clear later: selecting a layer activates it, and the editor shows its active name without providing a picker.",
+      "effect": "The clarified behavior required a second pass through the spec, implementation, and browser coverage.",
+      "interpretation": "The first pass did not miss an agreed requirement. Removing the picker and deciding what selection does were separate design decisions; the latter was settled after the first implementation."
+    },
+    {
+      "area": "project",
+      "observation": "Independent review found an assertion that still expected a mesh hover to clear after the new behavior preserved it, despite an earlier reported unit pass.",
+      "effect": "The initial test summary did not establish that this specific contract was guarded. A follow-up changed the assertion and reran both the ShipCAD workspace and root unit suites.",
+      "interpretation": null
+    }
+  ]
+}

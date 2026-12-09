@@ -1,15 +1,13 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-29T12:54:22Z"
+  at: "2026-12-03T12:16:40Z"
 verified: []
 ---
 
 # Page header
 
-## Blueprint
-
-### Context
+## Context
 
 The shared page header combines the brand mark, sub-site name, optional page name, controls
 and navigation. Its current consumers are the Design system at `/lab/ds`, including
@@ -19,6 +17,12 @@ nesting does not define ownership. Field Guide also composes this header with Fi
 `/field-guide` on articles and the article title as its page name. Its host uses
 the same 8px vertical and 16px horizontal padding. Broader adoption requires a separate decision.
 
+## Blueprint
+
+**Contract:** `packages/design-system/src/PageHeader.svelte`
+
+**Usage:** [/lab/ds/page-header](../../../../packages/design-system-docs/src/content/page-header.mdx)
+
 ### Architecture
 
 `packages/design-system/src/PageHeader.svelte` owns the semantic header, home-linked
@@ -27,10 +31,10 @@ Pages supply the sub-site name (`title`), optional `pageName`, sub-site destinat
 (`href`, defaulting to `/`), navigation label and links, and optional
 Svelte actions snippet. The header has no game state or persistence of its own.
 
-`DesignSystemLayout.astro` is the Design system's own Astro layout. It composes
-the shared header and Tray. Lab and Studies retain their independent layouts.
-DesignSystemLayout and LabLayout place the header across the full width above
-the tray, main content and any inspector. LabLayout supplies Lab identity and
+See [Documentation layout](../documentation-layout/spec.md) for the header's
+placement in the Design system shell. Lab and Studies retain their independent
+layouts. LabLayout places the header across the full width above the tray,
+main content and inspector when present. LabLayout supplies Lab identity and
 the current page name; the overview has no suffix.
 StudyLayout composes Design studies identity and the available study title,
 with peer-site navigation on the right. The sub-site name returns to the
@@ -48,10 +52,11 @@ an actions snippet, and Settings linking to `/settings?from=hangar`. Its page
 wrapper owns the spacing shared by its header and workbench, as defined by the
 [Hangar contract](../../game/hangar/spec.md).
 
-The MDX overview at `/lab/ds` lists the components. The canonical MDX page
-`/lab/ds/page-header` owns the concise explanation and input reference. Labelled
-live examples show site identity, site and page identity, and optional controls.
-The controls example keeps its state local without changing game settings.
+The canonical MDX page at `/lab/ds/page-header` introduces Page header and
+shows labelled live examples before the input reference. The examples show site
+identity, site and page identity, and optional controls. The controls example
+keeps its state local without changing saved game settings. The page's
+[collection metadata](../spec.md#architecture) names the shared source and this contract.
 
 ### Constraints
 
@@ -78,35 +83,26 @@ The controls example keeps its state local without changing game settings.
 - The Page header documentation owns its main content H1, with article sections as H2.
 - Navigation links live in a labelled nav; state controls live outside that nav.
 
-## Contract
-
-### Definition of Done
-
 - Design system, Hangar, Lab, Studies and ShipCAD layouts compose the shared header.
-- Its MDX overview lists the MDX header page, shared source and this contract.
-- The MDX component page introduces Page header and presents labelled live examples before its input reference.
 - Live examples show the single-row header at supported desktop widths.
-
-### Regression guardrails
-
 - Title and flight retain their existing composition.
-- Example controls preserve saved game settings.
 - Design-system pages retain their dedicated navigation.
 
-### Scenarios
+## Scenarios
 
 ```gherkin
+Feature: Page header
+
 Scenario: Browse the design system
   Given the design-system overview at /lab/ds
-  When I follow Page header in its catalogue or navigation
+  When I follow Page header in the Tray
   Then the MDX Page header page opens in the Design system layout
   And both pages use the shared header with Design system identity
 
 Scenario: Place the Design system header
   Given the Design system at a viewport of at least 1280px
   When I inspect its page header
-  Then the page header spans above both navigation and content
-  And the layout provides 8px vertical and 16px horizontal padding around the header
+  Then the layout provides 8px vertical and 16px horizontal padding around the header
   And no divider appears below the page header
   And the sub-site name uses font-size-lead
   And optional control labels use font-size-body

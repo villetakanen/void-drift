@@ -57,7 +57,7 @@ boundaries. These directions apply to package manifests and source imports:
   governs both packages and owns the shared flight viewport, which game packages
   and the Lab compose without importing `apps/web`.
 - The Design system owns shared UI, styles, fonts and a framework-free Canvas
-  API. Core consumes only that API from the Design system.
+  API.
 - Design system documentation consumes the runtime and public exports of the
   owners it documents. The shell may supply examples without documentation
   importing the shell. Game and runtime code do not depend on documentation;

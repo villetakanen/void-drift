@@ -1,4 +1,5 @@
 <script lang="ts">
+import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import Toolbar from "@void-drift/design-system/Toolbar.svelte";
 import ToolRail from "@void-drift/design-system/ToolRail.svelte";
 import ToolToggle from "@void-drift/design-system/ToolToggle.svelte";
@@ -38,6 +39,7 @@ let selection = $state<string>("point");
 let focus = $state<string>("near");
 let previews = $state<string[]>(["1x", "4x"]);
 let guides = $state(false);
+let zoom = $state(1);
 const status = $derived(
   `Selection: ${selection} · Focus: ${focus} · Zoom previews: ${previews.length ? previews.join(", ") : "none"} · Guides: ${guides ? "on" : "off"}`,
 );
@@ -94,6 +96,19 @@ const status = $derived(
       pressed={guides}
       onToggle={(value) => (guides = value)}
     />
+    <fieldset aria-label="Example zoom commands" class="commands">
+      <ToolButton
+        label="Zoom out"
+        disabled={zoom <= 1}
+        onActivate={() => zoom--}
+      />
+      <ToolButton
+        label="Zoom in"
+        disabled={zoom >= 4}
+        onActivate={() => zoom++}
+      />
+    </fieldset>
+    <p>Zoom: {zoom}x</p>
     <p aria-live="polite">
       {status}
     </p>
@@ -111,6 +126,13 @@ const status = $derived(
   justify-items: start;
   gap: var(--spacing-sm);
   padding: var(--spacing-sm);
+}
+.commands {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  display: flex;
+  gap: var(--spacing-xs);
 }
 .glyph {
   font-size: 0.625rem;

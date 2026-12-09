@@ -1,31 +1,35 @@
 ---
-
-title: "Spec: Choice controls"
-status: draft
+title: "Choice controls"
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-29T09:49:12Z"
+  at: "2026-12-02T13:42:17Z"
 verified: []
-
 ---
 
-# Spec: Choice controls
+# Choice controls
 
-## Blueprint
-
-### Context
+## Context
 
 Choice controls let players and Lab users select a value or enable a setting.
 Their names describe their task, even when they share a cut-corner appearance.
-The canonical examples are `/lab/ds/choices`; the comparison with content-owning
-Tabs is `/lab/ds/tabs`.
+The comparison with content-owning Tabs is `/lab/ds/tabs`.
+
+The [ShipCAD cockpit selector](../../shipCAD/editor/mesh-selection/tool-options/spec.md#cockpit-options)
+uses the wrapped rendition to keep long names such as `Aegis/Advance Mk.2`
+readable in the Layers pane.
+
+## Blueprint
+
+**Contract:** `packages/design-system/src/SegmentedControl.svelte`, `packages/design-system/src/Switch.svelte`
+
+**Usage:** [/lab/ds/choices](../../../../packages/design-system-docs/src/content/choices.mdx)
 
 ### Architecture
 
 - [SegmentedControl](../../../../packages/design-system/src/SegmentedControl.svelte)
   renders native radios in a named group. It takes `options`, bindable string
-  `value`, group `label`, optional `stretch`, `details`, `disabledOptions` and
-  an `optionSuffix` snippet receiving the option label.
+  `value`, group `label`, optional `stretch`, `wrap`, `details`, `disabledOptions`
+  and an `optionSuffix` snippet receiving the option label.
 - [Switch](../../../../packages/design-system/src/Switch.svelte) wraps a
   native checkbox. It takes bindable boolean `checked`, optional `id`,
   `disabled` and `aria-describedby`. A containing or associated label names it.
@@ -46,13 +50,12 @@ Tabs is `/lab/ds/tabs`.
 - Shared-component consumers in studies use the current API; study-local experiments and historical terminology remain study-owned.
 - Switch exposes native checkbox semantics, Space behavior and boolean checked state.
 - Inspection choices preserve game definitions, saved values and authored data unless the user deliberately edits them.
-
-## Contract
-
-### Definition of Done
-
 - Every shared segmented choice imports `SegmentedControl`; the registry names its real source file.
 - A segmented control has one cut-button outline split into equal parts, with 8px inline padding per option. `stretch` fills its host with equal segments.
+- By default, segments occupy one row. The opt-in `wrap` rendition arranges
+  them in two equal-width columns in option order and lets long labels wrap
+  within their segments. Native radio semantics, value binding and keyboard
+  behavior stay the same.
 - The selected segment uses selected lime; other segments use elevation 2 and an action tint on hover.
 - Native radios provide arrow selection; disabled options stay visible and are skipped by keyboard selection.
 - Disabling the selected option preserves its value until a deliberate supported choice.
@@ -60,51 +63,59 @@ Tabs is `/lab/ds/tabs`.
 - Switch has an 88×44px hit area, an 80×30px track and a cut marker displaying OFF or ON.
 - Switch names stay stable as state changes; optional supporting copy is a description.
 - Focus, hover, disabled and reduced-motion treatments use shared foundations.
-- The canonical Lab shows segmented variants, unavailable choices, suffixes and described/off/on/disabled switches.
-
-### Regression guardrails
-
+- The canonical Lab at `/lab/ds/choices` shows the wrapped two-column rendition
+  with a long label that wraps, alongside other segmented variants, unavailable
+  choices, suffixes and described/off/on/disabled switches.
 - Renaming a component preserves its prop contract, bindings, appearance and input semantics.
 - Changing a setting invokes its existing side effects, rather than only changing its visual state.
 - Run/Pause, Reset and Burst remain commands; held thrust and fitted-part selection remain their own interactions.
 - Switch role and settings persistence remain compatible with existing checkbox-based consumers.
 - Consumer layouts accommodate the full shared control hit area at supported widths.
 
-### Scenarios
+## Scenarios
 
 ```gherkin
-Scenario: Choose a named value rather than toggling a setting
-  Given Plan and View are alternatives for one ship preview
-  When I choose View in SegmentedControl
-  Then View is the selected radio value
-  And the fitting and selected mount remain unchanged
+Feature: Choice controls
 
-Scenario: Operate an independent setting
-  Given Speed camera is off and its label names a Switch
-  When I focus it and press Space
-  Then its native checkbox is checked and its marker reads ON
-  And its accessible name remains Speed camera
+  Scenario: Choose a named value rather than toggling a setting
+    Given Plan and View are alternatives for one ship preview
+    When I choose View in SegmentedControl
+    Then View is the selected radio value
+    And the fitting and selected mount remain unchanged
 
-Scenario: Retain an unavailable selected value
-  Given a segmented option is selected
-  When it becomes disabled
-  Then it remains selected without changing the bound value
-  And arrow selection skips that unavailable option
+  Scenario: Select a cockpit with a wrapped label
+    Given the ShipCAD cockpit selector uses wrap and Aegis is selected
+    And Aegis/Advance Mk.2 is too long to fit on one line in its segment
+    When I focus Aegis and press Right Arrow
+    Then Aegis/Advance Mk.2 is the selected radio value
+    And its full label is visible across multiple lines in its segment
 
-Scenario: Read supporting facts
-  Given an option has details and a suffix
-  When I inspect its accessible information
-  Then its name is the option label and its description includes the details
+  Scenario: Operate an independent setting
+    Given Speed camera is off and its label names a Switch
+    When I focus it and press Space
+    Then its native checkbox is checked and its marker reads ON
+    And its accessible name remains Speed camera
 
-Scenario: Preserve enabling side effects
-  Given energy analysis is disabled in a Motion instrument
-  When I enable its Switch
-  Then its validated analysis configuration is created
-  And disabling it removes that configuration without changing motion settings
+  Scenario: Retain an unavailable selected value
+    Given a segmented option is selected
+    When it becomes disabled
+    Then it remains selected without changing the bound value
+    And arrow selection skips that unavailable option
 
-Scenario: Open a workspace rather than changing a value
-  Given the Hangar offers sibling ship workspaces
-  When I activate another ship tab
-  Then Tabs exposes its associated workbench panel
-  And the row retains tab semantics rather than radio or checkbox semantics
+  Scenario: Read supporting facts
+    Given an option has details and a suffix
+    When I inspect its accessible information
+    Then its name is the option label and its description includes the details
+
+  Scenario: Preserve enabling side effects
+    Given energy analysis is disabled in a Motion instrument
+    When I enable its Switch
+    Then its validated analysis configuration is created
+    And disabling it removes that configuration without changing motion settings
+
+  Scenario: Open a workspace rather than changing a value
+    Given the Hangar offers sibling ship workspaces
+    When I activate another ship tab
+    Then Tabs exposes its associated workbench panel
+    And the row retains tab semantics rather than radio or checkbox semantics
 ```

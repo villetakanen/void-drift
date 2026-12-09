@@ -95,6 +95,13 @@ export class ShipCadSelection {
   clear() {
     this.#apply(clearSelection);
   }
+  clearGeometry() {
+    this.#apply((state) => ({
+      ...state,
+      selections: { ...state.selections, node: [], surface: [] },
+      hover: state.hover?.kind === "mesh" ? state.hover : null,
+    }));
+  }
   setHover(element: ElementRef) {
     this.#apply((state) => setHover(state, element));
   }

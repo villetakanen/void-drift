@@ -1,6 +1,6 @@
 ---
 title: "Toolbar"
-purpose: "Compact exclusive tool modes, rails of independent toggles and standalone pressed tools for developer workbenches."
+purpose: "Compact modes, toggles and commands for developer workbenches."
 source: production
 order: 14
 defines:
@@ -8,6 +8,7 @@ defines:
   - "packages/design-system/src/ToolRail.svelte"
   - "packages/design-system/src/ToolToggleRail.svelte"
   - "packages/design-system/src/ToolToggle.svelte"
+  - "packages/design-system/src/ToolButton.svelte"
 spec: "docs/specs/design-system/toolbar/spec.md#architecture"
 generated:
   by: openai-codex/gpt-6.2-sol
@@ -17,13 +18,11 @@ verified: []
 
 import ComponentFrame from "../components/ComponentFrame.svelte";
 import LabToolbar from "../components/LabToolbar.svelte";
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 
-<DesignSystemLayout title="Toolbar" contentClass="toolbar-guide" documentProse wide>
 
 # Toolbar
 
-Compact controls for choosing an editing mode or keeping a tool on. A **Toolbar** groups mode rails and toggle rails on one surface. Use a **ToolRail** when exactly one mode governs what the work surface does. Use a **ToolToggleRail** for a set of related tools that are each on or off, in any combination, without changing that mode. Use a standalone **ToolToggle** for a single labelled on/off tool placed near the work it affects.
+Compact controls for choosing an editing mode or keeping a tool on. A **Toolbar** groups mode rails and toggle rails on one surface. Use a **ToolRail** when exactly one mode governs what the work surface does. Use a **ToolToggleRail** for a set of related tools that are each on or off, in any combination, without changing that mode. Use a standalone **ToolToggle** for a single labelled on/off tool placed near the work it affects. Use a standalone **ToolButton** to request a command without holding state.
 
 ## Live example
 
@@ -33,7 +32,7 @@ Choose Point or Area in Selection and Near or Far in Focus. These are independen
   <LabToolbar client:load />
 </ComponentFrame>
 
-P, L and A illustrate shortcut hints. This example does not bind those keys.
+Zoom out and Zoom in request commands independently; each becomes unavailable at the example's limit. P, L and A illustrate shortcut hints. This example does not bind those keys.
 
 ## Anatomy and placement
 
@@ -41,10 +40,11 @@ P, L and A illustrate shortcut hints. This example does not bind those keys.
 - **ToolRail** stacks 28 × 28 CSS px icon targets. A standalone rail supplies its own elevation-1 surface and edge hairline; a grouped rail uses the Toolbar surface. With 4px padding on each side, the rail is 36px wide. Give the hints room to open on the inline-end side. Each icon needs a tool name; the icon is not its accessible name.
 - **ToolToggleRail** has the same 28 × 28 CSS px targets, 36px width and hint room as a ToolRail, and sits in a Toolbar beside mode rails. Each item is its own on/off tool, so any number can be on. Each icon needs a tool name, as in a ToolRail.
 - **ToolToggle** is a standalone button at least 24 × 24 CSS px. Place it near the work it affects; it does not go inside the mode rail. Keep its label stable while the pressed state changes.
+- **ToolButton** is a standalone command at least 24 × 24 CSS px. It belongs outside both rail kinds. A host may put commands in a named group without shared navigation.
 
 Choose a ToolRail when the items are alternatives and one is always current; a ToolToggleRail when they are related options that stack; a ToolToggle when one option stands alone. Keep the single selected mode the only lime mark in a toolbar.
 
-Choose [Actions](/lab/ds/actions) for commands, [Choices](/lab/ds/choices) for general values and settings, and [Instrument parts](/lab/ds/instrument-parts) for instrument-specific compositions.
+Choose [Actions](/lab/ds/actions) for general commands outside dense workbenches, [Choices](/lab/ds/choices) for general values and settings, and [Instrument parts](/lab/ds/instrument-parts) for instrument-specific compositions.
 
 Use this density for developer-tool views at 1280 CSS px and up, used with keyboard and mouse.
 
@@ -59,6 +59,8 @@ Use this density for developer-tool views at 1280 CSS px and up, used with keybo
 | Keyboard focus | An outline sits outside the target, separate from the selected fill. | An outline sits outside the target, separate from the on plate. | An inset outline is separate from the pressed border. |
 
 The rail is a named vertical radio group and takes one Tab stop when it has an available mode. Arrow keys move focus and select, wrapping past unavailable modes. Home and End go to the first and last available modes. Tab and Shift+Tab leave the rail, moving normally between grouped rails. Arrows stay within the focused rail. A ToolToggleRail is a named group of native buttons with `aria-pressed`: every available toggle is its own Tab stop; Arrow, Home and End move focus within the rail without toggling, and Enter and Space toggle. A standalone toggle has its own Tab stop. Enter and Space activate every control.
+
+A ToolButton has its own Tab stop and requests its command once per pointer, Enter or Space activation. It has no checked or pressed state. An unavailable command remains named and visible, skips Tab and does not activate; if it becomes unavailable while focused, focus stays until moved. Hover, held, unavailable and keyboard focus have distinct appearances.
 
 Hints open on hover or focus and close with Escape. If the focused and hovered tools differ within one rail, the focused hint takes precedence. A hover-only hint does not take Escape away from the focused editor. See the Toolbar spec (`docs/specs/design-system/toolbar/spec.md`) for detailed Escape cases. Names, checked and pressed states, and supplied shortcut metadata are exposed without the hint.
 
@@ -75,6 +77,8 @@ Hints open on hover or focus and close with Escape. If the focused and hovered t
 | ToolToggleRail `pressed`, `onToggle(id, nextPressed)` | Host-owned array of ids that are on, and a request to switch one item to the next state. |
 | ToolToggle `label`, `children` | `label` always supplies the stable accessible name and is the visible fallback when no `children` content snippet is supplied. |
 | ToolToggle `pressed`, `onToggle(nextPressed)`, `disabled` | Host-supplied state, requested next state and optional unavailability. |
+| ToolButton `label`, `children` | Stable accessible name and optional content; the label is the visible fallback. |
+| ToolButton `disabled`, `onActivate()` | Optional unavailability and command request. |
 
 The host owns placement, state, tool effects, shortcut bindings and where focus goes outside the controls. A shortcut in `items` advertises a key; it does not bind one. For a focus handoff, a ToolRail's `containsFocus()` checks whether the rail owns focus and `focusSelected()` focuses the selected enabled tool without activating it. A ToolToggleRail has no selected tool, so it offers `containsFocus()` only.
 
@@ -85,11 +89,11 @@ Values are from `packages/design-system/src/styles/tokens.css`. The target sizes
 | Token | Value and use |
 | --- | --- |
 | `--spacing-xs` | `4px` — Rail padding and tool gaps; hint block padding. |
-| `--spacing-sm` | `8px` — Toggle inline padding; hint offset, inline padding and label-to-key gap. |
+| `--spacing-sm` | `8px` — Toggle and command inline padding; hint offset, inline padding and label-to-key gap. |
 | `--cut-size-sm` | `6px` — Cut corners on the rail tool and on-toggle plates. |
 | `--color-elev-1` | `lch(5.5% 10 290)` — Toolbar and standalone rail surface. |
-| `--color-elev-3` | `lch(16.5% 20 290)` — Hint surface; on-toggle plate fill. |
-| `--color-void` | `lch(1.57% 4.76 285.25)` — Toggle surface. |
+| `--color-elev-3` | `lch(16.5% 20 290)` — Hint surface; on-toggle plate fill and held command. |
+| `--color-void` | `lch(1.57% 4.76 285.25)` — Toggle and command surface. |
 | `--color-border-subtle` | `lch(100% 0 0 / 0.094)` — Toolbar and standalone rail edge, group separators and resting toggle border. |
 | `--color-border` | `lch(100% 0 0 / 0.141)` — Hint border. |
 | `--color-text-muted` | `lch(56.7% 0 0)` — Resting icon and toggle label; shortcut text; on-toggle bracket marks. |
@@ -102,12 +106,3 @@ Values are from `packages/design-system/src/styles/tokens.css`. The target sizes
 | `--state-disabled-opacity` | `0.45` — Unavailable tools. |
 | `--font-size-caption`, `--font-family-ui` | `0.75rem`, `"B612 Mono", ui-monospace, SFMono-Regular, Consolas, monospace` — Hint type. The toggle inherits type from its host. |
 | `--layer-hud`, `--layer-under` | `10`, `-1` — Toolbar and rail above their neighbours; isolated tool fill behind the icon. |
-
-</DesignSystemLayout>
-
-<style>{`
-.toolbar-guide table { width: 100%; border-collapse: collapse; font-size: var(--font-size-body); }
-.toolbar-guide th, .toolbar-guide td { padding: var(--spacing-sm) var(--spacing-md); text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-border-subtle); }
-.toolbar-guide th:first-child, .toolbar-guide td:first-child { padding-left: 0; }
-.toolbar-guide th { color: var(--color-text-muted); font-weight: var(--font-weight-regular); }
-`}</style>

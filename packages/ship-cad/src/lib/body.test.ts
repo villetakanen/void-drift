@@ -1,39 +1,56 @@
 import { describe, expect, it } from "vitest";
 import {
   bodyBounds,
-  bodyFaces,
-  bodyNodes,
   bodyOutline,
-  DEFAULT_HEIGHT,
   DEFAULT_SHOULDER_WIDTH,
   faceCentroid,
+  hitTestFace,
+  SHOULDER_Y,
+  screenToCad,
+  seedModel,
+  shoulderWidthSchema,
+} from "./body";
+import { shipColors } from "./colormaps";
+import { meshOutlines, resolveFaces } from "./model";
+import {
+  DEFAULT_HEIGHT,
   HEIGHT_MAX,
   HEIGHT_MIN,
   HEIGHT_STEP,
-  hitTestFace,
+  heightSchema,
   MIRROR_X_MIN,
-  SHOULDER_Y,
-  screenToCad,
-  seedPositions,
+  type Model,
+  modelSchema,
   X_MAX,
-} from "./body";
-import { shipColors } from "./colormaps";
-import { heightSchema, shoulderWidthSchema } from "./model-schema";
+} from "./model-schema";
+import { modelProblem } from "./model-validity";
 import { AXIS_LIMITS, snapToStep } from "./node-position";
 
 // Heights with only the spine node raised or lowered.
 const spine = (z: number) => ({ "body/spine": z });
 
-// Seeded positions with some nodes moved to a height.
+// The seeded model with some nodes moved to a height.
 const shaped = (
   heights: Record<string, number> = {},
   width = DEFAULT_SHOULDER_WIDTH,
-  objectId = "body",
-) => {
-  const positions = seedPositions(width, objectId);
-  for (const [id, z] of Object.entries(heights))
-    positions[id] = { ...positions[id], z };
-  return positions;
+): Model => {
+  const model = seedModel(width);
+  return {
+    ...model,
+    nodes: model.nodes.map((node) =>
+      node.id in heights ? { ...node, z: heights[node.id] } : node,
+    ),
+  };
+};
+// The faces of a shaped model, refusing one that breaks the Validity rule.
+const bodyFaces = (model: Model = seedModel()) => {
+  const problem = modelProblem(modelSchema.parse(model));
+  if (problem) throw new RangeError(problem);
+  return resolveFaces(model);
+};
+const bodyNodes = (model: Model = seedModel()) => {
+  bodyFaces(model);
+  return model.nodes;
 };
 
 describe("authoring coordinates", () => {
@@ -152,10 +169,38 @@ describe("seeded model", () => {
     }
   });
 
-  it.each([-12.5, 12.5, 0.25, Number.NaN, Number.POSITIVE_INFINITY])(
+  it.each([-12.5, 12.5, Number.NaN, Number.POSITIVE_INFINITY])(
     "rejects an invalid height of %s",
     (height) => expect(() => bodyFaces(shaped(spine(height)))).toThrow(),
   );
+
+  it("holds any height in range, off the edit step included", () => {
+    const model = shaped(spine(3.12));
+    expect(modelSchema.parse(model)).toEqual(model);
+    expect(bodyNodes(model).find((n) => n.id === "body/spine")?.z).toBe(3.12);
+    expect(heightSchema.safeParse(0.25).success).toBe(true);
+  });
+
+  it("stores the seeded mesh, its nodes from the nose and its faces", () => {
+    const model = seedModel();
+    expect(modelSchema.parse(model)).toEqual(model);
+    expect(model.parts).toEqual([
+      { kind: "mesh", id: "body", name: "Hull", colormap: "ship" },
+    ]);
+    expect(model.panels).toEqual([]);
+    expect(model.nodes[0].id).toBe("body/nose");
+    expect(model.nodes.at(-1)?.id).toBe("body/spine");
+    for (const face of model.faces) {
+      expect(face.mesh).toBe("body");
+      expect(face.nodes[0]).toBe("body/spine");
+    }
+    // The stored model holds no derived fact.
+    expect(Object.keys(model.faces[0]).sort()).toEqual(["id", "mesh", "nodes"]);
+    // Its outline is its perimeter from the nose.
+    expect(meshOutlines(model, "body")).toEqual([
+      bodyOutline(DEFAULT_SHOULDER_WIDTH),
+    ]);
+  });
 
   it("does not coerce a string to a numeric height", () => {
     expect(heightSchema.safeParse("0").success).toBe(false);
@@ -165,7 +210,7 @@ describe("seeded model", () => {
     expect(DEFAULT_HEIGHT).toBe(0);
     for (const face of bodyFaces()) {
       expect(face.shade).toBe(5);
-      expect(face.color).toBe("lch(60.5% 23.8 222.5)");
+      expect(face.color).toBe(shipColors[5]);
     }
   });
 
@@ -273,6 +318,5 @@ describe("node heights", () => {
       ),
     ).toThrow(RangeError);
     expect(() => bodyNodes(shaped({ "body/nose": 12.5 }))).toThrow();
-    expect(() => bodyNodes(shaped({ "body/nose": 0.25 }))).toThrow();
   });
 });

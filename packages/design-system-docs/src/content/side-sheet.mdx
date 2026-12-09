@@ -18,9 +18,7 @@ verified: []
 
 import ComponentFrame from "../components/ComponentFrame.svelte";
 import LabSideSheet from "../components/LabSideSheet.svelte";
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 
-<DesignSystemLayout title="Side sheet" contentClass="side-sheet-guide" documentProse wide>
 
 # Side sheet
 
@@ -36,14 +34,14 @@ Edit Draft width, then collapse Geometry. Restore it to continue the unfinished 
 
 ## Anatomy and placement
 
-Place a `SideSheetDock` beside a flexible workspace. Supply sheets in inner-to-outer order with stable, unique IDs and content snippets. The dock owns their expanded state and reserves one scrollable restore column only when needed. Restore controls follow the reverse dock order, outermost first. A single right sheet also works standalone. Constrain the host height for scrolling. See the standard sheet contract in `docs/specs/design-system/side-sheet/spec.md`.
+Place a `SideSheetDock` beside a flexible workspace. Supply sheets in outer-to-inner order with stable, unique IDs and content snippets: the first expanded sheet is rightmost. The dock owns their expanded state and reserves one scrollable restore column only when needed. Restore controls follow supplied order from top to bottom, regardless of collapse order. A single right sheet also works standalone. Constrain the host height for scrolling. See the standard sheet contract in `docs/specs/design-system/side-sheet/spec.md`.
 
 ```svelte
 {#snippet geometry()}…{/snippet}
 {#snippet layers()}…{/snippet}
 <SideSheetDock sheets={[
-  { id: "geometry", title: "Geometry", label: "Geometry settings", content: geometry },
   { id: "layers", title: "Layers", label: "Layer settings", content: layers },
+  { id: "geometry", title: "Geometry", label: "Geometry settings", content: geometry },
 ]} />
 ```
 
@@ -52,7 +50,7 @@ Place a `SideSheetDock` beside a flexible workspace. Supply sheets in inner-to-o
 | Input | Purpose |
 | --- | --- |
 | `SideSheet` `title`, `label` | Visible title and accessible sheet name. Buttons derive their names from the title. |
-| `SideSheetDock` `sheets` | Ordered descriptors: stable `id`, `title`, `label`, `content` snippet and optional `initialOpen` (default true). |
+| `SideSheetDock` `sheets` | Outer-to-inner ordered descriptors: stable `id`, `title`, `label`, `content` snippet and optional `initialOpen` (default true). |
 | `SideSheet` `side` | Standalone edge: `right` (default); `left` is deprecated and retained for existing compositions. |
 | `SideSheet` `open`, `onToggle(open)` | Bindable expanded state, initially true, and optional notification of user toggles. |
 | `SideSheet` `children` | Host-supplied ordered sections and controls. |
@@ -67,7 +65,7 @@ The host owns layout, available size, values, validation and effects. Set `--sid
 | Expanded | The named collapse button exposes `aria-expanded="true"` and `aria-controls`; the body scrolls independently. |
 | Collapsed | The named restore button exposes `aria-expanded="false"` and `aria-controls`; mounted content is hidden and excluded from Tab navigation. |
 
-Activating collapse moves focus to restore; activating restore focuses collapse. For standalone `SideSheet`, a host collapse that hides focused content also moves focus to restore, while a host-driven restore does not move focus. `SideSheetDock` owns its state; `initialOpen` sets only the initial state for each ID. Tab moves normally between the workspace and sheets, and Enter and Space activate the native buttons. There is no backdrop or focus trap; workspace interaction does not collapse sheets. Each control keeps its own keyboard behaviour.
+Activating collapse moves focus to restore; activating restore focuses collapse. For standalone `SideSheet`, a host collapse that hides focused content also moves focus to restore, while a host-driven restore does not move focus. `SideSheetDock` owns its state; `initialOpen` sets only the initial state for each ID. Its `restore(id)` instance method opens a sheet without moving focus; `isRestoreFocused(id)` reports whether that sheet's restore control has focus. Tab moves normally between the workspace and sheets, and Enter and Space activate the native buttons. There is no backdrop or focus trap; workspace interaction does not collapse sheets. Each control keeps its own keyboard behaviour.
 
 ## Consumed tokens
 
@@ -85,12 +83,3 @@ Values come from `packages/design-system/src/styles/tokens.css`.
 | `--font-size-caption`, `--font-size-label`, `--font-size-heading` | `0.75rem`, `0.875rem`, `1.5rem` — section, title and toggle type. |
 | `--tracking-eyebrow` | `0.16em` — section heading tracking. |
 | `--focus-ring-width`, `--focus-ring-offset-inset`, `--color-focus-ring` | `2px`, `-5px`, `var(--color-text)` — keyboard focus. |
-
-</DesignSystemLayout>
-
-<style>{`
-.side-sheet-guide table { width: 100%; border-collapse: collapse; font-size: var(--font-size-body); }
-.side-sheet-guide th, .side-sheet-guide td { padding: var(--spacing-sm) var(--spacing-md); text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-border-subtle); }
-.side-sheet-guide th:first-child, .side-sheet-guide td:first-child { padding-left: 0; }
-.side-sheet-guide th { color: var(--color-text-muted); font-weight: var(--font-weight-regular); }
-`}</style>

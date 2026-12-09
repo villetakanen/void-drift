@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "run_id": "dd504d89-da64-457f-a749-61a1a606cf12",
+  "recorded_at": "2026-12-03T11:54:34.720Z",
+  "loop": "Build and iterate the Facet shade ramps demo in first-mate mode.",
+  "worked": [
+    "Delegation and independent review caught the distinction between a square drawing and a square framed stage.",
+    "The ramp selector reused the reference page data, so the demo did not need its own ramp or shade list.",
+    "Browser checks at Lab widths measured the doubled orbit and unchanged diamond size, and exercised shared playback, pause and ramp switching."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The initial framing included the button, and the next revision reduced the stage size when moving the controls beside it.",
+      "effect": "The framing was corrected after review, and the user then requested a larger light orbit and two more dice for visibility.",
+      "interpretation": "I had treated saving vertical space as a reason to shrink the visualization as well as relocate the controls; the next request clarified where more space was useful."
+    }
+  ]
+}

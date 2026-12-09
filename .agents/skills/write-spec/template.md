@@ -4,38 +4,37 @@ generated:
   at: "<current RFC 3339 timestamp>"
 verified: []
 # Architecture and Constraints are optional subheadings of Blueprint. Use either, both, or plain prose.
-# Drafting guidance: [Keep the spec compact](SKILL.md#keep-the-spec-compact).
 ---
 
-# Row export
+# Side sheet
 
 ## Context
 
-Readers need a file containing only the rows they select in a table.
+Editor settings are useful while the designer works. Keeping them beside the workspace lets the designer adjust a setting and inspect its effect without repeatedly reopening controls.
+
+An instrument preview has a different trade-off: a permanent column reduces the space available for inspection even when no controls are needed. An overlay makes those controls available on demand and returns the full preview space when closed.
 
 ## Blueprint
 
-### Architecture
-
-The table supplies the selected rows. The exporter checks the selection size before writing the file.
+A side sheet holds controls for its adjacent workspace or preview.
 
 ### Constraints
 
-An export of up to 20 selected rows produces a file containing those rows. If more than 20 are selected, the reader sees an error and no file is created.
+| Placement | Open | Closed |
+| --- | --- | --- |
+| Docked beside an editor | Reserves a column beside the workspace | Returns the column's width to the workspace |
+| Overlay on a preview | Covers part of the preview without resizing it | Leaves the full preview visible |
+
+Closing a sheet preserves its control values.
 
 ## Scenarios
 
 ```gherkin
-Feature: Row export
+Feature: Side sheet
 
-  Scenario: Export exactly 20 rows
-    Given I have selected 20 rows
-    When I request an export
-    Then I receive a file containing all 20 selected rows
-
-  Scenario: Export more than 20 rows
-    Given I have selected 21 rows
-    When I request an export
-    Then I receive an error
-    And no file is created
+  Scenario: Reopen preview controls
+    Given a preview has an open overlay sheet with a changed control value
+    When the designer closes and reopens the sheet
+    Then the control retains its value
+    And the preview dimensions remain unchanged throughout
 ```

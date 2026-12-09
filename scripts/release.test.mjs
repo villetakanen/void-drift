@@ -363,16 +363,22 @@ const chunk = {
   code,
 };
 
-test("only Sentry-stamped import-only generated wrappers get an empty map", () => {
-  assert.deepEqual(generatedWrapperMap(chunk), {
-    version: 3,
-    sources: [],
-    names: [],
-    mappings: "",
-    debug_id: id,
-  });
+test("only Sentry-stamped generated wrappers without module code get an empty map", () => {
+  const reExport = code.replace(
+    'import"./real.js";',
+    'export{t as default}from"./real.js";',
+  );
+  for (const wrapper of [code, reExport])
+    assert.deepEqual(generatedWrapperMap({ ...chunk, code: wrapper }), {
+      version: 3,
+      sources: [],
+      names: [],
+      mappings: "",
+      debug_id: id,
+    });
   for (const change of [
     { code: `${code}danger()` },
+    { code: `${reExport}danger()` },
     { code: code.replace("./real.js", './real.js";alert(1);//') },
     { modules: { source: { renderedLength: 1 } } },
     { map: {} },

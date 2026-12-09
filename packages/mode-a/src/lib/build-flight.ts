@@ -1,5 +1,11 @@
-import type { GameObject, InputState, Star } from "@void-drift/core";
+import type {
+  GameObject,
+  InputState,
+  StabilizerGroup,
+  Star,
+} from "@void-drift/core";
 import { solarCollectionRate } from "@void-drift/core";
+import { advanceAngularMotion, angularBurn } from "./angular-motion";
 import { buildMounts, buildNozzlePose } from "./build-renderer";
 import {
   ASSEMBLED_ION_DEFAULTS,
@@ -10,13 +16,16 @@ import {
 } from "./schemas/ion";
 import {
   buildStats,
-  CHASSIS,
+  type FlightLoadout,
   type FlightParts,
-  LIFE_SUPPORT_DRAIN,
-  type Loadout,
+  flightChassis,
   PARTS,
 } from "./schemas/loadout";
-import { lhiStabilizers, stabilizerMount } from "./stabilizers";
+import {
+  stabilizerEnergyMultiplier,
+  stabilizerGroup,
+  stabilizerGroupLever,
+} from "./stabilizers";
 
 /** One engine impulse: transverse steering may rotate, never inflate overspeed. */
 export function engineImpulse(
@@ -77,34 +86,33 @@ export interface AngularMotion {
 }
 /** Fractional final braking burn stops at zero without reversing the spin. */
 export function stabilizerBurn(
-  build: Loadout,
+  build: FlightLoadout,
   input: InputState,
   spin: number,
   dt: number,
   settings: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
   mass?: number,
+  group: StabilizerGroup = stabilizerGroup(build.chassis),
 ) {
   const command = Number(input.leftThruster) - Number(input.rightThruster);
-  const isLhi = !!lhiStabilizers(build.chassis);
-  if ((!isLhi && !build.stabilizers) || (!command && Math.abs(spin) < 1e-10))
+  if (
+    (group.installation === "optional" && !build.stabilizers) ||
+    (!command && Math.abs(spin) < 1e-10)
+  )
     return { side: 0, duty: 0 };
-  const m = stabilizerMount(build.chassis);
-  const direction = command || -Math.sign(spin);
+  const lever = stabilizerGroupLever(group);
   const acceleration =
     (settings.acceleration * ION_REFERENCE_MASS) /
     (mass ?? buildStats(build).mass);
   const angularAcceleration =
-    (acceleration * STABILIZER_STRENGTH * Math.abs(m.lever)) / m.inertiaPerMass;
-  return {
-    side: -direction * Math.sign(m.lever),
-    duty: command
-      ? 1
-      : Math.min(1, Math.abs(spin) / (angularAcceleration * dt)),
-  };
+    (acceleration * STABILIZER_STRENGTH * Math.abs(lever)) /
+    group.inertiaPerMass;
+  const burn = angularBurn(command, spin, angularAcceleration, dt);
+  return { side: -burn.direction * Math.sign(lever), duty: burn.duty };
 }
 /** Linked Fiddler drive follows the active turning/braking side, never adds torque. */
 function fiddlerDrive(
-  build: Loadout,
+  build: FlightLoadout,
   input: InputState,
   burn: { side: number; duty: number },
 ) {
@@ -117,7 +125,7 @@ function fiddlerDrive(
 }
 export function applyBuildEngines(
   ship: GameObject,
-  build: Loadout,
+  build: FlightLoadout,
   input: InputState,
   dt: number,
   powered: boolean,
@@ -127,10 +135,11 @@ export function applyBuildEngines(
   settings: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
   parts: FlightParts = PARTS,
   stats = buildStats(build, parts),
+  mainEngines = true,
+  group: StabilizerGroup = stabilizerGroup(build.chassis),
 ) {
   const isWasp = build.chassis === "wasp";
   const isFiddler = build.chassis === "fiddler";
-  const lhi = lhiStabilizers(build.chassis);
   const burn = stabilizerBurn(
     build,
     input,
@@ -138,16 +147,16 @@ export function applyBuildEngines(
     dt,
     settings,
     stats.mass,
+    group,
   );
   const drive = fiddlerDrive(build, input, burn);
   const output = {
     left: 0,
     right: 0,
     aft: build.aft.map(() => 0),
-    stabilizers: lhi ? [0, 0, 0, 0] : [0, 0],
+    stabilizers: group.pairs.flatMap(() => [0, 0]),
   };
-  const chassis = CHASSIS[build.chassis];
-  const m = stabilizerMount(build.chassis);
+  const chassis = flightChassis(build);
   const angle = (chassis.angle * Math.PI) / 180;
   const mainLever =
     Math.cos(angle) * chassis.arm + Math.sin(angle) * chassis.sideX;
@@ -178,6 +187,7 @@ export function applyBuildEngines(
     index = 0,
     commandDuty = 1,
   ) {
+    if (!mainEngines) return;
     const part = parts[id];
     if (part.response === "paid-ignition") return;
     const duty =
@@ -234,43 +244,30 @@ export function applyBuildEngines(
         isFiddler ? drive[index] : 1,
       );
   const strength = burn.duty * STABILIZER_STRENGTH * Number(powered);
-  if (lhi) {
-    const frontSide = -burn.side;
-    const rearSide = burn.side;
-    ix += strength * (lhi.front.fx + lhi.rear.fx);
-    iy += strength * (-frontSide * lhi.front.fy + -rearSide * lhi.rear.fy);
-    torque +=
-      -burn.side *
-      strength *
-      lhi.coupledLever *
-      settings.acceleration *
-      ION_REFERENCE_MASS;
-  } else {
-    ix += strength * m.fx;
-    iy += -burn.side * strength * m.fy;
-    torque +=
-      -burn.side *
-      strength *
-      m.lever *
-      settings.acceleration *
-      ION_REFERENCE_MASS;
-  }
-  const previous = motion.velocity;
-  const maxTurn = (settings.maxTurn * Math.PI) / 180;
-  motion.velocity = Math.max(
-    -maxTurn,
-    Math.min(
-      maxTurn,
-      previous + (torque / (stats.mass * m.inertiaPerMass)) * dt * power,
-    ),
+  const forceX = group.pairs.reduce((sum, pair) => sum + pair.fx, 0);
+  const forceY = group.pairs.reduce(
+    (sum, pair) => sum + pair.side * pair.forceYSide * pair.fy,
+    0,
   );
-  if (
-    Number(input.leftThruster) === Number(input.rightThruster) &&
-    burn.duty &&
-    Math.abs(motion.velocity) < 1e-10
-  )
-    motion.velocity = 0;
-  ship.rotation += motion.velocity * dt;
+  ix += strength * forceX;
+  iy += burn.side * strength * forceY;
+  torque +=
+    -burn.side *
+    strength *
+    stabilizerGroupLever(group) *
+    settings.acceleration *
+    ION_REFERENCE_MASS;
+  const maxTurn = ((stats.maxTurn ?? settings.maxTurn) * Math.PI) / 180;
+  const angular = advanceAngularMotion(
+    ship.rotation,
+    motion.velocity,
+    (torque / (stats.mass * group.inertiaPerMass)) * dt * power,
+    maxTurn,
+    dt,
+    Number(input.leftThruster) === Number(input.rightThruster) && !!burn.duty,
+  );
+  motion.velocity = angular.velocity;
+  ship.rotation = angular.angle;
   function set(group: "left" | "right" | "aft", index: number, value: number) {
     if (group === "aft") output.aft[index] = value;
     else output[group] = value;
@@ -323,18 +320,9 @@ export function applyBuildEngines(
   }
 
   if (burn.side) {
-    if (lhi) {
-      if (burn.side === -1) {
-        // Visual outlets are ordered front(-y,+y), rear(-y,+y). Show exhaust
-        // whose moment opposes the positive turn that this command produces.
-        output.stabilizers[0] = strength * power;
-        output.stabilizers[3] = strength * power;
-      } else {
-        output.stabilizers[1] = strength * power;
-        output.stabilizers[2] = strength * power;
-      }
-    } else {
-      output.stabilizers[burn.side === -1 ? 0 : 1] = strength * power;
+    for (const [index, pair] of group.pairs.entries()) {
+      const side = burn.side * pair.side;
+      output.stabilizers[index * 2 + (side === -1 ? 0 : 1)] = strength * power;
     }
   }
   return output;
@@ -384,7 +372,7 @@ function kickFraction(
 /** Buys one whole commanded group, after continuous loads and before integration. */
 export function buyFissionIgnition(
   ship: GameObject,
-  build: Loadout,
+  build: FlightLoadout,
   input: InputState,
   resources: { power: number },
   motion: AngularMotion,
@@ -399,7 +387,7 @@ export function buyFissionIgnition(
   if (
     part.response !== "paid-ignition" ||
     (!left && !right) ||
-    (build.side !== "fusion" && !build.aft.includes("fusion"))
+    (build.side !== "fusion" && !build.aft.some((id) => id === "fusion"))
   )
     return;
 
@@ -438,8 +426,8 @@ export function buyFissionIgnition(
   const fraction = kickFraction(ship, dx, dy, stats.poweredCruiseCeiling);
   if (fraction <= 0) return;
 
-  const maxTurn = (settings.maxTurn * Math.PI) / 180;
-  const inertia = stats.mass * stabilizerMount(build.chassis).inertiaPerMass;
+  const maxTurn = ((stats.maxTurn ?? settings.maxTurn) * Math.PI) / 180;
+  const inertia = stats.mass * stabilizerGroup(build.chassis).inertiaPerMass;
   const spin = Math.max(
     -maxTurn,
     Math.min(maxTurn, motion.velocity + (torque * fraction) / inertia),
@@ -489,7 +477,7 @@ export function solarCharge(distance: number, star: Star, coils: number) {
   return solarCollectionRate(distance, star, coils);
 }
 export function buildDrain(
-  build: Loadout,
+  build: FlightLoadout,
   input: InputState,
   spin = 0,
   dt = 1 / 240,
@@ -497,6 +485,7 @@ export function buildDrain(
   lightIonDrawScale = 1,
   mass?: number,
   parts: FlightParts = PARTS,
+  group: StabilizerGroup = stabilizerGroup(build.chassis),
 ) {
   const draw = (id: keyof typeof PARTS) => {
     const part = parts[id];
@@ -504,17 +493,20 @@ export function buildDrain(
       ? 0
       : part.draw * (id === "ion" ? lightIonDrawScale : 1);
   };
-  const burn = stabilizerBurn(build, input, spin, dt, settings, mass);
+  const burn = stabilizerBurn(build, input, spin, dt, settings, mass, group);
   if (build.chassis === "fiddler") {
     const drive = fiddlerDrive(build, input, burn);
     return (
-      LIFE_SUPPORT_DRAIN +
+      flightChassis(build).lifeSupportDrain +
       (drive[0] + drive[1]) * draw(build.side) +
       build.aft.reduce(
         (sum, id, index) => sum + (id ? draw(id) * drive[index] : 0),
         0,
       ) +
-      burn.duty * STABILIZER_ENERGY * draw("ion")
+      burn.duty *
+        STABILIZER_ENERGY *
+        draw("ion") *
+        stabilizerEnergyMultiplier(group)
     );
   }
   const count = Number(input.leftThruster) + Number(input.rightThruster);
@@ -525,9 +517,12 @@ export function buildDrain(
       : 0
     : count * draw(build.side);
   return (
-    LIFE_SUPPORT_DRAIN +
+    flightChassis(build).lifeSupportDrain +
     sideDraw +
-    burn.duty * STABILIZER_ENERGY * draw("ion") +
+    burn.duty *
+      STABILIZER_ENERGY *
+      draw("ion") *
+      stabilizerEnergyMultiplier(group) +
     ((build.linkedEngines ? count > 0 : count === 2)
       ? build.aft.reduce((sum, id) => sum + (id ? draw(id) : 0), 0)
       : 0)

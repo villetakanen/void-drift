@@ -1,6 +1,6 @@
 ---
 name: shared-components
-description: Build or change interfaces and game visuals through shared primitives and composed components. Use for Lab and production UI, controls, ship views, slots, and other reusable visual or interactive parts.
+description: Build or change shared game primitives such as ship views, slots and fittings, and decide where a reusable game visual belongs. Not for screens, controls or design-system components.
 ---
 
 # Shared components
@@ -8,18 +8,16 @@ description: Build or change interfaces and game visuals through shared primitiv
 Screens compose shared parts. Put a part’s appearance and behavior in its owner,
 not in whichever screen first needs the change.
 
-Use [lab-instruments](../lab-instruments/SKILL.md) when choosing or composing a Lab or study instrument.
+Use [interface-design](../interface-design/SKILL.md) for screens and controls built from
+design-system components, and [lab-instruments](../lab-instruments/SKILL.md)
+when choosing or composing a Lab or study instrument.
 
 ## Establish ownership
 
-- Read the relevant feature spec, docs/DESIGN.md and current design-system rules.
-- Start from the design-system overview at `/lab/ds` (the Design system group in
-  `apps/web/src/data/lab-pages.ts`): each shared part with its page, files and
-  contract section. A part missing there is flagged, not built in place.
+- Read the relevant feature spec and docs/DESIGN.md.
 - Inspect existing implementations and their canonical Lab examples.
 - Search both Lab and production consumers before creating or changing a part.
 - Identify the owning layer:
-  - Design-system primitives: controls, typography, surfaces and interaction states.
   - Game primitives: ships, slots, fittings, effects and procedural rendering.
   - Composed instruments: explorers, editors and inspectors.
   - Screens: arrangement, supplied data, state and workflow wiring.
@@ -35,7 +33,6 @@ Use [lab-instruments](../lab-instruments/SKILL.md) when choosing or composing a 
 - Keep abstraction proportional: page wiring and layout need not become components.
 - Express intentional differences through supported variants.
 - Keep consumer code off private implementation details.
-- Align consumers to the design system; changing the system is a separate decision.
 - If extraction exceeds the requested scope, explain the boundary and proposed slice.
 
 ## Preserve intended behaviour

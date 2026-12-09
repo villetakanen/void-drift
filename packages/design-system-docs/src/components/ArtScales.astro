@@ -1,0 +1,41 @@
+---
+import "@void-drift/design-system/styles/facet-shade-ramps.css";
+import { artScales } from "./art-scales";
+import ColorToken from "./ColorToken.astro";
+---
+
+<div class="scales">
+  {Object.values(artScales).map((scale) => (
+    <section>
+      <h2>{scale.label}</h2>
+      <ol>
+        {scale.shades.map((shade) => (
+          <li>
+            <span>{shade.label}</span>
+            <ColorToken name={shade.name} value={shade.value} />
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+</div>
+
+<style>
+.scales {
+  display: grid;
+  gap: var(--spacing-lg);
+}
+ol {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  color: var(--color-text);
+}
+</style>

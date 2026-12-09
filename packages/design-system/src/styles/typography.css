@@ -11,8 +11,9 @@
 
 /* Long-form reading surface: studies, help and docs.
    Descendant rules use :where() so local component styles still win.
-   Document prose starts at authored blocks, not the host: example wrappers
-   and the host's inherited font and ch metrics stay in the UI role. */
+   Document prose starts at authored blocks, not containers: example wrappers
+   and the host's inherited font and ch metrics stay in the UI role. Mark a
+   specimen inside a document section or aside with data-specimen. */
 .prose {
   font-size: 1rem;
 }
@@ -20,18 +21,30 @@
 .prose,
 :where(
   .document-prose
-    > :is(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote, table, aside)
+    > :is(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote, table):not(
+      [data-specimen],
+      [data-specimen] *
+    ),
+  .document-prose
+    :is(section, aside)
+    > :is(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote, table):not(
+      [data-specimen],
+      [data-specimen] *
+    )
 ) {
   font-family: var(--font-family-prose);
   line-height: var(--line-height-prose);
 }
 
 :where(.prose) :where(p, li),
-:where(.document-prose > pre) {
+:where(.document-prose > pre:not([data-specimen], [data-specimen] *)) {
   line-height: var(--line-height-prose);
 }
 
-:where(.prose h1, .document-prose > h1) {
+:where(
+  .prose h1,
+  .document-prose > h1:not([data-specimen], [data-specimen] *)
+) {
   font-family: var(--font-family-display);
   font-weight: var(--font-weight-display);
   font-size: var(--font-size-display);
@@ -40,13 +53,25 @@
   margin-block: var(--spacing-md);
 }
 
-:where(.prose h2, .document-prose > h2) {
+:where(
+  .prose h2,
+  .document-prose > h2:not([data-specimen], [data-specimen] *),
+  .document-prose
+    :is(aside, section)
+    > h2:not([data-specimen], [data-specimen] *)
+) {
   font-size: var(--font-size-heading);
   line-height: var(--line-height-heading);
   margin-bottom: var(--spacing-md);
 }
 
-:where(.prose section > h3, .document-prose > h3) {
+:where(
+  .prose section > h3,
+  .document-prose > h3:not([data-specimen], [data-specimen] *),
+  .document-prose
+    :is(aside, section)
+    > h3:not([data-specimen], [data-specimen] *)
+) {
   margin-block: var(--spacing-lg) var(--spacing-sm);
 }
 
@@ -64,11 +89,6 @@
   line-height: 1.6;
 }
 
-:where(
-  .prose a,
-  .document-prose
-    > :is(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote, table, aside)
-    a
-) {
+:where(.prose a) {
   color: var(--color-action);
 }

@@ -13,15 +13,28 @@ const isDocument = (path) =>
   path === "LICENSE";
 
 const touchesBrowser = (path) =>
-  /^tests\/(browser|helpers)\//.test(path) || path === "playwright.config.ts";
+  /^tests\/(browser|helpers)\//.test(path) ||
+  path.startsWith("packages/mode-a/tests/e2e/") ||
+  path === "playwright.config.ts" ||
+  path === "packages/core/src/lib/schemas/verification-ports.mjs";
 
 const touchesBackend = (path) =>
   /^firestore\.|^firebase\.json$|^\.firebaserc$/.test(path) ||
-  /^tests\/(firebase|helpers)\//.test(path) ||
+  /^tests\/firebase\//.test(path) ||
+  /^tests\/helpers\/(competition-flight|hangar|local-browser)\./.test(path) ||
   path === "playwright.firebase.config.ts" ||
+  path === "playwright.config.ts" ||
+  path === "packages/core/src/lib/schemas/verification-ports.mjs" ||
   path === "packages/mode-a/src/lib/firebase.ts" ||
   path === "packages/mode-a/src/schemas/highscore.ts" ||
   path === "packages/mode-a/tests/firestore.test.mjs";
+
+export function studyOnly(paths) {
+  return (
+    paths.length > 0 &&
+    paths.every((path) => path.startsWith("packages/design-studies/"))
+  );
+}
 
 /** Stage names for the changed paths, in the order `allSteps` lists them. */
 export function selectSteps(paths, allSteps) {

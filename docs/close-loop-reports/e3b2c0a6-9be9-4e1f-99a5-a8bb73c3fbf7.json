@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "run_id": "e3b2c0a6-9be9-4e1f-99a5-a8bb73c3fbf7",
+  "recorded_at": "2026-12-02T19:25:57Z",
+  "loop": "Daily Pop and First Mate follow-through on Field Guide publishing and layout",
+  "worked": [
+    "The Pop surfaced a useful distinction between initial HTML for crawlers and browsing with JavaScript disabled. The user redirected the work to the spec rather than a new release check.",
+    "The read-only editorial review identified that the spec used the current format but repeated rules in scenarios. The revision reduced repetition without changing publishing behavior.",
+    "The layout split separated Field Guide composition from design-system policy. After the user confirmed the shared policy, the developer removed the local CSS override and checked the index and Credits above and below the former cutoff."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The split carried the existing 700px rule into the layout spec without asking whether the Field Guide needed its own responsive policy. I later described it as copied from CSS before correcting that it was already in the parent spec.",
+      "effect": "The user had to question the cutoff before we removed it from the spec and then from the implementation.",
+      "interpretation": "I treated an inherited requirement as settled when the user was questioning its ownership. Checking where the number appeared did not establish that the separate policy was intentional."
+    }
+  ]
+}

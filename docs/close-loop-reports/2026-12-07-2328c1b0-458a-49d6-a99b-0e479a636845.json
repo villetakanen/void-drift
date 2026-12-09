@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "2328c1b0-458a-49d6-a99b-0e479a636845",
+  "recorded_at": "2026-12-07T09:41:35Z",
+  "loop": "Bring the A/H-K Mk.1 into playable Gauntlet and Playground Survival on feat/hk-mk-1",
+  "worked": [
+    "A read-only architecture review and a separate encounter review distinguished verified rules from study proposals. The discussion settled the optional opener, paired stabilizers and hostile odds, and distinguished the Scout tally from victory before wiring them.",
+    "Narrow follow-up assignments and a runtime review caught issues beyond the first passing tests: recovery could stall, point defence could acquire allies, and early lethal damage could distort the Gauntlet result.",
+    "A seeded headless Chromium pass through the Hangar showed the opener and Scout reinforcement, the defeat tally, and a Playground Mk.1 arrival versus a Scout in ranked Survival. Simulation tests covered departure and same-tick outcomes separately. The final lint, types and all 850 unit tests passed."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The parent spec still described seven enemies, and the request to use Scouts for scoring could mean a numeric score or a destruction tally.",
+      "effect": "I paused live wiring and asked; the user clarified the tally and verified the revised specs.",
+      "interpretation": "Victory, player finishing credit and leaderboard scoring needed to be treated as separate rules."
+    },
+    {
+      "area": "project",
+      "observation": "Two first-mate workers started before their schema or geometry dependencies existed. A later assignment also returned without integrating the broad simulation slice.",
+      "effect": "I reassigned the dependent work and split simulation delivery into roster, movement and combat slices.",
+      "interpretation": "The brief identified file ownership but did not make dependency readiness or assignment size explicit enough."
+    },
+    {
+      "area": "harness",
+      "observation": "Running the browser clock through every frame timed out before the second route had reached its hostile deadline.",
+      "effect": "I retained the completed Gauntlet observation and reran Survival with clock steps that reached the deadline while still using the real route, controls and renderer.",
+      "interpretation": "The long frame-by-frame pass was a poor fit for this arrival check; it was not a measurement of gameplay performance."
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T08:23:30Z"
+  at: "2026-12-09T04:57:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-25T09:16:37+02:00"
+    at: "2026-12-09T05:15:47Z"
 ---
 
 # Game
@@ -34,8 +34,8 @@ with one meaning each.
 - **Active ship:** the ship the player has chosen to fly.
 - **Linked:** connected so that one acts for all. Linked slots hold the same
   part: fitting one fits the others. Linked engines fire together.
-- **Playground:** the setting that lets every ship and part be flown and makes
-  every run unranked.
+- **Playground:** the [setting](experimental/spec.md) that governs catalog access
+  and makes every run unranked when On.
 - **Sanctioned, unsanctioned:** whether the rules of ranked play admit a ship
   or a part.
 - **Available, unavailable:** whether the player has a ship or a part. These
@@ -61,19 +61,21 @@ with one meaning each.
   [Web shell](../web/spec.md).
 - The game and the Lab share the simulation, camera, configuration and drawing code.
 - The Lab is not part of the game. It holds game-designer tools that reuse game systems where they need them. Game specs describe the game only: they place no rule on the Lab, and nothing in them is changed by what the Lab does. The [Lab spec](../lab/spec.md) owns its own constraints.
+- Shared contract: [Ships](../core/ships/spec.md).
 - This contract owns the game as a whole: its modes, launch and return, replay, ranking eligibility and the scoring boundary. Child contracts own the parts:
   - **Flight screen:** [game screen](game-screen/spec.md), [render](render/spec.md), [camera](camera/spec.md), [controls](controls/spec.md), [dialogs](dialogs/spec.md), [game over](game-over/spec.md)
   - **Modes:** [Survival](survival/spec.md), [Practice](test-flight/spec.md), [Derelicts](derelicts/spec.md), [Gauntlet](gauntlet/spec.md). See [Controls](controls/spec.md#automatic-weapons-command) for mode-specific weapons command availability.
-  - **Launch and ships:** [title screen](landing-page/spec.md), [Hangar](hangar/spec.md), [active ship](active-ship/spec.md), [Playground](experimental/spec.md), [ships](ships/spec.md), [parts](parts/spec.md)
+  - **Launch and ships:** [title screen](landing-page/spec.md), [Hangar](hangar/spec.md), [active ship](active-ship/spec.md), [Playground](experimental/spec.md), [parts](parts/spec.md)
   - **World:** [star](world/star/spec.md), [gravity](world/gravity-field/spec.md), [derelict](world/derelict/spec.md)
   - **Scores and options:** [scores](scores/spec.md), [options](options/spec.md), [browser error reporting](browser-error-reporting/spec.md)
   - **Effects:** [FX](render/effects/spec.md)
 
 ### Constraints
 
-- **Modes:** the game has four modes: Survival, Practice, Derelicts and Gauntlet. Survival is the full game and the only scored mode. Each other mode has its own purpose, stated in its own contract; none is a variant or a setting of another, and they are not merged. Gauntlet is an experimental seven-enemy combat entry described in [its contract](gauntlet/spec.md); it does not establish a future mode design. Flight settings name a mode: Survival, Practice, Derelicts or Gauntlet. A missing mode means Survival, and a legacy `testFlight: true` with no mode means Practice.
+- **Modes:** the game has four modes: Survival, Practice, Derelicts and Gauntlet. Survival is the full game and the only scored mode. Each other mode has its own purpose, stated in its own contract; none is a variant or a setting of another, and they are not merged. Gauntlet is an experimental combat encounter with scheduled arrivals described in [its contract](gauntlet/spec.md); it does not establish a future mode design. Flight settings name a mode: Survival, Practice, Derelicts or Gauntlet. A missing mode means Survival, and a legacy `testFlight: true` with no mode means Practice.
 - **Launch and return:** a run starts from the title screen or the Hangar, independently of its mode. Abort and game over return to the place it started from.
 - **PRESS START:** it launches a Survival run with the [active ship](active-ship/spec.md) in a fresh seeded G-class system. Every other launch flies the active ship too. The Hangar owns ship choice.
+- **Ship identity:** the roster ID identifies the ship; the short name is a display label. Short names need not be unique, and lowercasing a short name need not yield its roster ID. The Fighter Mk.1 keeps the ID `fighter`; the Fighter Mk.2 ID is `fighter-mk2`. The exact short name for both is `Fighter`. [Fittings](active-ship/spec.md#architecture-and-boundaries) stay keyed by roster ID, and [saved scores](scores/spec.md#constraints) stay keyed by ruleset, player and roster ID, not by short name.
 - **Rulesets:** outside the [one-time 0.7.5 weapon reserve exception](scores/spec.md#constraints), a ruleset is fixed once it has a board. A change to the simulation, its parameters, or the sanctioned ships and parts that affects ranked Survival is a new ruleset with a new name and a new board. A client is ranked only when its Survival runs the named ruleset exactly, subject only to that exception; `CHALLENGE` in `packages/mode-a/src/schemas/highscore.ts` holds the name. Clients that carry the same name share its board, whatever their controls. A client reads and writes only that board. Boards do not close.
 - **Ranked runs:** a Survival run under the client's ruleset, started from the title screen or the Hangar while [Playground](experimental/spec.md) is Off, is scored and ranked. A Survival run while Playground is On is not scored: it shows its time in place of the score, and `Unranked` on run complete. Practice, Derelicts and Gauntlet have no score. Every run while Playground is On, and every Practice, Derelicts and Gauntlet run, is unranked and cannot submit.
 - **Scores:** a ranked run can be saved to the shared board. The [scores contract](scores/spec.md) owns what is saved, the board and its rules.

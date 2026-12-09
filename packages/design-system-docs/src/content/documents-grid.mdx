@@ -14,9 +14,7 @@ verified: []
 
 import ComponentFrame from "../components/ComponentFrame.svelte";
 import LabPageHeader from "../components/LabPageHeader.svelte";
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 
-<DesignSystemLayout title="Documents grid" documentProse>
 
 # Documents grid
 
@@ -69,8 +67,6 @@ This frame caps the example at 26rem, so the note stacks below the advice even o
 
 ## Authoring
 
-Use `<DesignSystemLayout title="…" documentProse>` for an MDX reference. The layout supplies both grid wrappers; `documentProse` opts into shared typography.
+The collection route supplies the layout, grid and shared prose typography for each MDX reference.
 
-Write Markdown directly inside the layout. Put an `<aside>` immediately after the paragraph it supports, as a direct sibling, so it can share that paragraph's row when wide. Don't wrap them together in a `div`: the grid would place the wrapper across all columns instead of placing the two blocks separately. The Design system layout supplies the aside's panel appearance; the grid only places it.
-
-</DesignSystemLayout>
+Write Markdown directly in the entry. Put an `<aside>` immediately after the paragraph it supports, as a direct sibling, so it can share that paragraph's row when wide. Don't wrap them together in a `div`: the grid would place the wrapper across all columns instead of placing the two blocks separately. The Design system layout supplies the aside's panel appearance; the grid only places it.

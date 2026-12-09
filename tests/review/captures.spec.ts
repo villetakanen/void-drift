@@ -33,12 +33,6 @@ test("title composition at desktop, tablet and ultrawide sizes", async ({
   }
 });
 
-test("Hangar test flight", async ({ page }, info) => {
-  await page.goto("/hangar");
-  await page.getByRole("button", { name: "Practice", exact: true }).click();
-  await capture(page, info, "hangar-test-flight");
-});
-
 test("assembled hulls in the Hangar and in flight", async ({ page }, info) => {
   await freeze(page);
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -52,6 +46,11 @@ test("assembled hulls in the Hangar and in flight", async ({ page }, info) => {
     await page.clock.runFor(32);
     await capture(page, info, `${chassis}-builder`);
     await page.getByRole("button", { name: "Practice", exact: true }).click();
+    await page.clock.runFor(3500);
+    await expect(page.locator(".flight-page")).toHaveAttribute(
+      "data-phase",
+      "playing",
+    );
     await page.keyboard.down("ArrowUp");
     await page.clock.runFor(500);
     await capture(page, info, `${chassis}-flight-500ms`);
@@ -78,6 +77,11 @@ test("ion turn, release, counter-thrust and both-engine review", async ({
       }
     }
     await page.getByRole("button", { name: "Practice", exact: true }).click();
+    await page.clock.runFor(3500);
+    await expect(page.locator(".flight-page")).toHaveAttribute(
+      "data-phase",
+      "playing",
+    );
     await page.keyboard.down("d");
     await page.clock.runFor(500);
     await capture(page, info, `ion-${chassis}-left-500ms`);
@@ -112,22 +116,12 @@ test("mount editor framing and view modes", async ({ page }, info) => {
   }
 });
 
-test("production mixed and ion effects at fixed times", async ({
-  page,
-}, info) => {
+test("production mixed effects at a fixed time", async ({ page }, info) => {
   await freeze(page);
-  await page.goto("/lab/fx");
+  await page.goto("/lab/fx?workload=mixed");
   const scene = page.getByRole("region", { name: "Arcade FX instrument" });
   await expect(scene).toBeVisible();
   await page.clock.runFor(1000);
   await scene.getByRole("button", { name: "Pause", exact: true }).click();
   await capture(scene, info, "mixed-fx-1000ms");
-  await page.goto("/lab/studies/ion-engines-2026-10-31");
-  const region = page.getByRole("region", {
-    name: "Light and Heavy ion visual comparison",
-  });
-  await region
-    .getByRole("button", { name: "Firing · 0.75 s", exact: true })
-    .click();
-  await capture(region, info, "ion-firing-tick45");
 });

@@ -6,6 +6,7 @@ export const designSystemEntrySchema = z
     purpose: z.string().trim().min(1),
     source: z.enum(["production", "record"]),
     order: z.number().int().nonnegative(),
+    category: z.enum(["Components", "Game art", "Helpers"]).optional(),
     defines: z.array(z.string().trim().min(1)).optional(),
     spec: z
       .string()

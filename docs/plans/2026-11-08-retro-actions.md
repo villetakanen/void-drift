@@ -11,6 +11,19 @@ The board holds findings, actions and their state. Evidence lives in the
 review and its appendices; what the designer said lives in the loop records,
 as human feedback. Neither is copied here.
 
+**Closed 7 December 2026:** the designer ended this cycle. Do not resume the
+board from "How to continue" below; it stays as the record of the cycle.
+
+- Item 7 is overtaken: the loop records it would have fed left the tree on
+  23 November 2026 (`6fc436ff`), and every verification run now keeps its own
+  report and logs under `artifacts/`.
+- Item 8 is dropped. The push gate has since learned to find the local Java
+  and pick free ports; a plain `pnpm verify` still names none of the listed
+  conditions before its gates run.
+- Item 10 is overtaken: `tests/browser/landing.spec.ts` no longer exists.
+- Findings A, B and C stay as recorded on 11 November 2026. Closing the cycle
+  does not claim a root cause or an action for them.
+
 ## Purpose
 
 A retro cycle does two things together: it teaches the team what the records

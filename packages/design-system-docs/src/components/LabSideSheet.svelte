@@ -70,10 +70,10 @@ let edits = $state(0);
   <SideSheetDock
     sheets={[
       {
-        id: "geometry",
-        title: "Geometry",
-        label: "Geometry settings",
-        content: geometry,
+        id: "tools",
+        title: "Tool options",
+        label: "Tool options",
+        content: tools,
       },
       {
         id: "layers",
@@ -82,10 +82,10 @@ let edits = $state(0);
         content: layers,
       },
       {
-        id: "tools",
-        title: "Tool options",
-        label: "Tool options",
-        content: tools,
+        id: "geometry",
+        title: "Geometry",
+        label: "Geometry settings",
+        content: geometry,
       },
     ]}
   />

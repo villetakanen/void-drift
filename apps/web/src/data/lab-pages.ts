@@ -77,6 +77,13 @@ export const labPages = z.array(labPageSchema).parse([
     source: "production",
   },
   {
+    href: "/lab/movement-comparison",
+    title: "Movement comparison",
+    purpose: "Compare ship, drone and derelict movement and boundary rules.",
+    group: "ships-and-world",
+    source: "production",
+  },
+  {
     href: "/lab/resources",
     title: "Resources",
     purpose: "Hull and fuel readouts.",
@@ -129,7 +136,7 @@ export const labPages = z.array(labPageSchema).parse([
     href: "/lab/gauntlet",
     title: "Gauntlet",
     purpose:
-      "Play the seven-enemy Gauntlet through the production simulation and render stack.",
+      "Play the Gauntlet roster through the production simulation and render stack.",
     group: "tools",
     source: "production",
     defines: [

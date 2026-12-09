@@ -4,7 +4,11 @@ import {
   type Planet,
 } from "@void-drift/core";
 import { z } from "zod";
-import { fittedParts, type Loadout } from "./schemas/loadout";
+import {
+  type FlightLoadout,
+  fittedParts,
+  flightChassis,
+} from "./schemas/loadout";
 export const GravityCollectionSchema = z.object({
   energyPerSecond: z.number().positive(),
   fadeSeconds: z.number().positive(),
@@ -26,9 +30,10 @@ export function gravitySource(ship: GameObject, planets: readonly Planet[]) {
   }
   return nearest;
 }
-export function gravityCollectionRate(loadout: Loadout) {
+export function gravityCollectionRate(loadout: FlightLoadout) {
   return (
+    flightChassis(loadout).gravityGeneration +
     fittedParts(loadout).filter((id) => id === "gravity-coil").length *
-    GRAVITY_COLLECTION.energyPerSecond
+      GRAVITY_COLLECTION.energyPerSecond
   );
 }

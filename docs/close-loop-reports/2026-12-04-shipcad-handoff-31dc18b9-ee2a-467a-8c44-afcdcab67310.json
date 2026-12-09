@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "shipcad-handoff-31dc18b9-ee2a-467a-8c44-afcdcab67310",
+  "recorded_at": "2026-12-04T08:58:18Z",
+  "loop": "Daily Pop on the ShipCAD handoff: reconcile living specs with SVG export, create and record verification of a static integration guide, and commit and push 125a268c.",
+  "worked": [
+    "Comparing the export contract with the handoff scenarios produced a concrete decision. The user ruled out a generated Markdown brief and later requested a static guide.",
+    "Delegating the spec amendments, guide, and Git operations kept the changes bounded. The guide documents the reviewed source path without claiming an end-to-end ship conversion was tested.",
+    "Guide verification and the commit-and-push waiver were recorded separately: the guide carries human verification, and the eight changed specs retain their prior verification metadata. Hooks passed on the successful push."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The initial Pop checked living specs and the cockpit plan but did not find the older epic draft that explicitly proposed a generated Markdown brief until after the user replied.",
+      "effect": "The initial question identified the mismatch but did not explain where the second artifact had come from.",
+      "interpretation": "The epic appears to explain the origin of the wording; it does not establish that the generated brief remained intended."
+    },
+    {
+      "area": "harness",
+      "observation": "The first commit message exceeded the commit-msg hook’s 100-character body-line limit.",
+      "effect": "The first attempt created no commit. A fresh assignment with an explicitly wrapped body passed the hooks, committed and pushed.",
+      "interpretation": "Wrapping the message before the first attempt would have avoided the retry; the hook itself acted as intended."
+    }
+  ]
+}

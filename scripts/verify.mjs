@@ -1,25 +1,32 @@
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import {
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readlinkSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import { parseArgs } from "node:util";
 
 import { verificationUrls } from "../packages/core/src/lib/schemas/verification-ports.mjs";
+import { fingerprint } from "./verification-source.mjs";
 import { runBackend } from "./verify-backend.mjs";
-import { selectSteps } from "./verify-selection.mjs";
+import { selectSteps, studyOnly } from "./verify-selection.mjs";
 
-const modes = { "--quick": "quick", "--changed": "changed" };
-const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && !modes[args[0]])) {
-  throw new Error("Usage: node scripts/verify.mjs [--quick | --changed]");
-}
-const mode = modes[args[0]] ?? "full";
+const { values } = parseArgs({
+  options: {
+    quick: { type: "boolean" },
+    changed: { type: "boolean" },
+    "fail-fast": { type: "boolean" },
+    base: { type: "string" },
+  },
+});
+const { base, "fail-fast": failFast } = values;
+if (
+  (values.changed && values.quick) ||
+  ((base !== undefined || failFast) && !values.changed)
+)
+  throw new Error(
+    "Use --base and --fail-fast only with --changed, not --quick.",
+  );
+if (base !== undefined && !/^(?:empty|[0-9a-f]{40}|[0-9a-f]{64})$/.test(base))
+  throw new Error("--base requires a full commit OID or 'empty'.");
+const mode = values.changed ? "changed" : values.quick ? "quick" : "full";
 const browserUrls = verificationUrls();
 const allSteps = [
   "check:repo",
@@ -40,49 +47,38 @@ function git(...args) {
   return result.stdout.trimEnd();
 }
 
-function fingerprint() {
-  const hash = createHash("sha256");
-  const files = git(
-    "ls-files",
-    "-z",
-    "--cached",
-    "--others",
-    "--exclude-standard",
-  )
-    .split("\0")
-    .filter(Boolean);
-  for (const file of [...new Set(files)].sort()) {
-    hash.update(file).update("\0");
-    try {
-      if (lstatSync(file).isSymbolicLink()) {
-        hash.update("<symlink>").update(readlinkSync(file));
-      } else {
-        hash.update(readFileSync(file));
-      }
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-      hash.update("<deleted>");
-    }
-  }
-  return hash.digest("hex");
-}
-
 function list(...args) {
   return git(...args)
     .split("\0")
     .filter(Boolean);
 }
 
-// Every path that differs from HEAD: staged, unstaged, deleted and untracked.
-const changedPaths =
-  mode === "changed"
-    ? [
-        ...new Set([
-          ...list("diff", "--name-only", "--no-renames", "-z", "HEAD"),
-          ...list("ls-files", "-z", "--others", "--exclude-standard"),
-        ]),
-      ].sort()
-    : undefined;
+const revision = git("rev-parse", "HEAD");
+const workingTree = git("status", "--short");
+if (base && workingTree)
+  throw new Error("Outgoing verification needs a clean checkout.");
+
+function changes() {
+  if (base === "empty")
+    return list("ls-tree", "-r", "--name-only", "-z", revision).sort();
+  if (base)
+    return list(
+      "diff",
+      "--name-only",
+      "--no-renames",
+      "-z",
+      base,
+      revision,
+      "--",
+    ).sort();
+  return [
+    ...new Set([
+      ...list("diff", "--name-only", "--no-renames", "-z", "HEAD"),
+      ...list("ls-files", "-z", "--others", "--exclude-standard"),
+    ]),
+  ].sort();
+}
+const changedPaths = mode === "changed" ? changes() : undefined;
 const selectedSteps =
   mode === "quick"
     ? ["check:repo", "lint", "check:types", "test"]
@@ -90,7 +86,10 @@ const selectedSteps =
       ? selectSteps(changedPaths, allSteps)
       : allSteps;
 
-const root = "artifacts/verification";
+const root =
+  base && process.env.VOID_DRIFT_PUSH_EVIDENCE
+    ? `${process.env.VOID_DRIFT_PUSH_EVIDENCE}/verification`
+    : "artifacts/verification";
 mkdirSync(root, { recursive: true });
 const directory = mkdtempSync(
   `${root}/${new Date().toISOString().replaceAll(":", "-")}-`,
@@ -102,10 +101,11 @@ const report = {
   browserUrls,
   skippedSteps: allSteps.filter((name) => !selectedSteps.includes(name)),
   startedAt: new Date().toISOString(),
-  revision: git("rev-parse", "HEAD"),
+  revision,
+  comparisonBase: base,
   branch: git("branch", "--show-current"),
-  workingTree: git("status", "--short"),
-  sourceFingerprint: fingerprint(),
+  workingTree,
+  sourceFingerprint: fingerprint(git),
   node: process.version,
   platform: `${process.platform}/${process.arch}`,
   steps: [],
@@ -117,7 +117,7 @@ console.log(
 if (mode === "changed")
   console.log(
     changedPaths.length === 0
-      ? "Nothing differs from HEAD; no checks selected."
+      ? "No changed paths; no checks selected."
       : `${changedPaths.length} changed path(s) select: ${selectedSteps.join(", ")}`,
   );
 for (const name of selectedSteps) {
@@ -126,11 +126,27 @@ for (const name of selectedSteps) {
     const backend = await runBackend(directory);
     report.backendLifecycle = backend.lifecycle;
     report.steps.push(...backend.steps);
+    if (
+      failFast &&
+      (backend.lifecycle.status !== "passed" ||
+        backend.steps.some((step) => step.status !== "passed"))
+    )
+      break;
     continue;
   }
   console.log(`Running ${name}…`);
   const started = Date.now();
-  const result = spawnSync("pnpm", ["run", name], {
+  // A positional Vitest filter applies across projects; --dir does not.
+  const args =
+    name === "test" && mode === "changed" && studyOnly(changedPaths)
+      ? [
+          "run",
+          name,
+          `${resolve("packages/design-studies")}${sep}`,
+          "--passWithNoTests",
+        ]
+      : ["run", name];
+  const result = spawnSync("pnpm", args, {
     encoding: "utf8",
     timeout: name === "test:browser" ? 600_000 : 180_000,
     maxBuffer: 20 * 1024 * 1024,
@@ -142,6 +158,11 @@ for (const name of selectedSteps) {
   );
   const step = {
     command: `pnpm run ${name}`,
+    ...(args.length > 2
+      ? {
+          executedCommand: `pnpm ${args.map((arg) => JSON.stringify(arg)).join(" ")}`,
+        }
+      : {}),
     status:
       result.status === 0 && !result.error && !result.signal
         ? "passed"
@@ -153,12 +174,20 @@ for (const name of selectedSteps) {
   };
   report.steps.push(step);
   console.log(`${step.status.toUpperCase()}: ${name} (${log})`);
+  if (failFast && step.status !== "passed") break;
 }
 
+report.notRunSteps = selectedSteps.filter(
+  (name) => !report.steps.some((step) => step.command === `pnpm run ${name}`),
+);
 report.finishedAt = new Date().toISOString();
-report.sourceUnchanged = fingerprint() === report.sourceFingerprint;
+report.sourceUnchanged =
+  fingerprint(git) === report.sourceFingerprint &&
+  (!base ||
+    (git("rev-parse", "HEAD") === revision && !git("status", "--short")));
 report.selectedChecksPassed =
   report.sourceUnchanged &&
+  report.notRunSteps.length === 0 &&
   (report.backendLifecycle?.status ?? "passed") === "passed" &&
   report.steps.every((step) => step.status === "passed");
 report.passed = mode === "full" && report.selectedChecksPassed;

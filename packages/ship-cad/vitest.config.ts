@@ -13,6 +13,7 @@ export default defineConfig({
   test: {
     name: "ship-cad-svelte",
     environment: "node",
+    css: { include: [/(?:^|[/\\])facet-shade-ramps\.css(?:\?.*)?$/] },
     include: ["src/**/*.svelte.test.ts"],
   },
 });

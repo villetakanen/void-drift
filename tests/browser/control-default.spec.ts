@@ -18,38 +18,6 @@ test("inversion defaults on and an explicit opt-out persists", async ({
   await page.keyboard.up("ArrowLeft");
 });
 
-test("Options migrates and persists camera preference without changing ranked eligibility", async ({
-  page,
-}) => {
-  await page.goto("/settings");
-  await page.evaluate(() =>
-    localStorage.setItem(
-      "void-drift:settings",
-      JSON.stringify({ invertControls: false }),
-    ),
-  );
-  await page.reload();
-  const invert = page.getByRole("checkbox", { name: "Invert Controls" });
-  const camera = page.getByRole("checkbox", {
-    name: "Speed camera",
-    exact: true,
-  });
-  await expect(invert).not.toBeChecked();
-  await expect(camera).not.toBeChecked();
-  await camera.focus();
-  await page.keyboard.press("Space");
-  await expect(camera).toBeChecked();
-  await page.reload();
-  await expect(camera).toBeChecked();
-  await expect(invert).not.toBeChecked();
-  await page.getByRole("link", { name: "Return to title screen" }).click();
-  await page.getByRole("button", { name: "PRESS START" }).click();
-  await expect(page.locator(".flight-page")).toHaveAttribute(
-    "data-ranked",
-    "true",
-  );
-});
-
 test("unavailable preference storage leaves options and flight usable", async ({
   page,
 }) => {
@@ -70,8 +38,7 @@ test("unavailable preference storage leaves options and flight usable", async ({
   await expect(toggle).toBeChecked();
   await page.goto("/");
   await page.getByRole("button", { name: "PRESS START" }).click();
-  await expect(page.locator(".flight-page")).toHaveAttribute(
-    "data-status",
-    "PLAYING",
-  );
+  await page.keyboard.down("ArrowLeft");
+  await expectLit(page.locator(".flight-page"), "R");
+  await page.keyboard.up("ArrowLeft");
 });

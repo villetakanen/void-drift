@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "1a68e24f-287c-4e2f-af20-252ffcbe0032",
+  "recorded_at": "2026-12-03T05:14:30Z",
+  "loop": "ShipCAD Color chooser and ADVmk.2 colormap",
+  "worked": [
+    "Splitting model and editor work with a shared API let both assignments complete after the first combined assignment returned no code.",
+    "Independent review caught unavailable cockpit rows taking pointer focus. The follow-up fixed focus and added a browser regression for the shared keyboard position across an intervening cockpit.",
+    "The catalog-driven chooser made ADVmk.2 a schema and ramp change without new UI wiring. At 1280 pixels, browser verification observed the exact base fill on the stage and all four previews, plus SVG export and draft reload."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The first delegated implementation returned incomplete with no edits.",
+      "effect": "I had to reassign the implementation as two narrower tasks.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "One browser regression run stalled during a mesh transform test. A focused rerun and a subsequent full ShipCAD browser run passed.",
+      "effect": "The stalled run did not provide a complete result; reruns were needed.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "Early live rendering checks showed that the pixels changed but did not identify the applied color.",
+      "effect": "I needed a follow-up check of the actual Canvas fill styles across all five surfaces.",
+      "interpretation": "A pixel-change check alone cannot distinguish the intended ramp from another visual change."
+    }
+  ]
+}

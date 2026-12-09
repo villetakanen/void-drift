@@ -8,7 +8,7 @@ import {
 } from "../../../lib/instrument";
 
 // The path tool (lab-instrument study, 02.8–02.9): a square display of every
-// vehicle's path with a marker at the current time, the scale selector in its
+// vehicle's path with a marker and facing line at the current time, the scale selector in its
 // top right and its numbers in its bottom right. It draws in its own
 // coordinates; the host scales it. Given bodies (the Gravity tuning bench's
 // well), it draws them under the paths and lets a well be dragged.
@@ -35,7 +35,7 @@ let {
 
 const DEFAULT_SCALE = 0.2;
 const DEFAULT_GRID = 500;
-// Half-length of the tick drawn across each path at the marker.
+// Half-length of the facing line drawn through each marker, port to starboard across the hull.
 const TICK = 16;
 const FIT_MARGIN = 48;
 // Half-size of a well's centre cross and of contact marks.
@@ -289,13 +289,13 @@ const sampleAt = (track: Track) =>
           />
         {/each}
         {@const p = sampleAt(t)}
-        {@const v = Math.hypot(p.vx, p.vy)}
-        {#if v > 1e-6}
+        {#if Number.isFinite(p.heading)}
+          {@const h = (p.heading * Math.PI) / 180}
           <line
-            x1={sx(p.x) + (p.vy / v) * TICK}
-            y1={sy(p.y) - (p.vx / v) * TICK}
-            x2={sx(p.x) - (p.vy / v) * TICK}
-            y2={sy(p.y) + (p.vx / v) * TICK}
+            x1={sx(p.x) + Math.sin(h) * TICK}
+            y1={sy(p.y) - Math.cos(h) * TICK}
+            x2={sx(p.x) - Math.sin(h) * TICK}
+            y2={sy(p.y) + Math.cos(h) * TICK}
             stroke={t.color}
             stroke-width="1.5"
             stroke-linecap="round"

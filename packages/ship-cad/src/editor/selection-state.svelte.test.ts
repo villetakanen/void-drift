@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildModel, PRIMARY_BODY_ID, seedPositions } from "../lib/body";
+import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
 import type { Model } from "../lib/model-schema";
 import {
   addToSelection,
@@ -13,15 +13,15 @@ import {
   toggleSelection,
 } from "../lib/selection";
 import type { ElementKind, ElementRef } from "../lib/selection-schema";
-import { ShipCadModelState } from "./model-state.svelte";
+import { type NodeDrag, ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection } from "./selection-state.svelte";
 
 const ref = (kind: ElementKind, id: string): ElementRef => ({ kind, id });
-const full = buildModel();
+const full = seedModel();
 const faceA = ref("surface", full.faces[0].id);
 const faceB = ref("surface", full.faces[1].id);
 const faceC = ref("surface", full.faces[2].id);
-const bodyRef = ref("object", PRIMARY_BODY_ID);
+const bodyRef = ref("mesh", PRIMARY_BODY_ID);
 
 // The model is injected as a getter so a test can make elements disappear.
 function setup(mode: ElementKind = "surface") {
@@ -87,14 +87,36 @@ describe("ShipCadSelection operations", () => {
     selection.replace([nose]);
     selection.setMode("surface");
     selection.replace([faceA]);
-    selection.setMode("object");
+    selection.setMode("mesh");
     selection.replace([bodyRef]);
     selection.setMode("node");
     expect(selection.current).toEqual([nose]);
     expect(selection.isSelected(faceA)).toBe(false);
     selection.setMode("surface");
     expect(selection.current).toEqual([faceA]);
-    expect(selection.of("object")).toEqual([bodyRef]);
+    expect(selection.of("mesh")).toEqual([bodyRef]);
+  });
+
+  it("clears remembered geometry while preserving mesh selection and hover", () => {
+    const { selection } = setup("node");
+    selection.replace([ref("node", full.nodes[0].id)]);
+    selection.setMode("surface");
+    selection.replace([faceA]);
+    selection.setMode("mesh");
+    selection.replace([bodyRef]);
+    selection.setHover(bodyRef);
+    selection.clearGeometry();
+    expect(selection.mode).toBe("mesh");
+    expect(selection.of("mesh")).toEqual([bodyRef]);
+    expect(selection.of("node")).toEqual([]);
+    expect(selection.of("surface")).toEqual([]);
+    expect(selection.hover).toEqual(bodyRef);
+    selection.setMode("surface");
+    selection.setHover(faceA);
+    selection.clearGeometry();
+    expect(selection.hover).toBeNull();
+    expect(selection.mode).toBe("surface");
+    expect(selection.of("mesh")).toEqual([bodyRef]);
   });
 
   it("clears hover on a mode change, not on the same mode", () => {
@@ -183,11 +205,14 @@ describe("ShipCadModelState", () => {
     );
     state.setShoulderWidth(999);
     state.setNodeAxis(["body/spine"], "z", 3.2);
-    expect(state.shoulderWidth).toBe(28);
-    const expected = seedPositions(28);
-    expected["body/spine"] = { ...expected["body/spine"], z: 3 };
-    expect(state.positions).toEqual(expected);
-    expect(state.model).toEqual(buildModel(expected));
+    expect(state.shoulderWidth).toBe(64);
+    const seed = seedModel(64);
+    expect(state.model).toEqual({
+      ...seed,
+      nodes: seed.nodes.map((node) =>
+        node.id === "body/spine" ? { ...node, z: 3 } : node,
+      ),
+    });
     expect(calls).toHaveLength(2);
   });
 
@@ -217,7 +242,7 @@ describe("ShipCadModelState", () => {
       RangeError,
     );
     expect(state.shoulderWidth).toBe(14);
-    expect(state.positions).toEqual(seedPositions());
+    expect(state.model).toEqual(seedModel());
     expect(calls).toEqual([]);
   });
 
@@ -229,6 +254,62 @@ describe("ShipCadModelState", () => {
     state.setShoulderWidth(20);
     state.setShoulderWidth(6);
     expect(widths).toEqual([-20, -6]);
+  });
+
+  it("places cockpits after the mesh and refuses a repeated identity", () => {
+    const cockpit = {
+      kind: "cockpit" as const,
+      id: "cockpit",
+      name: "Cockpit",
+      cockpit: "aegis" as const,
+      x: 0,
+      y: 18,
+    };
+    const state = new ShipCadModelState(() => {}, [cockpit]);
+    expect(state.model.parts).toEqual([
+      { kind: "mesh", id: PRIMARY_BODY_ID, name: "Hull", colormap: "ship" },
+      cockpit,
+    ]);
+    expect(
+      () => new ShipCadModelState(() => {}, [{ ...cockpit, id: "body/nose" }]),
+    ).toThrow(/Duplicate identity/);
+  });
+
+  it("keeps the selection when faces are linked and unlinked", () => {
+    const modelState = new ShipCadModelState(() => selection.revalidate());
+    const selection = new ShipCadSelection(
+      () => modelState.model,
+      createSelectionState("surface"),
+    );
+    selection.replace([faceA, faceB]);
+    selection.setHover(faceC);
+    const ids = selection.of("surface").map((face) => face.id);
+    selection.replace(modelState.link(ids).map((id) => ref("surface", id)));
+    expect(modelState.model.panels).toHaveLength(2);
+    expect(selection.current).toEqual([faceA, faceB]);
+    expect(selection.hover).toEqual(faceC);
+    modelState.unlink(ids);
+    expect(modelState.model.panels).toEqual([]);
+    expect(selection.current).toEqual([faceA, faceB]);
+  });
+
+  it("holds a drag's first choice of nodes until the drag ends", () => {
+    const modelState = new ShipCadModelState(() => {});
+    modelState.link([full.faces[0].id, full.faces[1].id]);
+    const ids = ["body/nose", "body/spine"];
+    const drag: NodeDrag = {};
+    // A step to the current value asks for no change and holds nothing.
+    modelState.setNodeAxis(ids, "z", 0, drag);
+    expect(drag.choice).toBeUndefined();
+    modelState.setNodeAxis(ids, "z", 2, drag);
+    expect(drag.choice).toEqual(["body/port-wing-tip"]);
+    const held = drag.choice;
+    modelState.setNodeAxis(ids, "z", 4, drag);
+    expect(drag.choice).toBe(held);
+    const tip = modelState.model.nodes.find(
+      (n) => n.id === "body/port-wing-tip",
+    );
+    expect(tip?.z).toBe(2);
   });
 
   it("keeps a selected face selected while the shape changes", () => {

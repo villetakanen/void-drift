@@ -1,73 +1,10 @@
 import { type GameObject, Vec2 } from "@void-drift/core";
-import { applyBuildEngines, engineImpulse } from "./build-flight";
-import { ASSEMBLED_ION_DEFAULTS, ION_REFERENCE_MASS } from "./schemas/ion";
-import { buildStats, CHASSIS, defaultLoadout, PARTS } from "./schemas/loadout";
+import { advanceDroneAngle, applyDroneForwardImpulse } from "./drone-motion";
+import { DRONE_BODY } from "./schemas/drone-body";
+import { SUBSTEP_COUNT, SUBSTEP_DT } from "./simulation-timing";
 
-const STEP = 1 / 60;
-const DRONE_TURN_MULTIPLIER = 3;
-export const DRONE_ACCELERATION = 90;
-export const DRONE_ENGINE_LIMIT = 279;
 type Destination = { x: number; y: number; vx: number; vy: number };
-type DroneCommand = { turn: number; burn: boolean; name: string };
-const fighter = defaultLoadout("fighter");
-const fighterStats = buildStats(fighter);
-/** Borrow the stabilized Fighter's torque AND canted thrust vector, without
- * adopting its mass, energy system or speed envelope for the drone. */
-export function droneSteering(
-  angle: number,
-  spin: number,
-  turn: number,
-  dt: number,
-  mainEnabled = true,
-) {
-  const reference: GameObject = {
-    pos: new Vec2(0, 0),
-    vel: new Vec2(0, 0),
-    acc: new Vec2(0, 0),
-    rotation: angle,
-    radius: 3,
-  };
-  // Run the Fighter stabilizer in its own angular units.
-  const motion = { velocity: spin / DRONE_TURN_MULTIPLIER };
-  const settings = {
-    acceleration: ASSEMBLED_ION_DEFAULTS.acceleration,
-    maxTurn: ASSEMBLED_ION_DEFAULTS.maxTurn,
-  };
-  const output = applyBuildEngines(
-    reference,
-    fighter,
-    {
-      leftThruster: mainEnabled && turn >= 0,
-      rightThruster: mainEnabled && turn <= 0,
-      fire: false,
-    },
-    dt,
-    true,
-    {},
-    1,
-    motion,
-    settings,
-    PARTS,
-    fighterStats,
-  );
-  const forwardAcceleration =
-    (2 *
-      Math.cos((CHASSIS.fighter.angle * Math.PI) / 180) *
-      settings.acceleration *
-      ION_REFERENCE_MASS) /
-    fighterStats.mass;
-  const fighterTurn = reference.rotation - angle;
-  const droneTurn = fighterTurn * DRONE_TURN_MULTIPLIER;
-  return {
-    angle: angle + droneTurn,
-    angularVelocity: motion.velocity * DRONE_TURN_MULTIPLIER,
-    direction:
-      Math.atan2(reference.vel.y, reference.vel.x) + (droneTurn - fighterTurn),
-    accelerationFraction:
-      dt > 0 ? reference.vel.mag() / (forwardAcceleration * dt) : 0,
-    mainFraction: (output.left + output.right) / 2,
-  };
-}
+type DroneCommand = { turn: -1 | 0 | 1; burn: boolean; name: string };
 
 export const COMMANDS: readonly DroneCommand[] = [
   { turn: 0, burn: false, name: "Off" },
@@ -88,55 +25,40 @@ const candidates = [
   [3, 0],
   [3, 3],
 ] as const;
-// One fixed-tick response table, compiled from the accepted drone adapter, not
-// a Scout hull. Initial spin is a table dimension. Translational speed remains
-// live: every predicted impulse uses the production speed envelope.
-const spinLimit =
-  (ASSEMBLED_ION_DEFAULTS.maxTurn * Math.PI * DRONE_TURN_MULTIPLIER) / 180;
+// Tabulate one production substep's angular response. Speed fade and position
+// remain live and are integrated at the same cadence as encounter flight.
+const spinLimit = (DRONE_BODY.maxTurn * Math.PI) / 180;
 const binCount = 128;
-type Entry = { dx: number; dy: number; heading: number; spin: number };
+type Entry = { heading: number; spin: number };
 let table: Entry[][] | undefined;
 export function responseTable() {
   table ??= COMMANDS.map((command) =>
     Array.from({ length: binCount + 1 }, (_, i) => {
       const spin = -spinLimit + (2 * spinLimit * i) / binCount;
-      const steering = droneSteering(0, spin, command.turn, STEP, command.burn);
-      const impulse = DRONE_ACCELERATION * steering.accelerationFraction * STEP;
-      return {
-        dx: Math.cos(steering.direction) * impulse,
-        dy: Math.sin(steering.direction) * impulse,
-        heading: steering.angle,
-        spin: steering.angularVelocity,
-      };
+      const steering = advanceDroneAngle(0, spin, command.turn, SUBSTEP_DT);
+      return { heading: steering.angle, spin: steering.velocity };
     }),
   );
   return table;
 }
 export function predictTick(body: GameObject, spin: number, command: number) {
-  const coordinate = Math.max(
-    0,
-    Math.min(binCount, ((spin + spinLimit) / (2 * spinLimit)) * binCount),
-  );
-  const low = Math.min(binCount - 1, Math.floor(coordinate));
-  const fraction = coordinate - low;
   const entries = responseTable()[command];
-  const a = entries[low],
-    b = entries[low + 1];
-  const dx = a.dx + (b.dx - a.dx) * fraction;
-  const dy = a.dy + (b.dy - a.dy) * fraction;
-  const impulse = Math.hypot(dx, dy);
-  if (impulse > 0)
-    engineImpulse(
-      body,
-      body.rotation + Math.atan2(dy, dx),
-      impulse / STEP,
-      DRONE_ENGINE_LIMIT,
-      STEP,
+  for (let substep = 0; substep < SUBSTEP_COUNT; substep++) {
+    const coordinate = Math.max(
+      0,
+      Math.min(binCount, ((spin + spinLimit) / (2 * spinLimit)) * binCount),
     );
-  body.rotation += a.heading + (b.heading - a.heading) * fraction;
-  body.pos.x += body.vel.x * STEP;
-  body.pos.y += body.vel.y * STEP;
-  return a.spin + (b.spin - a.spin) * fraction;
+    const low = Math.min(binCount - 1, Math.floor(coordinate));
+    const fraction = coordinate - low;
+    const a = entries[low],
+      b = entries[low + 1];
+    body.rotation += a.heading + (b.heading - a.heading) * fraction;
+    spin = a.spin + (b.spin - a.spin) * fraction;
+    if (COMMANDS[command].burn) applyDroneForwardImpulse(body, SUBSTEP_DT);
+    body.pos.x += body.vel.x * SUBSTEP_DT;
+    body.pos.y += body.vel.y * SUBSTEP_DT;
+  }
+  return spin;
 }
 export function planDrone(
   body: GameObject,

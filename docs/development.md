@@ -21,7 +21,7 @@ pnpm dev:ensure
 Open `http://localhost:4321` for play, `/hangar` for Hangar test flight and `/lab`
 for developer instruments and asset examples. Backend configuration is optional for local flight. Copy the public
 Firebase keys from `.env.example` into ignored `.env.local` to enable shared scores.
-Set `JAVA_HOME` and put its `bin` on `PATH` if Java is not installed system-wide.
+For Firebase checks, use Java 21 at `tools.local/java21/jdk/Contents/Home` (`JAVA_HOME`, with its `bin` on `PATH`). If missing, install Temurin 21 for the host OS/architecture in git-ignored `tools.local/`.
 
 ## Shared preview
 
@@ -46,6 +46,9 @@ failure or source change during verification. It never auto-fixes source.
 | `pnpm test:rules`       | Firestore emulator allowed/rejected access cases                                                                                                 |
 | `pnpm test:competition` | Two browser identities submit completed runs; third reads both scores via emulators                                                              |
 
+`check:repo` skips links in Markdown files under `plans/`. Links from other
+tracked docs must still resolve, even when they point into `plans/`.
+
 `pnpm check:contracts` remains an alias for `pnpm check:repo` for existing references.
 
 `pnpm lint:fix` applies Biome's formatting, import order and safe lint fixes in
@@ -53,20 +56,27 @@ place. Run it before `pnpm lint` instead of calling Biome directly.
 
 ### Which checks to run
 
-Before a commit, run `pnpm verify:changed`. It reads every path that differs from
-HEAD and selects the checks that fit, through the same recorded runner:
+Commit normally. Lefthook checks the staged files and message on commit. On
+push, it runs `verify:changed` in a temporary checkout of the exact outgoing
+commit, comparing it with the destination's advertised tip. If that tip is
+unavailable locally or the destination is new, all paths count as changed.
+A failed check blocks the push without touching the shared working tree.
+Push logs and reports stay under `artifacts/pre-push/`.
+
+Run `pnpm verify:changed` manually to use the same selection on working-tree
+changes against HEAD:
 
 | Changed paths                                                                   | Checks                                    | Typical time |
 | ------------------------------------------------------------------------------- | ----------------------------------------- | ------------ |
 | Only documents (`docs/`, agent skills and instructions, top-level Markdown)     | `check:repo`, `lint`                      | 6 s          |
 | Anything else                                                                   | adds `check:types`, `test`                | 25 s         |
 | Design System docs (`packages/design-system-docs/`)                             | adds `build`                             |              |
-| Browser tests, their helpers, `playwright.config.ts`                            | adds `build`, `test:browser`              | 2 min        |
-| Firestore rules/indexes, Firebase config or client, leaderboard schema, backend tests | adds `test:rules`, `test:competition` (Java emulators) | 1.5 min |
+| Browser tests and their helpers, including `packages/mode-a/tests/e2e/`         | adds `build`, `test:browser`              | 2 min        |
+| `playwright.config.ts`, `packages/core/src/lib/schemas/verification-ports.mjs`  | adds `build`, `test:browser`, `test:rules`, `test:competition` |              |
+| Firestore rules/indexes, Firebase config or client, leaderboard schema, Firebase tests and their shared helpers | adds `test:rules`, `test:competition` (Java emulators) | 1.5 min |
 
-Full `pnpm verify` is for a release, following the Release section. Do not run it,
-or the emulator and browser suites, for a commit that `verify:changed` did not
-select them for. A changed-mode report is partial verification, like a quick run.
+Full `pnpm verify` stays a release gate. A changed-mode report is partial
+verification, like a quick run.
 For spec edits, run `pnpm check:specs docs/specs/<feature>`. The current
 `write-spec` template uses Context, Blueprint and Scenarios as its three H2
 sections. The checker also supports the previous lean format and the
@@ -89,10 +99,10 @@ lifecycle failure fails full verification. Test data is cleared between the suit
 `pnpm test:backend` runs this combined backend check alone; `test:rules` and
 `test:competition` remain independent focused commands.
 
-Offline browser tests use the running development server on port 4321. In the
-shared Mac checkout, run `pnpm dev:ensure` before verification. Elsewhere,
-start the preview for the checkout under test; set `PLAYWRIGHT_PORT` if the
-preview listens on another port. Keep the source unchanged during verification.
+During a push, Playwright starts an isolated preview of the outgoing commit.
+For manual offline browser checks, run `pnpm dev:ensure` in the shared Mac
+checkout (port 4321). Elsewhere, start the preview for the checkout under test
+and set `PLAYWRIGHT_PORT` if needed. Keep that source unchanged during verification.
 
 Competition owns its server on port 4323 (`PLAYWRIGHT_FIREBASE_PORT`).
 It uses a separate Vite cache and disables hot reload. Port overrides must be
@@ -180,6 +190,9 @@ Make the decision against the last published release, not intermediate edits.
 See the [scores contract](specs/game/scores/spec.md), including its narrow
 [0.7.5 weapon reserve exception](specs/game/scores/spec.md#constraints).
 
+Release-line challenge names: `0.5.x` → `alpha-1`, `0.6.x` → `ion-storm`, `0.7.x` → `fires-in-the-sky`.
+Use the current release line's name in all non-release work; never create development, temporary or per-feature challenge names.
+
 After the full verification gates pass on a stable candidate, prepare the production
 artifact locally:
 
@@ -223,14 +236,10 @@ failure prevents preparation and leaves diagnostics in `sentry-upload.log`. The 
 records the Sentry release and environment. The uploaded bundle is visible under the
 project's Source Maps settings. [Sentry source-map uploads](https://docs.sentry.io/platforms/javascript/sourcemaps/uploading/cli/).
 
-**Known blocker:** Sentry-configured preparation fails on the copied static study record
-`studies/drone-launcher-2026-11-25/02-6-sources/fable-5-2/sim.js`: it has no
-source map or Debug ID. This also occurs in the Astro 5 baseline. The upload gate
-still requires every script and its matching map. A release-compatible correction
-could generate a real map and Debug ID for the deployed copy while retaining the
-original static record, or process that script through a build pipeline that does so;
-either needs review and must preserve the strict upload. Disabling reporting or
-excluding the script from validation is not a fix.
+The former copied drone-launcher `sim.js` blocker was removed on November 27;
+the Fable HTML with inline JavaScript remained until the study archive. This does
+not establish that a current Sentry-configured preparation succeeds; the strict
+upload gate still applies.
 
 Each `artifacts/prepared-releases/<run>/` retains a report, build log and smoke captures.
 The report identifies revision, dirty state, source fingerprint, version, environment,
@@ -282,15 +291,12 @@ commit, and the worktree is then removed. (Decision of 2026-11-08.)
 
 ## Commit messages
 
-Follow `.agents/skills/commit-messages/SKILL.md` before committing.
-`pnpm install` installs the Lefthook hooks through the prepare script.
-Run `pnpm exec lefthook install` if lifecycle scripts were disabled.
-The pre-commit hook runs `biome check --staged` on staged files: it rejects
-formatting, import-order and lint findings before they reach verification and
-never writes to source.
-The hook runs commitlint using `commitlint.config.mjs`; it rejects malformed
-messages without changing files. It checks syntax, not whether the selected type
-or breaking-change declaration accurately describes the diff.
+Follow the [commit-messages skill](../.agents/skills/commit-messages/SKILL.md).
+`pnpm install` installs the Lefthook hooks through the prepare script. Run
+`pnpm exec lefthook install` to install or refresh them in an existing checkout.
+`pre-commit` checks staged formatting, import order and lint with Biome.
+`commit-msg` runs commitlint: it checks syntax, not whether the type or breaking
+change describes the diff. Neither hook writes to source.
 
 `pnpm check:commits` checks all commits after adoption baseline
 `841c975deee6f53db6b663f6a08047f8f8704e06` through HEAD. Older history is
@@ -299,7 +305,6 @@ commits that bypassed local hooks. The only exception after the baseline is
 `80ad5972c6b096087f584d0fe90d113e44ed2a72`, the 0.7.2 merge commit with an
 overlong body line. Both its parents and subsequent commits are checked.
 A shallow checkout must fetch the missing history before this check can pass.
-The hook does not run the full game suite, bump versions, tag, or publish.
 
 ## Button study promotion — 2026-10-28
 

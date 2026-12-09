@@ -1,7 +1,12 @@
 import {
+  AHK_MK1_DRAWING,
   COLOR,
   canvasFont,
+  FIGHTER_MK1_DRAWING,
+  FIGHTER_MK2_CHASSIS,
+  FIGHTER_MK2_DRAWING,
   type GameObject,
+  LEGACY_SHIP_SHADES,
   type PlumeEmitter,
 } from "@void-drift/core";
 import { drawCockpitMaterial } from "./cockpit-material";
@@ -35,6 +40,7 @@ import {
 import { drawPotentialWell } from "./potential-well-art";
 import {
   CHASSIS,
+  type FlightLoadout,
   LIGHT_ION_BEAM,
   type Loadout,
   PARTS,
@@ -44,11 +50,7 @@ import {
   type SlotType,
 } from "./schemas/loadout";
 import { SCOUT } from "./scout";
-import {
-  drawStabilizerSlits,
-  lhiStabilizers,
-  stabilizerMount,
-} from "./stabilizers";
+import { drawStabilizerSlits, stabilizerGroup } from "./stabilizers";
 import { drawTestingMarking } from "./testing-marking";
 import { drawUtilityArtwork } from "./utility-art";
 import { WASP } from "./wasp";
@@ -105,7 +107,44 @@ export function buildSlotLinks(
     return [{ primary, secondary, points }];
   });
 }
-export function buildMounts(build: Loadout): BuildMount[] {
+export function buildMounts(build: FlightLoadout): BuildMount[] {
+  if (build.chassis === "ahk-mk1") {
+    const angle = (35 * Math.PI) / 180;
+    return [
+      ...[-1, 1].map(
+        (side, index): BuildMount => ({
+          key: index ? "right" : "left",
+          type: "engine",
+          label: index ? "Starboard engine" : "Port engine",
+          x: -14.5,
+          y: side * 11,
+          angle: -side * angle,
+          part: build.side,
+          group: "side",
+          index,
+          width: 14,
+          height: 9,
+          underHull: true,
+        }),
+      ),
+      ...[-1, 1].map(
+        (side, index): BuildMount => ({
+          key: `aft-${index}`,
+          type: "weapon",
+          label: index ? "Starboard launcher" : "Port point defence",
+          x: -12.5,
+          y: side * 6.5,
+          angle: 0,
+          part: build.aft[index] ?? null,
+          group: "aft",
+          index,
+          width: 11,
+          height: 9,
+          underHull: false,
+        }),
+      ),
+    ];
+  }
   const c = CHASSIS[build.chassis];
   if (build.chassis === "fiddler") {
     return [
@@ -213,6 +252,10 @@ export function buildMounts(build: Loadout): BuildMount[] {
       },
     ];
   }
+  const fighter =
+    build.chassis === "fighter" || build.chassis === "fighter-mk2";
+  const fighterChassis =
+    build.chassis === "fighter-mk2" ? FIGHTER_MK2_CHASSIS : FIGHTER;
   return [
     {
       key: "left",
@@ -249,22 +292,21 @@ export function buildMounts(build: Loadout): BuildMount[] {
         x:
           build.chassis === "corvette"
             ? CRUISER.hullMounts[index]
-            : build.chassis === "fighter"
-              ? FIGHTER.hullMounts[index][0]
+            : fighter
+              ? fighterChassis.hullMounts[index][0]
               : SCOUT.hullX,
-        y:
-          build.chassis === "fighter"
-            ? FIGHTER.hullMounts[index][1]
-            : build.chassis !== "scout"
-              ? 0
-              : (index - (c.hull - 1) / 2) * 10,
+        y: fighter
+          ? fighterChassis.hullMounts[index][1]
+          : build.chassis !== "scout"
+            ? 0
+            : (index - (c.hull - 1) / 2) * 10,
         angle: 0,
         part,
         group: "hull",
         index,
         width: build.chassis !== "scout" ? 11 : 10,
         height: build.chassis !== "scout" ? 9 : 8,
-        ...(build.chassis === "fighter" ? { underHull: true } : {}),
+        ...(fighter ? { underHull: true } : {}),
         ...(build.chassis === "scout" ? { underHull: false } : {}),
       }),
     ),
@@ -276,14 +318,15 @@ export function buildMounts(build: Loadout): BuildMount[] {
         x:
           build.chassis === "corvette"
             ? CRUISER.aftMounts[index][0]
-            : build.chassis === "fighter"
-              ? -22
+            : fighter
+              ? fighterChassis.aftMounts[index][0]
               : SCOUT.aftX,
         y:
           build.chassis === "corvette"
             ? CRUISER.aftMounts[index][1]
-            : (index - (c.aft - 1) / 2) *
-              (build.chassis === "fighter" ? 10 : 12),
+            : fighter
+              ? fighterChassis.aftMounts[index][1]
+              : (index - (c.aft - 1) / 2) * 12,
         angle: 0,
         part,
         group: "aft",
@@ -298,12 +341,10 @@ export function buildMounts(build: Loadout): BuildMount[] {
         ...mount,
         x:
           mount.x +
-          (mount.group === "aft"
-            ? build.chassis === "fighter"
-              ? 5
-              : build.chassis === "scout"
-                ? -3
-                : 3
+          (mount.group === "aft" && !fighter
+            ? build.chassis === "scout"
+              ? -3
+              : 3
             : 0),
         y: mount.y,
         angle: mount.angle,
@@ -313,7 +354,7 @@ export function buildMounts(build: Loadout): BuildMount[] {
 export function engineArtId(id: PartId) {
   return id;
 }
-export function engineOffset(build: Loadout, mount: BuildMount) {
+export function engineOffset(build: FlightLoadout, mount: BuildMount) {
   // The part's own mount point applies on every hull.
   const own = mount.part ? PARTS[mount.part].mount : 0;
   if (build.chassis !== "scout") return own;
@@ -326,7 +367,7 @@ export function engineOffset(build: Loadout, mount: BuildMount) {
 }
 function drawEngine(
   ctx: CanvasRenderingContext2D,
-  build: Loadout,
+  build: FlightLoadout,
   mount: BuildMount,
   selected = false,
 ) {
@@ -373,9 +414,26 @@ function drawEngine(
     drawTestingMarking(ctx, marking);
   ctx.restore();
 }
+let mk2MarkingPaths: Path2D[] | undefined;
+
+function drawMk2Markings(ctx: CanvasRenderingContext2D) {
+  const markings = FIGHTER_MK2_DRAWING.markings;
+  mk2MarkingPaths ??= markings.map(({ path }) => new Path2D(path));
+  for (const [index, marking] of markings.entries()) {
+    ctx.save();
+    ctx.translate(marking.x, marking.y);
+    ctx.rotate(marking.angle);
+    ctx.scale(marking.scale, marking.scale);
+    ctx.translate(marking.origin[0], marking.origin[1]);
+    ctx.fillStyle = marking.color;
+    ctx.fill(mk2MarkingPaths[index]);
+    ctx.restore();
+  }
+}
+
 export function drawBuild(
   ctx: CanvasRenderingContext2D,
-  build: Loadout,
+  build: FlightLoadout,
   x: number,
   y: number,
   rotation: number,
@@ -398,7 +456,7 @@ export function drawBuild(
   ctx.scale(scale, scale);
   const mounts = mountOverride ?? buildMounts(build);
   const isWasp = build.chassis === "wasp";
-  const lhi = lhiStabilizers(build.chassis);
+  const stabilizers = stabilizerGroup(build.chassis);
   const below = (mount: BuildMount) =>
     mount.underHull ??
     (isWasp
@@ -420,7 +478,10 @@ export function drawBuild(
     }
   ctx.save();
   if (slots) ctx.globalAlpha = 0.7;
-  if (isWasp) {
+  if (build.chassis === "ahk-mk1") {
+    for (const facet of AHK_MK1_DRAWING.facets)
+      polygon(ctx, facet.points, facet.color);
+  } else if (isWasp) {
     for (const facet of WASP.facets) polygon(ctx, facet.points, facet.color);
   } else if (build.chassis === "fiddler") {
     for (const facet of FIDDLER.facets) polygon(ctx, facet.points, facet.color);
@@ -437,28 +498,25 @@ export function drawBuild(
     ctx.clip("evenodd");
     for (const facet of CRUISER.facets) polygon(ctx, facet.points, facet.color);
     ctx.restore();
+  } else if (build.chassis === "fighter-mk2") {
+    for (const facet of FIGHTER_MK2_DRAWING.facets)
+      polygon(ctx, facet.points, facet.color);
+    drawMk2Markings(ctx);
   } else if (build.chassis === "fighter") {
-    for (const [index, point] of FIGHTER.hull.entries()) {
-      const next = FIGHTER.hull[(index + 1) % FIGHTER.hull.length];
+    const drawing = FIGHTER_MK1_DRAWING;
+    for (const [index, point] of drawing.hull.entries()) {
+      const next = drawing.hull[(index + 1) % drawing.hull.length];
       polygon(
         ctx,
-        [[-3, 0], point, next],
-        FIGHTER.facets[
+        [drawing.facetOrigin, point, next],
+        drawing.facets[
           (point[1] + next[1]) / 2 < 0 ? index % 3 : 3 + (index % 3)
         ],
       );
     }
-    polygon(ctx, FIGHTER.ridge, "#a2d8df");
-    polygon(
-      ctx,
-      [
-        [38, 0],
-        [-21, 0],
-        [-15, 4],
-      ],
-      "#51869e",
-    );
-    polygon(ctx, FIGHTER.cockpit, "#000000");
+    polygon(ctx, drawing.ridge, drawing.ridgeColor);
+    polygon(ctx, drawing.ridgeShade, drawing.ridgeShadeColor);
+    polygon(ctx, drawing.cockpit, drawing.cockpitColor);
   } else {
     for (const [index, facet] of SCOUT.facets.entries())
       polygon(
@@ -472,7 +530,7 @@ export function drawBuild(
     for (const [radius, color] of [
       [
         cockpit.collarRadius,
-        hullVariant === "charcoal" ? "#82879b" : FIGHTER.facets[2],
+        hullVariant === "charcoal" ? "#82879b" : LEGACY_SHIP_SHADES["30"],
       ],
       [cockpit.radius, "#000000"],
     ] as const) {
@@ -482,13 +540,12 @@ export function drawBuild(
       ctx.fill();
     }
   }
-  if (cockpitMaterial) drawCockpitMaterial(ctx, build.chassis);
+  if (cockpitMaterial && build.chassis !== "ahk-mk1")
+    drawCockpitMaterial(ctx, build.chassis);
   ctx.restore();
-  if (lhi) {
-    drawStabilizerSlits(ctx, lhi.front);
-    drawStabilizerSlits(ctx, lhi.rear);
-  }
-  if (slots) {
+  if (stabilizers.installation === "built-in")
+    for (const pair of stabilizers.pairs) drawStabilizerSlits(ctx, pair);
+  if (slots && build.chassis !== "ahk-mk1") {
     for (const { primary, points } of buildSlotLinks(
       build.chassis,
       mounts,
@@ -535,8 +592,8 @@ export function drawBuild(
     if (slots) drawSlot(ctx, mount, index + 1, selected === mount.key, slots);
     ctx.restore();
   }
-  if (!lhi && build.stabilizers)
-    drawStabilizerSlits(ctx, stabilizerMount(build.chassis));
+  if (stabilizers.installation === "optional" && build.stabilizers)
+    for (const pair of stabilizers.pairs) drawStabilizerSlits(ctx, pair);
   ctx.restore();
 }
 
@@ -723,7 +780,7 @@ export function drawSlot(
 }
 
 /** Ship-local nozzle origin in flight units, shared by steady and paid exhaust. */
-export function buildNozzlePose(build: Loadout, mount: BuildMount) {
+export function buildNozzlePose(build: FlightLoadout, mount: BuildMount) {
   const offset = engineOffset(build, mount) - nozzleOffset(mount);
   return {
     x: (mount.x + offset * Math.cos(mount.angle)) * BUILD_FLIGHT_SCALE,
@@ -733,7 +790,7 @@ export function buildNozzlePose(build: Loadout, mount: BuildMount) {
 }
 
 /** Emission uses the same mount/nozzle geometry as the ship drawing. */
-export function buildPlumeEmitters(build: Loadout): PlumeEmitter[] {
+export function buildPlumeEmitters(build: FlightLoadout): PlumeEmitter[] {
   const emitters: PlumeEmitter[] = buildMounts(build)
     .filter((mount) => mount.part && PARTS[mount.part].category === "E")
     .map((mount) => ({
@@ -742,9 +799,9 @@ export function buildPlumeEmitters(build: Loadout): PlumeEmitter[] {
       ...buildNozzlePose(build, mount),
       output: 0,
     }));
-  const lhi = lhiStabilizers(build.chassis);
-  if (lhi) {
-    for (const m of [lhi.front, lhi.rear]) {
+  const group = stabilizerGroup(build.chassis);
+  if (group.installation === "built-in" || build.stabilizers) {
+    for (const m of group.pairs)
       for (const side of [-1, 1])
         emitters.push({
           beam: LIGHT_ION_BEAM,
@@ -753,17 +810,6 @@ export function buildPlumeEmitters(build: Loadout): PlumeEmitter[] {
           angle: Math.atan2(-side * m.fy, m.fx),
           output: 0,
         });
-    }
-  } else if (build.stabilizers) {
-    const m = stabilizerMount(build.chassis);
-    for (const side of [-1, 1])
-      emitters.push({
-        beam: LIGHT_ION_BEAM,
-        x: (m.x - m.fx) * BUILD_FLIGHT_SCALE,
-        y: (side * m.y + side * m.fy) * BUILD_FLIGHT_SCALE,
-        angle: Math.atan2(-side * m.fy, m.fx),
-        output: 0,
-      });
   }
   return emitters;
 }
@@ -870,12 +916,17 @@ export function plasmaVentOutlets(
 }
 
 /** Conservative circular collision envelope, including the accepted forward tip. */
-function baseBuildCollisionRadius(build: Loadout) {
-  if (build.chassis === "wasp" || build.chassis === "fiddler") {
+function baseBuildCollisionRadius(build: FlightLoadout) {
+  if (
+    build.chassis === "ahk-mk1" ||
+    build.chassis === "wasp" ||
+    build.chassis === "fiddler"
+  ) {
     const hull = Math.max(
-      ...(build.chassis === "wasp" ? WASP : FIDDLER).facets.flatMap((facet) =>
-        facet.points.map(([x, y]) => Math.hypot(x, y)),
-      ),
+      ...(build.chassis === "ahk-mk1"
+        ? AHK_MK1_DRAWING.facets
+        : (build.chassis === "wasp" ? WASP : FIDDLER).facets
+      ).flatMap((facet) => facet.points.map(([x, y]) => Math.hypot(x, y))),
     );
     const fittings = buildMounts(build).map((mount) => {
       const forward =
@@ -933,11 +984,15 @@ function baseBuildCollisionRadius(build: Loadout) {
     });
     return Math.max(hull, ...fittings) * BUILD_FLIGHT_SCALE;
   }
-  return FIGHTER.length * BUILD_FLIGHT_SCALE;
+  return (
+    (build.chassis === "fighter-mk2"
+      ? FIGHTER_MK2_CHASSIS.contactRadius
+      : FIGHTER.contactRadius) * BUILD_FLIGHT_SCALE
+  );
 }
 
 /** Include every actual accepted engine vertex, including the Scout mounting offset. */
-export function buildCollisionRadius(build: Loadout) {
+export function buildCollisionRadius(build: FlightLoadout) {
   let radius = baseBuildCollisionRadius(build);
   for (const mount of buildMounts(build)) {
     if (mount.part !== "plasma-rifle" && mount.part !== "drone-launcher")

@@ -5,8 +5,6 @@ phase: "scope"
 status: "accepted"
 ---
 
-import MasterSpecimen from '../../../components/studies/drone-launcher-2026-11-25/MasterSpecimen.astro';
-
 <section>
 
 **Accepted for 0.7.x Playground adoption.** The [powered intercept](#powered-intercept) records the selected behaviour in flight. [Game fit](#game-fit) gives the combat rules and the [adoption map](#adoption-map) records the fitting scope.
@@ -119,7 +117,16 @@ colours and overlaps come from the original SVG, including the drone's small
 blue gradient. Both are shown at the same scale so the drone keeps its size
 relative to the launcher.
 
-<MasterSpecimen />
+<figure>
+  <svg viewBox="0 0 40 27" role="img" aria-label="Launcher and drone masters at the same drawing scale" style="display: block; width: 100%; height: auto; background: black;">
+    <title>Launcher and drone · same drawing scale</title>
+    <image href="/studies/drone-launcher-2026-11-25/02-1-launcher-master.svg" x="7" y="1.5" width="8.505661" height="22.138202" />
+    <image href="/studies/drone-launcher-2026-11-25/02-1-drone-master.svg" x="24" y="3.737112" width="5.428502" height="9.39426" />
+  </svg>
+  <figcaption>Same drawing scale. The drone is approximately 42.4% of the launcher's length, including its original blue exhaust. Black background matches the draft; world size is unassigned.</figcaption>
+</figure>
+
+[Launcher SVG master](/studies/drone-launcher-2026-11-25/02-1-launcher-master.svg) · [Drone SVG master](/studies/drone-launcher-2026-11-25/02-1-drone-master.svg)
 
 The masters collect each object into its own SVG. Nested translations, scales
 and reflections are flattened into paths, with named groups for the rails,
@@ -149,11 +156,10 @@ manufacturing, release, steering, recovery and explosion remain to be explored.
 
 ### 02.2 / Size the launcher on the Fighter
 
-Fit the launcher alongside the Light Ion Cannon and Plasma rifle, then vary its
-length while preserving the master’s proportions. Each of the Fighter’s four
-slots can hold a launcher, either reference weapon, or remain empty. The forward
-pair sits under the hull; the aft pair is exposed. Both views use the shared
-Fighter rendering and its actual slot positions and layering.
+The fitting comparison placed the launcher alongside the Light Ion Cannon and
+Plasma rifle on the Fighter, using its slot positions and layering. The forward
+pair sits under the hull; the aft pair is exposed. No image of this fitting
+comparison is retained.
 
 The [supplied sizing](/studies/drone-launcher-2026-11-25/02-2-sizing.json)
 is 17 world units long, with its attachment 68% of the way from nose to rear.
@@ -164,10 +170,8 @@ Adjust attachment separately from size; inspection zoom changes only the enlarge
 and rifle retain their production sizes and anchors. The small view stays at one
 CSS pixel per world unit.
 
-This is a static fitting comparison using the launcher master’s paths. It does
-not simulate weapon operation or assign production stats. The drone master stays
-unchanged in 02.1; this step sizes the launcher. Export a candidate to preserve
-its length, attachment, slot choices and inspection zoom for discussion.
+The comparison used the launcher master’s paths without simulating weapon
+operation or assigning production stats. The drone master remains unchanged.
 
 </section>
 
@@ -263,8 +267,8 @@ Otherwise return towards the carrier if it is strictly inside **500 u of the
 drone**. Outside both airborne ranges, switch off the main drive and drift
 while the stabilizers settle rotation.
 
-These distances remain suspect and are deliberately adjustable: the menu has
-separate launch, pursuit and return ranges. Centre-to-centre measurement is this
+These distances were considered suspect; the bench menu allowed separate
+adjustment of launch, pursuit and return ranges. Centre-to-centre measurement is this
 step’s working interpretation. Launch includes its boundary (≤450 u); airborne
 checks exclude theirs (less than 500 u). Neither measurement origin nor these values
 are production targeting decisions.
@@ -294,7 +298,8 @@ The main plume extinguishes; a remaining −30°/s rotation settles while the
 roughly 81 u/s drift continues. **Early departure** switches from Pursuit to
 Return at about 3.73 s. It approaches the moving carrier over the remaining
 course, reaching about 3 u separation and 41 u/s against the carrier’s 40 u/s
-at 14 s. This demonstrates approach and settling, not recovery.
+at 14 s. This demonstrates approach and settling, not recovery. No recording
+of either encounter is retained in the study archive.
 
 The controller uses the pirate pilot’s bounded planning approach: eight
 Off/Left/Right/Forward command sequences, a 1.2 s prediction, and a 0.3 s first
@@ -328,9 +333,9 @@ green travels away along the paths of the sparks.
 <details>
 <summary>Reference material from three AI models</summary>
 
-- [Gemini Neon concept and preview](/studies/drone-launcher-2026-11-25/02-6-sources/gemini-neon/design-study.md)
+- [Gemini Neon concept](/studies/drone-launcher-2026-11-25/02-6-sources/gemini-neon/design-study.md)
 - [GPT Astra sketches, including Daughter Tracks](/studies/drone-launcher-2026-11-25/02-6-sources/gpt-astra-6-2/index.html)
-- [Fable motion sketches, including Double flash](/studies/drone-launcher-2026-11-25/02-6-sources/fable-5-2/index.html)
+- Fable motion sketches, including Double flash, appear in the strips below. The original interactive source is in Git history.
 
 <details>
 <summary>Gemini Neon · concept sheet and its own Canvas preview</summary>
@@ -403,7 +408,10 @@ it its character: something dangerous has passed through this space. Removing
 the broad green wake solved a problem with concentric rings, but it also took
 much of the colour out of the burst. The spark trails and the light on nearby
 hulls can carry that green while the centre burns white.
-[Colour comparison](/studies/drone-launcher-2026-11-25/02-7-light-comparison.html)
+<figure>
+  <video controls playsinline preload="metadata" src="/studies/drone-launcher-2026-11-25/02-7-colour-comparison.webm" aria-label="Earlier render and candidate with green along the sparks" style="width: 100%; height: auto;"></video>
+  <figcaption>Earlier render (left) and candidate with green along the sparks (right).</figcaption>
+</figure>
 
 The fork is worth keeping for the instant one spark becomes two. Its shape is
 what fails: parallel sides and square ends give each branch the solidity of
@@ -438,7 +446,19 @@ question, the game’s visual language or its use of effects in play. No
 treatment from this step was selected.
 
 <details>
-<summary>Frame from the failed treatment</summary>
+<summary>Historical flash comparison and retired treatment</summary>
+
+The paired flash captures show the bench at 1.00 s and 4×, labelled 02.7 in
+its display: one with the hull visible and one with it removed.
+
+<figure>
+  <img src="/studies/drone-launcher-2026-11-25/02-8-flash-hull-visible.png" alt="Flash beside three ships, with the hull visible." loading="lazy" />
+  <figcaption>Flash · hull visible.</figcaption>
+</figure>
+<figure>
+  <img src="/studies/drone-launcher-2026-11-25/02-8-flash-hull-removed.png" alt="Flash beside three ships, with the hull removed." loading="lazy" />
+  <figcaption>Flash · hull removed.</figcaption>
+</figure>
 
 <figure>
   <img src="/studies/drone-launcher-2026-11-25/02-8-retired-light.png" alt="The proposed explosion with forked green spark trails and faint arcs spreading past the nearby ships." loading="lazy" />
@@ -594,3 +614,8 @@ The production fitting and combat rules belong to subsequent spec and
 implementation work.
 
 </section>
+
+The full pre-archive study and apparatus are in Git at `9be5216b`, under
+`apps/web/src/content/lab/studies/drone-launcher-2026-11-25.mdx` and
+`apps/web/src/components/studies/drone-launcher-2026-11-25/`. The interactive
+source proposals are under `apps/web/public/studies/drone-launcher-2026-11-25/02-6-sources/`.

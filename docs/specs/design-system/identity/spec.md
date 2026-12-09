@@ -9,6 +9,10 @@ verified: []
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/Logo.svelte`
+
+**Usage:** [/lab/ds/logomark](../../../../packages/design-system-docs/src/content/logomark.mdx)
+
 ### Context
 
 The linked SVG logomark identifies Void Drift consistently without a served logo font.
@@ -16,7 +20,7 @@ The linked SVG logomark identifies Void Drift consistently without a served logo
 ### Architecture
 
 **Source of truth:** `packages/design-system/src/Logo.svelte`, `packages/design-system/src/logomark.ts`
-and the `--logomark-height-*` tokens. **Lab:** `/lab/ds/logomark`.
+and the `--logomark-height-*` tokens.
 
 #### Logomark
 

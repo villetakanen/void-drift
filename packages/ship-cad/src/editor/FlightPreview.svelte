@@ -7,14 +7,36 @@ import {
   type FlightPass,
 } from "@void-drift/mode-a";
 import { devicePixelRatio } from "svelte/reactivity/window";
-import type { ModelFace } from "../lib/body";
+import type { ResolvedFace } from "../lib/model";
+import type { PlacedCockpit } from "../lib/model-schema";
+import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
+import type { ProjectedStamp, StampImages } from "./stamp-images";
 
+// Faces in fill groups: a panel's faces fill as one shape, so no inner edge
+// shows.
 let {
-  faces,
+  items,
   zoom,
   height,
-}: { faces: ModelFace[]; zoom: number; height: number } = $props();
+  stampImages,
+  stampVersion,
+}: {
+  items: (
+    | {
+        kind: "mesh";
+        groups: ResolvedFace[][];
+        stamps: readonly ProjectedStamp[];
+      }
+    | { kind: "cockpit"; part: PlacedCockpit }
+  )[];
+  zoom: number;
+  height: number;
+  stampImages: StampImages;
+  stampVersion: number;
+} = $props();
+let imageVersion = $state(0);
+$effect(() => subscribeCockpitImages(() => imageVersion++));
 const width = 160;
 let sky = $state<HTMLCanvasElement>();
 let world = $state<HTMLCanvasElement>();
@@ -35,7 +57,9 @@ $effect(() => {
 });
 $effect(() => {
   const dpr = devicePixelRatio.current ?? 1;
-  const currentFaces = faces;
+  const currentItems = items;
+  imageVersion;
+  stampVersion;
   if (!sky || !world || !fx || !lfx) return;
   const canvases = [sky, world, fx, lfx];
   for (const canvas of canvases) {
@@ -71,14 +95,23 @@ $effect(() => {
     source: "ShipCAD",
     draw(_frame, ctx) {
       ctx.scale(BUILD_FLIGHT_SCALE, BUILD_FLIGHT_SCALE);
-      for (const face of currentFaces) {
-        ctx.beginPath();
-        ctx.moveTo(face.vertices[0].x, face.vertices[0].y);
-        for (const vertex of face.vertices.slice(1))
-          ctx.lineTo(vertex.x, vertex.y);
-        ctx.closePath();
-        ctx.fillStyle = face.color;
-        ctx.fill();
+      for (const item of currentItems) {
+        if (item.kind === "cockpit") {
+          drawCockpit(ctx, item.part);
+          continue;
+        }
+        for (const group of item.groups) {
+          ctx.beginPath();
+          for (const face of group) {
+            ctx.moveTo(face.vertices[0].x, face.vertices[0].y);
+            for (const vertex of face.vertices.slice(1))
+              ctx.lineTo(vertex.x, vertex.y);
+            ctx.closePath();
+          }
+          ctx.fillStyle = group[0].color;
+          ctx.fill();
+        }
+        stampImages.draw(ctx, item.stamps);
       }
     },
   };

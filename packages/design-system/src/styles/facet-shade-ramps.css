@@ -1,0 +1,75 @@
+/* Shared art shades, ordered darkest to lightest. */
+/* biome-ignore format: Authored literals are displayed exactly in the reference. */
+:root {
+  --facet-ship-01: lch(28.0% 19.4 254.0);
+  --facet-ship-05: lch(34.5% 21.2 247.7);
+  --facet-ship-10: lch(41.0% 22.7 241.4);
+  --facet-ship-20: lch(47.5% 23.6 235.1);
+  --facet-ship-30: lch(54.0% 24.0 228.8);
+  --facet-ship-40: lch(60.5% 23.8 222.5);
+  --facet-ship-50: lch(67.0% 22.9 216.2);
+  --facet-ship-60: lch(73.5% 21.6 209.9);
+  --facet-ship-70: lch(80.0% 19.8 203.6);
+  --facet-ship-80: lch(86.5% 17.7 197.3);
+  --facet-ship-95: lch(93.0% 15.5 191.0);
+
+  --facet-weapon-01: lch(7.5% 4.0 258.0);
+  --facet-weapon-05: lch(11.1% 4.2 258.3);
+  --facet-weapon-10: lch(14.8% 4.3 258.6);
+  --facet-weapon-20: lch(18.5% 4.5 258.9);
+  --facet-weapon-30: lch(22.1% 4.6 259.2);
+  --facet-weapon-40: lch(25.8% 4.8 259.5);
+  --facet-weapon-50: lch(29.4% 4.9 259.8);
+  --facet-weapon-60: lch(33.0% 5.0 260.1);
+  --facet-weapon-70: lch(36.7% 5.2 260.4);
+  --facet-weapon-80: lch(40.4% 5.3 260.7);
+  --facet-weapon-95: lch(44.0% 5.5 261.0);
+
+  --facet-equipment-01: lch(32.0% 34.0 104.0);
+  --facet-equipment-05: lch(38.0% 39.0 104.0);
+  --facet-equipment-10: lch(44.0% 44.0 104.0);
+  --facet-equipment-20: lch(50.0% 49.0 104.0);
+  --facet-equipment-30: lch(56.0% 54.0 104.0);
+  --facet-equipment-40: lch(62.0% 59.0 104.0);
+  --facet-equipment-50: lch(68.0% 64.0 104.0);
+  --facet-equipment-60: lch(74.0% 69.0 104.0);
+  --facet-equipment-70: lch(80.0% 74.0 104.0);
+  --facet-equipment-80: lch(86.0% 79.0 104.0);
+  --facet-equipment-95: lch(92.0% 84.0 104.0);
+
+  --facet-adv-mk2-01: oklch(5% 0.015 304);
+  --facet-adv-mk2-05: oklch(14% 0.034 294);
+  --facet-adv-mk2-10: oklch(23% 0.054 284);
+  --facet-adv-mk2-20: oklch(32% 0.072 272);
+  --facet-adv-mk2-30: oklch(41% 0.085 260);
+  --facet-adv-mk2-40: oklch(50% 0.090 248);
+  --facet-adv-mk2-50: oklch(59% 0.078 226);
+  --facet-adv-mk2-60: oklch(68% 0.068 195);
+  --facet-adv-mk2-70: oklch(77% 0.062 162);
+  --facet-adv-mk2-80: oklch(86% 0.050 125);
+  --facet-adv-mk2-95: oklch(95% 0.032 98);
+
+  --facet-chrome-01: oklch(8% 0.020 290);
+  --facet-chrome-05: oklch(17% 0.030 282);
+  --facet-chrome-10: oklch(26% 0.038 274);
+  --facet-chrome-20: oklch(35% 0.040 266);
+  --facet-chrome-30: oklch(44% 0.036 258);
+  --facet-chrome-40: oklch(53% 0.028 250);
+  --facet-chrome-50: oklch(62% 0.016 240);
+  --facet-chrome-60: oklch(71% 0.012 70);
+  --facet-chrome-70: oklch(80% 0.045 60);
+  --facet-chrome-80: oklch(88% 0.074 55);
+  --facet-chrome-95: oklch(98% 0.030 80);
+
+  --facet-legacy-ship-01: #264d6b;
+  --facet-legacy-ship-05: #264d6b;
+  --facet-legacy-ship-10: #365d79;
+  --facet-legacy-ship-20: #365d79;
+  --facet-legacy-ship-30: #437e99;
+  --facet-legacy-ship-40: #437e99;
+  --facet-legacy-ship-50: #6193a9;
+  --facet-legacy-ship-60: #6193a9;
+  --facet-legacy-ship-70: #83c7d0;
+  --facet-legacy-ship-80: #83c7d0;
+  --facet-legacy-ship-95: #c8f4f0;
+}

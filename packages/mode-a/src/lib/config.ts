@@ -25,6 +25,11 @@ export const SHIP_IDENTITY: Record<ShipProfileId, ShipIdentity> =
       longName: "Aegis XF-1 Interceptor",
       trait: "Four Light ions. One extra energy pack.",
     },
+    "fighter-mk2": {
+      shortName: "Fighter",
+      longName: "Advance X-F Interceptor Mk.2",
+      trait: "The Angry Triangle, sharpened.",
+    },
     corvette: {
       shortName: "Corvette",
       longName: "Mark II Escort Frigate",
@@ -67,6 +72,15 @@ const RAW_SHIP_PROFILES = [
     tint: "#D4FF00",
   },
   {
+    id: "fighter-mk2",
+    thrustMultiplier: 1.0,
+    turnMultiplier: 1.0,
+    hullMultiplier: 1.0,
+    powerDrainMultiplier: 1.0,
+    zoomDefault: 1.0,
+    tint: "#D4FF00",
+  },
+  {
     id: "corvette",
     thrustMultiplier: 0.9,
     turnMultiplier: 0.86,
@@ -92,8 +106,9 @@ export const SHIP_PROFILE_BY_ID: Record<ShipProfileId, ShipProfile> = {
   wasp: SHIP_PROFILES[0],
   scout: SHIP_PROFILES[1],
   fighter: SHIP_PROFILES[2],
-  corvette: SHIP_PROFILES[3],
-  fiddler: SHIP_PROFILES[4],
+  "fighter-mk2": SHIP_PROFILES[3],
+  corvette: SHIP_PROFILES[4],
+  fiddler: SHIP_PROFILES[5],
 };
 
 export const DEFAULT_SHIP_PROFILE_ID: ShipProfileId = "fighter";

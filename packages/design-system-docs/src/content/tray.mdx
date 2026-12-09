@@ -14,7 +14,6 @@ verified: []
 
 import Tray from "@void-drift/design-system/Tray.svelte";
 import ComponentFrame from "../components/ComponentFrame.svelte";
-import DesignSystemLayout from "../layouts/DesignSystemLayout.astro";
 
 export const trayGroups = [
   { label: "Structure", links: [
@@ -28,7 +27,6 @@ export const trayGroups = [
   ] },
 ];
 
-<DesignSystemLayout title="Tray" contentClass="tray-guide" documentProse wide>
 
 # Tray
 
@@ -37,7 +35,7 @@ The live rail and the example below share the presentation selected in the
 original design reference: **Option A — base surface, neutral resting links**.
 
 <ComponentFrame>
-  <div className="tray-example">
+  <div className="tray-example" data-specimen>
     <Tray
       label="Tray example"
       links={[{ href: "/lab/ds", label: "Overview" }]}
@@ -114,12 +112,7 @@ shared component. Its neutral resting-link exception covers only the live
 Design system rail and this example. Lab and Field Guide also use Tray; Design
 studies retain their own navigation.
 
-</DesignSystemLayout>
 
 <style>{`
-.tray-guide table { width: 100%; border-collapse: collapse; font-size: var(--font-size-body); }
-.tray-guide th, .tray-guide td { padding: var(--spacing-sm) var(--spacing-md); text-align: left; border-bottom: 1px solid var(--color-border-subtle); }
-.tray-guide th:first-child, .tray-guide td:first-child { padding-left: 0; }
-.tray-guide th { color: var(--color-text-muted); font-weight: var(--font-weight-regular); }
 .tray-example { inline-size: calc(var(--spacing-xl) * 4); max-inline-size: 100%; }
 `}</style>

@@ -1,0 +1,41 @@
+import { z } from "zod";
+import { buildMounts } from "../build-renderer";
+import { defaultLoadout, PartIdSchema } from "./loadout";
+import { ShipProfileIdSchema } from "./ship-profile";
+
+export const BuildLinkShipSchema = ShipProfileIdSchema.exclude(["fighter-mk2"]);
+export const BuildLinkPartSchema = z.union([
+  PartIdSchema.exclude(["rail"]),
+  z.literal("-"),
+]);
+
+/** Validate decoded v1 fields against the recipient's effective Playground setting. */
+export function buildLinkSchema(playgroundOn: boolean) {
+  return z
+    .object({
+      v: z.literal("1"),
+      ship: BuildLinkShipSchema,
+      parts: z.array(BuildLinkPartSchema),
+      playground: z.literal("on").optional(),
+    })
+    .strict()
+    .transform((link) => ({
+      ...link,
+      chassis:
+        link.ship === "fighter" && (playgroundOn || link.playground === "on")
+          ? ("fighter-mk2" as const)
+          : link.ship,
+      playgroundOn: playgroundOn || link.playground === "on",
+    }))
+    .superRefine((link, ctx) => {
+      const count = buildMounts(defaultLoadout(link.chassis)).filter(
+        (mount) => !mount.linkedTo,
+      ).length;
+      if (link.parts.length !== count)
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Incorrect mount count",
+        });
+    });
+}
+export type ParsedBuildLink = z.output<ReturnType<typeof buildLinkSchema>>;

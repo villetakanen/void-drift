@@ -28,11 +28,12 @@ console.log(
   `Agent entry point: ${lineCount} lines; all context links resolve.`,
 );
 
-// Relative Markdown links across tracked docs fail the gate when their target is missing.
-// Links into ignored local evidence (artifacts/) are expected to be absent elsewhere.
+// Check links in tracked Markdown, except draft planning files. Plans can
+// refer to work that has not landed; links from other docs still have to resolve.
+// Links into ignored local evidence (artifacts/) may also be absent elsewhere.
 const markdownFiles = execFileSync(
   "git",
-  ["ls-files", "-z", "--", "*.md", ":!**/node_modules/**"],
+  ["ls-files", "-z", "--", "*.md", ":!plans/**", ":!**/node_modules/**"],
   { encoding: "utf8" },
 )
   .split("\0")

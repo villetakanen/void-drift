@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "run_id": "3c3bcfc5-6918-43ff-b50d-1221e17aa04c",
+  "recorded_at": "2026-12-07T13:40:29Z",
+  "loop": "Split interface design out of the shared-components skill and state the design-system component model (spec, contract, usage page) in the design-system specs",
+  "worked": [
+    "Reading the existing skill, the design-system packages, the MDX collection and the check script before proposing anything gave concrete evidence for the root spec review.",
+    "Delegating the root spec revision and the leaf-spec headers to spec-writer with an explicit do-not-touch list; it reported non-fitting specs instead of restructuring them.",
+    "Resuming the same spec-writer agent for the follow-up kept its knowledge of the child specs.",
+    "Pointing the Usage link at the MDX file so the existing link checker validates it.",
+    "Restating the original task in plain words after the user said the proposal no longer related to it; that led to the accepted formulation."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I produced four skill formulations before one was accepted: a lookup guide, a generic screen-design checklist with a component-maintenance section, a game-UX skill without the design system, and a proposal for two skills.",
+      "effect": "Several rounds of user correction, and one skill file written, replaced, renamed twice and deleted once.",
+      "interpretation": "Suspected: I treated 'design and UX skilling' as a call for general design advice instead of asking what it meant, and I over-corrected after each objection instead of returning to the original request. Not certain."
+    },
+    {
+      "area": "context",
+      "observation": "Two of my replies were not understood by the user; they said so directly.",
+      "effect": "Extra turns spent rewriting the same proposal in plainer words.",
+      "interpretation": "Suspected: the replies were too dense and introduced several new ideas at once."
+    },
+    {
+      "area": "harness",
+      "observation": "Shell writes under .agents/skills are denied by the sandbox, while the file-writing tool is allowed there. I ran git stash to compare lint results; git stopped halfway on the read-only skill path, leaving the spec edits only in the stash.",
+      "effect": "The working tree temporarily lost 17 spec edits. They were restored from the stash after the user approved an unsandboxed restore. No content was lost.",
+      "interpretation": "My error: I knew the path was read-only for shell commands and should not have used a working-tree-wide git operation for a comparison that file paths alone could answer."
+    },
+    {
+      "area": "project",
+      "observation": "pnpm check:specs reports 64 findings across the repository, one of them in the untouched design-system artwork spec (a verified entry signed by a model).",
+      "effect": "The check cannot pass for this change regardless of its content. I inferred from file paths, without a baseline run, that the findings predate the work.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "Five leaf specs do not fit the one-spec-one-usage-page model (inputs, artwork, side-sheet, documentation-layout, game-field-backdrop), and two Contract lines disagree with their spec's Source of truth line (identity, surfaces).",
+      "effect": "Those specs were left without the new header; the stated convention is not yet true of the whole design system.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "The user said leaf specs keep verification because the header is the only edit, but seven leaf specs also had a duplicate route mention removed. I raised it; the user then asked to commit without answering it.",
+      "effect": "Those seven specs are committed with unchanged provenance on an assumption that the instruction still applies.",
+      "interpretation": "Uncertain whether the user considered the point settled."
+    }
+  ]
+}

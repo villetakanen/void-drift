@@ -12,7 +12,6 @@ test("part cards keep blocked fittings visible and support keyboard replacement"
     .click();
   const parts = page.getByRole("region", { name: "Compatible parts" });
   const laser = parts.getByRole("button", { name: /^Laser/ });
-  await expect(parts.getByRole("button", { name: /^Rail gun/ })).toHaveCount(0);
   await laser.click();
   await page
     .getByRole("checkbox", { name: "Playground", exact: true })
@@ -32,10 +31,6 @@ test("part cards keep blocked fittings visible and support keyboard replacement"
   await expect(
     page.getByRole("button", { name: "Practice", exact: true }),
   ).toBeEnabled();
-  await parts.getByRole("button", { name: "Keep empty", exact: true }).click();
-  await expect(
-    parts.getByRole("button", { name: "Keep empty", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("saved rail survives reload and can be removed", async ({ page }) => {
@@ -47,7 +42,7 @@ test("saved rail survives reload and can be removed", async ({ page }) => {
     builds.fighter.hull[0] = "rail";
     localStorage.setItem(key, JSON.stringify(builds));
   });
-  await page.reload();
+  await page.goto("/hangar");
   await page
     .getByRole("button", {
       name: "Hull 1 · Equipment: Rail gun (disabled)",

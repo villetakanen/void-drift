@@ -1,0 +1,550 @@
+---
+title: Hunter-Killer
+phase: scope
+status: open
+question: What is the Advance Hunter-Killer as a ship, and what does it take to fly it against the player as an adversary nobody can pilot?
+---
+
+import ColourPass from '../../../components/studies/hunter-killer-2026-12-06/ColourPass.astro';
+import HunterKillerFlightScene from '../../../components/studies/hunter-killer-2026-12-06/HunterKillerFlightScene.svelte';
+import InstrumentBand from '../../../components/lab/instrument/InstrumentBand.astro';
+import StabilizerPlacement from '../../../components/studies/hunter-killer-2026-12-06/StabilizerPlacement.svelte';
+import SlotPlacement from '../../../components/studies/hunter-killer-2026-12-06/SlotPlacement.svelte';
+import SizeAndColour from '../../../components/studies/hunter-killer-2026-12-06/SizeAndColour.astro';
+
+<section>
+
+## 01 / Develop the problem
+
+The Advance Hunter-Killer is an autonomous defence craft. Advance is its
+maker. It belongs to the same family as the Fighter, which the game names
+the Aegis XF-1 Interceptor today and which is due to take the Advance name. It
+carries no pilot:
+the hull has no cockpit. Players meet it only as an adversary. It never
+appears in the Hangar.
+
+It is meant to be a real ship, not a prop: a hull with four slots, a fitting,
+stabilizers and an AI that flies it through the same physics, energy and
+weapons as every other ship.
+
+### Why a second enemy
+
+The game is pre-alpha and has one kind of enemy, the Scout pirate. The
+intent is many kinds, perhaps 30 to 35, that differ in how they move and
+what they are like to fight. The Hunter-Killer is the experiment in making
+the second: an enemy with its own movement and its own character.
+
+| | Scout pirate | Hunter-Killer |
+| --- | --- | --- |
+| Temperament | Careless | Considerate: it does exactly what it means to do |
+| Hull | One the player can also fly | Its own, never flown by a player |
+
+On meeting one the player should think: “I need to outsmart this thing.” It
+is not a fair fight and not a peer of the player’s ship, but it is beatable.
+It is a different kind of ship, as player ships differ from each other.
+
+Having no crew shows in how it flies. The machine is under little strain,
+flies precisely, and can make turns a human pilot could not.
+
+### The fiction
+
+The Terran naval forces fielded it as an autonomous defence craft. In their
+doctrine defence meant offence: shock and awe through utter destruction. The
+name says defence; the machine is an AI-driven vehicle built to destroy.
+
+The fleet was ordered dismantled long ago. Many Hunter-Killers remain, because
+they judged that continuing the hunt mattered more than obeying the order.
+
+<figure>
+  <img src="/studies/hunter-killer-2026-12-06/01-shipcad-draft.svg" alt="A bow-up faceted hull in pale teal: a narrow blunt bow with a raised spine, shoulders, and a broad after body with two dark wedge-shaped bays, over dark planes that sweep out past the hull to the stern." loading="lazy" style="width: 28rem; max-width: 100%; height: auto;" />
+  <figcaption>The ShipCAD draft, bow up. [ShipCAD export with its model](/studies/hunter-killer-2026-12-06/01-shipcad-draft.svg).</figcaption>
+</figure>
+
+### The draft
+
+The draft is four meshes and no cockpit part. In drawing order, lowest first:
+
+| Mesh | Colormap | Faces | Extent, wide × long | Reads as |
+| --- | --- | --- | --- | --- |
+| Mesh 3 | Weapon | 6 | 56.5 × 42.75 | Dark planes beneath the hull. They sweep from the shoulders out past the hull’s sides and end in two stern tips. |
+| X | Ship | 32 | 52.5 × 61 | The hull: a blunt bow, shoulders a third of the way back, a step out to the wing roots at mid-length and a shallow stern recess. |
+| Mesh 2 | Ship | 8 | 12.5 × 27.75 | A spine from the bow to just short of mid-length, where the Fighter has its cockpit. |
+| Mesh 4 | Weapon | 4 | 22.5 × 23.75 | Two dark wedges set into the after body, either side of the centreline. |
+
+Figures are ShipCAD units. The whole draft is 56.5 wide and 62 long. The
+Fighter’s hull is 40 wide and 73 long in hull units. If one ShipCAD unit is
+one hull unit, the Hunter-Killer is 11 units shorter than the Fighter and
+16.5 wider: 1.1 times as long as wide where the Fighter is 1.8. It reads as a
+broad, planted cone where the Fighter is a dart.
+
+The hull uses the same pale teal flat facets as the Fighter. The dark meshes
+have no counterpart on the Fighter’s hull.
+
+### The family
+
+<figure>
+  <img src="/studies/hunter-killer-2026-12-06/01-family-reference.svg" alt="Two bow-up darts in pale teal. The left is a plain six-facet wedge with a cockpit. The right has stepped cut-offs in its sides, a notched stern, a centre spine that runs out past the stern, and a cockpit." loading="lazy" style="width: 36rem; max-width: 100%; height: auto;" />
+  <figcaption>The Fighter as flown today, left, and the Ship 2.0 redraw, right.</figcaption>
+</figure>
+
+The Ship 2.0 redraw is the family reference, not the Fighter as flown. Its
+sides step in and out in wedges and cut-offs. That stepped outline is the
+direction for the maker’s later craft, and the Hunter-Killer draft has it at
+the shoulders, the wing roots and the stern.
+
+### Slots
+
+The Hunter-Killer follows the Fighter with the hull mounts taken away. It is
+the lightweight of the family: no cockpit and no equipment mounts.
+
+| Slot | Fighter | Hunter-Killer |
+| --- | --- | --- |
+| Angled side engines | 2 | 2, as the Fighter’s |
+| Aft | 2 | 2, as the Fighter’s |
+| Hull mounts | 2 | None |
+
+### Fitting and speed
+
+The ship has two engines, not four. The side mounts carry the engines; the
+two aft slots carry weapons.
+
+| Slot | Carries | Open |
+| --- | --- | --- |
+| Side mounts | Two Heavy ions, or two Fission engines | Which engine. The angle, perhaps wider than the Fighter’s 26°. |
+| Aft slots | A Drone Launcher, and perhaps a defensive turret | Whether the second slot is a turret such as Ion point defence, or a second launcher. |
+
+The aim is a predator that is very hard to catch: a top speed near 550 to
+600 u/s. No player hull has a base speed above 420 u/s, and the Fighter’s is
+330 u/s before its engines add to it.
+
+Fission engines on the side mounts are the reason this is a machine’s ship.
+The side engines steer the ship, and Fission thrusts in separate ignitions,
+not a steady burn. A human could in principle learn to steer that way; it
+is not a feasible way to play. The AI does not need to feel it: the turn and
+travel each ignition produces can be calculated ahead into a table, as the
+Scout pilot’s movement table already is, and the pilot plans from that.
+
+### Behaviour
+
+The Hunter-Killer kills with drones. It does not need to stay close: it
+closes on its target, launches, and skims back out to watch the drones work.
+A defensive turret would keep a player from simply running in on it.
+
+How it is unfair, and how a player outsmarts it, are not known. Both follow
+from how it moves, which is the first thing to study.
+
+### Colour
+
+The draft uses the Ship colormap for the hull and spine and the Weapon
+colormap for the dark meshes. The dark meshes are an experiment in building
+one hull from two colour schemes; they are not bays or mounts. How the
+colours are used is not settled. The
+intent is a bluer ship than the Fighter. The
+[ADVmk.2 ramp](/lab/ds/lch-colour-scales) is the candidate: it runs from
+violet-black through blue to a pale yellow-green.
+
+### Where it is met
+
+The study ends with the Hunter-Killer flying in play:
+
+- **Gauntlet.** After a set number of pirates, a Hunter-Killer arrives.
+- **Survival.** It has Hunter-Killers too.
+- **Playground.** With Playground on, an arrival is a Hunter-Killer in place
+  of a pirate half the time, at random.
+
+### What exists today
+
+| Subject | Today |
+| --- | --- |
+| Family | The Fighter is a six-facet dart in pale teal with a ridge and a cockpit. It has two angled side engines, two hull mounts beneath the hull and two aft mounts, and optional stabilizer slits that follow its bow edge. |
+| Hulls | Every hull in the chassis catalogue is a player hull. It has a ship profile, a name, a saved fitting and a place in the Hangar. Nothing marks a hull as adversary-only. |
+| Slots | A hull’s slots are side engines, a count of hull mounts and a count of aft mounts. The Fighter has two angled side engines, two hull mounts and two aft mounts. |
+| Stabilizers | The Wasp and Fiddler have built-in stabilizers with front and rear outlets. The other hulls have one optional pair. Stabilizers assist turns and brake spin, and draw energy in proportion to use. |
+| Adversaries | Gauntlet sends seven Scouts in a fixed fitting. Ranked Survival sends the same Scout one at a time, the first 45 seconds in and the next 45 to 60 seconds after each is destroyed. |
+| AI | The enemy AI shares objectives and solar recovery across enemies. Movement prediction and actuation are written for the Scout alone. Drones have a separate pilot. |
+| ShipCAD | A ShipCAD export is artwork with model metadata. No exported model has been turned into a game hull yet. |
+
+### Unknowns
+
+- **Character.** What separates a Hunter-Killer from a Fighter at a glance,
+  beyond the missing cockpit, and what says “machine, not crew”.
+- **Size and mass.** Whether one ShipCAD unit is one hull unit. Its size against the Fighter
+  and the Scout sets how it reads in flight and how large a target it is.
+- **Fitting.** Heavy ion or Fission on the sides, at what angle, and what
+  the second aft slot carries.
+- **Speed.** Whether 550 to 600 u/s comes from the hull’s base speed, the
+  engines or both, and how the ship turns and stops at that speed.
+- **Mounts on this outline.** Where the angled engines and the aft slots sit
+  on a hull this much wider and shorter than the Fighter’s.
+- **Colour.** Whether the hull takes the ADVmk.2 ramp, what the second
+  scheme is, and where the two meet.
+- **Stabilizers.** They sit on the nose, as on every Advance craft. Whether
+  there are one, two or three, where on this bow, and how hard they let the
+  ship turn.
+- **Behaviour.** How it approaches, when it launches, how far it skims back
+  and what it does while the drones fly. What makes it unfair and what lets
+  a player outsmart it. Whether it recovers energy at the star.
+- **Arrival rules.** How many pirates come before a Hunter-Killer in
+  Gauntlet, and which encounters the Playground half-and-half rule covers.
+- **Adversary-only hulls.** What a hull needs when no player can select it,
+  and what it must not appear in.
+
+</section>
+
+<section>
+
+## 02 / Explore
+
+### 02.1 / Size and colour in the game
+
+How large the draft is beside the ships in the game, and how its two colour
+schemes read with the ADVmk.2 ramp.
+
+Each cell shows a ship bow up at 4 pixels per world unit, and beneath it at
+1 pixel per world unit. The Wasp, Scout and Fighter are the game’s own
+drawings in their starter fittings. The Hunter-Killer is the ShipCAD draft
+with no engines, stabilizers or weapons.
+
+<SizeAndColour show="size" />
+
+Sizes as drawn, in world units:
+
+| Ship | Width | Length |
+| --- | --- | --- |
+| Wasp | 23.6 | 34.9 |
+| Scout | 27.3 | 37.3 |
+| Fighter | 27.8 | 49.4 |
+| Hunter-Killer at Fighter hull width | 26.0 | 28.6 |
+| Hunter-Killer at one ShipCAD unit per hull unit | 36.8 | 40.4 |
+
+At the Fighter’s hull width the Hunter-Killer is 58% of the Fighter’s length
+and shorter than the Wasp: the shortest ship in the game. At one ShipCAD unit
+per hull unit it is a third wider than any ship in the game and longer than
+the Wasp and the Scout.
+
+<SizeAndColour show="colour" />
+
+All six are at the Fighter’s hull width. Hull means the hull and spine
+meshes; dark meshes means the planes beneath the hull and the two wedges.
+Every face keeps the shade stop the draft gave it; a variant changes the ramp
+and may shift all of a group’s stops together.
+
+The ADVmk.2 ramp changes hue along its length: violet in its darkest stops,
+blue in the middle, yellow-green in its lightest. At the draft’s stops the
+hull falls in the blue middle and is darker than the Ship hull. Two stops
+lighter, the lit faces reach the yellow-green end.
+
+Selected, 6 December 2026:
+
+- **Size:** the Fighter’s hull width. The Hunter-Killer is the shortest ship
+  in the game.
+- **Colour:** ADVmk.2 for both schemes. The hull is two stops lighter than
+  the draft’s stops; the dark meshes are three stops darker.
+
+### 02.2 / Placing the four slots
+
+Where the four part slots sit on the hull at the selected size and colour.
+
+- **Side pair.** Two engine slots, angled and linked: one position, one
+  angle and one engine, mirrored across the centreline.
+- **Aft pair.** Two straight slots, mirrored in placement only. Each carries
+  its own part.
+
+Positions are in hull units, with +x towards the bow and the origin at the
+middle of the hull’s length. For comparison, the Fighter’s side engines sit
+13 units ahead of its stern and 15 out from the centreline at 26°, and its
+aft slots sit 8 units ahead of the stern and 5 out.
+
+<SlotPlacement client:load />
+
+Parts are the game’s own drawings. Side engines draw beneath the hull, as on
+the Fighter. Drag a slot on the hull, or use the sliders; positions snap to
+half a unit.
+
+Selected, 6 December 2026:
+
+| Slot | Fore–aft | Out from centreline | Angle | Part |
+| --- | --- | --- | --- | --- |
+| Side pair | −18.5 | 11.5 | 30° | Fission |
+| Side pair, when Light ion | −14.5 | 11 | 35° | Light ion |
+| Aft, port | −12.5 | 6.5 | 0° | Ion point defence |
+| Aft, starboard | −12.5 | 6.5 | 0° | Drone Launcher |
+
+The bow is at +21.95 and the stern tips at −21.95. The side engines sit 3.5
+units ahead of the stern tips, further aft and further inboard than the
+Fighter’s, at an angle 4° wider. The aft parts draw above the hull.
+
+### 02.3 / Placing the stabilizers
+
+Where one or two pairs of stabilizer outlets sit on the nose, and which way
+each pushes.
+
+The hull carries the slots and parts selected in 02.2. Each pair is mirrored
+across the centreline. The outlets are the game’s own slit drawing, as on the
+Fighter and the Wasp.
+
+An outlet’s angle is measured from aft towards outboard: at 0° it pushes the
+bow straight aft, at 90° straight sideways. The Fighter’s single pair sits
+14 units behind its bow and 2.5 out, at 73°. The arrows show the push on the
+hull; exhaust leaves the opposite way. The readout gives each outlet’s lever
+about the middle of the hull’s length, the starting point for how hard it
+turns the ship.
+
+<StabilizerPlacement client:load />
+
+Selected, 6 December 2026:
+
+| Pair | Fore–aft | Out from centreline | Angle | Lever about mid-length |
+| --- | --- | --- | --- | --- |
+| Forward, always fitted | 15.5 | 4 | 68° | 12.87 |
+| Second, optional | 10 | 6 | 68° | 7.02 |
+
+The forward pair sits 6.5 units behind the bow. The ship flies with the
+forward pair alone or with both; which is to be found in flight.
+
+### 02.4 / Flying it
+
+How the ship looks and moves in flight, with the forward stabilizer pair
+alone or with both pairs.
+
+The Flight scene flies the Hunter-Killer through the Motion instrument’s
+burns in the Practice star system, in the game’s own layers, sky and camera. The menu switches between
+the forward pair and both pairs, and between Fission, Heavy ion and Light
+ion side engines. Light ion engines use their own placement from 02.2. Two
+sliders set the cruise ceiling, from 100 to 600 u/s, and the bare hull’s
+mass, from 20% to 200% of the Fighter’s 95.
+
+The Hunter-Killer is not a game hull, so it flies as a study hull. A Fighter
+with its thrusters withheld carries it through the game’s simulation, which
+supplies gravity, contacts and the camera. A study model of the game’s laws
+for angled side engines, paid Fission ignition and stabilizers moves the
+ship, over the 02.2 and 02.3 geometry. Flown as a Fighter, the model
+reproduces the game’s own flight on Light ion, Heavy ion and Fission. With
+two pairs, both fire together; the game has no rule for that.
+
+- **Assumed, 6 December 2026:** the hull turns about the middle of its
+  length. The ceiling is set directly; it is not built from a base speed and
+  engine contributions as on a game hull.
+- **Turn cap:** the flights that led to the working assumption used the
+  game’s 180°/s. The instrument flies at the 195°/s set in part 03.
+- **Light:** Fission exhaust is the game’s own painter, fed with the study
+  model’s ignitions. Ion plumes and stabilizer exhaust are the game’s.
+- **Not shown:** Fission exhaust contact with other bodies, which only the
+  game’s simulation resolves.
+
+<InstrumentBand>
+  <HunterKillerFlightScene client:visible />
+</InstrumentBand>
+
+Selected as the working assumption, 7 December 2026:
+
+| Choice | Value |
+| --- | --- |
+| Side engines | Two Light ions, at their own placement |
+| Stabilizers | Both pairs |
+| Cruise ceiling | 375 u/s |
+| Turn cap | 195°/s, set in part 03 |
+| Fitted mass | 117.5: a bare hull of 70, two Light ions, Ion point defence and a Drone Launcher |
+
+### 02.5 / Colour with every part fitted
+
+How the dark meshes should be coloured once the engines, weapons and
+stabilizers are on the hull.
+
+02.1 moved both of the draft’s schemes to ADVmk.2: the pale hull and the
+dark meshes that the draft drew in gunmetal. With parts fitted, the dark
+meshes sit beside the gunmetal of the game’s engines and weapons. Three
+treatments of the dark meshes, on the same ADVmk.2 hull:
+
+<ColourPass />
+
+Each row shows the ship at 16×, 8×, 4×, 2× and 1×: the Flight scene’s zoom
+levels and one above, where a world unit spans half the magnification in
+pixels. The ship carries the 02.4 fitting: two Light ions, Ion point defence
+to port, a Drone Launcher to starboard and both stabilizer pairs. Hull,
+parts and stabilizer slits are drawn by the game’s own drawing code at
+flight scale, on plain void, without the flight frame’s sky, light or bloom.
+
+Selected, 7 December 2026: the dark meshes stay gunmetal, the Weapon ramp
+at the draft’s stops. This replaces their ADVmk.2 colouring from 02.1; the
+hull keeps ADVmk.2. The gunmetal gives the ship a flavour of its own, which
+it needs because it deliberately has no cockpit.
+
+### 02.6 / Rules
+
+What the Hunter-Killer is as a game object, beyond its hull and fitting.
+
+Decided, 7 December 2026.
+
+**Identity.** Players see the name A/H-K Mk.1.
+
+**Energy and hull**
+
+| Subject | Hunter-Killer | A player ship today |
+| --- | --- | --- |
+| Collection | A built-in gravity generator: 1 E/s inside a planet’s gravity well. No solar collection. | One solar collector built in. A Gravity coil is a fitted part with the same 1 E/s. |
+| Life support | 0.2 E/s. | 0.8 E/s. |
+| Energy capacity | 200, full at the start. | 100, plus fitted storage. |
+| Hull | 0.8 of the base hull strength. | 0.78 on the Wasp, 1.0 on the Fighter, 1.4 on the Fiddler. |
+| When destroyed | Leaves what a destroyed pirate leaves. | |
+| Collision radius | Derived from the hull and fitting, as for any ship. | |
+| Stabilizers | Two pairs draw twice what one pair draws. | One pair at full use draws a quarter of a Light ion. |
+| Turn cap | 195°/s. | 180°/s. |
+
+For scale, at the 02.4 fitting a Light ion draws 1.75 E/s while it burns, the
+stabilizers a quarter of that at full use, a drone launch costs 2 E and an
+Ion point defence shot 0.1 E.
+
+**Behaviour**
+
+| Situation | The Hunter-Killer |
+| --- | --- |
+| Fewer than three drones out | Works to get within launching distance of its target, and launches. The Drone Launcher reaches 250 units and flies up to three drones at once. |
+| All three drones out | Retreats to a planet’s gravity well. |
+| Energy at 10 | Retreats to a planet’s gravity well to recharge. |
+| In the well, after all three drones were out | Stays until it can again launch all three drones, then returns. |
+| In the well, after retreating for energy | Stays until it holds 30% of capacity, 60 energy, then returns. |
+| Destroyed, or gone from the system | Its drones vanish. |
+| Energy at zero | Leaves the system at the warp boundary, as a derelict does. |
+| Anything within the Ion point defence’s reach | Fires at the closest target whenever energy allows. The point defence is always on. |
+
+**How a player beats it**
+
+- **Its recharge trips.** It must return to a planet’s gravity well, which
+  makes where it will be predictable.
+- **Its fragile hull.** At 0.8 hull, a few solid hits end it once the player
+  gets a shot in.
+
+**Where it is met**
+
+| Encounter | Rule |
+| --- | --- |
+| Gauntlet | A Hunter-Killer arrives first, then all the pirates. Meeting it first helps playtesting. Its kill scores nothing, and the encounter can end while it is alive. |
+| Survival, Playground on | A pirate arrival is a Hunter-Killer half the time, at random. A Survival run with Playground on is not scored, so its kill scores nothing. |
+
+</section>
+
+<section>
+
+## 03 / Fit the game
+
+What the choices in part 02 add up to beside the rest of the game, and where
+they pull against each other. Figures are the game’s on 7 December 2026.
+
+### Telling it apart
+
+| What the player sees | Hunter-Killer | Pirate Scout |
+| --- | --- | --- |
+| Hull | The shortest ship in the game, as wide as a Fighter. ADVmk.2 blue with gunmetal planes and wedges. No cockpit. | Charcoal Scout with a cockpit. |
+| Off-screen cue | Enemy red. | Enemy red, as a skull. |
+| Where it goes to recover | A planet’s gravity well. | The star. |
+
+The two enemies use different places in a system. A pirate low on energy
+heads for the star; a Hunter-Killer heads for a planet. A player who has
+learned where pirates recover has something new to learn.
+
+### What the fight is
+
+| Fact | Consequence |
+| --- | --- |
+| Drones fly at up to 279 u/s. Every starter ship’s ceiling is higher: 362 u/s on the Fighter, 394 on the Scout, 428 on the Wasp. | A player can outrun its drones. Ion point defence can shoot them down. |
+| A launch needs its target within 250 u. The Light Ion Cannon reaches 300 u. | To attack, it must come inside the reach of the player’s cannon. |
+| Weapons leave 10 energy in reserve, and it retreats at 10. | A Hunter-Killer retreating for energy cannot launch or fire. This is the opening the recharge trips give. |
+| Its ceiling is 375 u/s. | It outruns a Fighter and is outrun by a Scout or a Wasp. |
+| It carries 200 energy and its support drains 0.2 E/s. Both Light ions and both stabilizer pairs at full use draw about 4.6 E/s with support. | From full, it has about 41 seconds of hard flying before it reaches 10. |
+
+Unfair, as recorded in part 01, now means: twice a ship’s energy, a quarter
+of its life support, weapons that hunt on their own, and a turret that
+answers anything that closes. Beatable means: drones a player can outrun, a
+launch run inside cannon reach, predictable trips to a planet, and a hull
+as light as a Wasp’s.
+
+### Tensions and how they were settled
+
+Settled, 7 December 2026:
+
+| Tension | Settled as |
+| --- | --- |
+| **Hard to catch, or catchable.** Part 01 asked for a predator near 550 to 600 u/s. At 375 u/s two of the three starter ships outrun it. | The ceiling stays at 375 u/s. The ship is dangerous at range and vulnerable when reached. |
+| **Coming back nearly empty.** Returning once it can launch three drones needs only 16 energy, and the flight back on two Light ions could take it to zero. | A retreat made for energy ends at 30% of capacity, 60 energy. A retreat made because all three drones were out still ends when it can launch three again. |
+| **Leaving is not dying.** A Hunter-Killer that leaves at zero energy is neither destroyed nor beaten. | In Gauntlet a Hunter-Killer kill scores nothing, and the encounter can end while it is alive. |
+| **Its drones outlive it.** The Drone Launcher’s rules were written for player carriers. | When a Hunter-Killer is destroyed or leaves, its drones vanish. |
+| **Machine precision.** The 02.4 flights used the game’s 180°/s turn cap, the same for every ship. | Its turn cap is 195°/s. |
+| **Off-screen cue.** The red skull was read as the pirate’s mark. | Red means enemy, not pirate. The Hunter-Killer is marked in enemy red. Wording elsewhere that ties red to pirates is drift. |
+
+### Scope of each choice
+
+| Choice | Applies to |
+| --- | --- |
+| Hull, colour, slots, stabilizers | The A/H-K Mk.1 only. The two-pair nose stabilizer layout is a candidate for later Advance craft; nothing here decides that. |
+| Built-in gravity generator, 200 capacity, 0.2 E/s support, 0.8 hull, 195°/s turn cap | The A/H-K Mk.1 only. |
+| Drones vanish with their carrier | The A/H-K Mk.1’s drones. A player carrier’s drones keep the Drone Launcher’s rule. |
+| Red marks an enemy | Every hostile ship. |
+| Launch, retreat and recharge behaviour | The A/H-K Mk.1’s pilot. The pirate keeps its own. |
+| First arrival, no score for its kill, and an ending that does not wait for it | Gauntlet. |
+| Half-and-half arrivals | Survival with Playground on. Those runs are unranked and unscored, so a random roster cannot affect ranked play. |
+| A/H-K Mk.1 as the name | This craft. Renaming the Fighter from Aegis to Advance is separate. |
+
+</section>
+
+<section>
+
+## 04 / Map the implications
+
+What adopting the A/H-K Mk.1 would touch. Contracts are as read on 7 December
+2026. Nothing here is decided for the project; each row needs its owning
+spec to record the decision first.
+
+### Specs that would change
+
+| Spec | Says today | Would need to say |
+| --- | --- | --- |
+| Ships, `docs/specs/game/ships/spec.md` | Every hull is the craft a pilot brings. One optional stabilizer pair, or the built-in front and rear outlets of the LHI hulls. Every ship stores 100 energy, collects from the star and spends 0.8 E/s on life support. | That a hull can be adversary-only. Two nose stabilizer pairs. Per-hull energy capacity, life-support drain, built-in gravity collection in place of solar, and turn cap. |
+| Enemy AI, `docs/specs/game/enemy-ai/spec.md` | One profile in use, the Scout. Recovery is solar: latch below 20% of capacity, release at 80%. | A second profile. Recovery in a planet’s gravity well, latching at 10 energy and releasing at 30%. The launch, retreat and return behaviour. Leaving the system at zero energy. |
+| Gauntlet, `docs/specs/game/gauntlet/spec.md` | Seven Scout arrivals. After all seven have entered, destroying the final living enemy wins. | A Hunter-Killer as the first arrival. An ending that does not wait for it. |
+| Survival, `docs/specs/game/survival/spec.md` | One pirate slot, filled by a Gauntlet Scout. A pirate kill earns 50 in a ranked run. | With Playground on, the pirate slot is filled by a Hunter-Killer half the time. Ranked runs keep the Scout. |
+| Drone Launcher, `docs/specs/game/drone-launcher/spec.md` | Written from the pilot’s carrier. A drone that loses its target can return to its carrier. | That a hostile carrier’s drones vanish when it is destroyed or leaves the system. |
+| Flight contacts, `docs/specs/game/render/flight-contacts/spec.md` | Pirates use a skull in “pirate red”. | Red as the enemy colour, and the Hunter-Killer’s cue. |
+| Title-screen hints, `docs/specs/game/landing-page/hints.md` | No Advance or Hunter-Killer lore. | Optional: a hint carrying the part 01 fiction. |
+
+No spec is missing outright: each subject has an owner. The largest change
+is to Ships, which has no notion of a hull that is not a player’s.
+
+### Code that would change
+
+| Area | Owner today | What adoption touches |
+| --- | --- | --- |
+| Hull catalogue | `CHASSIS`, `ChassisSchema` and `ShipProfileIdSchema` in mode-a. The profile list is fixed at five. The same ids key saved fittings, the Hangar, and the ship recorded with a score. | Where an adversary-only hull lives, so that it never reaches the Hangar, a saved fitting or a score. Schemas change before data. |
+| Geometry and artwork | `buildMounts` and `drawBuild`, with a branch per hull. The Fighter’s artwork is coordinates in source. | The draft’s 54 nodes and 50 faces as source geometry at Fighter width, with ADVmk.2 and gunmetal shades. The ShipCAD export is a handoff, not a runtime import. |
+| Stabilizers | `stabilizerMount` returns one pair per hull; the LHI hulls have a separate four-outlet model. | A hull with two pairs firing together. The study model in 02.4 is the only statement of that rule. |
+| Flight | `applyBuildEngines` and `buildStats` read the hull by id. The 180°/s turn cap is a shared ion setting. | A per-hull turn cap, and the hull’s mass and ceiling: 70 bare, 375 u/s with two Light ions. A game hull’s ceiling is a base speed plus engine contributions, so 375 means a base speed of 359. |
+| Energy | Capacity starts at 100 and solar collection at one collector for every hull. Life support is one constant. Gravity collection counts fitted Gravity coils. | Per-hull capacity, life support and built-in gravity collection with no solar collector. |
+| Pilot | `planScout` and its movement table, written for the Scout. Gauntlet builds every actor from the Scout. | A pilot for this hull. Gauntlet actors that are not Scouts. |
+| Hostile drones | The simulation already launches drones for a hostile carrier with a Drone Launcher. | Removing a carrier’s drones when it is destroyed or leaves. |
+| Leaving the system | Ships wrap at the 1200 u warp boundary. | An actor that leaves for good at zero energy, and what the encounter counts it as. |
+
+### Lab and design system
+
+| Surface | What adoption touches |
+| --- | --- |
+| Flight scene instrument | The study-hull seam added for 02.4 is no longer needed for this ship once it is a game hull. Whether the seam stays for later studies is a separate decision. |
+| Motion instrument, Mount planner, Ship propulsion | Each lists or flies hulls from the catalogue. Whether an adversary-only hull appears in them depends on where it lives. |
+| Gauntlet bench | It measures the enemy AI’s planning cost with seven Scouts. A second pilot needs the same measurements. |
+| Facet shade ramps | ADVmk.2 and Weapon ramps exist and are what the hull uses. No new tokens. |
+| Design system ship examples | Any page that shows every hull gains one, or deliberately leaves it out. |
+| This study’s tools | The slot and stabilizer tools and the colour specimens are study apparatus. Their selected values move to source; the tools do not. |
+
+### Decisions still open
+
+- **Where an adversary-only hull lives.** A sixth entry in the hull catalogue
+  with a flag that keeps it out of the Hangar, saved fittings and scores, or
+  a separate adversary catalogue beside it.
+- **How the encounter counts a Hunter-Killer that left.** Gauntlet may end
+  while it is alive; whether a departure is shown to the player at all.
+- **Its off-screen cue.** Enemy red is settled; the glyph is not.
+- **The pilot’s method.** Whether it plans from a movement table as the
+  Scout does, and what “considerate” means as planning.
+- **What two pairs of stabilizers do in the game.** Fire together, as flown
+  in 02.4, or take separate roles.
+
+</section>
