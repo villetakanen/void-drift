@@ -2,7 +2,9 @@
 generated:
   by: "openai-codex/gpt-6.2-sol"
   at: "2026-12-02T19:11:41Z"
-verified: []
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-09T14:11:23Z"
 ---
 
 # Field Guide

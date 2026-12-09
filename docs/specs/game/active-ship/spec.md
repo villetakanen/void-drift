@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T08:51:21Z"
+  at: "2026-12-09T13:31:01Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T09:02:03Z"
+    at: "2026-12-09T13:34:17Z"
 ---
 
 # Active ship
@@ -38,8 +38,8 @@ ship has a default fitting the player can return to.
 - **Neighbours.** [Ships](../../core/ships/spec.md) and [parts](../parts/spec.md) own
   what a ship and a fitting are. [Hangar](../hangar/spec.md) owns how ships are
   chosen and fitted on screen. [Playground](../experimental/spec.md) owns which
-  ships and parts may be chosen, the Fighter swap, and when launch is
-  unavailable for unsanctioned content. The [game contract](../spec.md) owns
+  ships and parts may be chosen and when launch is unavailable for
+  unsanctioned content. The [game contract](../spec.md) owns
   modes, ranking and launch sources. [Title screen](../landing-page/spec.md)
   owns how the ship is drawn.
 
@@ -51,17 +51,17 @@ ship has a default fitting the player can return to.
   required engines are fitted; what else it carries is catalog data, not part of
   this contract.
 - **Making a ship active.** Choosing a ship in the Hangar makes it the active
-  ship at once, with no Apply or confirm step. Toggling Playground manually in
-  the Hangar switches an active Fighter as defined by
-  [Playground](../experimental/spec.md#constraints). A valid Hangar
+  ship at once, with no Apply or confirm step. A valid Hangar
   [build link](../hangar/spec.md#build-links) makes its resolved target active;
-  other Hangar queries do not choose a ship.
+  other Hangar queries do not choose a ship. A manual
+  [Playground toggle](../experimental/spec.md#constraints) preserves the active
+  ship and every saved fitting and system option.
 - **Importing a fitting.** The store applies the validated parts, active
   chassis and effective Playground setting together and keeps them across
   visits when browser storage is available. The resolved target keeps its
   local `stabilizers` and `linkedEngines`. Every other saved fitting stays
-  unchanged. The import performs no outgoing Fighter copy, even if it
-  enables Playground while a Fighter is active and targets another chassis.
+  unchanged, including the outgoing ship's when an import enables Playground
+  and targets a different chassis.
 - **Fitting.** Changing the active ship's fitting in the Hangar changes the
   active ship at once.
 - **Always flyable.** Required engines are always fitted: they can be swapped
@@ -72,10 +72,20 @@ ship has a default fitting the player can return to.
   unsanctioned content follows [Playground](../experimental/spec.md).
 - **Title screen.** The title screen shows the active ship in its fitting.
 - **Persistence.** The active ship and every chassis's fitting are kept in this
-  browser across visits. A stored value that fails its schema is replaced by
-  what a new player would have for that value, and every fitting that parses is
-  kept. Without browser storage the game runs in memory from the new player's
-  ships, and the Hangar's save status says that choices will not be kept.
+  browser across visits. Without browser storage the game runs in memory from
+  the new player's ships, and the Hangar's save status says that choices will
+  not be kept.
+- **Local save recovery.** On load, replace each stored value that fails
+  validation with the value a new player would have. If the saved active
+  chassis is invalid or absent from the current player catalog, select the
+  starter chassis. Keep every valid saved fitting and its system options for
+  its own current catalog chassis, including the starter chassis's saved
+  fitting. Never transfer parts or system options from a retired chassis to
+  another chassis, even if it replaces the retired one and accepts the same
+  parts. Recovery is independent of Playground: a listed but unsanctioned
+  chassis is not retired. A [rejected build link](../hangar/spec.md#build-links)
+  leaves the local active ship, fittings and Playground unchanged; it does
+  not trigger or prevent ordinary local save recovery.
 - **Stable during a run.** The active ship never changes during a run, and a
   run's ship is fixed when it starts.
 
@@ -84,8 +94,8 @@ ship has a default fitting the player can return to.
 ### Definition of Done
 
 - A1: `BuildStoreSchema` holds the active chassis alongside the per-chassis
-  fittings; an existing `void-drift-builds-v3` store migrates with every
-  fitting kept and the Wasp active.
+  fittings; an existing `void-drift-builds-v3` store without an active chassis
+  migrates with every valid current catalog fitting kept and the Wasp active.
 - A2: With nothing stored, the active ship is the Wasp with a light ion
   cannon, an ion point defence and one light ion engine, and every other ship
   in the catalog is flyable.
@@ -101,9 +111,9 @@ ship has a default fitting the player can return to.
 - A7: The active ship and each chassis's fitting survive a page reload;
   switching away and back through the Hangar's chooser restores a chassis's
   fitting.
-- A8: A corrupt store falls back per failed value and keeps every fitting
-  that parses; unavailable storage leaves the game playable in memory, and the
-  Hangar's save status says choices will not be kept.
+- A8: A corrupt store falls back per failed value and keeps every valid
+  current catalog fitting; unavailable storage leaves the game playable in
+  memory, and the Hangar's save status says choices will not be kept.
 
 ### Regression guardrails
 
@@ -154,4 +164,13 @@ Feature: Active ship
     When I load the game
     Then the Wasp is the active ship
     And the other ship keeps its fitting
+
+  Scenario: A retired active chassis leaves current fittings intact
+    Given my saved active chassis is absent from the current player catalog
+    And I have a valid customized fitting on the starter chassis
+    And a current chassis other than the starter replaces the retired chassis
+    And that replacement has its own valid saved fitting and can accept the retired chassis's parts
+    When I load the game
+    Then the starter chassis is active in its saved fitting with its own system options
+    And the replacement keeps its own fitted parts and system options
 ```

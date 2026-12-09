@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T06:46:49Z"
+  at: "2026-12-09T14:07:04Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-25T09:16:37+02:00"
+    at: "2026-12-09T14:07:50Z"
 ---
 
 # Game Screen
@@ -33,7 +33,8 @@ never the run.
 - This contract owns screen geometry, layer placement, browser interaction
   containment, the aspect gate and access to navigation during flight, in every
   mode and from either launch source (title screen or Hangar).
-- [Survival](../survival/spec.md) owns resources, death and scoring eligibility;
+- [Game](../spec.md) owns ranked eligibility;
+  [Survival](../survival/spec.md) owns resources, endings and score calculation;
   [camera](../camera/spec.md) owns world framing and zoom within the active area;
   [controls](../controls/spec.md) owns command mappings, input aggregation and
   the appearance and arrangement of the thrust pads within the side gutters;

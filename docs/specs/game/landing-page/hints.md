@@ -1,3 +1,12 @@
+---
+generated:
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-09T14:10:12Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-09T14:10:56Z"
+---
+
 # Title-screen hints
 
 ## Context
@@ -17,8 +26,8 @@ their bearings and get a sense of the setting.
 - `apps/web/src/components/TitleScreen.svelte` presents one entry at a time and
   owns its rotation and reduced-motion behavior.
 - The [title-screen spec](spec.md) owns the hint area's placement and the
-  screen composition around it. The [Playground spec](../experimental/spec.md)
-  owns launch-blocked status shown in this area.
+  screen composition around it, including the separate Playground status slot.
+  The [Playground spec](../experimental/spec.md) owns the status wording and states.
 
 ## Rules
 
@@ -39,8 +48,9 @@ their bearings and get a sense of the setting.
 - Below the title screen's 4:3 aspect threshold, the orientation status replaces
   the rotating entry. It clears when the viewport returns to 4:3 or wider and
   does not take focus or interrupt navigation.
-- A launch-blocked status may occupy the same area; its wording and conditions
-  belong to the [Playground spec](../experimental/spec.md).
+- Launch-blocked Playground status appears in the separate status slot, never
+  in the hint area. It does not replace the area's content or interrupt normal
+  hint rotation.
 
 ## Contract
 

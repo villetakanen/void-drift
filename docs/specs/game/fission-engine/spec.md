@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-27T08:22:58Z"
+  at: "2026-12-09T13:50:53Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-27T06:17:47Z"
+    at: "2026-12-09T13:51:35Z"
 ---
 
 # Fission engine
@@ -21,7 +21,7 @@ One paid ignition both kicks the carrier and launches exhaust from each firing n
 
 | Owner | Responsibility |
 | --- | --- |
-| [Loadout catalogue and fitted stats](../../../../packages/mode-a/src/lib/schemas/loadout.ts) | `fusion` is the saved part ID. The catalogue owns mass, ceiling contribution and ignition settings; [Parts](../parts/spec.md) shows energy per ignition. [`ENGINE_ART.fusion`](../../../../packages/mode-a/src/lib/engine-art.ts#L626) defines the body. Under [Playground rules](../experimental/spec.md), the fitting flies unscored with Playground on and stays fitted but blocks launch with Playground off. |
+| [Loadout catalogue and fitted stats](../../../../packages/mode-a/src/lib/schemas/loadout.ts) | `fusion` is the saved part ID. The catalogue owns mass, ceiling contribution and ignition settings; [Parts](../parts/spec.md) shows energy per ignition. [`ENGINE_ART.fusion`](../../../../packages/mode-a/src/lib/engine-art.ts#L626) defines the body. The catalogue's `releaseClass` for `fusion` determines whether Fission is sanctioned in a release. [Playground](../experimental/spec.md) defines how sanctioning affects fitting and launch. |
 | [Build flight](../../../../packages/mode-a/src/lib/build-flight.ts) | Keyboard and landscape touch route through the same [ship controls](../../core/ships/spec.md). Each firing nozzle supplies a fixed impulse: fitted mass determines velocity gain, and mount angle and lever determine side thrust and spin within the turn limit. The structural ceiling limits the combined push, not each nozzle separately. |
 | [Fixed-tick simulation](../../../../packages/mode-a/src/lib/simulation.ts) | The simulation checks ignition only on the first substep of each tick. All Fission nozzles commanded together by one linked drive wait until every one is ready and the whole group is affordable. Life support and working continuous loads, including stabilizers, take priority over ignition; weapons draw afterward. Each paid nozzle supplies its tick and world pose to contact and rendering. |
 | Simulation contact | Each fired nozzle launches two thin fronts across its exhaust fan at nominal spark-tip speed and reach. Each front sweeps moving bodies, including fast crossings and body extent at fan edges, and hits each eligible body at most once. Destroyed bodies are ineligible. Neither radiation nor painted forks determine damage. |
@@ -33,7 +33,7 @@ The [render model](../render/spec.md) processes elapsed emission and ageing once
 
 Available energy for ignition is current funded headroom: the battery after collection and load debits actually applied on the first substep, less the gross reserve for life support and working continuous loads on the remaining substeps. Later solar or gravity collection is not credited toward the purchase: the impulse can change what the ship collects, and battery capacity can limit what it keeps. An exact group price in that headroom pays in full; later collection only affects the battery when it occurs and cannot trigger another ignition check in the same tick.
 
-In [Gauntlet](../gauntlet/spec.md), Fission is for the fitted Playground player against stock enemies. The stock NPC pilot does not support Fission fittings.
+In [Gauntlet](../gauntlet/spec.md), the player can fly a build fitted with Fission against stock enemies when the build meets the launch rules. The stock NPC pilot does not support Fission fittings. Gauntlet stays unranked in either Playground setting under the [Game contract](../spec.md#constraints).
 
 ## Scenarios
 

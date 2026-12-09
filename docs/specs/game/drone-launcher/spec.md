@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-08T07:13:40Z"
+  at: "2026-12-09T13:52:47Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-08T07:24:04Z"
+    at: "2026-12-09T13:54:15Z"
 ---
 
 # Drone Launcher
@@ -13,7 +13,7 @@ verified:
 
 A pilot can fit a Drone Launcher to send an autonomous craft after an enemy. From the carrier the pilot can follow its rail departure, unpowered coast, ion-powered pursuit and fission burst. A drone that loses its target can return its build energy to the carrier.
 
-The drone is a small craft in its own right: a light body with a base speed, one engine and stabilizers, moved by gravity and the flight laws that move ships. That makes its pursuit readable in ship terms. In a straight line it matches the Fighter in its [starter fitting](../../../../packages/mode-a/src/lib/schemas/loadout.ts), so among player ships only the Scout and Wasp can outrun it and a Fighter at full thrust stays level with it. It gathers spin three times as hard as that Fighter.
+The drone is a small craft in its own right. Gravity and the same flight laws that move ships make its pursuit readable in ship terms.
 
 ## Blueprint
 
@@ -34,17 +34,9 @@ A drone seeks the centre of its enemy or carrier, measured from the drone’s ow
 
 The drone is a body with mass. Gravity acts on it as on ships. Its engine and stabilizers move it under the ships’ [propulsion and stabilizer rules](../../core/ships/spec.md#constraints). The drone engine and drone stabilizer belong to the drone alone; no ship can fit them.
 
-| Drone flight property | Value | Relation to the reference |
-| --- | --- | --- |
-| Mass | 9 | |
-| Chassis base speed | 330 u/s | The Fighter chassis value. |
-| Drone engine | One centred engine with 22% of a Light ion’s thrust and a cruise contribution of +32 u/s | The thrust of one standard stabilizer. A Light ion contributes +8 u/s. |
-| Forward acceleration from rest | 618 u/s² | The starter Fighter reaches 628 u/s². |
-| Powered cruise ceiling | 362 u/s | Equal to the starter Fighter’s. |
-| Turn acceleration under a turn command | 610°/s² | Three times the starter Fighter’s 203°/s². |
-| Turn limit | 195°/s | |
+The drone borrows the Fighter family’s outline and stabilizer-assisted turning and spin braking. Its flight tuning is independent of either Fighter revision. The [production drone body configuration](../../../../packages/mode-a/src/lib/schemas/drone-body.ts) defines the current flight values.
 
-The engine sits on the centreline, so the drone keeps full forward thrust while it turns. All turning and spin braking come from the drone stabilizers. They work as standard stabilizers do under the ships’ turn law and draw no plumes. Their strength is derived: it is the share of a standard stabilizer’s strength that gives the drone its turn acceleration.
+The drone’s single engine sits on the centreline, so the drone keeps full forward thrust while it turns. All turning and spin braking come from the drone stabilizers. They work as standard stabilizers do under the ships’ turn law and draw no plumes. Their strength is derived: it is the share of a standard stabilizer’s strength that gives the drone its turn acceleration.
 
 When an [A/H-K Mk.1](../enemy-ai/ahk-mk-1/spec.md) is destroyed or permanently leaves the system, all its airborne drones disappear without detonating. Blast waves already expanding from its drones continue normally.
 
@@ -84,13 +76,13 @@ Feature: Drone Launcher
   Scenario: A drone burns up to its ceiling
     Given a powered drone at rest in open space, clear of gravity
     When it holds full forward thrust
-    Then it starts accelerating at 618 u/s²
-    And its acceleration tapers to zero as its speed reaches 362 u/s
+    Then it starts accelerating at the rate set by its engine thrust and mass
+    And its acceleration tapers to zero as its speed approaches its powered cruise ceiling
 
   Scenario: Gravity carries a drone past its ceiling
-    Given a powered drone flying at 362 u/s into a planet’s gravity well
+    Given a powered drone flying at its powered cruise ceiling into a planet’s gravity well
     When gravity accelerates it along its course
-    Then its speed rises above 362 u/s
+    Then its speed rises above its powered cruise ceiling
     And its engine does not clip that speed
 
   Scenario: A coasting drone falls towards a planet
@@ -101,7 +93,7 @@ Feature: Drone Launcher
   Scenario: A drone turns at full thrust
     Given a powered drone flying straight with no spin
     When it holds a turn command and full forward thrust
-    Then its spin rises at 610°/s² and holds at 195°/s
+    Then its spin rises at its tuned turn acceleration and holds at its turn limit
     And its forward thrust stays at full strength throughout
     And no stabilizer plume appears
 
