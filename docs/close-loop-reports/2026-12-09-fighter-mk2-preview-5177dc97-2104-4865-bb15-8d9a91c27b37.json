@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "5177dc97-2104-4865-bb15-8d9a91c27b37",
+  "recorded_at": "2026-12-09T08:22:25Z",
+  "loop": "Advance Fighter Mk.2: from study to a playable Mode A Playground preview",
+  "worked": [
+    "Folding the hull and preview tasks together clarified the actual deliverable: a playable Fighter with its own artwork, contact geometry and turning, not a standalone copy of the drawing.",
+    "Delegating chassis data, catalog and schema, flight rendering, and the Hangar swap in smaller slices worked better than handing off the whole preview at once.",
+    "A real Hangar-to-Practice browser check exercised the immediate swap, fitting carryover and launch. Looking at the actual Hangar drawing also made it clear where the chrome lettering belonged."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I repeatedly put individual hull dimensions, shade choices and artwork scope into living specs, and initially split the missing lettering into a new task.",
+      "effect": "The designer had to redirect the work toward finishing Task 0009 and keeping ship-specific authoring decisions with the task and Core artwork.",
+      "interpretation": "I treated study provenance as requiring configuration in a spec, even though the Ships architecture already said who owns and supplies the artwork."
+    },
+    {
+      "area": "project",
+      "observation": "I initially translated 'the spikes count' into a question about silhouette-aware weapons and ramming. The designer wanted to keep normal circular contact and shift the pivot slightly aft.",
+      "effect": "Several turns went to explaining a choice the designer was not trying to make; the eventual change was much smaller.",
+      "interpretation": "I should have explained the current pivot and circle in one concrete example before proposing new collision behavior."
+    },
+    {
+      "area": "context",
+      "observation": "I did not call out the visor dependency and the remaining playable-chassis decisions clearly when the hull and preview were merged.",
+      "effect": "The designer had to ask whether we had picked a blocked task after the initial Core slice. The integration resumed once the visor was available.",
+      "interpretation": "Separating work that could start from requirements that blocked the playable deliverable would have made the first-mate handoff clearer."
+    },
+    {
+      "area": "harness",
+      "observation": "The first targeted browser invocation used the general Chromium project, which did not collect the Mode A files. A separate attempt still used the occupied default port until I supplied PLAYWRIGHT_PORT.",
+      "effect": "There were two setup retries before the retained Hangar and touch checks ran; all 11 then passed.",
+      "interpretation": "I should have read the project and port configuration before invoking a path-filtered browser run."
+    }
+  ]
+}
