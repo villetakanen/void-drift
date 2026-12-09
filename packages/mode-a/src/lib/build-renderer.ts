@@ -424,7 +424,7 @@ function drawMk2Markings(ctx: CanvasRenderingContext2D) {
     ctx.translate(marking.x, marking.y);
     ctx.rotate(marking.angle);
     ctx.scale(marking.scale, marking.scale);
-    ctx.translate(...marking.origin);
+    ctx.translate(marking.origin[0], marking.origin[1]);
     ctx.fillStyle = marking.color;
     ctx.fill(mk2MarkingPaths[index]);
     ctx.restore();
