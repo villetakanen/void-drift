@@ -1,5 +1,5 @@
-// Rolldown can emit an import-only chunk with no map when all of its module
-// code was moved elsewhere. Do not manufacture maps for executable app code.
+// Rolldown can emit an import or default re-export wrapper with no map when
+// all module code moved elsewhere. Do not manufacture maps for executable code.
 export function generatedWrapperMap(chunk) {
   if (
     chunk.type !== "chunk" ||
@@ -9,7 +9,7 @@ export function generatedWrapperMap(chunk) {
   )
     return null;
   const match = chunk.code.match(
-    /^\(function\(\)\{try\{var e=typeof globalThis<`u`\?globalThis:typeof window<`u`\?window:typeof global<`u`\?global:typeof self<`u`\?self:\{\},t=new e\.Error\(\)\.stack;t&&\(e\._sentryDebugIds=e\._sentryDebugIds\|\|\{\},e\._sentryDebugIds\[t\]=`([a-f0-9-]{36})`,e\._sentryDebugIdIdentifier=`sentry-dbid-\1`\)\}catch\{\}\}\)\(\);(?:import"\.\/[^"\n]+";)+$/,
+    /^\(function\(\)\{try\{var e=typeof globalThis<`u`\?globalThis:typeof window<`u`\?window:typeof global<`u`\?global:typeof self<`u`\?self:\{\},t=new e\.Error\(\)\.stack;t&&\(e\._sentryDebugIds=e\._sentryDebugIds\|\|\{\},e\._sentryDebugIds\[t\]=`([a-f0-9-]{36})`,e\._sentryDebugIdIdentifier=`sentry-dbid-\1`\)\}catch\{\}\}\)\(\);(?:(?:import|export\{[$\w]+ as default\}from)"\.\/[^"\n]+";)+$/,
   );
   if (!match) return null;
   return {
