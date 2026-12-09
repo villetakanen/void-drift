@@ -17,6 +17,7 @@ import {
   CRUISER,
   drawBuild,
   EngineIdSchema,
+  encodeBuildLink,
   FIDDLER,
   isScoredEligible,
   LIFE_SUPPORT_DRAIN,
@@ -55,6 +56,7 @@ let flying = $state<"test" | "derelicts" | "gauntlet" | "survival" | null>(
   null,
 );
 let fontsLoaded = $state(false);
+let badLink = $state(false);
 let canvas = $state<HTMLCanvasElement>();
 const build = $derived($shipSetup.builds[chosen]);
 const experimental = $derived($shipSetup.experimental);
@@ -161,7 +163,19 @@ onMount(() => {
   loadCanvasFonts().then(() => {
     fontsLoaded = true;
   });
-  initializeShipSetup();
+  badLink =
+    initializeShipSetup(undefined, window.location.search) === "malformed";
+  return shipSetup.subscribe((setup) => {
+    const query = encodeBuildLink(
+      setup.builds[setup.builds.activeChassis],
+      setup.experimental === "On",
+    );
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}?${query}${window.location.hash}`,
+    );
+  });
 });
 $effect(() => {
   // Read so slot labels redraw once webfonts load; canvas text does not load them.
@@ -248,6 +262,12 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
       </PageHeader>
     </div>
     <div class="builder-content">
+      {#if badLink}
+        <p role="status">
+          This build link could not be opened. Your saved build is shown
+          instead.
+        </p>
+      {/if}
       <Tabs
         label="Choose chassis"
         tabs={shipTabs}

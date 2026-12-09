@@ -3,10 +3,10 @@ title: "Spec: Playground"
 status: draft
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T05:10:15Z"
+  at: "2026-12-09T08:51:21Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T05:15:47Z"
+    at: "2026-12-09T09:02:03Z"
 ---
 
 # Playground
@@ -56,8 +56,9 @@ Playground On, a ship carrying only sanctioned parts still flies an unscored run
   `apps/web/src/lib/stores/ship-setup.ts` owns it alongside the active ship,
   stores it at `void-drift:experimental`, parses it on load, and reads a missing
   or invalid value as Off.
-- **Control.** The Playground control lives in the [Hangar](../hangar/spec.md)
-  opening. Nothing else changes the setting, and it cannot change during a run.
+- **Control.** The Playground Switch lives in the [Hangar](../hangar/spec.md)
+  opening. A valid Hangar [build link](../hangar/spec.md#build-links) can also
+  enable Playground. The setting cannot change during a run.
 - **Eligibility.** The [game contract](../spec.md) owns which runs are ranked;
   this contract supplies the Playground condition it reads. Firestore rules
   bound submitted data and cannot see the setting; the leaderboard stays casual
@@ -76,19 +77,22 @@ The Plasma engine and [Plasma rifle](../plasma-rifle/spec.md) are sanctioned fit
   Playground Off it offers Fighter Mk.1 (`fighter`); with Playground On it
   offers Fighter Mk.2 (`fighter-mk2`) in the same position instead. The other
   Fighter is not listed, even as unavailable. All other catalog ships stay
-  listed in both settings. If a Fighter is active when the player toggles
-  Playground, the Fighter offered for the new setting becomes active
+  listed in both settings. If a Fighter is active when the player uses the
+  Playground Switch, the Fighter offered for the new setting becomes active
   immediately, without a second selection. In either direction, the incoming
   Fighter keeps the outgoing Fighter's currently fitted parts and option
   settings instead of restoring its own saved fitting. Any other active ship
-  stays active.
+  stays active. Build-link imports resolve the offered Fighter without
+  performing this manual swap or copying an outgoing fitting.
 - **Off, catalog.** Listed unsanctioned ships and unsanctioned parts remain
-  visible in the Hangar and cannot be selected or fitted. Listed unsanctioned
-  ship tabs use the shared unavailable state without a catalog badge; parts
+  visible in the Hangar but are unavailable in the ship and part choosers.
+  Listed unsanctioned ship tabs use the shared unavailable state without a catalog badge; parts
   retain their catalog marker.
-- **Off, existing build.** If the active ship remains listed when Playground
-  turns Off, it stays active. Its tab stays selected and is unavailable if the
-  ship is unsanctioned. Unsanctioned fitted parts stay fitted, marked and disabled.
+- **Off, active build.** If the active ship remains listed when Playground
+  turns Off, it stays active. A build link can also make a compatible
+  unsanctioned build active while Playground stays Off. In either case the
+  active ship's tab is selected and is unavailable if the ship is unsanctioned.
+  Unsanctioned fitted parts stay fitted, marked and disabled.
 - **Off, launch.** While the active ship contains an unsanctioned ship or
   part, every flight launch is unavailable, from the title screen and from the
   Hangar. The title screen says why and leads to the Hangar. Launch becomes
@@ -162,8 +166,9 @@ The Plasma engine and [Plasma rifle](../plasma-rifle/spec.md) are sanctioned fit
   warning does not replace or interrupt the title hints' normal rotation. In
   the Hangar, the On or blocked status appears left of the launch actions without changing
   the header.
-- E9: Only the Hangar's Playground control changes the setting; choosing
-  ships, fitting parts and flying runs leave it unchanged.
+- E9: The Hangar Switch changes the setting manually. A valid build link can
+  enable it as defined by Hangar; choosing ships in the chooser, fitting parts
+  in the part chooser and flying runs leave it unchanged.
 - E10: No saved score carries an unsanctioned ship or part, and neither
   the score schema nor `firestore.rules` keeps a list of sanctioned ships.
 - E11: Item-marker presentation is settled on a live
@@ -233,7 +238,7 @@ Feature: Playground
     Given Playground is Off
     When I open the Hangar
     Then listed unsanctioned ship tabs are unavailable and unsanctioned parts show the catalog marker
-    And I cannot select or fit them
+    And I cannot select or fit them through the choosers
 
   Scenario: Turning Off blocks launch until the build is sanctioned
     Given Playground is On

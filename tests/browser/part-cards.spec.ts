@@ -42,7 +42,7 @@ test("saved rail survives reload and can be removed", async ({ page }) => {
     builds.fighter.hull[0] = "rail";
     localStorage.setItem(key, JSON.stringify(builds));
   });
-  await page.reload();
+  await page.goto("/hangar");
   await page
     .getByRole("button", {
       name: "Hull 1 · Equipment: Rail gun (disabled)",

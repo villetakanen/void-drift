@@ -1,5 +1,6 @@
 export * from "./lib/angular-motion";
 export * from "./lib/build-flight";
+export * from "./lib/build-link";
 export * from "./lib/build-renderer";
 export * from "./lib/cockpit-material";
 export * from "./lib/config";
@@ -35,6 +36,7 @@ export * from "./lib/practice-cradle";
 export * from "./lib/practice-venus";
 export * from "./lib/salvage";
 export * from "./lib/salvage-renderer";
+export * from "./lib/schemas/build-link";
 export * from "./lib/schemas/drone-body";
 export * from "./lib/schemas/flight";
 export * from "./lib/schemas/game-state";

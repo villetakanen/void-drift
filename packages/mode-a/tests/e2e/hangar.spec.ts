@@ -1,9 +1,241 @@
+import type { Page } from "@playwright/test";
 import {
   chooseShip,
   enablePreviewContent,
 } from "../../../../tests/helpers/hangar";
 import { expect, test } from "../../../../tests/helpers/local-browser";
 import { fittedCapacity } from "./fitted-stats";
+
+const buildsKey = "void-drift-builds-v3";
+
+async function savedBuilds(page: Page) {
+  return page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key) || "null"),
+    buildsKey,
+  );
+}
+
+async function selectedShip(page: Page, name: string) {
+  await expect(page.getByRole("tab", { name, exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+}
+
+test("Open a shared build", async ({ page }) => {
+  await page.goto("/hangar");
+  await chooseShip(page, "Scout");
+  await page.getByRole("checkbox", { name: "Ion stabilizers" }).uncheck();
+  await page.getByRole("checkbox", { name: "Linked engines" }).check();
+  await chooseShip(page, "Wasp");
+  const before = await savedBuilds(page);
+  await page.goto("/hangar?v=1&ship=scout&parts=ion,-,battery");
+  await selectedShip(page, "Scout");
+  await expect(
+    page.getByRole("checkbox", { name: "Playground" }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "Aft 1 · Universal: Potential Well" }),
+  ).toBeVisible();
+  const after = await savedBuilds(page);
+  expect(after.wasp).toEqual(before.wasp);
+  expect(after.scout).toMatchObject({
+    side: "ion",
+    hull: [null],
+    aft: ["battery"],
+    stabilizers: false,
+    linkedEngines: true,
+  });
+  await page.goto("/hangar");
+  await selectedShip(page, "Scout");
+  expect((await savedBuilds(page)).scout).toEqual(after.scout);
+});
+
+test("An entry does not fit its mount", async ({ page }) => {
+  await page.goto("/hangar?v=1&ship=wasp&parts=plasma,battery,battery");
+  await expect(
+    page.getByRole("button", { name: "Rear center · Engine: Plasma" }),
+  ).toBeVisible();
+  await page.goto("/hangar?v=1&ship=wasp&parts=battery,plasma,battery");
+  await expect(
+    page.getByRole("button", { name: "Rear center · Engine: Light ion" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Left wing · Equipment: Empty" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Right wing · Equipment: Potential Well",
+    }),
+  ).toBeVisible();
+});
+
+test("A malformed build leaves local choices intact", async ({ page }) => {
+  await page.goto("/hangar");
+  await expect.poll(() => savedBuilds(page)).not.toBeNull();
+  const before = await savedBuilds(page);
+  await page.goto("/hangar?v=1&ship=scout&parts=ion,-&playground=on");
+  await selectedShip(page, "Wasp");
+  await expect(
+    page.getByRole("checkbox", { name: "Playground" }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole("status").filter({ hasText: "could not be opened" }),
+  ).toBeVisible();
+  expect(await savedBuilds(page)).toEqual(before);
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("ship"))
+    .toBe("wasp");
+});
+
+test("A shared Fighter turns Playground On", async ({ page }) => {
+  await page.goto("/hangar");
+  await expect.poll(() => savedBuilds(page)).not.toBeNull();
+  await page.evaluate((key) => {
+    const builds = JSON.parse(localStorage.getItem(key) || "null");
+    builds.fighter.hull[0] = "plasma-rifle";
+    builds["fighter-mk2"].linkedEngines = true;
+    builds.activeChassis = "fighter";
+    localStorage.setItem(key, JSON.stringify(builds));
+  }, buildsKey);
+  const before = await savedBuilds(page);
+  await page.goto(
+    "/hangar?v=1&ship=fighter&parts=ion,battery,-,-,-&playground=on",
+  );
+  await expect(
+    page.getByRole("checkbox", { name: "Playground" }),
+  ).toBeChecked();
+  await selectedShip(page, "Fighter");
+  const after = await savedBuilds(page);
+  expect(after.activeChassis).toBe("fighter-mk2");
+  expect(after.fighter).toEqual(before.fighter);
+  expect(after["fighter-mk2"]).toMatchObject({
+    hull: ["battery", null],
+    linkedEngines: true,
+  });
+});
+
+test("A build link enables Playground without swapping the outgoing Fighter", async ({
+  page,
+}) => {
+  await page.goto("/hangar");
+  await chooseShip(page, "Fighter");
+  const before = await savedBuilds(page);
+  await page.goto("/hangar?v=1&ship=wasp&parts=ion,-,-&playground=on");
+  await selectedShip(page, "Wasp");
+  await expect(
+    page.getByRole("checkbox", { name: "Playground" }),
+  ).toBeChecked();
+  const after = await savedBuilds(page);
+  expect(after.fighter).toEqual(before.fighter);
+  expect(after["fighter-mk2"]).toEqual(before["fighter-mk2"]);
+});
+
+test("A Fiddler link supplies one part per engine pair", async ({ page }) => {
+  await page.goto("/hangar");
+  await enablePreviewContent(page);
+  await page.goto(
+    "/hangar?v=1&ship=fiddler&parts=ion,-,light-ion-cannon,battery,-,gravity-coil,heavy-ion",
+  );
+  await selectedShip(page, "Fiddler");
+  await expect(
+    page.getByRole("checkbox", { name: "Playground" }),
+  ).toBeChecked();
+  for (const name of [
+    "Left blade root · Engine pair: Light ion",
+    "Right blade root · Engine pair: Light ion",
+    "Left rear · Engine pair: Heavy ion",
+    "Right rear · Engine pair: Heavy ion",
+  ]) {
+    await expect(page.getByRole("button", { name })).toBeVisible();
+  }
+  expect((await savedBuilds(page)).fiddler).toMatchObject({
+    hull: [null, "light-ion-cannon", "battery", null, "gravity-coil"],
+    aft: ["heavy-ion", "heavy-ion"],
+  });
+});
+
+test("A saved rail shares as an empty mount", async ({ page }) => {
+  await page.goto("/hangar");
+  await expect.poll(() => savedBuilds(page)).not.toBeNull();
+  await page.evaluate((key) => {
+    const builds = JSON.parse(localStorage.getItem(key) || "null");
+    builds.scout.aft[0] = "rail";
+    builds.activeChassis = "scout";
+    localStorage.setItem(key, JSON.stringify(builds));
+  }, buildsKey);
+  await page.goto("/hangar");
+  await expect(
+    page.getByRole("button", {
+      name: "Aft 1 · Universal: Rail gun (disabled)",
+    }),
+  ).toBeVisible();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("parts"))
+    .toBe("ion,-,-");
+  const address = page.url();
+  expect((await savedBuilds(page)).scout.aft).toEqual(["rail"]);
+  await page.goto(address);
+  await expect(
+    page.getByRole("button", { name: "Aft 1 · Universal: Empty" }),
+  ).toBeVisible();
+});
+
+test("Import an unsanctioned part with Playground Off", async ({ page }) => {
+  await page.goto("/hangar?v=1&ship=wasp&parts=fusion,-,-");
+  await expect(
+    page.getByRole("checkbox", { name: "Playground" }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "Rear center · Engine: Fission" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Rear center · Engine: Fission" })
+    .click();
+  const part = page.getByRole("button", { name: /^Fission\b/ });
+  await expect(part).toHaveAttribute("aria-pressed", "true");
+  await expect(part).toHaveAccessibleDescription(
+    /Unsanctioned\. Remove or replace/,
+  );
+  for (const name of ["Practice", "Derelicts", "Gauntlet", "Survival"]) {
+    await expect(
+      page.getByRole("button", { name, exact: true }),
+    ).toBeDisabled();
+  }
+});
+
+test("The address follows a Hangar edit", async ({ page, newLocalContext }) => {
+  await page.goto("/hangar?v=1&ship=wasp&parts=ion,battery,-");
+  await expect(
+    page.getByRole("button", { name: "Left wing · Equipment: Potential Well" }),
+  ).toBeVisible();
+  const historyLength = await page.evaluate(() => history.length);
+  await page
+    .getByRole("button", { name: "Left wing · Equipment: Potential Well" })
+    .click();
+  await page.getByRole("button", { name: "Keep empty", exact: true }).click();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("parts"))
+    .toBe("ion,-,-");
+  await chooseShip(page, "Fighter");
+  await enablePreviewContent(page);
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("playground"))
+    .toBe("on");
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  const address = page.url();
+  expect(new URL(address).searchParams.get("ship")).toBe("fighter");
+  const shared = (await savedBuilds(page))["fighter-mk2"];
+  const other = await (await newLocalContext()).newPage();
+  await other.goto(address);
+  await selectedShip(other, "Fighter");
+  await expect(
+    other.getByRole("checkbox", { name: "Playground" }),
+  ).toBeChecked();
+  const received = await savedBuilds(other);
+  expect(received.activeChassis).toBe("fighter-mk2");
+  expect(received["fighter-mk2"]).toEqual(shared);
+});
 
 test("Fittings stay with their ship", async ({ page }) => {
   await page.goto("/hangar");

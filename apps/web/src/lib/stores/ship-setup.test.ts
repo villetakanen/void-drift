@@ -200,6 +200,85 @@ describe("shared ship setup persistence", () => {
     expect(shipSetup.get().builds).toEqual(before);
   });
 
+  it("imports before startup normalization and writes no unrelated fitting", () => {
+    resetShipSetupForTests();
+    const storage = new MemoryStorage();
+    const builds = {
+      ...defaultBuildStore(),
+      activeChassis: "fighter-mk2" as const,
+    };
+    builds.fighter.hull[0] = "laser";
+    builds["fighter-mk2"].hull[0] = "rail";
+    builds.scout.stabilizers = true;
+    storage.setItem("void-drift-builds-v3", JSON.stringify(builds));
+    storage.setItem("void-drift:experimental", "Off");
+    const writes: string[] = [];
+    const tracked = {
+      getItem: storage.getItem.bind(storage),
+      setItem(key: string, value: string) {
+        if (key === "void-drift-builds-v3") writes.push(value);
+        storage.setItem(key, value);
+      },
+    };
+    expect(
+      initializeShipSetup(
+        tracked,
+        "?v=1&ship=scout&parts=ion,-,battery&playground=on",
+      ),
+    ).toBe("valid");
+    expect(writes).toHaveLength(1);
+    expect(shipSetup.get().builds.fighter).toEqual(builds.fighter);
+    expect(shipSetup.get().builds["fighter-mk2"]).toEqual(
+      builds["fighter-mk2"],
+    );
+    expect(shipSetup.get().builds.scout.stabilizers).toBe(true);
+    expect(shipSetup.get().builds.scout.aft[0]).toBe("battery");
+    expect(shipSetup.get().experimental).toBe("On");
+    resetShipSetupForTests();
+    initializeShipSetup(storage);
+    expect(shipSetup.get().builds.activeChassis).toBe("scout");
+    expect(shipSetup.get().builds.scout.aft[0]).toBe("battery");
+  });
+
+  it("handles malformed and already-initialized imports without enabling Playground", () => {
+    resetShipSetupForTests();
+    initializeShipSetup(new MemoryStorage());
+    const before = shipSetup.get();
+    expect(initializeShipSetup(undefined, "?v=1&playground=on")).toBe(
+      "malformed",
+    );
+    expect(shipSetup.get()).toEqual(before);
+    expect(
+      initializeShipSetup(undefined, "?v=1&ship=wasp&parts=fusion,-,-"),
+    ).toBe("valid");
+    expect(shipSetup.get().experimental).toBe("Off");
+    expect(shipSetup.get().builds.wasp.side).toBe("fusion");
+  });
+
+  it("imports the offered Fighter with its own settings when storage cannot be written", () => {
+    resetShipSetupForTests();
+    const builds = defaultBuildStore();
+    builds["fighter-mk2"].stabilizers = true;
+    const storage = {
+      getItem(key: string) {
+        return key === "void-drift-builds-v3" ? JSON.stringify(builds) : "Off";
+      },
+      setItem() {
+        throw new Error("blocked");
+      },
+    };
+    expect(
+      initializeShipSetup(
+        storage,
+        "?v=1&ship=fighter&parts=ion,battery,-,-,-&playground=on",
+      ),
+    ).toBe("valid");
+    expect(shipSetup.get().builds.activeChassis).toBe("fighter-mk2");
+    expect(shipSetup.get().builds["fighter-mk2"].stabilizers).toBe(true);
+    expect(shipSetup.get().builds.fighter).toEqual(builds.fighter);
+    expect(shipSetupStatus.get().persistent).toBe(false);
+  });
+
   it("keeps the game usable in memory when browser storage is unavailable", () => {
     resetShipSetupForTests();
     initializeShipSetup({

@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T05:10:15Z"
+  at: "2026-12-09T08:51:21Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T05:15:47Z"
+    at: "2026-12-09T09:02:03Z"
 ---
 
 # Active ship
@@ -21,7 +21,7 @@ A new player must be able to press Start without visiting the Hangar first. For
 that reason alone the Wasp comes fitted. It is not a suggested build, and no
 ship has a default fitting the player can return to.
 
-### Architecture and boundaries
+### Architecture
 
 - **What it is.** The active ship is a chassis plus that chassis's fitting.
   In the Hangar's ship chooser, each chassis keeps its own fitting: switching
@@ -34,7 +34,7 @@ ship has a default fitting the player can return to.
   active ship and the per-chassis fittings for the title page and the Hangar.
   `TitleScreen.svelte`, `GameWrapper.svelte`, `FlightDeck.svelte` and
   `ShipBuilder.svelte` read it. Only the Hangar writes it, including
-  active-chassis changes triggered by its Playground control.
+  changes from its Playground control and from validated build-link imports.
 - **Neighbours.** [Ships](../../core/ships/spec.md) and [parts](../parts/spec.md) own
   what a ship and a fitting are. [Hangar](../hangar/spec.md) owns how ships are
   chosen and fitted on screen. [Playground](../experimental/spec.md) owns which
@@ -43,7 +43,7 @@ ship has a default fitting the player can return to.
   modes, ranking and launch sources. [Title screen](../landing-page/spec.md)
   owns how the ship is drawn.
 
-### Rules
+### Constraints
 
 - **New player.** With nothing stored, the active ship is the Wasp, fitted with
   a light ion cannon, an ion point defence and one light ion engine, so that
@@ -51,11 +51,17 @@ ship has a default fitting the player can return to.
   required engines are fitted; what else it carries is catalog data, not part of
   this contract.
 - **Making a ship active.** Choosing a ship in the Hangar makes it the active
-  ship at once, with no Apply or confirm step. Outside the chooser, the only
-  player action that can change the active chassis is toggling Playground in
-  the Hangar: when a Fighter is active, it switches immediately as defined by
-  [Playground](../experimental/spec.md#constraints). Links and queries do not
-  change the active ship.
+  ship at once, with no Apply or confirm step. Toggling Playground manually in
+  the Hangar switches an active Fighter as defined by
+  [Playground](../experimental/spec.md#constraints). A valid Hangar
+  [build link](../hangar/spec.md#build-links) makes its resolved target active;
+  other Hangar queries do not choose a ship.
+- **Importing a fitting.** The store applies the validated parts, active
+  chassis and effective Playground setting together and keeps them across
+  visits when browser storage is available. The resolved target keeps its
+  local `stabilizers` and `linkedEngines`. Every other saved fitting stays
+  unchanged. The import performs no outgoing Fighter copy, even if it
+  enables Playground while a Fighter is active and targets another chassis.
 - **Fitting.** Changing the active ship's fitting in the Hangar changes the
   active ship at once.
 - **Always flyable.** Required engines are always fitted: they can be swapped
@@ -84,8 +90,8 @@ ship has a default fitting the player can return to.
   cannon, an ion point defence and one light ion engine, and every other ship
   in the catalog is flyable.
 - A3: Choosing a ship in the Hangar, by pointer, keyboard or touch, makes it
-  active with no further action; a `chassis` query leaves the active ship
-  unchanged.
+  active with no further action; a legacy `chassis` query without build-link
+  parameters leaves the active ship unchanged.
 - A4: Returning to the title screen shows the active ship in its fitting,
   and PRESS START flies it.
 - A5: Survival from the Hangar, Practice and Derelicts fly the active ship
