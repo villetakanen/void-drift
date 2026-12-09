@@ -5,6 +5,15 @@ import { COCKPIT_IDS, createCockpitCatalog, isCockpitId } from "./index";
 const fixture = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -9.5 8 19"><defs><linearGradient id="cockpit-aegis-glass" /></defs><path fill="url(#cockpit-aegis-glass)" /></svg>`;
 const { COCKPIT_LIST, getCockpit, toCockpitSvgStamp } = createCockpitCatalog({
   svg: fixture,
+  mk2: {
+    svg: fixture.replaceAll("cockpit-aegis-", "cockpit-aegis-advance-mk2-"),
+    footprintInput: [
+      [0, -8.5],
+      [3, 0],
+      [0, 8.5],
+      [-3, 0],
+    ],
+  },
   outline: [
     [0, -8.5],
     [-3, -2.5],

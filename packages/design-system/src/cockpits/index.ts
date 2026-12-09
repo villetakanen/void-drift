@@ -1,4 +1,3 @@
-import advanceSvg from "./aegis-advance-mk2.svg?raw";
 import daehanSvg from "./daehan.svg?raw";
 import lhiSvg from "./lhi.svg?raw";
 
@@ -65,55 +64,10 @@ function perimeter(
   };
 }
 
-// Sample the master's two cubic curves, then offset the closed outline by the
-// painted stroke. The source path remains the single authority for the shape.
-function advanceFootprint(svg: string): CockpitFootprint {
-  const path = svg.match(/<clipPath\b[\s\S]*?<path\s+d="([^"]+)"/);
-  if (!path) throw new Error("Advance cockpit outline missing");
-  const match = path[1].match(
-    /^M\s*([-\d.]+)\s+([-\d.]+)\s+c\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+l\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+c\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+z$/,
-  );
-  if (!match) throw new Error("Unexpected Advance cockpit outline");
-  const n = match.slice(1).map(Number);
-  let x = n[0],
-    y = n[1];
-  const points: [number, number][] = [[x, y]];
-  const curve = (i: number) => {
-    const [x0, y0] = [x, y];
-    for (let step = 1; step <= 32; step++) {
-      const t = step / 32,
-        u = 1 - t;
-      points.push([
-        x0 +
-          3 * u * u * t * n[i] +
-          3 * u * t * t * n[i + 2] +
-          t ** 3 * n[i + 4],
-        y0 +
-          3 * u * u * t * n[i + 1] +
-          3 * u * t * t * n[i + 3] +
-          t ** 3 * n[i + 5],
-      ]);
-    }
-    x += n[i + 4];
-    y += n[i + 5];
-  };
-  curve(2);
-  x += n[8];
-  y += n[9];
-  points.push([x, y]);
-  x += n[10];
-  y += n[11];
-  points.push([x, y]);
-  curve(12);
-  points.pop(); // The final curve ends at the starting point.
-  // The authored outline is counter-clockwise; perimeter expects clockwise.
-  // Cover curve sampling and approximated endpoint tangents in the footprint.
-  return perimeter(points.reverse(), 0.18);
-}
-
 export function createCockpitCatalog(master: {
   svg: string;
   outline: readonly (readonly [number, number])[];
+  mk2: { svg: string; footprintInput: readonly (readonly [number, number])[] };
 }) {
   const COCKPITS: Readonly<Record<CockpitId, CockpitDefinition>> = {
     daehan: {
@@ -144,8 +98,8 @@ export function createCockpitCatalog(master: {
       referenceShips: [],
       dimensions: { length: 17, width: 6 },
       viewBox: { x: -4, y: -9.5, width: 8, height: 19 },
-      footprint: advanceFootprint(advanceSvg),
-      svg: advanceSvg,
+      footprint: perimeter(master.mk2.footprintInput, 0.18),
+      svg: master.mk2.svg,
     },
     lhi: {
       id: "lhi",

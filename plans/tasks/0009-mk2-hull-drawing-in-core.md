@@ -1,48 +1,24 @@
-# Put the Advance Fighter Mk.2 hull drawing in Core
+# Field the Advance Fighter Mk.2 as a playable preview
 
-This walks [the path](../../docs/epics/factory-repair-4/work-package.md#the-path) of Factory Repair 4. The [Advance Fighter Mk.2 study](../../apps/web/src/content/lab/studies/advance-fighter-mk2-2026-12-07.mdx) (sections 01 "The draft", 02.1, 02.3, 02.8 and part 04 "Code that would change") found it. The study is discovery and defines nothing: the specs decide, its figures and proposals are inputs to the spec discussion, and where it and a verified spec disagree the spec stands.
-
-The study recorded:
-
-- 02.3 selected the first ShipCAD draft, exported as [`01-shipcad-draft.svg`](../../apps/web/public/studies/advance-fighter-mk2-2026-12-07/01-shipcad-draft.svg).
-- 02.1: the draft's rear flaps begin later than the Fighter's. It left open whether the fold should also meet the wing edge 2.6 units further forward.
-- 01: one starboard stern face is exported near-black, `oklch(5% 0.015 304)`. Two tail spikes reach behind the trailing edge. The hull carries one raster stamp, an orange "2". The draft has about 40 triangles against the [ship-drawing guide's](../../docs/ship-drawing.md) 6 to 12 planes.
-- 02.8: every hull face is a stop of the `adv-mk2` ramp and the centre body uses the `weapon` ramp.
-- 02.1 says the corrections belong in ShipCAD.
-
-Designer direction, 8 December 2026, supersedes the study on that point: ShipCAD's light direction and the face shades derived from it do not work reliably, so nothing is corrected in ShipCAD. A face that exports too dark is corrected by hand in the game drawing, by giving it another stop of the same facet ramp. The Hunter-Killer study did this for the A/H-K Mk.1: [02.1](../../apps/web/src/content/lab/studies/hunter-killer-2026-12-06.mdx) moved the hull two stops lighter and the dark meshes three darker, and 02.5 returned the dark meshes to the `weapon` ramp at the draft's stops. The A/H-K Mk.1 drawing is now [`ahk-mk1.ts`](../../packages/core/src/ships/ahk-mk1.ts) in Core; its faces name a ramp and a stop.
-
-The study's Mk.2 art is study code: `MK2_ART` in [`mk2-experiment.ts`](../../apps/web/src/components/studies/advance-fighter-mk2-2026-12-07/mk2-experiment.ts) is metadata for an SVG image, not triangles. Study code is never promoted without planning, spec, architectural review and explicit instruction. The module is reference, not source to move. The [ships spec](../../docs/specs/core/ships/spec.md) says artwork does not define a playable build.
+Deliver the Mk.2 as one coherent ship, not a drawing on top of Mk.1 flight rules. This task absorbs 0010. The [first ShipCAD draft](../../apps/web/public/studies/advance-fighter-mk2-2026-12-07/01-shipcad-draft.svg) is the drawing reference; the [study](../../apps/web/src/content/lab/studies/advance-fighter-mk2-2026-12-07.mdx) is not production code or a flight spec.
 
 ## Phase 1: Spec
 
-Each is a decision a spec must state. This ticket decides none of them except the designer direction above.
+- Use the first draft at a uniform 40 u wingspan. Keep the flaps, spikes and exported shades, including the near-black aft triangle. Both spikes count toward overall length: about 73.57 u versus Mk.1’s 73 u. Omit the old raster “2”. Use the [approved vector wing markings](../../apps/web/public/studies/advance-fighter-mk2-2026-12-07/02-3-lettering-both.svg): port `MK.2` in `chrome-80` and starboard `ADVANCE X-F` in `chrome-40`. Fit the [Mk.2 visor](0011-advance-visor-mk2-master.md) separately.
+- Align the noses to compare the drawings, then place the Mk.2 origin half the added length aft of the Mk.1 origin (about 0.29 u). Register the drawing and mounts against that origin. Keep the usual circle centred on the pivot; the Mk.2’s bare contact radius is the farthest physical hull point from that pivot. Derive intrinsic turning inertia from the Mk.2’s full physical length and width about the new pivot, using the existing Fighter model. Confirm mass, base speed and turn limit separately.
+- Use the Mk.1’s equipment mounts and equipment compatibility for the Mk.2, not the study’s relocated equipment mounts. Confirm the starter fitting and long name and trait. Specify both optional stabilizer pairs separately, including their locations and combined draw; one Hangar toggle controls both.
+- Mode A offers one Fighter choice: Mk.1 (`fighter`) with Playground Off, Mk.2 (`fighter-mk2`) with Playground On. If Fighter is active, switching Playground immediately swaps to the Fighter for that setting without another selection. Carry the active fitting to the incoming Fighter on either swap, including fitted parts and option settings; do not restore the incoming chassis’s older saved fitting instead. Resolve any saved active Fighter that does not match the setting. Mk.2 runs remain unranked in this task.
+- The 0.8.0 production release adopts Mk.2 as Mode A’s only Fighter under the new ruleset, regardless of Playground. That cutover, any associated migration policy, and challenge changes are outside this task.
 
-- Which draft is the Mk.2: the first draft as selected in 02.3, and whether its rear flap line is corrected by hand to the Fighter's line (02.1 records the uncertainty).
-- Which faces are re-stopped by hand and to which stop of their ramp, starting with the near-black stern face. The designer chooses by eye; the spec records the result, not ShipCAD's derived shade.
-- Whether the tail spikes are part of the drawing.
-- How many planes the drawing has at flight scale, against the ship-drawing guide.
-- That the raster stamp is not drawn. Lettering and the chrome ramp are a later task.
-- Whether the drawing follows the representation [ticket 0007](0007-ahk-drawing-in-core.md) settles for a ShipCAD-drafted hull, without a new decision.
-
-Acceptance:
-
-- Each decision above is written in a named spec under `docs/specs/`. Decisions that need no spec change are listed in the hand-off with the reason.
-- Substantive spec changes went through the `spec-writer` agent.
-- Each revised spec carries a human `verified` entry dated after its revision before Phase 2 starts.
-- `pnpm check:specs` passes.
+Keep Mk.2 configuration in this task and Core data, not in the [Ships spec](../../docs/specs/core/ships/spec.md). Record the selection rule in [Playground](../../docs/specs/game/experimental/spec.md); update the governing [Hangar](../../docs/specs/game/hangar/spec.md) and [cockpit](../../docs/specs/design-system/cockpits/spec.md) specs as needed. Check [scores](../../docs/specs/game/scores/spec.md) and the [Drone Launcher figures](../../docs/specs/game/drone-launcher/spec.md) for ambiguity between the two Fighters. Substantive changes go through `spec-writer`, pass scoped `pnpm check:specs`, and need human verification before Phase 2.
 
 ## Phase 2: Implement
 
-- Core exposes a named Mk.2 hull drawing from `packages/core/src/ships/`, in the representation ticket 0007 established.
-- Every face's colour is a named stop of a design-system ramp. No face holds a colour literal, and none uses a ShipCAD-exported shade that the spec re-stopped. A unit test beside the drawing fails if a stop's value and the drawn colour differ.
-- Each hand correction in the drawing matches a line in the spec: face, ramp and stop.
-- The drawing carries its own size. It imports nothing from the Fighter Mk.1 or from the study folder.
-- A Lab or design-system page shows the drawing at flight scale beside the Mk.1 Fighter, for the designer to judge.
-- No ship in the game uses the drawing. No game behaviour changes. No lettering is drawn.
+- Core owns the Mk.2 chassis and drawing. Follow the [A/H-K precedent](0007-ahk-drawing-in-core.md) and [ShipCAD handoff guide](../../docs/ShipCAD-model-integration-guide.md) for ordered triangles with named design-system ramp stops. Do not recolour, snap individual vertices or trim the stern. Do not import study code, read ShipCAD files at runtime, or borrow Mk.1 chassis data.
+- Update Zod schemas before roster and fitting data. A player can select, fit and launch the Mk.2 in Playground with keyboard and iPad landscape touch. It draws its own hull, chrome markings, visor, mount parts and stabilizer slits. Both pairs obey the one toggle; effects, flight and Hangar use the same fitting.
+- Test the 40 u span, length including both spikes, aft pivot shift and original shade stops. Verify that circular contact and turning use the Mk.2’s pivot and that Hangar estimates agree with flight. Inspect the actual Mk.2 in Hangar and at flight scale.
+- The Mode A chooser shows exactly one Fighter for either Playground setting. Toggling Playground with Fighter active immediately selects the other Mk with the outgoing fitting, including after a refit on Mk.2; toggling with another ship active leaves that ship selected. A Mk.2 run cannot submit a ranked score. The Mk.1 keeps its existing id, art, flight figures and ranked eligibility rules. A carried unsanctioned part still blocks launch with Playground Off. The preview needs no migration of saved ships or scores. `CHALLENGE` and `firestore.rules` stay unchanged.
 
 ## Coordination
 
-- Runs after [0007](0007-ahk-drawing-in-core.md), which settles how a ShipCAD-drafted hull is represented and coloured in Core.
-- Independent of [0011](0011-advance-visor-mk2-master.md); the two can run in parallel.
-- [0010](0010-field-the-mk2-as-preview.md) fits this drawing to a ship.
+The Core chassis and stabilizer work in [0005](0005-fighter-chassis-definition.md) and [0006](0006-stabilizer-pairs-as-chassis-data.md) supply the model. [0011](0011-advance-visor-mk2-master.md) supplies the visor. Mode A browser tests follow [0004](0004-mode-a-end-to-end-tests.md).

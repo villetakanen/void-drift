@@ -1,4 +1,6 @@
 import {
+  AEGIS_VISOR_MK2_FOOTPRINT_INPUT,
+  AEGIS_VISOR_MK2_SVG,
   AEGIS_VISOR_OUTLINE,
   AEGIS_VISOR_SVG,
 } from "@void-drift/core/ships/aegis-visor";
@@ -18,24 +20,27 @@ import { getCockpit, toCockpitSvgStamp } from "./cockpit-catalog";
 import { addMesh } from "./mesh-order";
 import { modelSchema } from "./model-schema";
 
-it("scopes all real visor references independently across two stamps", () => {
-  const stamps = [toCockpitSvgStamp("aegis"), toCockpitSvgStamp("aegis")];
-  const allIds = new Set<string>();
-  for (const stamp of stamps) {
-    const markup = `${stamp.defs}${stamp.group}`;
-    const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
-    const urls = [...markup.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
-    const hrefs = [...markup.matchAll(/\bhref="#([^"]+)"/g)].map((m) => m[1]);
-    expect(ids.length).toBeGreaterThan(0);
-    expect(urls.length).toBeGreaterThan(0);
-    expect(hrefs.length).toBeGreaterThan(0);
-    for (const id of ids) {
-      expect(allIds.has(id)).toBe(false);
-      allIds.add(id);
+it.each(["aegis", "aegis-advance-mk2"] as const)(
+  "scopes all %s visor references independently across two stamps",
+  (id) => {
+    const stamps = [toCockpitSvgStamp(id), toCockpitSvgStamp(id)];
+    const allIds = new Set<string>();
+    for (const stamp of stamps) {
+      const markup = `${stamp.defs}${stamp.group}`;
+      const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+      const urls = [...markup.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
+      const hrefs = [...markup.matchAll(/\bhref="#([^"]+)"/g)].map((m) => m[1]);
+      expect(ids.length).toBeGreaterThan(0);
+      expect(urls.length).toBeGreaterThan(0);
+      expect(hrefs.length).toBeGreaterThan(0);
+      for (const id of ids) {
+        expect(allIds.has(id)).toBe(false);
+        allIds.add(id);
+      }
+      for (const ref of [...urls, ...hrefs]) expect(ids).toContain(ref);
     }
-    for (const ref of [...urls, ...hrefs]) expect(ids).toContain(ref);
-  }
-});
+  },
+);
 
 describe("catalog footprints", () => {
   it("uses the Core master and expands its outline to the painted perimeter", () => {
@@ -54,6 +59,16 @@ describe("catalog footprints", () => {
         { x: outlineWidth + 0.1, y: 0 },
       ),
     ).toBe(true);
+  });
+  it("uses the Mk.2 Core master and its sampled outline", () => {
+    const cockpit = getCockpit("aegis-advance-mk2");
+    expect(cockpit.svg).toBe(AEGIS_VISOR_MK2_SVG);
+    expect(cockpit.footprint.kind).toBe("polygon");
+    if (cockpit.footprint.kind !== "polygon")
+      throw new Error("expected polygon");
+    expect(cockpit.footprint.points).toHaveLength(
+      AEGIS_VISOR_MK2_FOOTPRINT_INPUT.length,
+    );
   });
   it.each(COCKPIT_IDS)("translates and hits %s", (id) => {
     const placed = { cockpit: id, x: 11, y: -7 };

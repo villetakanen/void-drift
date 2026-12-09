@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-08T18:50:24Z"
+  at: "2026-12-09T04:57:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-08T19:03:03Z"
+    at: "2026-12-09T05:15:47Z"
 ---
 
 # Game
@@ -34,8 +34,8 @@ with one meaning each.
 - **Active ship:** the ship the player has chosen to fly.
 - **Linked:** connected so that one acts for all. Linked slots hold the same
   part: fitting one fits the others. Linked engines fire together.
-- **Playground:** the setting that lets every ship and part be flown and makes
-  every run unranked.
+- **Playground:** the [setting](experimental/spec.md) that governs catalog access
+  and makes every run unranked when On.
 - **Sanctioned, unsanctioned:** whether the rules of ranked play admit a ship
   or a part.
 - **Available, unavailable:** whether the player has a ship or a part. These

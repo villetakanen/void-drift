@@ -5,6 +5,8 @@ as the starting point for release notes.
 
 ## 0.8.0
 
+- [Fighter Mk.2](../plans/tasks/0009-mk2-hull-drawing-in-core.md) — Fly the Mk.2 as Mode A’s Fighter with or without Playground.
+
 ### Maybe
 
 - [Fission exhaust timing](reports/2026-11-27-gemini-carbon-fission-review.md#fission-exhaust-timing) — Try different blast timings while the ship turns.

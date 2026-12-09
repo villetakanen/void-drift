@@ -1,5 +1,9 @@
 <script lang="ts">
-import { COLOR, FIGHTER_MK1_DRAWING } from "@void-drift/core";
+import {
+  COLOR,
+  FIGHTER_MK1_DRAWING,
+  FIGHTER_MK2_DRAWING,
+} from "@void-drift/core";
 import { loadCanvasFonts } from "@void-drift/design-system/canvas/load-fonts";
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
@@ -23,7 +27,9 @@ import {
   SHIP_IDENTITY,
   type ShipProfileId,
   SLOT_STYLE,
+  STABILIZER_ENERGY,
   slotAccepts,
+  stabilizerEnergyMultiplier,
   stabilizerGroup,
   WASP,
 } from "@void-drift/mode-a";
@@ -40,8 +46,6 @@ import FlightDeck from "./FlightDeck.svelte";
 import PartCard from "./hangar/PartCard.svelte";
 import PlaygroundStatus from "./PlaygroundStatus.svelte";
 
-const shipIds = ["wasp", "scout", "fighter", "corvette", "fiddler"] as const;
-
 // Explicit Astro hydration attributes avoid the empty-props integration mismatch.
 let _props: { "client:only"?: string } = $props();
 let chosen = $derived($shipSetup.builds.activeChassis);
@@ -54,6 +58,13 @@ let fontsLoaded = $state(false);
 let canvas = $state<HTMLCanvasElement>();
 const build = $derived($shipSetup.builds[chosen]);
 const experimental = $derived($shipSetup.experimental);
+const shipIds = $derived<ShipProfileId[]>([
+  "wasp",
+  "scout",
+  experimental === "On" ? "fighter-mk2" : "fighter",
+  "corvette",
+  "fiddler",
+]);
 const shipTabs = $derived(
   shipIds.map((id) => ({
     id,
@@ -84,14 +95,16 @@ const framing = $derived.by(() => {
   const hull =
     chosen === "fighter"
       ? FIGHTER_MK1_DRAWING.hull
-      : (chosen === "fiddler"
-          ? FIDDLER.facets
-          : chosen === "wasp"
-            ? WASP.facets
-            : chosen === "scout"
-              ? SCOUT.facets
-              : CRUISER.facets
-        ).flatMap((f) => f.points);
+      : chosen === "fighter-mk2"
+        ? FIGHTER_MK2_DRAWING.facets.flatMap((f) => f.points)
+        : (chosen === "fiddler"
+            ? FIDDLER.facets
+            : chosen === "wasp"
+              ? WASP.facets
+              : chosen === "scout"
+                ? SCOUT.facets
+                : CRUISER.facets
+          ).flatMap((f) => f.points);
   const points: number[][] = hull.map((p) => [p[0], p[1]]);
   for (const m of mounts) {
     // Bounds include the fitting, slot number, caption and selection brackets.
@@ -323,7 +336,14 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
                   />
                 </label>
                 <p class="assembly-note">
-                  0.22 Light-ion thrust · 0.25 Light-ion energy while firing.
+                  {#if chosen === "fighter-mk2"}
+                    0.22 Light-ion thrust ·
+                    {STABILIZER_ENERGY *
+                      stabilizerEnergyMultiplier(stabilizerGroup(chosen))}
+                    Light-ion energy while firing (both pairs).
+                  {:else}
+                    0.22 Light-ion thrust · 0.25 Light-ion energy while firing.
+                  {/if}
                   Assist turns and brake spin automatically.
                 </p>
 

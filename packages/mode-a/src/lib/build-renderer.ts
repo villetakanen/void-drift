@@ -3,6 +3,8 @@ import {
   COLOR,
   canvasFont,
   FIGHTER_MK1_DRAWING,
+  FIGHTER_MK2_CHASSIS,
+  FIGHTER_MK2_DRAWING,
   type GameObject,
   LEGACY_SHIP_SHADES,
   type PlumeEmitter,
@@ -250,6 +252,10 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
       },
     ];
   }
+  const fighter =
+    build.chassis === "fighter" || build.chassis === "fighter-mk2";
+  const fighterChassis =
+    build.chassis === "fighter-mk2" ? FIGHTER_MK2_CHASSIS : FIGHTER;
   return [
     {
       key: "left",
@@ -286,22 +292,21 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
         x:
           build.chassis === "corvette"
             ? CRUISER.hullMounts[index]
-            : build.chassis === "fighter"
-              ? FIGHTER.hullMounts[index][0]
+            : fighter
+              ? fighterChassis.hullMounts[index][0]
               : SCOUT.hullX,
-        y:
-          build.chassis === "fighter"
-            ? FIGHTER.hullMounts[index][1]
-            : build.chassis !== "scout"
-              ? 0
-              : (index - (c.hull - 1) / 2) * 10,
+        y: fighter
+          ? fighterChassis.hullMounts[index][1]
+          : build.chassis !== "scout"
+            ? 0
+            : (index - (c.hull - 1) / 2) * 10,
         angle: 0,
         part,
         group: "hull",
         index,
         width: build.chassis !== "scout" ? 11 : 10,
         height: build.chassis !== "scout" ? 9 : 8,
-        ...(build.chassis === "fighter" ? { underHull: true } : {}),
+        ...(fighter ? { underHull: true } : {}),
         ...(build.chassis === "scout" ? { underHull: false } : {}),
       }),
     ),
@@ -313,14 +318,14 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
         x:
           build.chassis === "corvette"
             ? CRUISER.aftMounts[index][0]
-            : build.chassis === "fighter"
-              ? FIGHTER.aftMounts[index][0]
+            : fighter
+              ? fighterChassis.aftMounts[index][0]
               : SCOUT.aftX,
         y:
           build.chassis === "corvette"
             ? CRUISER.aftMounts[index][1]
-            : build.chassis === "fighter"
-              ? FIGHTER.aftMounts[index][1]
+            : fighter
+              ? fighterChassis.aftMounts[index][1]
               : (index - (c.aft - 1) / 2) * 12,
         angle: 0,
         part,
@@ -336,7 +341,7 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
         ...mount,
         x:
           mount.x +
-          (mount.group === "aft" && build.chassis !== "fighter"
+          (mount.group === "aft" && !fighter
             ? build.chassis === "scout"
               ? -3
               : 3
@@ -409,6 +414,23 @@ function drawEngine(
     drawTestingMarking(ctx, marking);
   ctx.restore();
 }
+let mk2MarkingPaths: Path2D[] | undefined;
+
+function drawMk2Markings(ctx: CanvasRenderingContext2D) {
+  const markings = FIGHTER_MK2_DRAWING.markings;
+  mk2MarkingPaths ??= markings.map(({ path }) => new Path2D(path));
+  for (const [index, marking] of markings.entries()) {
+    ctx.save();
+    ctx.translate(marking.x, marking.y);
+    ctx.rotate(marking.angle);
+    ctx.scale(marking.scale, marking.scale);
+    ctx.translate(...marking.origin);
+    ctx.fillStyle = marking.color;
+    ctx.fill(mk2MarkingPaths[index]);
+    ctx.restore();
+  }
+}
+
 export function drawBuild(
   ctx: CanvasRenderingContext2D,
   build: FlightLoadout,
@@ -476,6 +498,10 @@ export function drawBuild(
     ctx.clip("evenodd");
     for (const facet of CRUISER.facets) polygon(ctx, facet.points, facet.color);
     ctx.restore();
+  } else if (build.chassis === "fighter-mk2") {
+    for (const facet of FIGHTER_MK2_DRAWING.facets)
+      polygon(ctx, facet.points, facet.color);
+    drawMk2Markings(ctx);
   } else if (build.chassis === "fighter") {
     const drawing = FIGHTER_MK1_DRAWING;
     for (const [index, point] of drawing.hull.entries()) {
@@ -958,7 +984,11 @@ function baseBuildCollisionRadius(build: FlightLoadout) {
     });
     return Math.max(hull, ...fittings) * BUILD_FLIGHT_SCALE;
   }
-  return FIGHTER.contactRadius * BUILD_FLIGHT_SCALE;
+  return (
+    (build.chassis === "fighter-mk2"
+      ? FIGHTER_MK2_CHASSIS.contactRadius
+      : FIGHTER.contactRadius) * BUILD_FLIGHT_SCALE
+  );
 }
 
 /** Include every actual accepted engine vertex, including the Scout mounting offset. */

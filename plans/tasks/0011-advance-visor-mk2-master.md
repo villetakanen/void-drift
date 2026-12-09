@@ -32,5 +32,4 @@ Acceptance:
 ## Coordination
 
 - [Task 0004](0004-mode-a-end-to-end-tests.md) must land first: a second `?raw` import in Core meets the same collection failure.
-- [Task 0010](0010-field-the-mk2-as-preview.md) fits this visor to a ship.
-- Independent of [task 0009](0009-mk2-hull-drawing-in-core.md); the two can run in parallel.
+- [Task 0009](0009-mk2-hull-drawing-in-core.md) fits this visor to the playable preview. Spec decisions and chassis work can proceed independently; wiring the visor into the preview needs this task.

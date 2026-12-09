@@ -17,14 +17,16 @@
       <stop offset="0.82" stop-color="#127045" />
       <stop offset="1" stop-color="#71b76c" />
     </linearGradient>
+    <path
+      id="cockpit-aegis-advance-mk2-outline"
+      d="M 0 -8.5 c -3.10891 4.45252 -2.99998 7.91084 -2.99998 15 l 2.99998 2 2.99998 -2 c 0 -7.0789 0.24115 -10.52904 -2.99998 -15 z"
+    />
     <clipPath id="cockpit-aegis-advance-mk2-clip">
-      <path
-        d="M 0 -8.5 c -3.10891 4.45252 -2.99998 7.91084 -2.99998 15 l 2.99998 2 2.99998 -2 c 0 -7.0789 0.24115 -10.52904 -2.99998 -15 z"
-      />
+      <use href="#cockpit-aegis-advance-mk2-outline" />
     </clipPath>
   </defs>
-  <path
-    d="M 0 -8.5 c -3.10891 4.45252 -2.99998 7.91084 -2.99998 15 l 2.99998 2 2.99998 -2 c 0 -7.0789 0.24115 -10.52904 -2.99998 -15 z"
+  <use
+    href="#cockpit-aegis-advance-mk2-outline"
     fill="url(#cockpit-aegis-advance-mk2-glass)"
   />
   <g clip-path="url(#cockpit-aegis-advance-mk2-clip)">
@@ -35,8 +37,8 @@
       fill-opacity="0.32"
     />
   </g>
-  <path
-    d="M 0 -8.5 c -3.10891 4.45252 -2.99998 7.91084 -2.99998 15 l 2.99998 2 2.99998 -2 c 0 -7.0789 0.24115 -10.52904 -2.99998 -15 z"
+  <use
+    href="#cockpit-aegis-advance-mk2-outline"
     fill="none"
     stroke="#bba14e"
     stroke-width="0.35"

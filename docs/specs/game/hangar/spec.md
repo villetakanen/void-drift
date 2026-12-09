@@ -4,10 +4,10 @@ title: "Spec: Hangar"
 status: draft
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T05:10:24Z"
+  at: "2026-12-09T04:57:24Z"
 verified:
-  - by: human:ville-takanen
-    at: "2026-11-27T06:36:11Z"
+  - by: "human:ville-takanen"
+    at: "2026-12-09T05:15:47Z"
 
 ---
 
@@ -61,14 +61,14 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
   estimates and the flight actions.
 - **Opens on the active ship.** The Hangar opens showing the active ship in its
   fitting. No link or query chooses a ship.
-- **Choosing.** The chooser shows every ship in the catalog. Choosing one makes
+- **Choosing.** [Playground](../experimental/spec.md#constraints) governs which
+  ships the chooser lists and which tabs are unavailable. Choosing a ship makes
   it the active ship and shows the fitting the player left on it. Shared `Tabs`
   owns the workbench panel. Each tab shows the ship's short name, slot count
   and chassis mass, with no catalog badge. The row stretches across its host
-  and stays one button tall. Playground Off makes unsanctioned ships unavailable
-  using the shared tab state; an already active unsanctioned ship stays selected.
-  Keyboard activation is manual: arrows, Home and End move focus without saving
-  a choice; Enter or Space selects. Pointer and touch select immediately.
+  and stays one button tall. Keyboard activation is manual: arrows, Home and
+  End move focus without saving a choice; Enter or Space selects. Pointer and
+  touch select immediately.
 - **Fitting.** The player selects a slot and fits a part the slot accepts, or
   empties an optional slot. A required engine can be swapped but not removed.
   A linked engine pair is one choice, made on its primary slot; the other

@@ -16,6 +16,7 @@ const CHASSIS_IDS = [
   "wasp",
   "scout",
   "fighter",
+  "fighter-mk2",
   "corvette",
   "fiddler",
 ] as const;
@@ -108,6 +109,21 @@ function persist(setup = shipSetup.get()) {
   }
 }
 
+function normalizeFighter(setup: ShipSetup): ShipSetup {
+  const active = setup.builds.activeChassis;
+  if (active !== "fighter" && active !== "fighter-mk2") return setup;
+  const target = setup.experimental === "On" ? "fighter-mk2" : "fighter";
+  if (active === target) return setup;
+  const fitting = LoadoutSchema.parse({
+    ...setup.builds[active],
+    chassis: target,
+  });
+  return {
+    ...setup,
+    builds: { ...setup.builds, [target]: fitting, activeChassis: target },
+  };
+}
+
 /** Load once from browser storage; pass storage explicitly in focused tests. */
 export function initializeShipSetup(storage?: StorageLike) {
   if (initialized) return;
@@ -163,10 +179,10 @@ export function initializeShipSetup(storage?: StorageLike) {
         };
     const experimental =
       ExperimentalSettingSchema.safeParse(storedExperimental);
-    const finalSetup = {
+    const finalSetup = normalizeFighter({
       ...recovered.setup,
-      experimental: experimental.success ? experimental.data : ("Off" as const),
-    };
+      experimental: experimental.success ? experimental.data : "Off",
+    });
     const hadBadExperimental =
       storedExperimental !== null && !experimental.success;
     shipSetup.set(finalSetup);
@@ -220,7 +236,7 @@ export function saveFitting(fitting: Loadout) {
 
 export function setExperimentalSetting(setting: ExperimentalSetting) {
   const parsed = ExperimentalSettingSchema.parse(setting);
-  shipSetup.set({ ...shipSetup.get(), experimental: parsed });
+  shipSetup.set(normalizeFighter({ ...shipSetup.get(), experimental: parsed }));
   persist();
 }
 

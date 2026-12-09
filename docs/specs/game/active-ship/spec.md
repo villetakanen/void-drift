@@ -1,3 +1,12 @@
+---
+generated:
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-09T05:10:15Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-09T05:15:47Z"
+---
+
 # Active ship
 
 ## Blueprint
@@ -5,8 +14,8 @@
 ### Context
 
 The player flies one ship at a time: the active ship. It is what the title
-screen shows and what every launch flies. The Hangar is where the player makes
-a ship active and fits it; nothing else changes it.
+screen shows and what every launch flies. The Hangar is where the player
+chooses and fits ships.
 
 A new player must be able to press Start without visiting the Hangar first. For
 that reason alone the Wasp comes fitted. It is not a suggested build, and no
@@ -15,8 +24,8 @@ ship has a default fitting the player can return to.
 ### Architecture and boundaries
 
 - **What it is.** The active ship is a chassis plus that chassis's fitting.
-  Each chassis keeps its own fitting; switching the active ship away and back
-  restores the fitting the player left on it.
+  In the Hangar's ship chooser, each chassis keeps its own fitting: switching
+  away and back restores the fitting the player left on that chassis.
 - **Contract.** Loadouts are validated by `LoadoutSchema` and stored per chassis
   by `BuildStoreSchema` (`packages/mode-a/src/lib/schemas/loadout.ts`). The
   stored active chassis is part of that Zod contract, defined there before any
@@ -24,13 +33,15 @@ ship has a default fitting the player can return to.
 - **One owner in the web app.** `apps/web/src/lib/stores/ship-setup.ts` reads and writes the
   active ship and the per-chassis fittings for the title page and the Hangar.
   `TitleScreen.svelte`, `GameWrapper.svelte`, `FlightDeck.svelte` and
-  `ShipBuilder.svelte` read it; only the Hangar writes it.
+  `ShipBuilder.svelte` read it. Only the Hangar writes it, including
+  active-chassis changes triggered by its Playground control.
 - **Neighbours.** [Ships](../../core/ships/spec.md) and [parts](../parts/spec.md) own
   what a ship and a fitting are. [Hangar](../hangar/spec.md) owns how ships are
   chosen and fitted on screen. [Playground](../experimental/spec.md) owns which
-  ships and parts may be chosen and when launch is unavailable for unsanctioned
-  content. The [game contract](../spec.md) owns modes, ranking and launch
-  sources. [Title screen](../landing-page/spec.md) owns how the ship is drawn.
+  ships and parts may be chosen, the Fighter swap, and when launch is
+  unavailable for unsanctioned content. The [game contract](../spec.md) owns
+  modes, ranking and launch sources. [Title screen](../landing-page/spec.md)
+  owns how the ship is drawn.
 
 ### Rules
 
@@ -40,8 +51,11 @@ ship has a default fitting the player can return to.
   required engines are fitted; what else it carries is catalog data, not part of
   this contract.
 - **Making a ship active.** Choosing a ship in the Hangar makes it the active
-  ship at once, with no Apply or confirm step. Nothing outside the Hangar's
-  chooser, including a link or a query, changes the active ship.
+  ship at once, with no Apply or confirm step. Outside the chooser, the only
+  player action that can change the active chassis is toggling Playground in
+  the Hangar: when a Fighter is active, it switches immediately as defined by
+  [Playground](../experimental/spec.md#constraints). Links and queries do not
+  change the active ship.
 - **Fitting.** Changing the active ship's fitting in the Hangar changes the
   active ship at once.
 - **Always flyable.** Required engines are always fitted: they can be swapped
@@ -79,7 +93,8 @@ ship has a default fitting the player can return to.
 - A6: Required engines cannot be removed from any ship; every stored fitting
   that parses is flyable.
 - A7: The active ship and each chassis's fitting survive a page reload;
-  switching away and back restores a chassis's fitting.
+  switching away and back through the Hangar's chooser restores a chassis's
+  fitting.
 - A8: A corrupt store falls back per failed value and keeps every fitting
   that parses; unavailable storage leaves the game playable in memory, and the
   Hangar's save status says choices will not be kept.
@@ -89,7 +104,8 @@ ship has a default fitting the player can return to.
 - One module owns the active ship in the web app; no page keeps its own copy.
 - The title screen and the launched run always show and fly the same ship and
   fitting.
-- Making a ship active never changes another chassis's fitting.
+- Choosing a ship in the Hangar's ship chooser never changes another chassis's
+  fitting.
 - Storage failures never block starting, playing or finishing a run.
 
 ### Scenarios
@@ -112,8 +128,8 @@ Feature: Active ship
     And PRESS START flies it
 
   Scenario: Fittings stay with their ship
-    Given I fitted one ship and then chose another
-    When I choose the first ship again
+    Given I fitted one ship and then chose another using the Hangar's chooser
+    When I use the chooser to return to the first ship
     Then it has the fitting I left on it
 
   Scenario: Every launch flies the active ship

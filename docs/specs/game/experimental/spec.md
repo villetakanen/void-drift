@@ -2,11 +2,11 @@
 title: "Spec: Playground"
 status: draft
 generated:
-  by: "openai-codex/gpt-6.1-sol"
-  at: "2026-11-20T11:49:20+02:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-09T05:10:15Z"
 verified:
-  - by: "codex/gpt-6"
-    at: "2026-11-19T20:39:26+00:00"
+  - by: "human:ville-takanen"
+    at: "2026-12-09T05:15:47Z"
 ---
 
 # Playground
@@ -21,8 +21,8 @@ a boundary of the rules, not a stage of development. An unsanctioned
 ship or part can be complete and intentionally available for play, and may
 remain outside those rules indefinitely. No eventual promotion is promised.
 
-In the current game, Playground makes every catalog ship and compatible part except the retired rail gun
-available. It keeps the selected flight mode and can enable experimental or
+Playground changes which ships and parts the player can choose. It keeps the
+selected flight mode and can enable experimental or
 upcoming world features. The default seeded solar system, including its
 yellow-family G star, is shared by ranked Survival and the other gameplay
 modes. Playground controls catalog access and score eligibility, not this
@@ -32,7 +32,7 @@ The player makes one choice: Playground **Off** or **On**.
 
 - **Off:** only sanctioned ships and parts can be flown, and every Survival run
   that starts is scored and ranked.
-- **On:** every ship and part can be flown, and no run is scored. The run shows
+- **On:** unsanctioned content can be flown, and no run is scored. The run shows
   its time, and a scoring-off notice where the score would be.
 
 Playground is not a game mode of its own: it is the same Survival, Practice,
@@ -72,21 +72,33 @@ The Plasma engine and [Plasma rifle](../plasma-rifle/spec.md) are sanctioned fit
 
 ### Constraints
 
-- **Off, catalog.** Unsanctioned ships and parts remain visible in the Hangar
-  and cannot be selected or fitted. Ship tabs use the shared unavailable state
-  without a catalog badge; parts retain their catalog marker.
-- **Off, existing build.** Turning Playground Off removes nothing. An active
-  ship that is unsanctioned, or a fitted part that is unsanctioned, stays in the
-  build. Its ship tab stays selected and unavailable; fitted parts retain their
-  catalog marker and disabled state.
+- **Mode A ship selection.** The Hangar chooser lists one Fighter tab. With
+  Playground Off it offers Fighter Mk.1 (`fighter`); with Playground On it
+  offers Fighter Mk.2 (`fighter-mk2`) in the same position instead. The other
+  Fighter is not listed, even as unavailable. All other catalog ships stay
+  listed in both settings. If a Fighter is active when the player toggles
+  Playground, the Fighter offered for the new setting becomes active
+  immediately, without a second selection. In either direction, the incoming
+  Fighter keeps the outgoing Fighter's currently fitted parts and option
+  settings instead of restoring its own saved fitting. Any other active ship
+  stays active.
+- **Off, catalog.** Listed unsanctioned ships and unsanctioned parts remain
+  visible in the Hangar and cannot be selected or fitted. Listed unsanctioned
+  ship tabs use the shared unavailable state without a catalog badge; parts
+  retain their catalog marker.
+- **Off, existing build.** If the active ship remains listed when Playground
+  turns Off, it stays active. Its tab stays selected and is unavailable if the
+  ship is unsanctioned. Unsanctioned fitted parts stay fitted, marked and disabled.
 - **Off, launch.** While the active ship contains an unsanctioned ship or
   part, every flight launch is unavailable, from the title screen and from the
   Hangar. The title screen says why and leads to the Hangar. Launch becomes
   available as soon as the player picks a sanctioned ship whose fitted parts
   are all sanctioned, or removes the unsanctioned parts.
-- **On, catalog.** Every ship and part except the retired rail gun is selectable and fittable. A saved rail fitting remains visible, disabled and removable; it is still unsanctioned for launch eligibility. Ship tabs
-  use the ordinary available state without a catalog badge; unsanctioned parts
-  retain their marker.
+- **On, catalog.** Listed ships are selectable, and compatible parts other than
+  the retired rail gun are fittable. A saved rail fitting remains visible,
+  disabled and removable; it is still unsanctioned for launch eligibility.
+  Listed ship tabs use the ordinary available state without a catalog badge;
+  unsanctioned parts retain their marker.
 - **World features.** Survival, Derelicts and Gauntlet use the shared seeded
   yellow-family solar system defined by the [system contract](../world/systems/spec.md)
   whether Playground is On or Off. Practice retains its fixed reference system.
@@ -126,17 +138,19 @@ The Plasma engine and [Plasma rifle](../plasma-rifle/spec.md) are sanctioned fit
   list of sanctioned or unsanctioned items.
 - E2: The Playground setting is defined by a Zod schema, survives a page
   reload, and reads as Off when the stored value is missing or invalid.
-- E3: With Playground Off, unsanctioned ships and active parts appear in the
-  Hangar with unavailable ship tabs and marked parts, and cannot be selected or fitted by
+- E3: With Playground Off, listed unsanctioned ships have unavailable tabs and
+  unsanctioned parts have catalog markers. Neither can be selected or fitted by
   pointer or keyboard.
-- E4: Turning Playground Off with unsanctioned content in the active
-  build leaves that content in place, marked and unable to be fitted again, and makes every
-  flight launch unavailable from the title screen and the Hangar.
+- E4: Turning Playground Off with an unsanctioned active build whose ship
+  remains listed keeps the build active. Unsanctioned content retains the
+  unavailable or disabled states above, and every flight launch is unavailable
+  from the title screen and the Hangar.
 - E5: In that state the title screen explains why launch is unavailable and
   offers the Hangar; choosing a sanctioned ship with only sanctioned parts, or
   removing the unsanctioned parts, makes launch available again.
-- E6: With Playground On, every ship and active part is selectable and fittable,
-  with ordinary ship tabs and marked unsanctioned parts.
+- E6: With Playground On, listed ships are selectable and compatible parts
+  other than the retired rail gun are fittable, with ordinary ship tabs and
+  marked unsanctioned parts.
 - E7: With Playground On, a Survival run shows the time and the
   scoring-off notice in place of the score in flight, and the time and `Unranked` on run complete,
   shows no Save Score, and never calls score submission, even when every fitted
@@ -167,8 +181,8 @@ The Plasma engine and [Plasma rifle](../plasma-rifle/spec.md) are sanctioned fit
 - With Playground Off, no run that starts carries an unsanctioned ship or
   part.
 - With Playground On, no run shows a score or reaches score submission.
-- Turning Playground Off never deletes, replaces or refits anything the
-  player fitted.
+- Outside the active Fighter exchange, turning Playground Off never deletes
+  or changes a chassis's saved fitting.
 - Every Survival run shows its time, whatever the setting.
 - The setting never changes during a run, and changing it never alters a run
   already in progress or the simulation's replay.
@@ -192,15 +206,38 @@ Feature: Playground
     And launch Survival
     Then the run is ranked and the saved fitting includes both plasma parts
 
+  Scenario: The Fighter tab offers one chassis at a time
+    Given I am in the Hangar with the Wasp active and Playground Off
+    When I view the ship chooser
+    Then the Fighter tab offers Mk.1 and Mk.2 has no tab
+    When I turn Playground On
+    Then that tab offers Mk.2 instead and Mk.1 has no tab
+    And the Wasp stays active
+    When I turn Playground Off
+    Then the Fighter tab offers Mk.1 again and Mk.2 has no tab
+    And the Wasp stays active
+
+  Scenario: The active Fighter follows the Playground setting
+    Given I am in the Hangar with Fighter Mk.1 active and Playground Off
+    And Mk.1 has a plasma rifle fitted and ion stabilizers on
+    And Mk.2's saved fitting differs from Mk.1's current fitting
+    When I turn Playground On
+    Then Fighter Mk.2 becomes active immediately without another selection
+    And the Hangar shows the plasma rifle still fitted and ion stabilizers still on
+    When I replace the plasma rifle with a light ion cannon and turn ion stabilizers off
+    And I turn Playground Off
+    Then Fighter Mk.1 becomes active immediately without another selection
+    And the Hangar shows the light ion cannon fitted instead of the plasma rifle and ion stabilizers still off
+
   Scenario: Unsanctioned content is locked while Off
     Given Playground is Off
     When I open the Hangar
-    Then unsanctioned ship tabs are unavailable and unsanctioned parts show the catalog marker
+    Then listed unsanctioned ship tabs are unavailable and unsanctioned parts show the catalog marker
     And I cannot select or fit them
 
   Scenario: Turning Off blocks launch until the build is sanctioned
     Given Playground is On
-    And the active ship has an unsanctioned part fitted
+    And the active ship is not a Fighter and has an unsanctioned part fitted
     When I turn Playground Off
     Then the part stays fitted, marked and disabled
     And I cannot start a flight from the Hangar

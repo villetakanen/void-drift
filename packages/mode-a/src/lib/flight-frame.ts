@@ -21,6 +21,7 @@ import {
 } from "./plasma-rifle-art";
 import type { SalvageSystem } from "./salvage";
 import { drawSalvage, drawSalvageApertures } from "./salvage-renderer";
+import { defaultLoadout } from "./schemas/loadout";
 import type { ShipProfileId } from "./schemas/ship-profile";
 import { type Simulation, STEP } from "./simulation";
 
@@ -343,6 +344,15 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
             sim.ship.pos.y,
             sim.ship.radius,
           ),
+        );
+      } else if (stockShip === "fighter-mk2") {
+        drawBuild(
+          ctx,
+          defaultLoadout("fighter-mk2"),
+          sim.ship.pos.x,
+          sim.ship.pos.y,
+          sim.ship.rotation,
+          BUILD_FLIGHT_SCALE,
         );
       } else if (stockShip)
         renderer.drawShip(sim.ship, sim.settings.profile.tint, stockShip);

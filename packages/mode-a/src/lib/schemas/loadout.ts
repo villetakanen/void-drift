@@ -7,6 +7,7 @@ import {
   BeamSchema,
   CORVETTE_STABILIZERS,
   FIDDLER_STABILIZERS,
+  FIGHTER_MK2_CHASSIS,
   SCOUT_STABILIZERS,
   StabilizerGroupSchema,
   WASP_STABILIZERS,
@@ -165,6 +166,9 @@ export const ChassisSchema = z.object({
   turnResponse: z.number().positive().default(1),
   length: z.number().positive(),
   width: z.number().positive(),
+  contactRadius: z.number().positive().optional(),
+  hullMounts: z.array(z.tuple([z.number(), z.number()])).optional(),
+  aftMounts: z.array(z.tuple([z.number(), z.number()])).optional(),
   /** Schematic crossbar ship-local x, keyed by the secondary mount's stable key. */
   slotLinkLines: z.record(z.string().min(1), z.number().finite()),
 });
@@ -222,6 +226,13 @@ export const CHASSIS = {
     length: FIGHTER.length,
     width: FIGHTER.width,
     slotLinkLines: FIGHTER.slotLinkLines,
+  }),
+  "fighter-mk2": ChassisSchema.parse({
+    ...FIGHTER_MK2_CHASSIS,
+    releaseClass: "preview",
+    hull: FIGHTER_MK2_CHASSIS.hullMounts.length,
+    aft: FIGHTER_MK2_CHASSIS.aftMounts.length,
+    angle: (FIGHTER_MK2_CHASSIS.angle * 180) / Math.PI,
   }),
   corvette: ChassisSchema.parse({
     releaseClass: "preview",
@@ -582,7 +593,12 @@ export function starterLoadout(chassis: Loadout["chassis"]): Loadout {
     build.hull = ["ion-point-defence", "light-ion-cannon"];
   if (chassis === "fiddler")
     build.hull = [null, null, "battery", "battery", "gravity-coil"];
-  const packs = chassis === "fighter" ? 1 : chassis === "corvette" ? 2 : 0;
+  const packs =
+    chassis === "fighter" || chassis === "fighter-mk2"
+      ? 1
+      : chassis === "corvette"
+        ? 2
+        : 0;
   for (let i = 0; i < packs; i++) build.hull[i] = "battery";
   return LoadoutSchema.parse(build);
 }
@@ -593,6 +609,7 @@ export const BuildStoreSchema = z
     wasp: LoadoutSchema.default(() => starterLoadout("wasp")),
     scout: LoadoutSchema,
     fighter: LoadoutSchema,
+    "fighter-mk2": LoadoutSchema.default(() => defaultLoadout("fighter-mk2")),
     corvette: LoadoutSchema,
   })
   .strict()
@@ -602,6 +619,7 @@ export const BuildStoreSchema = z
       builds.wasp.chassis === "wasp" &&
       builds.scout.chassis === "scout" &&
       builds.fighter.chassis === "fighter" &&
+      builds["fighter-mk2"].chassis === "fighter-mk2" &&
       builds.corvette.chassis === "corvette",
   );
 export function defaultBuilds() {
@@ -610,6 +628,7 @@ export function defaultBuilds() {
     wasp: starterLoadout("wasp"),
     scout: defaultLoadout("scout"),
     fighter: defaultLoadout("fighter"),
+    "fighter-mk2": defaultLoadout("fighter-mk2"),
     corvette: defaultLoadout("corvette"),
   };
 }

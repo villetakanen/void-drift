@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "b665b76b-f20a-4d37-888f-bf189d0e833c",
+  "recorded_at": "2026-12-09T07:52:13Z",
+  "loop": "Task 0011: cockpit catalogue spec ownership and shared Advance Mk.2 visor master",
+  "worked": [
+    "The discussion separated the catalogue data from its contract. I recorded the user’s verification of the corrected specs before delegating implementation.",
+    "Splitting shared artwork from Canvas work kept both paths independently checkable and left ship assignment outside the task.",
+    "A temporary edit checked propagation to the ShipCAD stamp and Canvas through Vite. I confirmed restoration and ran the unit, type, lint, and focused browser checks on the final state."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially proposed a rename and new spec rules for behavior that the existing ownership and rendering contracts already covered.",
+      "effect": "The user had to ask where a spec change was needed before we narrowed the work.",
+      "interpretation": "I treated the task’s decision checklist as stronger evidence than the verified contracts and did not distinguish display naming from the artwork move soon enough."
+    },
+    {
+      "area": "harness",
+      "observation": "The reviewer assignment included a runnable propagation check, but the reviewer had read-only tools.",
+      "effect": "The reviewer could trace the code but I had to reassign the runtime check to a developer.",
+      "interpretation": "The requested evidence and available role permissions did not match."
+    },
+    {
+      "area": "project",
+      "observation": "Repository-wide spec lint reported 63 findings both before and after the task, while the two changed specs passed scoped checks.",
+      "effect": "The task could not satisfy the repository-wide spec-lint acceptance as written.",
+      "interpretation": null
+    }
+  ]
+}

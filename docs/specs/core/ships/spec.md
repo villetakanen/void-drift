@@ -1,17 +1,17 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-08T20:12:47Z"
+  at: "2026-12-09T04:57:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-08T20:17:50Z"
+    at: "2026-12-09T05:15:47Z"
 ---
 
 # Ships
 
 ## Context
 
-A ship has a chassis and a fitting. The chassis gives the craft its shape and fixes its mounts. The chassis, slotted parts and internal equipment together determine how the craft moves and what it can do. Authoring stabilizer mounts and turning inertia independently of the artwork lets the drawing change without changing handling.
+A ship has a chassis and a fitting. The chassis gives the craft its shape and fixes its mounts. The chassis, slotted parts and internal equipment together determine how the craft moves and what it can do. A pilot sees the chassis they fly, even when its finish or other cosmetic details change.
 
 Hull strength and energy capacity describe the assembled ship, and fitted storage adds to its base energy capacity. Remaining hull and stored energy describe its condition in flight.
 
@@ -31,7 +31,9 @@ For the [Hangar schematic](../../game/hangar/spec.md#constraints) alone, product
 
 Ship definitions live in [`packages/core/src/ships/`](../../../../packages/core/src/ships/). Game packages such as Mode A use rosters that reference existing Core ship definitions.
 
-Ship artwork masters live in [`packages/core/assets/ships/`](../../../../packages/core/assets/ships/). Mode A and future game packages consume ship artwork from Core, which chooses its internal representation. Artwork does not define a playable build.
+Ship artwork masters live in [`packages/core/assets/ships/`](../../../../packages/core/assets/ships/). Mode A and future game packages consume ship artwork from Core, which chooses its internal representation. Artwork alone does not define a playable build.
+
+In production Core and its game consumers, a playable ship’s drawing, mounts, contact geometry and turning response must describe the same physical chassis. Do not use one chassis’s drawing with another chassis’s physics. The chassis can supply its own contact and turning parameters independently of the drawing; physics need not read rendered pixels or drawing polygons at runtime. A collision bound can differ from the shape used to determine physical contact. Cosmetic-only edits leave contact geometry and handling unchanged.
 
 ### Constraints
 
@@ -46,7 +48,7 @@ A commanded engine fires only when ready and powered.
 
 **Energy.** A ship starts at full capacity. Installed collectors determine which energy sources it can use. Additional collectors increase collection from their source, up to the ship’s storage capacity. Life support draws energy at a constant rate. While the pilot holds thrust, the engines can use incoming charge as it arrives, up to the energy available.
 
-**Turning inertia.** Turning inertia is the assembled mass times an intrinsic chassis factor that reflects the physical hull’s length and width in the plane of rotation. The chassis supplies the factor independently of rendering, including canopy geometry. Moving or reorienting a stabilizer mount changes its leverage, not turning inertia. Existing chassis keep their factors and turn caps.
+**Turning inertia.** Turning inertia is the assembled mass times an intrinsic chassis factor that reflects the physical hull’s length and width in the plane of rotation. The chassis supplies the factor as physical data; cosmetic changes such as canopy detailing do not alter it. Moving or reorienting a stabilizer mount changes its leverage, not turning inertia. Existing chassis keep their factors and turn caps.
 
 **Stabilizers.** A chassis can declare multiple optional pairs. One fitting value controls all its optional pairs: it defaults to on, loading a fitting restores its saved value, and off disables every optional pair together. Built-in stabilizers stay enabled.
 

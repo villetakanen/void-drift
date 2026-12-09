@@ -1,5 +1,10 @@
 <script lang="ts">
-import { COLOR, FIGHTER_MK1_DRAWING, paintBeam } from "@void-drift/core";
+import {
+  COLOR,
+  FIGHTER_MK1_DRAWING,
+  FIGHTER_MK2_DRAWING,
+  paintBeam,
+} from "@void-drift/core";
 import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
 import Logo from "@void-drift/design-system/Logo.svelte";
 import {
@@ -46,13 +51,15 @@ function drawArrival() {
   const hullPoints =
     loadout.chassis === "fighter"
       ? FIGHTER_MK1_DRAWING.hull
-      : (loadout.chassis === "fiddler"
-          ? FIDDLER.facets
-          : loadout.chassis === "wasp"
-            ? WASP.facets
-            : loadout.chassis === "scout"
-              ? SCOUT.facets
-              : CRUISER.facets
+      : (loadout.chassis === "fighter-mk2"
+          ? FIGHTER_MK2_DRAWING.facets
+          : loadout.chassis === "fiddler"
+            ? FIDDLER.facets
+            : loadout.chassis === "wasp"
+              ? WASP.facets
+              : loadout.chassis === "scout"
+                ? SCOUT.facets
+                : CRUISER.facets
         ).flatMap((facet) => facet.points);
   const points: number[][] = hullPoints.map((point) => [point[0], point[1]]);
   for (const mount of buildMounts(loadout)) {

@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-12-06T06:35:02Z"
+  at: "2026-12-09T06:33:56Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T06:38:47Z"
+    at: "2026-12-09T06:37:00Z"
 ---
 
 # File format
@@ -31,7 +31,7 @@ Parse the JSON and check the top-level version before applying any version-speci
 
 Preserve every stored model fact, including identities, references, order and valid empty meshes. Decode valid coordinates exactly, without rounding, snapping or clamping. Leave derived facts to [Model](../spec.md#blueprint).
 
-- **Missing names:** Fill only omitted mesh and cockpit names, in model order. Use the [Model name defaults](../spec.md#constraints): the seeded mesh name for the first mesh if unnamed, the default for a new mesh for each later unnamed mesh, and the master's default name for an unnamed cockpit. For new mesh defaults, count all explicit mesh names and the defaults already assigned. An explicit name must meet the Model name rule.
+- **Names:** Fill only omitted names, in model order. Use the [Model name defaults](../spec.md#constraints) for meshes: the seeded mesh name for the first mesh if unnamed and the default for a new mesh for each later unnamed mesh. For new mesh defaults, count all explicit mesh names and the defaults already assigned. For an unnamed cockpit, look up its saved master ID in the [cockpit catalog](../../../design-system/cockpits/spec.md#manufacturer-cockpits) and use that master's display name. Preserve explicitly saved names unchanged; an explicit name that fails the Model name rule is invalid, not missing.
 - **Colormap IDs:** Use the [Color catalog and read default](../../editor/color/spec.md#mesh-colormaps). Default only an omitted ID; an explicit ID must pass the catalog rule.
 
 ### Conversion and migrations
@@ -50,23 +50,25 @@ Feature: File format
     When I serialize it to canonical JSON and decode that JSON
     Then the JSON has a top-level version equal to the JSON number 0
     And the meshes, cockpits, nodes, faces and panels have the same identities where applicable, names and order
+    And each cockpit retains its master ID and centre position
     And the nose is still the first node
     And the stored facts yield the same face shade steps, face mirror twins and panel twins without storing those derived facts
 
   Scenario: Decode a model with missing names
-    Given otherwise valid model JSON holds one mesh and an `lhi` cockpit, neither with a name
+    Given otherwise valid model JSON holds one mesh and a cockpit with a valid catalog master ID, neither with a name
     When I decode it
-    Then the mesh is named `Hull` and the cockpit is named `LHI cockpit`
+    Then the mesh is named `Hull` and the cockpit takes the display name of its catalog master
     And their identities, positions and order are unchanged
 
-  Scenario: Decode both Aegis masters without substituting either
-    Given otherwise valid model JSON has an `aegis` cockpit named `Aegis cockpit` and an unnamed `aegis-advance-mk2` cockpit
+  Scenario: Decode distinct cockpit masters without substituting either
+    Given otherwise valid model JSON holds two cockpit layers with different valid catalog master IDs
+    And the first has an explicit saved name different from its master's display name and the second has no name
     When I decode it
-    Then both layers retain their master IDs
-    And their names are `Aegis cockpit` and `Aegis/Advance Mk.2` respectively
+    Then both layers retain their original master IDs
+    And the first keeps its saved name unchanged and the second takes its own master's display name
 
   Scenario: Decode a cockpit centre outside the editing range and off the step
-    Given valid model JSON holds an `aegis` cockpit centred at `x = 100.12`, `y = -9.13`
+    Given valid model JSON holds a cockpit centred at `x = 100.12`, `y = -9.13`
     When I decode it
     Then the cockpit's centre remains at those exact coordinates
 
@@ -93,11 +95,11 @@ Feature: File format
     Then it is classified as invalid and yields no model
 
     Examples:
-      | defect                                                       |
-      | a cockpit with the old ship key `fighter`, `scout` or `wasp`   |
-      | a mesh name that is 33 characters long                        |
-      | a face that refers to a missing node                          |
-      | an edge lock that uses another edge-locked node as an anchor  |
+      | defect                                                           |
+      | a cockpit with a legacy ship key instead of a catalog master ID  |
+      | a mesh name that is 33 characters long                           |
+      | a face that refers to a missing node                             |
+      | an edge lock that uses another edge-locked node as an anchor     |
 
   Scenario: Distinguish an unsupported version from invalid contents
     Given a well-formed JSON model document with numeric version 1

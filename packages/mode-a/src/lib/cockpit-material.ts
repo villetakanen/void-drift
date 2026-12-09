@@ -1,4 +1,5 @@
-import { FIGHTER_MK1_DRAWING } from "@void-drift/core";
+import { FIGHTER_MK1_DRAWING, FIGHTER_MK2_HULL } from "@void-drift/core";
+import { AEGIS_VISOR_MK2_OUTLINE } from "@void-drift/core/ships/aegis-visor";
 import { CRUISER } from "./cruiser";
 import { FIDDLER } from "./fiddler";
 import { SCOUT } from "./scout";
@@ -137,6 +138,41 @@ export function drawScoutGlass(
   ctx.restore();
 }
 
+function aegisGradientStops(gradient: CanvasGradient) {
+  for (const [stop, color] of [
+    [0, "#ecd365"],
+    [0.21, "#827331"],
+    [0.43, "#07121a"],
+    [0.57, "#03070c"],
+    [0.82, "#127045"],
+    [1, "#71b76c"],
+  ] as const)
+    gradient.addColorStop(stop, color);
+}
+
+function aegisReflection(
+  ctx: CanvasRenderingContext2D,
+  colour: string,
+  alpha: number,
+) {
+  ctx.beginPath();
+  ctx.moveTo(2, -20);
+  ctx.quadraticCurveTo(-4, 0, 2, 20);
+  ctx.lineTo(-2, 20);
+  ctx.quadraticCurveTo(-8, 0, -2, -20);
+  ctx.closePath();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = colour;
+  ctx.fill();
+}
+
+function strokeAegisPerimeter(ctx: CanvasRenderingContext2D) {
+  ctx.strokeStyle = "#bba14e";
+  ctx.lineWidth = 0.35;
+  ctx.lineJoin = "miter";
+  ctx.stroke();
+}
+
 export function drawAegisGlass(
   ctx: CanvasRenderingContext2D,
   gradientDegrees: number,
@@ -166,15 +202,7 @@ export function drawAegisGlass(
     centreX + lo * Math.cos(a),
     centreY + lo * Math.sin(a),
   );
-  for (const [stop, color] of [
-    [0, "#ecd365"],
-    [0.21, "#827331"],
-    [0.43, "#07121a"],
-    [0.57, "#03070c"],
-    [0.82, "#127045"],
-    [1, "#71b76c"],
-  ] as const)
-    gradient.addColorStop(stop, color);
+  aegisGradientStops(gradient);
   ctx.fillStyle = gradient;
   const xs = outline.map(([x]) => x);
   const ys = outline.map(([, y]) => y);
@@ -186,15 +214,7 @@ export function drawAegisGlass(
   ctx.save();
   ctx.translate(centreX, centreY);
   ctx.rotate((reflectionDegrees * Math.PI) / 180);
-  ctx.beginPath();
-  ctx.moveTo(2, -20);
-  ctx.quadraticCurveTo(-4, 0, 2, 20);
-  ctx.lineTo(-2, 20);
-  ctx.quadraticCurveTo(-8, 0, -2, -20);
-  ctx.closePath();
-  ctx.globalAlpha = opacity;
-  ctx.fillStyle = colour;
-  ctx.fill();
+  aegisReflection(ctx, colour, opacity);
   ctx.restore();
   ctx.restore();
   ctx.beginPath();
@@ -203,10 +223,88 @@ export function drawAegisGlass(
     else ctx.moveTo(x, y);
   });
   ctx.closePath();
-  ctx.strokeStyle = "#bba14e";
-  ctx.lineWidth = 0.35;
-  ctx.lineJoin = "miter";
-  ctx.stroke();
+  strokeAegisPerimeter(ctx);
+}
+
+// The SVG uses the Mk.1 gradient endpoints even though the Mk.2 outline differs.
+const MK2_GRADIENT_HIGH = 3.4219040387843545;
+const MK2_GRADIENT_LOW = -4.185140020290534;
+
+// Convert the relative bow-up geometry once; its control hull covers the fill.
+const mk2Geometry = (() => {
+  let [x, y] = AEGIS_VISOR_MK2_OUTLINE.start;
+  const start: Point = [-y, x];
+  const points: Point[] = [start];
+  const segments = AEGIS_VISOR_MK2_OUTLINE.segments.map((segment) => {
+    const convert = ([dx, dy]: Point): Point => [-(y + dy), x + dx];
+    const end = convert(segment.end);
+    const converted =
+      segment.kind === "cubic"
+        ? {
+            kind: "cubic" as const,
+            control1: convert(segment.control1),
+            control2: convert(segment.control2),
+            end,
+          }
+        : { kind: "line" as const, end };
+    if (converted.kind === "cubic")
+      points.push(converted.control1, converted.control2);
+    points.push(end);
+    x += segment.end[0];
+    y += segment.end[1];
+    return converted;
+  });
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const bounds = [
+    Math.min(...xs),
+    Math.min(...ys),
+    Math.max(...xs),
+    Math.max(...ys),
+  ] as const;
+  return { start, segments, bounds };
+})();
+
+function traceMk2Visor(ctx: CanvasRenderingContext2D) {
+  ctx.beginPath();
+  ctx.moveTo(...mk2Geometry.start);
+  for (const segment of mk2Geometry.segments) {
+    if (segment.kind === "cubic")
+      ctx.bezierCurveTo(
+        ...segment.control1,
+        ...segment.control2,
+        ...segment.end,
+      );
+    else ctx.lineTo(...segment.end);
+  }
+  ctx.closePath();
+}
+
+/** Draw the unattached Mk.2 at the caller's origin, in +x-forward units. */
+export function drawAegisMk2Glass(ctx: CanvasRenderingContext2D) {
+  ctx.save();
+  traceMk2Visor(ctx);
+  ctx.save();
+  ctx.clip();
+  const angle = (-79 * Math.PI) / 180;
+  const gradient = ctx.createLinearGradient(
+    MK2_GRADIENT_HIGH * Math.cos(angle),
+    MK2_GRADIENT_HIGH * Math.sin(angle),
+    MK2_GRADIENT_LOW * Math.cos(angle),
+    MK2_GRADIENT_LOW * Math.sin(angle),
+  );
+  aegisGradientStops(gradient);
+  ctx.fillStyle = gradient;
+  const [left, top, right, bottom] = mk2Geometry.bounds;
+  ctx.fillRect(left, top, right - left, bottom - top);
+  ctx.save();
+  ctx.rotate((-39 * Math.PI) / 180);
+  aegisReflection(ctx, "#427fe0", ctx.globalAlpha * 0.32);
+  ctx.restore();
+  ctx.restore();
+  traceMk2Visor(ctx);
+  strokeAegisPerimeter(ctx);
+  ctx.restore();
 }
 
 export function drawLhiGlass(
@@ -297,5 +395,15 @@ export function drawCockpitMaterial(
 ) {
   if (ship === "scout") drawScoutGlass(ctx);
   else if (ship === "fighter") drawAegisGlass(ctx, -79, -39, "#427fe0", 0.32);
-  else if (ship === "wasp" || ship === "fiddler") drawLhiGlass(ctx, true, ship);
+  else if (ship === "fighter-mk2") {
+    // CAD centre (0, -10), transformed into the drawing's shifted pivot.
+    ctx.save();
+    ctx.translate(
+      48 + FIGHTER_MK2_HULL.mountOffsetX - 24.3125 * (40 / 41.625),
+      0,
+    );
+    drawAegisMk2Glass(ctx);
+    ctx.restore();
+  } else if (ship === "wasp" || ship === "fiddler")
+    drawLhiGlass(ctx, true, ship);
 }
