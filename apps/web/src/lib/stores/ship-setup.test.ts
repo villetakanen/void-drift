@@ -7,6 +7,7 @@ import {
 } from "@void-drift/mode-a";
 import { describe, expect, it } from "vitest";
 import {
+  fittingFor,
   initializeShipSetup,
   recoverShipSetup,
   resetShipSetupForTests,
@@ -28,6 +29,15 @@ class MemoryStorage {
 }
 
 describe("shared ship setup persistence", () => {
+  it("keeps the parsed fitting independent of the caller's object", () => {
+    resetShipSetupForTests();
+    initializeShipSetup(new MemoryStorage());
+    const fitting = defaultLoadout("scout");
+    saveFitting(fitting);
+    fitting.hull[0] = "battery";
+    expect(shipSetup.get().builds.scout.hull[0]).toBeNull();
+  });
+
   it("migrates v3 fittings, defaults the active ship, and stores Experimental separately", () => {
     resetShipSetupForTests();
     const storage = new MemoryStorage();
@@ -101,7 +111,7 @@ describe("shared ship setup persistence", () => {
     initializeShipSetup(storage);
     setActiveChassis("fighter");
     const mk1 = LoadoutSchema.parse({
-      ...shipSetup.get().builds.fighter,
+      ...fittingFor(shipSetup.get().builds, "fighter"),
       hull: ["plasma-rifle", null],
       stabilizers: true,
     });
@@ -119,14 +129,14 @@ describe("shared ship setup persistence", () => {
     });
     saveFitting(mk2);
     setExperimentalSetting("Off");
-    expect(shipSetup.get().builds.fighter).toEqual({
+    expect(fittingFor(shipSetup.get().builds, "fighter")).toEqual({
       ...mk2,
       chassis: "fighter",
     });
     resetShipSetupForTests();
     initializeShipSetup(storage);
     expect(shipSetup.get().builds.activeChassis).toBe("fighter");
-    expect(shipSetup.get().builds.fighter).toEqual({
+    expect(fittingFor(shipSetup.get().builds, "fighter")).toEqual({
       ...mk2,
       chassis: "fighter",
     });
@@ -150,14 +160,16 @@ describe("shared ship setup persistence", () => {
     storage.setItem("void-drift:experimental", "Off");
     initializeShipSetup(storage);
     expect(shipSetup.get().builds.activeChassis).toBe("fighter");
-    expect(shipSetup.get().builds.fighter).toEqual({
+    expect(fittingFor(shipSetup.get().builds, "fighter")).toEqual({
       ...mk2,
       chassis: "fighter",
     });
-    expect(isScoredEligible(shipSetup.get().builds.fighter)).toBe(false);
+    expect(
+      isScoredEligible(fittingFor(shipSetup.get().builds, "fighter")),
+    ).toBe(false);
     expect(
       JSON.parse(storage.getItem("void-drift-builds-v3") ?? "null").fighter,
-    ).toEqual(shipSetup.get().builds.fighter);
+    ).toEqual(fittingFor(shipSetup.get().builds, "fighter"));
   });
 
   it("keeps an unsanctioned fitting on a live swap and blocks scored eligibility", () => {
@@ -171,14 +183,16 @@ describe("shared ship setup persistence", () => {
     });
     saveFitting(fitted);
     setExperimentalSetting("Off");
-    expect(shipSetup.get().builds.fighter.hull[0]).toBe("rail");
-    expect(isScoredEligible(shipSetup.get().builds.fighter)).toBe(false);
+    expect(fittingFor(shipSetup.get().builds, "fighter").hull[0]).toBe("rail");
+    expect(
+      isScoredEligible(fittingFor(shipSetup.get().builds, "fighter")),
+    ).toBe(false);
   });
 
   it("restores a chassis fitting on ordinary selection", () => {
     resetShipSetupForTests();
     initializeShipSetup(new MemoryStorage());
-    const fighter = shipSetup.get().builds.fighter;
+    const fighter = fittingFor(shipSetup.get().builds, "fighter");
     setActiveChassis("fighter");
     setActiveChassis("scout");
     saveFitting(
@@ -188,7 +202,7 @@ describe("shared ship setup persistence", () => {
       }),
     );
     setActiveChassis("fighter");
-    expect(shipSetup.get().builds.fighter).toEqual(fighter);
+    expect(fittingFor(shipSetup.get().builds, "fighter")).toEqual(fighter);
   });
 
   it("leaves another active chassis and saved Fighter fittings alone", () => {
@@ -227,7 +241,9 @@ describe("shared ship setup persistence", () => {
       ),
     ).toBe("valid");
     expect(writes).toHaveLength(1);
-    expect(shipSetup.get().builds.fighter).toEqual(builds.fighter);
+    expect(fittingFor(shipSetup.get().builds, "fighter")).toEqual(
+      builds.fighter,
+    );
     expect(shipSetup.get().builds["fighter-mk2"]).toEqual(
       builds["fighter-mk2"],
     );
@@ -275,7 +291,9 @@ describe("shared ship setup persistence", () => {
     ).toBe("valid");
     expect(shipSetup.get().builds.activeChassis).toBe("fighter-mk2");
     expect(shipSetup.get().builds["fighter-mk2"].stabilizers).toBe(true);
-    expect(shipSetup.get().builds.fighter).toEqual(builds.fighter);
+    expect(fittingFor(shipSetup.get().builds, "fighter")).toEqual(
+      builds.fighter,
+    );
     expect(shipSetupStatus.get().persistent).toBe(false);
   });
 

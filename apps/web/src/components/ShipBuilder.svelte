@@ -19,11 +19,11 @@ import {
   EngineIdSchema,
   encodeBuildLink,
   FIDDLER,
-  isScoredEligible,
   LIFE_SUPPORT_DRAIN,
   LoadoutSchema,
   PARTS,
   type PartId,
+  PLAYER_ROSTER,
   SCOUT,
   SHIP_IDENTITY,
   type ShipProfileId,
@@ -36,6 +36,7 @@ import {
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import {
+  fittingFor,
   initializeShipSetup,
   saveFitting,
   setActiveChassis,
@@ -58,15 +59,15 @@ let flying = $state<"test" | "derelicts" | "gauntlet" | "survival" | null>(
 let fontsLoaded = $state(false);
 let badLink = $state(false);
 let canvas = $state<HTMLCanvasElement>();
-const build = $derived($shipSetup.builds[chosen]);
+const build = $derived(fittingFor($shipSetup.builds, chosen));
 const experimental = $derived($shipSetup.experimental);
-const shipIds = $derived<ShipProfileId[]>([
-  "wasp",
-  "scout",
-  experimental === "On" ? "fighter-mk2" : "fighter",
-  "corvette",
-  "fiddler",
-]);
+const shipIds = $derived<ShipProfileId[]>(
+  PLAYER_ROSTER.ids.filter(
+    (id) =>
+      PLAYER_ROSTER.release !== "shipped" ||
+      id !== (experimental === "On" ? "fighter" : "fighter-mk2"),
+  ),
+);
 const shipTabs = $derived(
   shipIds.map((id) => ({
     id,
@@ -76,10 +77,12 @@ const shipTabs = $derived(
       `${CHASSIS[id].mass} mass`,
     ],
     unavailable:
-      experimental === "Off" && CHASSIS[id].releaseClass === "preview",
+      experimental === "Off" && PLAYER_ROSTER.chassisClass(id) === "preview",
   })),
 );
-const canLaunch = $derived(experimental === "On" || isScoredEligible(build));
+const canLaunch = $derived(
+  PLAYER_ROSTER.canLaunch(build, experimental === "On"),
+);
 const stats = $derived(buildStats(build));
 const ignitionCosts = $derived(
   stats.engineBreakdown.flatMap(({ id, count }) => {
@@ -167,8 +170,9 @@ onMount(() => {
     initializeShipSetup(undefined, window.location.search) === "malformed";
   return shipSetup.subscribe((setup) => {
     const query = encodeBuildLink(
-      setup.builds[setup.builds.activeChassis],
+      fittingFor(setup.builds, setup.builds.activeChassis),
       setup.experimental === "On",
+      PLAYER_ROSTER,
     );
     window.history.replaceState(
       window.history.state,

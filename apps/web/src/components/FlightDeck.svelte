@@ -28,6 +28,7 @@ import {
   isScoredEligible,
   type Loadout,
   LoadoutSchema,
+  PLAYER_ROSTER,
   RankedRunSchema,
   resizeFlightLayers,
   type ShipProfileId,
@@ -53,7 +54,11 @@ import {
 } from "../lib/game-field";
 import { fitGameScreen, GAME_HEIGHT } from "../lib/game-screen";
 import { settings } from "../lib/stores/settings";
-import { initializeShipSetup, shipSetup } from "../lib/stores/ship-setup";
+import {
+  fittingFor,
+  initializeShipSetup,
+  shipSetup,
+} from "../lib/stores/ship-setup";
 import ThrustPads from "./controls/ThrustPads.svelte";
 import { PAD_ASSEMBLY_HEIGHT_PX } from "./controls/thrust-pads";
 import FlightContacts from "./FlightContacts.svelte";
@@ -110,7 +115,7 @@ const background = $derived(
 );
 const flightFx = new FlightFx();
 const currentLoadout = $derived(
-  loadout ?? $shipSetup.builds[$shipSetup.builds.activeChassis],
+  loadout ?? fittingFor($shipSetup.builds, $shipSetup.builds.activeChassis),
 );
 const runLoadout = $derived(runSetup?.loadout);
 const runExperimental = $derived(
@@ -119,7 +124,7 @@ const runExperimental = $derived(
 let launchBlocked = $state(false);
 let chosen = $derived<ShipProfileId>((runLoadout ?? currentLoadout).chassis);
 const currentLaunchAvailable = $derived(
-  $shipSetup.experimental === "On" || isScoredEligible(currentLoadout),
+  PLAYER_ROSTER.canLaunch(currentLoadout, $shipSetup.experimental === "On"),
 );
 const blockedReason = $derived(
   currentLaunchAvailable
@@ -407,7 +412,7 @@ function captureSetup() {
   const experimental = ExperimentalSettingSchema.parse(
     shipSetup.get().experimental,
   );
-  if (experimental === "Off" && !isScoredEligible(loadout)) return false;
+  if (!PLAYER_ROSTER.canLaunch(loadout, experimental === "On")) return false;
   runSetup = {
     loadout,
     experimental,

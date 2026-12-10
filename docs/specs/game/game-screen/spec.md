@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T14:07:04Z"
+  by: "claude-code/claude-fable-5-2"
+  at: "2026-12-10T12:36:14Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T14:07:50Z"
+    at: "2026-12-10T13:02:25Z"
 ---
 
 # Game Screen
@@ -66,15 +66,18 @@ never the run.
   the safe viewport less 360 CSS px in width and 96 CSS px in height. The screen
   exposes the active area in both CSS pixels and logical units.
 - The rendered scene fills the whole stage, behind every gutter. The active area
-  is the camera-fitting boundary, not a rendering clip.
+  is the camera-fitting boundary, not a rendering clip. The screen hands the
+  camera the active area as its fitting box. In flight it also hands the camera
+  the radius of the [flight contacts](../render/flight-contacts/spec.md) arrow
+  circle, with Combat HUD On or Off.
 - The side gutters hold the thrust pads; thrust touches register only on those
   pads, at the bottom of each side gutter. At the top, the left gutter holds the
   hull and power instruments and the right gutter the survival time with the
   running [Survival score](../survival/spec.md) below it. With
   [Playground](../experimental/spec.md) On, the scoring-off notice takes
-  the score's place. With [Speed camera](../camera/speed-camera/spec.md) On,
-  the left gutter shows a passive ZOOM readout below Hull and Power. It is absent
-  with Speed camera Off and follows the deck's visibility rules. Values are
+  the score's place. In flight, with either camera that
+  [Options](../options/spec.md) selects, the left gutter shows a passive ZOOM
+  readout below Hull and Power. It follows the deck's visibility rules. Values are
   `1×`, `2×`, `4×` or `8×`: outward zoom holds `8×` until actual `4×`, then
   `4×` until actual `2×`, then `2×` until actual `1×`. Exact levels show their
   own label; no decimal values or nearest-level rounding appear. The entrance

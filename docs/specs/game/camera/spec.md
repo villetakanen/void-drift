@@ -1,10 +1,10 @@
 ---
-title: "Spec: Camera"
-status: draft
 generated:
-  by: "codex/gpt-6"
-  at: "2026-11-19T20:46:07+00:00"
-verified: [{ by: "codex/gpt-6", at: "2026-11-19T20:46:07+00:00" }]
+  by: "claude-code/claude-fable-5-2"
+  at: "2026-12-10T12:36:14Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-10T13:02:25Z"
 ---
 
 # Camera
@@ -13,31 +13,38 @@ verified: [{ by: "codex/gpt-6", at: "2026-11-19T20:46:07+00:00" }]
 
 ### Context
 
-The camera decides which part of the arena the player sees during flight. It
+The camera decides which part of the arena the player sees. The follow camera
 keeps the ship and the star it orbits readable together, inside the part of the
 screen that controls and instruments leave free, and changes zoom in a few
-deliberate steps so the view stays calm. What the camera shows never changes the
-run.
+deliberate steps so the view stays calm. What the camera shows never changes
+the run.
 
-This is the standard camera policy, selected when the personal Speed camera
-preference is Off. [Speed camera](speed-camera/spec.md) defines the
-ship-only policy and transitions between policies. The framing and discrete-zoom
-requirements below apply to the settled standard policy; shared rendering,
-coordinate-transform and simulation-independence invariants apply to both.
+Core offers its cameras as alternatives:
+
+- The follow camera, in this spec
+- [Speed camera](speed-camera/spec.md)
+- [Target Camera](target-camera/spec.md)
+
+The framing and
+discrete-zoom requirements below apply to the follow camera; the rendering,
+coordinate-transform and simulation-independence invariants apply to every
+camera.
 
 ### Architecture
 
-- `packages/core/src/lib/physics/Camera.ts` owns framing, zoom levels, smoothing
-  and the world-to-screen transform.
-- `apps/web/src/components/FlightDeck.svelte` frames the camera every simulation
-  step from the ship and the star and hands it the active area.
+- `packages/core/src/lib/physics/Camera.ts` contains framing, zoom levels,
+  smoothing and the world-to-screen transform.
+- A camera is handed a fitting box, in logical units, to fit things into.
+  [Game screen](../game-screen/spec.md) says what the box is in the game: the
+  active area.
+- `apps/web/src/components/FlightDeck.svelte` frames the camera in use every
+  simulation step and hands it the fitting box. The follow camera takes the
+  ship, the star and the system size.
 - `packages/core/src/lib/entities/Renderer.ts` draws the world through the
   camera transform, including the background starfield.
 - `packages/mode-a/src/lib/schemas/flight.ts` (`FlightSettingsSchema.camera`)
   validates the tunable zoom step count, padding and smoothing.
-- [Game screen](../game-screen/spec.md) owns the stage and the active area;
-  this contract consumes the active area in logical units. The deck is a DOM
-  layer outside the camera transform.
+- In the game the deck is a DOM layer outside the camera transform.
 - Framing reads simulation state and writes none. Replays, scoring and physics
   are independent of the camera.
 
@@ -45,22 +52,24 @@ coordinate-transform and simulation-independence invariants apply to both.
 
 #### Framing
 
-- The camera fits the ship and the star, with padding on every side, inside the
-  active area. Rendering still covers the whole stage; world objects continue
-  behind the gutters.
-- The view centres on the midpoint between ship and star. The active area is
-  centred on the stage, so the camera centre and the stage centre coincide.
+- The follow camera fits the ship and the star, with padding on every side,
+  inside the fitting box. The view still covers the whole viewport; world
+  objects continue beyond the box.
+- The view centres on the midpoint between ship and star. The fitting box is
+  centred on the viewport, so the camera centre and the viewport centre coincide.
 - Panning toward a new centre is smooth and frame-rate independent.
-- When the ship wraps across the arena edge, framing resets immediately instead
-  of panning across the arena.
-- A wider active area, as on ultra-wide screens, shows more of the arena across
+- When the camera is told that a jump of the ship's position is a wrap, framing
+  resets immediately instead of panning across the world.
+- A wider fitting box, as on ultra-wide screens, shows more of the world across
   at the same zoom; this is accepted for every mode, scored runs included.
 
 #### Zoom levels
 
 - Zoom uses a fixed set of levels, geometrically spaced from the whole-system
-  view to a 1.6× close view. The whole-system view fits the 1200-unit-radius
-  arena, plus padding, across the shorter side of the active area.
+  view to a 1.6× close view. The whole-system view fits the system size the
+  camera is given, plus padding, across the shorter side of the fitting box. In
+  the game that size is the 1200-unit radius of the warp boundary that
+  [seeded systems](../world/systems/spec.md) uses.
 - The level count is an integer from 4 to 11, five by default; settings saved
   without it use the default.
 - Automatic framing selects the closest level at which ship and star fit with
@@ -83,13 +92,13 @@ The following rules describe the stock field. The [0.7 distant flight sky](../re
 
 ### Definition of Done
 
-- Ship and star, with padding, fit inside the active area at 4:3, 16:9 and
+- Ship and star, with padding, fit inside the fitting box at 4:3, 16:9 and
   ultra-wide stages whenever they fit at the closest permitted level; the
-  rendered view still covers the whole stage.
-- The camera centre stays at the stage centre's world position for the
-  ship–star midpoint at every stage width.
-- The whole-system view contains the full arena, with padding, inside the
-  active area.
+  rendered view still covers the whole viewport.
+- The camera centre stays at the viewport centre's world position for the
+  ship–star midpoint at every viewport width.
+- The whole-system view contains the system size the camera is given, with
+  padding, inside the fitting box.
 - Zoom uses only the configured levels, snaps in both directions, holds the
   wider level within the 8% threshold band and resets framing on a wrap.
 - Both sky presentations cover the whole stage at every zoom level and stage

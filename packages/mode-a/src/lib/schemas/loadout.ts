@@ -602,7 +602,7 @@ export function starterLoadout(chassis: Loadout["chassis"]): Loadout {
   for (let i = 0; i < packs; i++) build.hull[i] = "battery";
   return LoadoutSchema.parse(build);
 }
-export const BuildStoreSchema = z
+const BuildStoreBaseSchema = z
   .object({
     activeChassis: ShipProfileIdSchema.default("wasp"),
     fiddler: LoadoutSchema.default(() => starterLoadout("fiddler")),
@@ -612,16 +612,15 @@ export const BuildStoreSchema = z
     "fighter-mk2": LoadoutSchema.default(() => defaultLoadout("fighter-mk2")),
     corvette: LoadoutSchema,
   })
-  .strict()
-  .refine(
-    (builds) =>
-      builds.fiddler.chassis === "fiddler" &&
-      builds.wasp.chassis === "wasp" &&
-      builds.scout.chassis === "scout" &&
-      builds.fighter.chassis === "fighter" &&
-      builds["fighter-mk2"].chassis === "fighter-mk2" &&
-      builds.corvette.chassis === "corvette",
-  );
+  .strict();
+const fittingsMatchKeys = ({
+  activeChassis: _,
+  ...fittings
+}: { activeChassis: Loadout["chassis"] } & Partial<
+  Record<Loadout["chassis"], Loadout>
+>) =>
+  Object.entries(fittings).every(([key, fitting]) => fitting.chassis === key);
+export const BuildStoreSchema = BuildStoreBaseSchema.refine(fittingsMatchKeys);
 export function defaultBuilds() {
   return {
     fiddler: starterLoadout("fiddler"),
@@ -643,12 +642,56 @@ export function fittedParts(build: FlightLoadout): PartId[] {
       : [build.side, build.side, ...build.hull, ...build.aft];
   return ids.filter((id): id is PartId => id !== null);
 }
+/** Construct the player boundary independently of the broad simulation catalog. */
+export function createPlayerRoster(release: "shipped" | "mk2") {
+  const ids = ShipProfileIdSchema.options.filter(
+    (id) => release === "shipped" || id !== "fighter",
+  );
+  const PlayerIdSchema = ShipProfileIdSchema.refine((id) => ids.includes(id));
+  const PlayerLoadoutSchema = LoadoutSchema.refine((build) =>
+    ids.includes(build.chassis),
+  );
+  const CandidateBuildStoreSchema = BuildStoreBaseSchema.omit({ fighter: true })
+    .extend({ activeChassis: PlayerIdSchema.default("wasp") })
+    .refine(fittingsMatchKeys);
+  const isMember = (id: Loadout["chassis"]) => ids.includes(id);
+  const chassisClass = (id: Loadout["chassis"]) =>
+    !isMember(id)
+      ? undefined
+      : release === "mk2" && id === "fighter-mk2"
+        ? ("scored" as const)
+        : CHASSIS[id].releaseClass;
+  return {
+    release,
+    ids,
+    PlayerIdSchema,
+    PlayerLoadoutSchema,
+    BuildStoreSchema:
+      release === "shipped" ? BuildStoreSchema : CandidateBuildStoreSchema,
+    defaultBuildStore: () => {
+      const builds = defaultBuildStore();
+      if (release === "shipped") return builds;
+      const { fighter: _, ...candidate } = builds;
+      return candidate;
+    },
+    isMember,
+    chassisClass,
+    canLaunch: (build: Loadout, playgroundOn: boolean) =>
+      isMember(build.chassis) &&
+      (playgroundOn ||
+        (chassisClass(build.chassis) === "scored" &&
+          fittedParts(build).every(
+            (id) => PARTS[id].releaseClass === "scored",
+          ))),
+  };
+}
+
+/** Static client policy; changing it is a release operation, not a setting. */
+export const PLAYER_ROSTER = createPlayerRoster("shipped");
+
 /** Whether this complete fitting uses only catalog entries eligible for scored play. */
 export function isScoredEligible(build: Loadout): boolean {
-  return (
-    CHASSIS[build.chassis].releaseClass === "scored" &&
-    fittedParts(build).every((id) => PARTS[id].releaseClass === "scored")
-  );
+  return PLAYER_ROSTER.canLaunch(build, false);
 }
 export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
   const chassis = flightChassis(build);
