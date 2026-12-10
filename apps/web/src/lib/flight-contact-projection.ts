@@ -5,6 +5,14 @@ export interface FlightContactProjectionInput {
   active: { x: number; y: number; width: number; height: number };
 }
 
+/** Radius of the arrow circle in CSS pixels. */
+export function flightContactArrowRadius({
+  width,
+  height,
+}: FlightContactProjectionInput["active"]) {
+  return Math.min(width, height) / 2 - 22;
+}
+
 /** Read-only screen-space placement for the flight contact arrow circle. */
 export function projectFlightContact({
   projectedX,
@@ -14,7 +22,7 @@ export function projectFlightContact({
 }: FlightContactProjectionInput) {
   const cx = active.x + active.width / 2;
   const cy = active.y + active.height / 2;
-  const radius = Math.min(active.width, active.height) / 2 - 22;
+  const radius = flightContactArrowRadius(active);
   const dx = projectedX - cx;
   const dy = projectedY - cy;
   const squared = dx * dx + dy * dy;

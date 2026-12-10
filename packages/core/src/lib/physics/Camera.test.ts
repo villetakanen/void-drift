@@ -4,6 +4,7 @@ import { CAMERA_ARENA_RADIUS, CAMERA_MIN_FIT, Camera } from "./Camera";
 const HEIGHT = 1080;
 const PADDING = 160;
 const STAR = { x: 960, y: 540 };
+const FLIGHT_FRAMING = { radius: 400 };
 // Stage ratios with an active area inset by side and edge gutters.
 const STAGES = [
   { name: "4:3", width: (HEIGHT * 4) / 3 },
@@ -33,6 +34,14 @@ function activeBox(c: Camera) {
     top,
     right: left + c.activeWidth,
     bottom: top + c.activeHeight,
+  };
+}
+
+function screenDisplacement(camera: Camera, x: number, y: number) {
+  const p = camera.worldToScreen(x, y);
+  return {
+    x: p.x - camera.viewportWidth / 2,
+    y: p.y - camera.viewportHeight / 2,
   };
 }
 
@@ -176,14 +185,17 @@ it("contains the body through reversals, wraps, resizing and both policy transit
     };
     c.frame(x, y, STAR.x, STAR.y, PADDING, 4, true);
     const before = { x: c.pos.x, y: c.pos.y, zoom: c.zoom };
-    c.frameSpeed(x, y, 300, -300, radius);
+    c.frameSpeed(x, y, 300, -300, radius, false, null, FLIGHT_FRAMING);
     expect({ x: c.pos.x, y: c.pos.y, zoom: c.zoom }).toEqual(before);
     for (let i = 0; i < 600; i++) {
       const vx = i < 150 ? 1800 : -1800;
       x += vx / 60;
       const wrap = Math.abs(x - STAR.x) > CAMERA_ARENA_RADIUS;
       if (wrap) x = STAR.x - Math.sign(x - STAR.x) * (CAMERA_ARENA_RADIUS - 1);
-      c.frameSpeed(x, y, vx, -20, radius, wrap);
+      c.frameSpeed(x, y, vx, -20, radius, false, null, {
+        ...FLIGHT_FRAMING,
+        wrapped: wrap,
+      });
       c.update(1 / 60);
       inside();
       if (i === 200) {
@@ -345,18 +357,82 @@ it("freezes qualification without simulation updates and clears it on resize or 
   expect(camera.zoom / widest).toBeCloseTo(2, 10);
 });
 
-it("reset and wrap snap to the resulting demand and position with fresh inward eligibility", () => {
+it("resets immediately to the resulting demand and resting placement with fresh eligibility", () => {
   const { camera, widest } = wideSpeedCamera();
-  advanceSpeed(camera, 1.49);
-  camera.frameSpeed(-200, -300, 1e6, 0, 40, true);
+  advanceSpeed(camera, 1.49, 300);
   expect(camera.zoom).toBe(widest);
-  const p = camera.worldToScreen(-200, -300);
-  expect(p.x).toBeCloseTo(camera.viewportWidth / 2, 10);
-  expect(p.y).toBeCloseTo(camera.viewportHeight / 2, 10);
-  camera.frameSpeed(-200, -300, 0, 0, 40);
+  camera.frameSpeed(-200, -300, 0, 350, 40, true, null, FLIGHT_FRAMING);
+  const resetZoom = camera.zoom;
+  expect(resetZoom / widest).toBeCloseTo(Math.SQRT2, 10);
+  const p = screenDisplacement(camera, -200, -300);
+  expect(p.x).toBeCloseTo(0, 10);
+  expect(p.y).toBeCloseTo((-FLIGHT_FRAMING.radius * 350) / 2400, 10);
+  camera.frameSpeed(-200, 50, 0, 350, 40, false, null, FLIGHT_FRAMING);
+  camera.update(1);
+  expect(screenDisplacement(camera, -200, 50)).toEqual(p);
+  camera.frameSpeed(-200, 497, 0, 300, 40, false, null, FLIGHT_FRAMING);
   camera.update(1.49);
-  expect(camera.zoom).toBe(widest);
+  expect(camera.zoom).toBe(resetZoom);
   camera.update(0.01);
+  expect(camera.zoom / widest).toBeCloseTo(2, 10);
+});
+
+it("rebases a high-speed wrap without advancing pan or outward zoom", () => {
+  const camera = stageCamera(STAGES[1]);
+  camera.frameSpeed(2120, 540, 0, 0, 40, true, null, FLIGHT_FRAMING);
+  camera.frameSpeed(2140, 555, 720, 540, 40, false, null, FLIGHT_FRAMING);
+  camera.update(1 / 36);
+  const before = camera.worldToScreen(2140, 555);
+  const zoom = camera.zoom;
+  const wrapped = { ...FLIGHT_FRAMING, wrapped: true };
+  camera.frameSpeed(-220, 525, 720, 540, 40, false, null, wrapped);
+  for (const dt of [0, 1 / 36]) {
+    camera.update(dt);
+    const after = camera.worldToScreen(-220, 525);
+    expect(after.x).toBeCloseTo(before.x, 10);
+    expect(after.y).toBeCloseTo(before.y, 10);
+    expect(camera.zoom).toBe(zoom);
+  }
+  camera.frameSpeed(-200, 540, 720, 540, 40, false, null, FLIGHT_FRAMING);
+  camera.update(1 / 36);
+  expect(camera.zoom).toBeLessThan(zoom);
+  const resumed = camera.worldToScreen(-200, 540);
+  expect(Math.hypot(resumed.x - before.x, resumed.y - before.y)).toBeLessThan(
+    25 * zoom,
+  );
+});
+
+it("carries inward eligibility across a wrap and cuts after the remaining time", () => {
+  const { camera, widest } = wideSpeedCamera();
+  camera.frameSpeed(1782, 540, 600, 0, 40, true, null, FLIGHT_FRAMING);
+  camera.frameSpeed(2137, 540, 300, 0, 40, false, null, FLIGHT_FRAMING);
+  camera.update(71 / 60);
+  const wrapped = { ...FLIGHT_FRAMING, wrapped: true };
+  camera.frameSpeed(-220, 540, 300, 0, 40, false, null, wrapped);
+  camera.update(1 / 60);
+  camera.frameSpeed(-133, 540, 300, 0, 40, false, null, FLIGHT_FRAMING);
+  camera.update(0.29);
+  expect(camera.zoom).toBe(widest);
+  camera.frameSpeed(-130, 540, 300, 0, 40, false, null, FLIGHT_FRAMING);
+  camera.update(0.01);
+  expect(camera.zoom / widest).toBeCloseTo(2, 10);
+});
+
+it("cancels a pending cut if the ship actually accelerates while wrapping", () => {
+  const { camera, widest } = wideSpeedCamera();
+  camera.frameSpeed(1780, 540, 600, 0, 40, true, null, FLIGHT_FRAMING);
+  camera.frameSpeed(2140, 540, 300, 0, 40, false, null, FLIGHT_FRAMING);
+  camera.update(1.2);
+  camera.frameSpeed(-220, 540, 600, 0, 40, false, null, {
+    ...FLIGHT_FRAMING,
+    wrapped: true,
+  });
+  camera.update(1 / 60);
+  camera.frameSpeed(-130, 540, 300, 0, 40, false, null, FLIGHT_FRAMING);
+  camera.update(0.3);
+  expect(camera.zoom).toBe(widest);
+  camera.frameSpeed(230, 540, 300, 0, 40, false, null, FLIGHT_FRAMING);
+  camera.update(1.2);
   expect(camera.zoom / widest).toBeCloseTo(2, 10);
 });
 
@@ -421,39 +497,26 @@ it("entering speed framing from a wider standard view holds the transform before
   expect(camera.zoom).toBe(widest);
 });
 
-it("allows visible travel and slowly recentres a stopped ship", () => {
-  const { camera, widest } = wideSpeedCamera();
-  const centre = { x: camera.pos.x, y: camera.pos.y };
-  const x = 460 + (camera.activeWidth * 0.25) / widest;
-  const y = 540 + (camera.activeHeight * 0.2) / widest;
-  camera.frameSpeed(x, y, 1e6, 0, 40);
-  camera.update(1 / 60);
-  expect(camera.pos.x).toBeGreaterThan(centre.x);
-  expect(camera.pos.x - centre.x).toBeLessThan((x - centre.x) / 10);
-  expect(camera.pos.y).toBeGreaterThan(centre.y);
-  expect(camera.pos.y - centre.y).toBeLessThan((y - centre.y) / 10);
-  const stopped = camera.worldToScreen(x, y);
-  expect(stopped.x).toBeGreaterThan(camera.viewportWidth / 2);
-  expect(stopped.y).toBeGreaterThan(camera.viewportHeight / 2);
-  // Stopping can qualify inward cuts, with slow centring independent of them.
-  let previous = stopped;
+it("brakes from behind the centre and settles at the exact centre through inward cuts", () => {
+  const camera = stageCamera(STAGES[1]);
+  camera.frameSpeed(460, 540, 600, 0, 40, true, null, FLIGHT_FRAMING);
+  const widest = camera.zoom;
+  const resting = screenDisplacement(camera, 460, 540);
+  camera.frameSpeed(460, 540, 0, 0, 40, false, null, FLIGHT_FRAMING);
+  camera.update(1);
+  let previous = screenDisplacement(camera, 460, 540);
+  expect(previous.x).toBeGreaterThan(resting.x);
+  expect(previous.x).toBeLessThan(resting.x / 2);
+  expect(camera.zoom).toBe(widest);
   for (let i = 0; i < 60; i++) {
-    camera.frameSpeed(x, y, 0, 0, 40);
-    camera.update(1);
-    const p = camera.worldToScreen(x, y);
-    expect(p.x).toBeLessThanOrEqual(previous.x + 1e-8);
-    expect(p.y).toBeLessThanOrEqual(previous.y + 1e-8);
-    expect(p.x).toBeGreaterThanOrEqual(camera.viewportWidth / 2 - 1e-8);
-    expect(p.y).toBeGreaterThanOrEqual(camera.viewportHeight / 2 - 1e-8);
-    if (i === 0)
-      expect(p.x - camera.viewportWidth / 2).toBeGreaterThan(
-        (stopped.x - camera.viewportWidth / 2) / 2,
-      );
+    camera.update(0.5);
+    const p = screenDisplacement(camera, 460, 540);
+    expect(p.x).toBeGreaterThanOrEqual(previous.x);
+    expect(p.x).toBeLessThanOrEqual(0);
     previous = p;
   }
   expect(camera.zoom / widest).toBeCloseTo(8, 10);
-  expect(previous.x - camera.viewportWidth / 2).toBeLessThan(1);
-  expect(previous.y - camera.viewportHeight / 2).toBeLessThan(1);
+  expect(previous).toEqual({ x: 0, y: 0 });
 });
 
 it("outward zoom starts gently, accelerates, then eases out without overshoot", () => {
@@ -500,35 +563,134 @@ it("outward retargeting cannot creep inward, and reset clears its previous respo
   expect(camera.zoom).toBe(fresh.zoom);
 });
 
-it("lets a coasting ship leave centre, then recentres at propulsion and arrival speeds", () => {
-  for (const velocity of [
-    { x: 600, y: 0 },
-    { x: -240, y: -320 },
+it("widens as a ship accelerates across the centre and settles behind it", () => {
+  const camera = stageCamera(STAGES[1]);
+  let x = 460;
+  camera.frameSpeed(x, 540, 0, 0, 40, true, null, FLIGHT_FRAMING);
+  const close = camera.zoom;
+  let peak = 0;
+  for (let tick = 1; tick <= 30 * 60; tick++) {
+    const speed = Math.min(tick * 20, 600);
+    x += speed / 60;
+    const previousZoom = camera.zoom;
+    camera.frameSpeed(x, 540, speed, 0, 40, false, null, FLIGHT_FRAMING);
+    camera.update(1 / 60);
+    expect(camera.zoom).toBeLessThanOrEqual(previousZoom);
+    peak = Math.max(peak, screenDisplacement(camera, x, 540).x);
+  }
+  expect(peak).toBeGreaterThan(FLIGHT_FRAMING.radius / 4);
+  expect(camera.zoom).toBeLessThan(close);
+  expect(camera.zoom).toBeCloseTo(camera.speedWidestZoom, 10);
+  expect(screenDisplacement(camera, x, 540).x).toBeCloseTo(
+    -FLIGHT_FRAMING.radius / 4,
+    10,
+  );
+
+  // An abrupt reversal traverses the centre and settles on the other side.
+  for (let tick = 0; tick < 30 * 60; tick++) {
+    x -= 10;
+    camera.frameSpeed(x, 540, -600, 0, 40, false, null, FLIGHT_FRAMING);
+    camera.update(1 / 60);
+    expect(contains(camera, { x, y: 540, radius: 40 })).toBe(true);
+  }
+  expect(screenDisplacement(camera, x, 540).x).toBeCloseTo(
+    FLIGHT_FRAMING.radius / 4,
+    10,
+  );
+});
+
+it("settles at the velocity-dependent screen offset in every direction and at different scales", () => {
+  for (const [vx, vy, expectedX, expectedY, expectedLabel] of [
+    [60, 80, -10, -40 / 3, 8],
+    [200, 0, -100 / 3, 0, 4],
+    [-180, -240, 30, 40, 2],
+    [600, 0, -100, 0, 1],
+    [360, -480, -60, 80, 1],
+    [0, 900, 0, -100, 1],
   ]) {
-    const runs = [];
-    for (const hz of [30, 144]) {
+    const runs = [30, 144].map((hz) => {
       const { camera } = wideSpeedCamera();
-      camera.frameSpeed(460, 540, velocity.x, velocity.y, 40, true);
-      let peak = 0;
-      for (let i = 1; i <= 20 * hz; i++) {
-        const x = 460 + (velocity.x * i) / hz;
-        const y = 540 + (velocity.y * i) / hz;
-        camera.frameSpeed(x, y, velocity.x, velocity.y, 40);
+      let midpoint = { x: 0, y: 0 };
+      for (let tick = 1; tick <= 30 * hz; tick++) {
+        const x = 460 + (vx * tick) / hz;
+        const y = 540 + (vy * tick) / hz;
+        camera.frameSpeed(x, y, vx, vy, 40, false, null, FLIGHT_FRAMING);
         camera.update(1 / hz);
-        const p = camera.worldToScreen(x, y);
-        const distance = Math.hypot(
-          p.x - camera.viewportWidth / 2,
-          p.y - camera.viewportHeight / 2,
-        );
-        peak = Math.max(peak, distance);
-        if (i === 20 * hz) expect(distance).toBeLessThan(1e-8);
+        if (tick === 6 * hz) midpoint = screenDisplacement(camera, x, y);
       }
-      expect(peak).toBeGreaterThan(camera.activeHeight * 0.05);
-      runs.push({ peak, x: camera.pos.x, y: camera.pos.y });
-    }
-    expect(runs[0].peak).toBeCloseTo(runs[1].peak, 1);
+      const settled = screenDisplacement(camera, 460 + 30 * vx, 540 + 30 * vy);
+      expect(settled.x).toBeCloseTo(expectedX, 10);
+      expect(settled.y).toBeCloseTo(expectedY, 10);
+      expect(camera.speedZoomMode).toBe(expectedLabel);
+      return midpoint;
+    });
     expect(runs[0].x).toBeCloseTo(runs[1].x, 8);
     expect(runs[0].y).toBeCloseTo(runs[1].y, 8);
+  }
+});
+
+it("keeps the resting offset through an inward cut with unchanged velocity", () => {
+  const camera = stageCamera(STAGES[1]);
+  // Start at the 2x resting position, then widen to 1x without moving the ship on screen.
+  camera.frameSpeed(460, 540, 300, 0, 40, true, null, FLIGHT_FRAMING);
+  const resting = screenDisplacement(camera, 460, 540);
+  camera.zoom = camera.speedWidestZoom;
+  camera.pos.x = 460 - resting.x / camera.zoom;
+  for (let tick = 1; tick <= 90; tick++) {
+    const x = 460 + 5 * tick;
+    camera.frameSpeed(x, 540, 300, 0, 40, false, null, FLIGHT_FRAMING);
+    camera.update(1 / 60);
+    expect(screenDisplacement(camera, x, 540)).toEqual(resting);
+  }
+  expect(camera.speedZoomMode).toBe(2);
+});
+
+it.each([
+  [100, 1],
+  [100, -1],
+  [200, 1],
+  [200, -1],
+  [300, 1],
+  [300, -1],
+])("pans inward smoothly at %i u/s (turn %i)", (speed, direction) => {
+  const camera = stageCamera(STAGES[1]);
+  const orbitRadius = 800;
+  const period = (2 * Math.PI * orbitRadius) / speed;
+  const steps = Math.ceil(period * 60);
+  const dt = period / steps;
+  camera.frameSpeed(
+    STAR.x + orbitRadius,
+    STAR.y,
+    0,
+    direction * speed,
+    40,
+    true,
+    null,
+    FLIGHT_FRAMING,
+  );
+  let previous = screenDisplacement(camera, STAR.x + orbitRadius, STAR.y);
+  for (let tick = 1; tick <= 2 * steps; tick++) {
+    const angle = (2 * Math.PI * tick * direction) / steps;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const x = STAR.x + orbitRadius * cos;
+    const y = STAR.y + orbitRadius * sin;
+    camera.frameSpeed(
+      x,
+      y,
+      -direction * speed * sin,
+      direction * speed * cos,
+      40,
+      false,
+      null,
+      FLIGHT_FRAMING,
+    );
+    camera.update(dt);
+    const p = screenDisplacement(camera, x, y);
+    expect(Math.hypot(p.x - previous.x, p.y - previous.y)).toBeLessThan(5);
+    // On the settled orbit the ship sits farther out than the view centre.
+    if (tick > steps) expect(p.x * cos + p.y * sin).toBeGreaterThan(0);
+    previous = p;
   }
 });
 

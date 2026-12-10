@@ -41,7 +41,10 @@ import { HabitableMaterials } from "../lib/assets/habitable-materials";
 import { planetAppearances } from "../lib/assets/planet-appearances";
 import { createPracticeVenus } from "../lib/assets/practice-venus";
 import { createOuterMercurialMaterial } from "../lib/assets/rock-planets/authored-materials";
-import { projectFlightContact } from "../lib/flight-contact-projection";
+import {
+  flightContactArrowRadius,
+  projectFlightContact,
+} from "../lib/flight-contact-projection";
 import {
   type FlightContactCue,
   projectFlightContacts,
@@ -223,6 +226,11 @@ let accumulator = 0;
 let narrow = $state(false);
 let viewport: HTMLElement;
 let screen = $state(fitGameScreen(1920, 1080));
+const arrowCircleRadius = $derived(
+  screen.scale > 0
+    ? Math.max(0, flightContactArrowRadius(screen.active.css)) / screen.scale
+    : 0,
+);
 // Every flight mode uses the adaptive stage; only the title landing does not.
 const adaptive = $derived(!landing);
 let sceneOpacity = $state(1);
@@ -303,7 +311,7 @@ function reset(start = false, previousSeed?: number) {
   paused = start && (narrow || document.hidden);
   if (paused) reportFlightEvent("paused", mode, chosen);
   // A new run enters the star system: the speed camera shows star and ship.
-  frameCamera(true, $settings.speedCamera, true);
+  frameCamera({ snap: true, entrance: true });
   sync();
 }
 function refreshPlanetAppearances() {
@@ -315,11 +323,17 @@ function refreshPlanetAppearances() {
     cradle: mode === "practice" ? practiceCradle : undefined,
   });
 }
-function frameCamera(
+function frameCamera({
   snap = false,
   speedCamera = $settings.speedCamera,
   entrance = false,
-) {
+  wrapped = false,
+}: {
+  snap?: boolean;
+  speedCamera?: boolean;
+  entrance?: boolean;
+  wrapped?: boolean;
+} = {}) {
   if (!camera || !simulation) return;
   const ship = simulation.ship;
   if (!landing && speedCamera) {
@@ -332,6 +346,7 @@ function frameCamera(
       ship.radius,
       snap,
       entrance ? { x: star.pos.x, y: star.pos.y, radius: star.radius } : null,
+      { radius: arrowCircleRadius, wrapped },
     );
     return;
   }
@@ -343,7 +358,7 @@ function frameCamera(
     540,
     c.padding,
     c.smoothing,
-    snap,
+    snap || wrapped,
     c.zoomSteps,
     null,
   );
@@ -484,7 +499,7 @@ function advance(state: FlightTickInput) {
   flightFx.captureFission(simulation);
   if (pendingWeaponsShift && !simulation.canToggleWeapons)
     pendingWeaponsShift = undefined;
-  frameCamera(before !== simulation.wraps);
+  frameCamera({ wrapped: before !== simulation.wraps });
   camera.update(STEP);
 }
 /* The completed ranked run as its score record, without initials. */
@@ -619,7 +634,7 @@ onMount(() => {
     fitStage();
     narrow = screen.narrow;
     if (narrow) suspend();
-    frameCamera(false, camera.speedFraming);
+    frameCamera({ speedCamera: camera.speedFraming });
   };
   const resize = new ResizeObserver(measure);
   resize.observe(stage);

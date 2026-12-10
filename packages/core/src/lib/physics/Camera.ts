@@ -12,9 +12,12 @@ const SPEED_CAMERA = {
   widestCssPerUnit: 0.5,
   wideSpeed: 400,
   closeSpeed: 100,
+  fullOffsetSpeed: 600,
+  offsetRadiusFraction: 0.25,
   clearance: 16,
   centreRate: 0.5,
   velocityMatchRate: 1.5,
+  turnLookAheadSeconds: 3,
   settlePixels: 0.05,
   widenRate: 8,
   standardTightenRate: 2,
@@ -46,10 +49,14 @@ export class Camera {
   public cssScale = 1;
   public speedFraming = false;
   private returning = false;
-  // Ship displacement from the view centre, in logical screen units.
+  // View centre displacement from the ship, in logical screen units.
   private speedPan = new Vec2(0, 0);
+  private restingPan = new Vec2(0, 0);
+  private flightPan = false;
+  private wrapped = false;
   private panVelocity = new Vec2(0, 0);
   private previousPanSubject = new Vec2(0, 0);
+  private previousTravelDirection = new Vec2(0, 0);
   private widenFilterZoom: number | null = null;
   private lastSpeed: number | null = null;
   private accelerating = false;
@@ -147,6 +154,7 @@ export class Camera {
     this.entranceSeconds = null;
     this.widenFilterZoom = null;
     this.lastSpeed = null;
+    this.previousPanSubject.set(shipX, shipY);
     const previous = { x: this.pos.x, y: this.pos.y, zoom: this.zoom };
     if (this.speedFraming) this.returning = !snap;
     this.speedFraming = false;
@@ -202,6 +210,9 @@ export class Camera {
    * `entrance` is the star on a new run: the first view then contains both
    * the star and the ship. If it is wider than 1x, it cuts to 1x after a
    * fixed hold of active time, whatever the speed does.
+   * `framing.radius` is the arrow circle radius in logical screen units.
+   * `framing.wrapped` retains the last on-screen placement and scale, whereas
+   * `snap` is a reset that discards placement, pan and zoom history.
    */
   frameSpeed(
     x: number,
@@ -211,8 +222,16 @@ export class Camera {
     radius: number,
     snap = false,
     entrance: { x: number; y: number; radius: number } | null = null,
+    framing?: { radius: number; wrapped?: boolean },
   ) {
     const entering = !this.speedFraming;
+    if (!snap && framing?.wrapped) {
+      const previous = this.subject ?? this.previousPanSubject;
+      this.speedPan.set(
+        (this.pos.x + this.offset.x - previous.x) * this.zoom,
+        (this.pos.y + this.offset.y - previous.y) * this.zoom,
+      );
+    }
     if (entering || snap) {
       this.resetSpeedEligibility();
       this.entranceSeconds = null;
@@ -220,11 +239,18 @@ export class Camera {
       this.lastSpeed = null;
       this.panVelocity.set(0, 0);
       this.previousPanSubject.set(x, y);
+      this.previousTravelDirection.set(0, 0);
     }
     this.speedFraming = true;
     this.returning = false;
     this.subject = { x, y, radius };
+    this.flightPan = framing !== undefined;
+    this.wrapped = !snap && (framing?.wrapped ?? false);
     const speed = Math.hypot(velocityX, velocityY);
+    const panFactor =
+      ((framing?.radius ?? 0) * SPEED_CAMERA.offsetRadiusFraction) /
+      Math.max(speed, SPEED_CAMERA.fullOffsetSpeed);
+    this.restingPan.set(velocityX * panFactor, velocityY * panFactor);
     this.accelerating = this.lastSpeed !== null && speed > this.lastSpeed;
     if (this.accelerating) this.resetSpeedEligibility();
     this.lastSpeed = speed;
@@ -239,6 +265,12 @@ export class Camera {
     // Equal speed bands halve desired magnification: 8x through 100u/s,
     // 4x at 200u/s, 2x at 300u/s and 1x at 400u/s. Demand stays continuous.
     this.targetZoom = this.speedWidestZoom * 8 ** (1 - influence);
+    if (this.wrapped) {
+      this.previousPanSubject.set(x, y);
+      this.previousTravelDirection.set(0, 0);
+      this.placeSpeedCamera();
+      return;
+    }
     if (snap && entrance) {
       // Centre the bounding box of both bodies and fit it within the safe area.
       const left = Math.min(x - radius, entrance.x - entrance.radius);
@@ -259,8 +291,11 @@ export class Camera {
         (top + bottom) / 2 - this.offset.y,
       );
     } else if (snap) {
-      this.zoom = this.targetZoom;
-      this.pos.set(x - this.offset.x, y - this.offset.y);
+      this.zoom = Math.min(this.targetZoom, this.shipFitZoom());
+      this.speedPan.set(this.restingPan.x, this.restingPan.y);
+      if (this.flightPan) this.panVelocity.set(velocityX, velocityY);
+      this.placeSpeedCamera();
+      return;
     }
     // Preserve the current transform until the next simulation-time update.
     // Containment measures displacement for motion matching and anchored zoom.
@@ -285,12 +320,16 @@ export class Camera {
     const clearance = Math.min(SPEED_CAMERA.clearance, shortSide / 4);
     return (shortSide / 2 - clearance) / Math.max(this.subject.radius, 1);
   }
-  private updateSpeedZoom(dt: number) {
+  private updateSpeedZoom(dt: number, holdScale = false) {
     if (this.entranceSeconds !== null) {
       // Speed always permits 1x, so the entrance hold is fixed: neither
       // acceleration nor speed demand delays or redirects the cut.
       this.entranceSeconds += dt;
-      if (this.entranceSeconds + 1e-9 < SPEED_CAMERA.inwardHoldSeconds) return;
+      if (
+        holdScale ||
+        this.entranceSeconds + 1e-9 < SPEED_CAMERA.inwardHoldSeconds
+      )
+        return;
       this.entranceSeconds = null;
       this.zoom = Math.max(this.zoom, this.speedWidestZoom);
       this.resetSpeedEligibility();
@@ -298,6 +337,7 @@ export class Camera {
     }
     if (this.targetZoom < this.zoom) {
       this.resetSpeedEligibility();
+      if (holdScale) return;
       // Two equal-rate filters give a critically damped step response: zero
       // initial slope, then acceleration and a gentle settle. Integrate exactly
       // for simulation-time equivalence; retarget within the outward interval.
@@ -336,7 +376,10 @@ export class Camera {
       this.inwardCandidate = candidate;
     }
     this.inwardSeconds += dt;
-    if (this.inwardSeconds + 1e-9 >= SPEED_CAMERA.inwardHoldSeconds) {
+    if (
+      !holdScale &&
+      this.inwardSeconds + 1e-9 >= SPEED_CAMERA.inwardHoldSeconds
+    ) {
       this.zoom = candidate;
       this.resetSpeedEligibility();
     }
@@ -369,10 +412,11 @@ export class Camera {
       );
     }
   }
-  /** Exact coupled velocity matching and centring for one constant-motion step. */
+  /** Exact coupled velocity matching and easing toward the resting pan for one step. */
   private followAxis(
     displacement: number,
     movement: number,
+    resting: number,
     axis: "x" | "y",
     dt: number,
   ) {
@@ -394,29 +438,70 @@ export class Camera {
         : (velocityDecay - centreDecay) / rateDifference;
     // frameSpeed receives the position AFTER the simulation step. Recover its
     // starting displacement, then integrate both responses over that step.
-    const result =
-      (displacement + movement * this.zoom) * centreDecay +
+    const residual =
+      (displacement + movement * this.zoom - resting) * centreDecay +
       relativeVelocity * this.zoom * response;
     this.panVelocity[axis] = velocity + relativeVelocity * velocityDecay;
-    return Math.abs(result) < SPEED_CAMERA.settlePixels &&
-      Math.abs(relativeVelocity) * this.zoom * dt < SPEED_CAMERA.settlePixels
-      ? 0
-      : result;
+    const remainingTravel =
+      Math.abs(relativeVelocity) *
+      this.zoom *
+      (this.flightPan ? 1 / SPEED_CAMERA.velocityMatchRate : dt);
+    return Math.abs(residual) < SPEED_CAMERA.settlePixels &&
+      remainingTravel < SPEED_CAMERA.settlePixels
+      ? resting
+      : resting + residual;
+  }
+  /** Track a sustained turn and return the lead angle for the eased pan. */
+  private trackSpeedPanTurn(x: number, y: number, dt: number) {
+    const previous = this.previousTravelDirection;
+    const dot = previous.x * x + previous.y * y;
+    const cross = previous.x * y - previous.y * x;
+    previous.set(x, y);
+    // A stop or abrupt reversal starts a fresh direction instead of steering sideways.
+    if (dot <= 0) return 0;
+    // Ignore roundoff in successive positions along the same straight line.
+    if (Math.abs(cross) <= dot * dt * 1e-6) return 0;
+    const turn = Math.atan2(cross, dot);
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    // Keep motion matching aligned with the ship as its travel direction rotates.
+    const { x: trackedX, y: trackedY } = this.panVelocity;
+    this.panVelocity.set(
+      trackedX * cos - trackedY * sin,
+      trackedX * sin + trackedY * cos,
+    );
+    const lead = (turn / dt) * SPEED_CAMERA.turnLookAheadSeconds;
+    return Math.max(-Math.PI / 2, Math.min(Math.PI / 2, lead));
   }
   update(dt: number) {
     if (this.speedFraming) {
       if (dt <= 0 || !this.subject) return;
+      if (this.wrapped) {
+        // The wrap is an active step for eligibility, with pan and scale held.
+        this.updateSpeedZoom(dt, true);
+        this.wrapped = false;
+        return;
+      }
       // Use actual unwrapped travel for pan; world velocity still selects zoom.
       // Reset/wrap set the baseline directly, so neither invents camera speed.
+      const movementX = this.subject.x - this.previousPanSubject.x;
+      const movementY = this.subject.y - this.previousPanSubject.y;
+      const turn = this.flightPan
+        ? this.trackSpeedPanTurn(movementX, movementY, dt)
+        : 0;
+      const cos = Math.cos(turn);
+      const sin = Math.sin(turn);
       this.speedPan.x = this.followAxis(
         this.speedPan.x,
-        this.subject.x - this.previousPanSubject.x,
+        movementX,
+        this.restingPan.x * cos - this.restingPan.y * sin,
         "x",
         dt,
       );
       this.speedPan.y = this.followAxis(
         this.speedPan.y,
-        this.subject.y - this.previousPanSubject.y,
+        movementY,
+        this.restingPan.x * sin + this.restingPan.y * cos,
         "y",
         dt,
       );

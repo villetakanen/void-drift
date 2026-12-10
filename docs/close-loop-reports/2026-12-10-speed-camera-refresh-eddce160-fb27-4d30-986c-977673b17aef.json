@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "eddce160-fb27-4d30-986c-977673b17aef",
+  "recorded_at": "2026-12-10T16:23:00.017198+00:00",
+  "loop": "Task 0014 Speed Camera Refresh in first-mate mode",
+  "worked": [
+    "Using the verified task and specs on origin/dev gave the Core and web assignments a common baseline. Agreeing on the camera input before delegation let those assignments proceed independently.",
+    "The independent review found a wrap could mask real acceleration and that the camera could look outside a turn. Focused simulations exposed the same pan issue at slower speeds and led to regression coverage in both turn directions.",
+    "On the completed changes, I observed lint, type checks and 952 unit tests pass. Seven targeted Chromium tests passed against the web integration before the final slow-orbit correction."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The checkout opened on main, while the verified task and current camera specifications were on origin/dev.",
+      "effect": "I had to establish a branch from origin/dev before coordinating the implementation.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "The first browser command passed the project filter in a form Playwright interpreted as multiple project names. After correcting that, the sandbox prevented browser download and local preview startup.",
+      "effect": "The browser checks needed a corrected command, a temporary Chromium cache and approved runs for the download and preview.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The first wrap implementation retained the inward timer without sampling actual velocity. The initial pan change looked outside a steady orbit.",
+      "effect": "Both behaviors needed follow-up changes. The orbit correction needed another pass after the slower cases were checked.",
+      "interpretation": "In the tested cases, skipping the wrap tick lost real acceleration information, and keeping motion matching in fixed axes let its tracked direction lag behind a turn."
+    }
+  ]
+}
