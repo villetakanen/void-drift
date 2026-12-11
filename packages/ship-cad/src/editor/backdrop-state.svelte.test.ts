@@ -91,17 +91,24 @@ describe("BackdropState", () => {
     expect(state.source).toBe("upload");
   });
 
-  it("releases replaced and pending uploads on a preset choice", async () => {
+  it("restores the earlier sketch after Scout supersedes a pending upload", async () => {
     const { state, released } = setup({ "a.png": [10, 10], "b.png": [20, 20] });
     await state.choose(file("a.png", "image/png"));
     state.reference = "over";
+    state.referenceZoom = 200;
+    const sketch = state.image;
     const pending = state.choose(file("b.png", "image/png"));
     state.selectSource("scout");
     await pending;
     expect(state.source).toBe("scout");
+    expect(released).toEqual(["blob:b.png"]);
+    state.selectSource("upload");
+    expect(state.source).toBe("upload");
+    expect(state.image).toEqual(sketch);
     expect(state.reference).toBe("over");
-    expect(state.image).toBeNull();
-    expect(released).toEqual(["blob:a.png", "blob:b.png"]);
+    expect(state.referenceZoom).toBe(200);
+    state.dispose();
+    expect(released).toEqual(["blob:b.png", "blob:a.png"]);
   });
 
   it("places even the initially selected preset under when selected from off", () => {
@@ -110,11 +117,20 @@ describe("BackdropState", () => {
     expect(state.reference).toBe("under");
   });
 
-  it("releases the image URL on dispose", async () => {
-    const { state, released } = setup({ "a.png": [10, 10] });
+  it("releases each retained sketch once on replacement or disposal from a preset", async () => {
+    const { state, released } = setup({ "a.png": [10, 10], "b.png": [20, 20] });
     await state.choose(file("a.png", "image/png"));
-    state.dispose();
+    state.selectSource("scout");
+    expect(released).toEqual([]);
+    await state.choose(file("b.png", "image/png"));
+    expect(state.source).toBe("upload");
+    expect(state.image?.url).toBe("blob:b.png");
     expect(released).toEqual(["blob:a.png"]);
+    state.selectSource("scout");
+    expect(released).toEqual(["blob:a.png"]);
+    state.dispose();
+    state.dispose();
+    expect(released).toEqual(["blob:a.png", "blob:b.png"]);
     expect(state.image).toBeNull();
   });
 });

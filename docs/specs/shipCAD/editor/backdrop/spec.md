@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-11T16:01:10Z"
+  at: "2026-12-11T17:04:40Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-11T16:01:31Z"
+    at: "2026-12-11T17:05:53Z"
 ---
 
 # Stage
@@ -31,9 +31,13 @@ Practice sky has its own switch, initially off. When enabled, the [Practice flig
 
 ### Reference sources
 
-Wasp, Scout and the current post-0.8 Fighter Mk2 each use a schematic derived from that ship's master, with a dashed silhouette and selected key lines. At 100%, one design pixel spans one CAD unit. An uploaded image uses one source pixel per CAD unit at 100%, retains its aspect ratio and shows at reduced opacity. The reference stays centred on the CAD origin and shares the drawing's view transform, including after a stage resize. Reference zoom changes only the reference.
+Stage traces the Mode A [Wasp](../../../../../packages/mode-a/src/lib/wasp.ts) and [Scout](../../../../../packages/mode-a/src/lib/scout.ts) masters and the current post-0.8 Core [Fighter Mk.2](../../../../../packages/core/src/ships/fighter-mk2.ts) master, including its [visor outline](../../../../../packages/core/src/ships/aegis-visor.ts). Each schematic shows a dashed silhouette and selected interior lines. At 100%, it preserves the master's bow position, beam and origin at one design pixel per CAD unit. When traced master geometry changes, the schematic updates automatically or branch verification fails and names the stale preset.
 
-Choosing a source while Reference is Off sets it to Under. Otherwise a source change keeps its position. The native **Choose image** file input accepts one PNG, JPEG or WebP. A successful upload selects that image and replaces any previous upload. An unsupported or unreadable file preserves the current source, previous upload and all settings. Show a short error below the file input and announce it to assistive technology. The next successful upload clears the error.
+An uploaded image uses one source pixel per CAD unit at 100%, retains its aspect ratio and shows at reduced opacity. The reference stays centred on the CAD origin and shares the drawing's view transform, including after a stage resize. Reference zoom changes only the reference.
+
+Choosing a source while Reference is Off sets it to Under. Otherwise a source change keeps its position. The native **Choose image** file input accepts one PNG, JPEG or WebP. A successful upload selects that image and replaces the retained sketch. Choosing a source while an upload decodes supersedes the pending upload. An unsupported or unreadable file preserves the current source, previous upload and all settings. Show a short error below the file input and announce it to assistive technology. The next successful upload clears the error.
+
+The editor releases each upload’s object URL exactly once when it discards the upload, replaces the retained sketch or closes.
 
 ### Constraints
 
@@ -69,6 +73,13 @@ Feature: Stage
     Then the image spans 40 by 20 CAD units about the same origin
     When I set reference zoom to 400%
     Then the image spans 800 by 400 CAD units and the drawing retains its scale
+
+  Scenario: Return to a sketch after choosing Scout during a replacement upload
+    Given my uploaded sketch is Over at 200% and another image is decoding
+    When I choose Scout and the pending image finishes decoding
+    Then Scout stays active
+    When I select Uploaded image
+    Then the earlier sketch appears Over at 200% without reopening the file picker
 
   Scenario: Reject an unreadable replacement
     Given an uploaded image is Over and Practice sky is on

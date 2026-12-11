@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "run_id": "c6fcb61a-3bf8-4fff-b08f-8c77b5ff8c57",
+  "recorded_at": "2026-12-11T17:06:09Z",
+  "loop": "ShipCAD Stage merge review and spec clarification",
+  "worked": [
+    "Tracing the upload-to-preset round trip exposed a session-lifetime mismatch despite passing tests.",
+    "Comparing the tracing paths to the fleet masters made the ownership issue concrete enough to file independently."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The sandbox denied the local port used by Vitest Browser.",
+      "effect": "The browser checks required a separate run with local port access.",
+      "interpretation": null
+    }
+  ]
+}

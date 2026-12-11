@@ -56,10 +56,6 @@ export class BackdropState {
   selectSource(source: ReferenceSource) {
     if (source === "upload" && !this.image) return;
     this.#request++;
-    if (source !== "upload" && this.image) {
-      this.#release(this.image.url);
-      this.image = null;
-    }
     this.source = source;
     if (this.reference === "off") this.reference = "under";
   }
