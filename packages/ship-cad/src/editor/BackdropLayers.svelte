@@ -73,7 +73,11 @@ const schematic = $derived(
       data-backdrop-layer="reference"
       viewBox={`${centre.x - width / scale / 2} ${centre.y - height / scale / 2} ${width / scale} ${height / scale}`}
     >
-      <path d={schematic.details} vector-effect="non-scaling-stroke" />
+      <path
+        d={schematic.details}
+        stroke-opacity="0.7"
+        vector-effect="non-scaling-stroke"
+      />
       <path
         d={schematic.outline}
         stroke-dasharray="5 3"
@@ -149,7 +153,7 @@ const schematic = $derived(
 }
 .schematic {
   fill: none;
-  stroke: var(--color-text);
+  stroke: var(--color-brand);
   opacity: 0.75;
 }
 .reference {
