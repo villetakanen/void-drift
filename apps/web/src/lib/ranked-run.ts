@@ -1,30 +1,41 @@
 import {
+  CHALLENGE,
   type ExperimentalSetting,
   type FlightMode,
+  fittedParts,
   isScoredEligible,
   type Loadout,
-  PLAYER_ROSTER,
+  RankedRunSchema,
+  type Simulation,
 } from "@void-drift/mode-a";
 
-declare const __ROSTER_CANDIDATE__: boolean;
-
-export function isRosterCandidate(): boolean {
-  return typeof __ROSTER_CANDIDATE__ !== "undefined" && __ROSTER_CANDIDATE__;
-}
-
-/** The managed roster preview cannot submit to the released ruleset's board. */
 export function isRankedRun(
   mode: FlightMode,
   loadout: Loadout | undefined,
   experimental: ExperimentalSetting,
-  roster: typeof PLAYER_ROSTER = PLAYER_ROSTER,
-  preview = isRosterCandidate(),
 ): boolean {
   return (
-    !preview &&
     mode === "survival" &&
     loadout !== undefined &&
     experimental === "Off" &&
-    isScoredEligible(loadout, roster)
+    isScoredEligible(loadout)
   );
+}
+
+/** The completed ranked run as its score record, before signing with initials. */
+export function rankedRunRecord(simulation: Simulation) {
+  const { mode, loadout, experimental } = simulation.settings;
+  const { deathCause } = simulation.state;
+  if (!deathCause || !loadout || !isRankedRun(mode, loadout, experimental))
+    return undefined;
+  return RankedRunSchema.safeParse({
+    seconds: Math.max(0.001, simulation.elapsedSeconds),
+    score: simulation.survivalScore,
+    shipId: loadout.chassis,
+    fitting: fittedParts(loadout),
+    stabilizers: loadout.stabilizers,
+    linkedEngines: loadout.linkedEngines ?? false,
+    challenge: CHALLENGE,
+    deathCause,
+  });
 }

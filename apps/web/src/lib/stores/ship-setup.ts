@@ -3,7 +3,6 @@ import {
   type ExperimentalSetting,
   ExperimentalSettingSchema,
   type Loadout,
-  LoadoutSchema,
   PLAYER_ROSTER,
   parseBuildLink,
   type ShipProfileId,
@@ -112,30 +111,13 @@ function persist(setup = shipSetup.get()) {
   }
 }
 
-function normalizeFighter(setup: ShipSetup): ShipSetup {
-  if (PLAYER_ROSTER.release !== "shipped") return setup;
-  const active = setup.builds.activeChassis;
-  if (active !== "fighter" && active !== "fighter-mk2") return setup;
-  const target = setup.experimental === "On" ? "fighter-mk2" : "fighter";
-  if (active === target) return setup;
-  const fitting = LoadoutSchema.parse({
-    ...fittingFor(setup.builds, active),
-    chassis: target,
-  });
-  return {
-    ...setup,
-    builds: { ...setup.builds, [target]: fitting, activeChassis: target },
-  };
-}
-
 function setupFromQuery(setup: ShipSetup, query: string) {
   const result = parseBuildLink(
     query,
     setup.experimental === "On",
     PLAYER_ROSTER,
   );
-  if (result.kind !== "valid")
-    return { setup: normalizeFighter(setup), kind: result.kind };
+  if (result.kind !== "valid") return { setup, kind: result.kind };
   const { link } = result;
   return {
     kind: result.kind,
@@ -287,7 +269,7 @@ export function saveFitting(fitting: Loadout) {
 
 export function setExperimentalSetting(setting: ExperimentalSetting) {
   const parsed = ExperimentalSettingSchema.parse(setting);
-  shipSetup.set(normalizeFighter({ ...shipSetup.get(), experimental: parsed }));
+  shipSetup.set({ ...shipSetup.get(), experimental: parsed });
   persist();
 }
 

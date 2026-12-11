@@ -3,7 +3,6 @@ import {
   type HostileArrivalConfig,
   HostileArrivalConfigSchema,
   PLAYGROUND_HOSTILE_ARRIVALS,
-  RANKED_08_HOSTILE_ARRIVALS,
   RANKED_HOSTILE_ARRIVALS,
 } from "./hostile-encounter";
 import { gameSettings, Simulation, STEP } from "./simulation";
@@ -83,7 +82,7 @@ function run(
 }
 
 test("Replay recurring hostile arrivals", () => {
-  const config = controlled(RANKED_08_HOSTILE_ARRIVALS);
+  const config = controlled(RANKED_HOSTILE_ARRIVALS);
   const first = run(config);
   expect(run(config)).toEqual(first);
   expect(new Set(first.arrivals.map(({ kind }) => kind)).size).toBe(2);
@@ -91,17 +90,14 @@ test("Replay recurring hostile arrivals", () => {
 });
 
 test("Change ranked hostile arrival odds", () => {
-  expect(RANKED_08_HOSTILE_ARRIVALS.roster).toEqual([
-    { type: "scout", weight: 1 },
-    { type: "ahk-mk1", weight: 1 },
-  ]);
-  const current = run();
-  const future = run(controlled(RANKED_08_HOSTILE_ARRIVALS));
+  const ranked = run();
+  const scoutOnly = run({
+    ...controlled(RANKED_HOSTILE_ARRIVALS),
+    roster: [{ type: "scout", weight: 1 }],
+  });
   const playground = run(controlled(PLAYGROUND_HOSTILE_ARRIVALS), "On");
-  expect(current.arrivals.every(({ kind }) => kind === "scout")).toBe(true);
-  expect(future.arrivals.map(({ kind }) => kind)).not.toEqual(
-    current.arrivals.map(({ kind }) => kind),
-  );
+  expect(scoutOnly.arrivals.every(({ kind }) => kind === "scout")).toBe(true);
+  expect(ranked.arrivals.map(({ kind }) => kind)).toContain("ahk-mk1");
   expect(playground.arrivals.map(({ kind }) => kind)).toEqual([
     "scout",
     "scout",

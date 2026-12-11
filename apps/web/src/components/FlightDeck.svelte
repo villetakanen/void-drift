@@ -15,7 +15,6 @@ import DeckFlap from "@void-drift/design-system/DeckFlap.svelte";
 import Dialog from "@void-drift/design-system/Dialog.svelte";
 import {
   buildStats,
-  CHALLENGE,
   type DerelictsResult,
   type ExperimentalSetting,
   ExperimentalSettingSchema,
@@ -24,13 +23,10 @@ import {
   type FlightLayerContexts,
   type FlightMode,
   type FlightTickInput,
-  fittedParts,
   type Loadout,
   LoadoutSchema,
   PLAYER_ROSTER,
   PLAYGROUND_HOSTILE_ARRIVALS,
-  RANKED_HOSTILE_ARRIVALS,
-  RankedRunSchema,
   resizeFlightLayers,
   type ShipProfileId,
   Simulation,
@@ -58,7 +54,7 @@ import {
   systemBackground,
 } from "../lib/game-field";
 import { fitGameScreen, GAME_HEIGHT } from "../lib/game-screen";
-import { isRankedRun } from "../lib/ranked-run";
+import { isRankedRun, rankedRunRecord } from "../lib/ranked-run";
 import { settings } from "../lib/stores/settings";
 import {
   fittingFor,
@@ -298,9 +294,7 @@ function reset(start = false, previousSeed?: number) {
           ? freshSeed(previousSeed)
           : stock.seed,
     },
-    runExperimental === "On"
-      ? PLAYGROUND_HOSTILE_ARRIVALS
-      : RANKED_HOSTILE_ARRIVALS,
+    runExperimental === "On" ? PLAYGROUND_HOSTILE_ARRIVALS : undefined,
   );
   phase = arrival ? "starting" : start ? "playing" : "menu";
   countTime = arrival ? 0 : -1;
@@ -527,19 +521,8 @@ function advance(state: FlightTickInput) {
   frameCamera({ wrapped: before !== simulation.wraps });
   camera.update(STEP);
 }
-/* The completed ranked run as its score record, without initials. */
-function rankedRecord() {
-  if (!rankedRun || !runLoadout) return undefined;
-  return RankedRunSchema.safeParse({
-    seconds: Math.max(0.001, simulation.elapsedSeconds),
-    score: simulation.survivalScore,
-    shipId: chosen,
-    fitting: fittedParts(runLoadout),
-    stabilizers: runLoadout.stabilizers,
-    linkedEngines: runLoadout.linkedEngines ?? false,
-    challenge: CHALLENGE,
-    deathCause: simulation.state.deathCause ?? "POWER",
-  });
+function completedRankedRecord() {
+  return rankedRun ? rankedRunRecord(simulation) : undefined;
 }
 // Pad presses count only while flight runs; releases always clear.
 function padPress(pointerId: number, pad: ThrustPad | null) {
@@ -1082,7 +1065,7 @@ onMount(() => {
             <p>{derelictsResult.playerKills} derelicts destroyed</p>
           {/if}
         {/snippet}
-        {@const ranked = rankedRecord()}
+        {@const ranked = completedRankedRecord()}
         {#snippet unranked()}
           <p role="status" class="unranked">Unranked</p>
         {/snippet}

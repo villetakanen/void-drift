@@ -5,7 +5,6 @@ import {
   HostileArrivalConfigSchema,
   PLAYGROUND_HOSTILE_ARRIVALS,
   playgroundHostileType,
-  RANKED_08_HOSTILE_ARRIVALS,
   RANKED_HOSTILE_ARRIVALS,
   selectHostileType,
 } from "./hostile-encounter";
@@ -55,11 +54,8 @@ describe("hostile encounter contracts", () => {
         { type: "ahk-mk1", weight: 1 },
       ],
     });
-    expect(RANKED_HOSTILE_ARRIVALS.roster).toEqual([
-      { type: "scout", weight: 1 },
-    ]);
     expect(RANKED_HOSTILE_ARRIVALS).not.toBe(PLAYGROUND_HOSTILE_ARRIVALS);
-    expect(RANKED_08_HOSTILE_ARRIVALS).toEqual({
+    expect(RANKED_HOSTILE_ARRIVALS).toEqual({
       firstArrivalSeconds: 45,
       replacementMinSeconds: 45,
       replacementMaxSeconds: 60,
@@ -68,7 +64,7 @@ describe("hostile encounter contracts", () => {
         { type: "ahk-mk1", weight: 1 },
       ],
     });
-    expect(RANKED_08_HOSTILE_ARRIVALS.roster).not.toBe(
+    expect(RANKED_HOSTILE_ARRIVALS.roster).not.toBe(
       PLAYGROUND_HOSTILE_ARRIVALS.roster,
     );
     const invalid = HostileArrivalConfigSchema.safeParse({
@@ -94,7 +90,7 @@ describe("hostile encounter contracts", () => {
     ])
       expect(
         HostileArrivalConfigSchema.safeParse({
-          ...RANKED_08_HOSTILE_ARRIVALS,
+          ...RANKED_HOSTILE_ARRIVALS,
           roster,
         }).success,
       ).toBe(false);
@@ -112,7 +108,7 @@ describe("hostile encounter contracts", () => {
     );
     expect(types).toEqual(
       Array.from({ length: 1000 }, (_, i) =>
-        selectHostileType(RANKED_08_HOSTILE_ARRIVALS, 2026, i),
+        selectHostileType(RANKED_HOSTILE_ARRIVALS, 2026, i),
       ),
     );
     expect(types).toEqual(
@@ -120,11 +116,6 @@ describe("hostile encounter contracts", () => {
         selectHostileType(PLAYGROUND_HOSTILE_ARRIVALS, 2026, i),
       ),
     );
-    expect(
-      Array.from({ length: 1000 }, (_, i) =>
-        selectHostileType(RANKED_HOSTILE_ARRIVALS, 2026, i),
-      ).every((type) => type === "scout"),
-    ).toBe(true);
     const scouts = types.filter((type) => type === "scout").length;
     expect(scouts).toBeGreaterThan(400);
     expect(scouts).toBeLessThan(600);

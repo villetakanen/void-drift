@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T14:03:10Z"
+  at: "2026-12-11T12:07:57Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T14:05:34Z"
+    at: "2026-12-11T12:10:04Z"
 ---
 
 # Scores
@@ -50,8 +50,10 @@ scores without exposing those details on the board.
 - **Writes.** Firestore rejects unauthenticated writes, writes by anyone other
   than the owner, malformed records and document IDs that do not match the
   record's challenge, anonymous user ID and ship roster ID. Each player keeps
-  one best per ship per board, regardless of fitting. Only a strictly higher
-  score can replace it, without changing its ruleset. Firestore rejects deletions.
+  one best per ship per board, regardless of fitting. On every ranked board, a
+  valid score of zero can be saved as the first personal best for that ship.
+  Only a strictly higher score can replace a saved best, without changing its
+  ruleset. Firestore rejects deletions.
 - **Board lifetime.** The client reads and writes only the board named by its
   `CHALLENGE`; clients with the same name share that board. A new ruleset adds
   a separate board and a matching write rule without removing the rules for
@@ -60,8 +62,8 @@ scores without exposing those details on the board.
   writable or included on another ruleset's client board. Reads require
   authentication; list reads need a limit of 30 or fewer.
 - **One-time 0.7.5 exception.** Only the [weapon reserve correction](../parts/spec.md#weapon-operation)
-  may change ranked play on the existing `fires-in-the-sky` board. The 0.7.x
-  line keeps that name.
+  may change ranked play on the existing 0.7.x board. The 0.7.x line keeps
+  the same board name.
 - **Board presentation.** Top Scores loads the 30 highest scores for the
   client's ruleset in descending score order and skips rows that fail the
   client's schema without treating them as a load error. It shows score and
@@ -80,7 +82,7 @@ scores without exposing those details on the board.
 Feature: Scores
 
   Scenario: A first personal best can be zero
-    Given my ranked Survival run on fires-in-the-sky ends after 0.500 seconds
+    Given my ranked Survival run ends after 0.500 seconds
     And I earn no points beyond time alive
     And I have no saved best for this ship on that board
     When I enter valid initials and save
@@ -102,9 +104,9 @@ Feature: Scores
     Then Top Scores shows both scores and times
 
   Scenario: The weapon reserve correction keeps existing scores
-    Given the 0.7.4 fires-in-the-sky board has saved scores
+    Given the existing 0.7.x board has scores saved by 0.7.4
     When the 0.7.5 weapon reserve correction is released
-    Then 0.7.5 ranked Survival still reads and submits scores on fires-in-the-sky
+    Then 0.7.5 ranked Survival still reads and submits scores on that same board
     And existing scores stay unchanged, with no reset or migration
     And the Firestore rules are unchanged
 

@@ -71,21 +71,6 @@ const stampEmittedWorkerMaps = {
     },
   },
 };
-const rosterPreview = {
-  name: "void-drift-roster-preview",
-  hooks: {
-    "astro:config:setup": (options) => {
-      if (
-        options.command === "dev" &&
-        process.env.VOID_DRIFT_SHARED_PREVIEW === "1"
-      ) {
-        options.updateConfig({
-          vite: { define: { __ROSTER_CANDIDATE__: "true" } },
-        });
-      }
-    },
-  },
-};
 const browserReporting = {
   name: "void-drift-browser-reporting",
   hooks: {
@@ -140,7 +125,6 @@ export default defineConfig({
         }).map(([name, file]) => [name, path.resolve(file)]),
       ),
     }),
-    rosterPreview,
     browserReporting,
   ],
   vite: {
@@ -170,7 +154,6 @@ export default defineConfig({
     },
     define: {
       __APP_VERSION__: JSON.stringify(rootPackage.version),
-      __ROSTER_CANDIDATE__: "false",
     },
     ssr: {
       noExternal: ["@void-drift/mode-a"],

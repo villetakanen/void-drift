@@ -14,6 +14,7 @@ import {
   limit,
   query,
   setDoc,
+  where,
 } from "firebase/firestore";
 
 let environment;
@@ -47,15 +48,54 @@ function ref(
     : environment.unauthenticatedContext();
   return doc(context.firestore(), "artifacts", app, "scores", id);
 }
-test("owner can create and improve a score", async () => {
+test("the Nuclear Family board accepts a Mk.2 first zero and only higher updates", async () => {
+  const challenge = "the-nuclear-family";
+  const shipId = "fighter-mk2";
+  const target = ref("pilot", `${challenge}_pilot_${shipId}`);
+  const first = {
+    ...score,
+    challenge,
+    shipId,
+    fitting: ["service-ion", "service-ion", "drone-launcher", "fusion"],
+    seconds: 0.5,
+    score: 0,
+    deathCause: "HULL",
+  };
+  await assertSucceeds(setDoc(target, first));
+  await assertFails(setDoc(target, { ...first, initials: "NEW" }));
+  await assertSucceeds(setDoc(target, { ...first, seconds: 42, score: 60 }));
+  await assertFails(setDoc(target, { ...first, score: 59 }));
+  await assertFails(
+    setDoc(ref("pilot", "fires-in-the-sky_pilot_fighter-mk2"), first),
+  );
+});
+test("0.7.7 clients can create and improve a score on their board alongside 0.8.0", async () => {
   await assertSucceeds(setDoc(ref(), score));
   await assertSucceeds(setDoc(ref(), { ...score, seconds: 50, score: 80 }));
+  const challenge = "the-nuclear-family";
+  const shipId = "fighter-mk2";
+  const rankedId = `${challenge}_pilot_${shipId}`;
+  await assertSucceeds(
+    setDoc(ref("pilot", rankedId), { ...score, challenge, shipId }),
+  );
+  const db = environment.authenticatedContext("viewer").firestore();
+  const scores = collection(db, "artifacts", "void-drift", "scores");
+  for (const [board, id] of [
+    [score.challenge, ref().id],
+    [challenge, rankedId],
+  ]) {
+    const rows = await assertSucceeds(
+      getDocs(query(scores, where("challenge", "==", board), limit(30))),
+    );
+    if (rows.size !== 1 || rows.docs[0].id !== id)
+      throw new Error(`Expected only ${id} on ${board}`);
+  }
 });
 test("earlier ion-storm clients can still improve their own board", async () => {
   const challenge = "ion-storm";
   const target = ref("pilot", `${challenge}_pilot_fighter`);
   const oldScore = { ...score, challenge };
-  await assertSucceeds(setDoc(target, oldScore));
+  await assertSucceeds(setDoc(target, { ...oldScore, seconds: 0.5, score: 0 }));
   await assertSucceeds(setDoc(target, { ...oldScore, score: 80 }));
   await assertFails(setDoc(target, { ...score, score: 90 }));
   await assertFails(setDoc(ref(), { ...oldScore, score: 90 }));

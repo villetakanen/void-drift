@@ -1,15 +1,10 @@
 import {
-  createPlayerRoster,
   defaultBuildStore,
   defaultLoadout,
+  PLAYER_ROSTER,
   starterLoadout,
 } from "@void-drift/mode-a";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("@void-drift/mode-a", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@void-drift/mode-a")>();
-  return { ...original, PLAYER_ROSTER: original.createPlayerRoster("mk2") };
-});
+import { describe, expect, it } from "vitest";
 
 import {
   initializeShipSetup,
@@ -29,7 +24,7 @@ class MemoryStorage {
   }
 }
 
-describe("candidate roster in the web store", () => {
+describe("release roster in the web store", () => {
   for (const setting of ["Off", "On"] as const) {
     it(`recovers retired Mk.1 independently with Playground ${setting}`, () => {
       resetShipSetupForTests();
@@ -54,9 +49,9 @@ describe("candidate roster in the web store", () => {
       expect(json).not.toBeNull();
       const persisted: unknown = JSON.parse(json ?? "null");
       expect(persisted).not.toHaveProperty("fighter");
-      expect(
-        createPlayerRoster("mk2").BuildStoreSchema.parse(persisted),
-      ).toEqual(shipSetup.get().builds);
+      expect(PLAYER_ROSTER.BuildStoreSchema.parse(persisted)).toEqual(
+        shipSetup.get().builds,
+      );
       setActiveChassis("fighter");
       expect(shipSetup.get().builds.activeChassis).toBe("wasp");
       setActiveChassis("fighter-mk2");
@@ -67,7 +62,7 @@ describe("candidate roster in the web store", () => {
       );
     });
   }
-  it("imports a candidate Mk.2 link and rejects a retired link", () => {
+  it("imports a Mk.2 link and rejects a retired link", () => {
     resetShipSetupForTests();
     const storage = new MemoryStorage();
     expect(
@@ -91,8 +86,8 @@ describe("candidate roster in the web store", () => {
     initializeShipSetup(new MemoryStorage());
     expect(shipSetup.get().builds.wasp).toEqual(starterLoadout("wasp"));
     expect(shipSetup.get().builds.activeChassis).toBe("wasp");
-    expect(
-      createPlayerRoster("mk2").canLaunch(defaultLoadout("fighter"), true),
-    ).toBe(false);
+    expect(PLAYER_ROSTER.canLaunch(defaultLoadout("fighter"), true)).toBe(
+      false,
+    );
   });
 });

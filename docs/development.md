@@ -190,7 +190,7 @@ Make the decision against the last published release, not intermediate edits.
 See the [scores contract](specs/game/scores/spec.md), including its narrow
 [0.7.5 weapon reserve exception](specs/game/scores/spec.md#constraints).
 
-Release-line challenge names: `0.5.x` → `alpha-1`, `0.6.x` → `ion-storm`, `0.7.x` → `fires-in-the-sky`.
+Release-line challenge names: `0.5.x` → `alpha-1`, `0.6.x` → `ion-storm`, `0.7.x` → `fires-in-the-sky`, `0.8.x` → `the-nuclear-family`.
 Use the current release line's name in all non-release work; never create development, temporary or per-feature challenge names.
 
 After the full verification gates pass on a stable candidate, prepare the production

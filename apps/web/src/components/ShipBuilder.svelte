@@ -35,7 +35,6 @@ import {
   WASP,
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
-import { isRosterCandidate } from "../lib/ranked-run";
 import {
   fittingFor,
   initializeShipSetup,
@@ -62,15 +61,8 @@ let badLink = $state(false);
 let canvas = $state<HTMLCanvasElement>();
 const build = $derived(fittingFor($shipSetup.builds, chosen));
 const experimental = $derived($shipSetup.experimental);
-const shipIds = $derived<ShipProfileId[]>(
-  PLAYER_ROSTER.ids.filter(
-    (id) =>
-      PLAYER_ROSTER.release !== "shipped" ||
-      id !== (experimental === "On" ? "fighter" : "fighter-mk2"),
-  ),
-);
 const shipTabs = $derived(
-  shipIds.map((id) => ({
+  PLAYER_ROSTER.ids.map((id) => ({
     id,
     label: SHIP_IDENTITY[id].shortName,
     facts: [
@@ -281,7 +273,7 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
         bind:value={
           () => chosen,
           (value) => {
-  const id = shipIds.find((id) => id === value);
+  const id = PLAYER_ROSTER.ids.find((id) => id === value);
   if (id) choose(id);
 }
         }
@@ -594,13 +586,8 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
       <p class="footnote">
         Practice: fly a repeatable star system with full health and energy.
         Derelicts: survive, destroy wrecks and collect energy. Gauntlet: an
-        unranked encounter: defeat seven Scouts; the Mk.1 is optional.
-        {#if isRosterCandidate()}
-          Survival is unranked in this preview.
-        {:else}
-          Survival is ranked while Playground is Off and your active setup is
-          eligible.
-        {/if}
+        unranked encounter: defeat seven Scouts; the Mk.1 is optional. Survival
+        is ranked while Playground is Off and your active setup is eligible.
         Press Shift to toggle automatic weapons in Practice, or once inside the
         arena in Derelicts and Gauntlet. Pause to resume or abort back to the
         Hangar.

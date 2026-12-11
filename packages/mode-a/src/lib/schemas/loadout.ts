@@ -690,13 +690,7 @@ export function createPlayerRoster(release: "shipped" | "mk2") {
   };
 }
 
-/** The managed development preview is isolated from released builds. */
-declare const __ROSTER_CANDIDATE__: boolean;
-export const PLAYER_ROSTER = createPlayerRoster(
-  typeof __ROSTER_CANDIDATE__ !== "undefined" && __ROSTER_CANDIDATE__
-    ? "mk2"
-    : "shipped",
-);
+export const PLAYER_ROSTER = createPlayerRoster("mk2");
 
 /** Whether this complete fitting uses only catalog entries eligible for scored play. */
 export function isScoredEligible(

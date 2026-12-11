@@ -56,12 +56,6 @@ export const GAUNTLET_ROSTER = GauntletRosterSchema.parse([
 ]);
 
 // Separate objects let Playground tuning change without affecting ranked rules.
-export const RANKED_HOSTILE_ARRIVALS = HostileArrivalConfigSchema.parse({
-  firstArrivalSeconds: 45,
-  replacementMinSeconds: 45,
-  replacementMaxSeconds: 60,
-  roster: [{ type: "scout", weight: 1 }],
-});
 export const PLAYGROUND_HOSTILE_ARRIVALS = HostileArrivalConfigSchema.parse({
   firstArrivalSeconds: 45,
   replacementMinSeconds: 45,
@@ -71,7 +65,7 @@ export const PLAYGROUND_HOSTILE_ARRIVALS = HostileArrivalConfigSchema.parse({
     { type: "ahk-mk1", weight: 1 },
   ],
 });
-export const RANKED_08_HOSTILE_ARRIVALS = HostileArrivalConfigSchema.parse({
+export const RANKED_HOSTILE_ARRIVALS = HostileArrivalConfigSchema.parse({
   firstArrivalSeconds: 45,
   replacementMinSeconds: 45,
   replacementMaxSeconds: 60,

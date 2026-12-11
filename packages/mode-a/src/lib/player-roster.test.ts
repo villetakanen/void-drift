@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { encodeBuildLink, parseBuildLink } from "./build-link";
 import {
-  CHASSIS,
-  createPlayerRoster,
   defaultLoadout,
   isScoredEligible,
   LoadoutSchema,
@@ -13,7 +11,7 @@ import {
 } from "./schemas/loadout";
 
 describe("release player roster", () => {
-  const roster = createPlayerRoster("mk2");
+  const roster = PLAYER_ROSTER;
   it("keeps broad loadouts but rejects retired player persistence and launch", () => {
     const old = defaultLoadout("fighter");
     const mk2 = defaultLoadout("fighter-mk2");
@@ -51,7 +49,6 @@ describe("release player roster", () => {
     });
     for (const id of ["drone-launcher", "fusion", "service-ion"] as const) {
       expect(roster.partClass(id)).toBe("scored");
-      expect(PLAYER_ROSTER.partClass(id)).toBe("preview");
     }
     expect(
       PaidIgnitionPartSchema.safeParse({
@@ -60,8 +57,7 @@ describe("release player roster", () => {
       }).success,
     ).toBe(true);
     expect(roster.canLaunch(build, false)).toBe(true);
-    expect(isScoredEligible(build, roster)).toBe(true);
-    expect(isScoredEligible(build)).toBe(false);
+    expect(isScoredEligible(build)).toBe(true);
   });
   it("keeps the remaining preview ships and parts unsanctioned", () => {
     for (const id of ["fiddler", "corvette"] as const) {
@@ -77,14 +73,6 @@ describe("release player roster", () => {
       expect(roster.partClass(id)).toBe("preview");
       expect(roster.canLaunch(build, false)).toBe(false);
       expect(isScoredEligible(build, roster)).toBe(false);
-    }
-  });
-  it("leaves every shipped classification unchanged", () => {
-    for (const id of PLAYER_ROSTER.ids) {
-      expect(PLAYER_ROSTER.chassisClass(id)).toBe(CHASSIS[id].releaseClass);
-    }
-    for (const part of Object.values(PARTS)) {
-      expect(PLAYER_ROSTER.partClass(part.id)).toBe(part.releaseClass);
     }
   });
   it("uses literal current IDs in links independent of Playground", () => {
