@@ -1,18 +1,18 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
 import type { BackdropState } from "./backdrop-state.svelte";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 
-// The stage layers behind the model, bottom to top: Practice sky, reference
-// image, grid and centreline. The stage surface beneath them is the host's
-// background. Every layer lets stage input pass through.
 let {
+  drawing,
   backdrop,
   width,
   height,
   scale,
   centre,
 }: {
+  drawing: Snippet;
   backdrop: BackdropState;
   width: number;
   height: number;
@@ -50,6 +50,30 @@ $effect(() => () => backdrop.dispose());
 const image = $derived(backdrop.reference ? backdrop.image : null);
 </script>
 
+{#snippet gridAndGuides(placement: "under" | "over")}
+  {#if backdrop.grid === placement}
+    <div
+      class="grid"
+      data-backdrop-layer="grid"
+      class:minor={scale >= 8}
+      style:background-position={`${width / 2 - centre.x * scale}px ${height / 2 - centre.y * scale}px`}
+      style:background-size={`${scale * 10}px ${scale * 10}px, ${scale * 10}px ${scale * 10}px, ${scale}px ${scale}px, ${scale}px ${scale}px`}
+    ></div>
+  {/if}
+  {#if backdrop.guides === placement}
+    <div
+      data-backdrop-layer="centreline"
+      class="centreline"
+      style:left={`${width / 2 - centre.x * scale}px`}
+    ></div>
+    <div
+      class="datum"
+      data-backdrop-layer="datum"
+      style:top={`${height / 2 - centre.y * scale}px`}
+    ></div>
+  {/if}
+{/snippet}
+
 <div class="backdrop" aria-hidden="true">
   {#if backdrop.sky}
     <canvas
@@ -71,21 +95,15 @@ const image = $derived(backdrop.reference ? backdrop.image : null);
       style:height={`${image.rect.height * scale}px`}
     >
   {/if}
-  {#if backdrop.grid}
-    <div
-      class="grid"
-      data-backdrop-layer="grid"
-      class:minor={scale >= 8}
-      style:background-position={`${width / 2 - centre.x * scale}px ${height / 2 - centre.y * scale}px`}
-      style:background-size={`${scale * 10}px ${scale * 10}px, ${scale * 10}px ${scale * 10}px, ${scale}px ${scale}px, ${scale}px ${scale}px`}
-    ></div>
-    <div
-      class="centreline"
-      style:left={`${width / 2 - centre.x * scale}px`}
-    ></div>
-    <div class="datum" style:top={`${height / 2 - centre.y * scale}px`}></div>
-  {/if}
+  {@render gridAndGuides("under")}
 </div>
+
+{@render drawing()}
+{#if backdrop.grid === "over" || backdrop.guides === "over"}
+  <div class="backdrop" aria-hidden="true">
+    {@render gridAndGuides("over")}
+  </div>
+{/if}
 
 <style>
 .backdrop,

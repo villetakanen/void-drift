@@ -1,12 +1,27 @@
 <script lang="ts">
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
 import { REFERENCE_IMAGE_ACCEPT } from "../lib/reference-image";
-import type { BackdropState, StageSize } from "./backdrop-state.svelte";
+import type {
+  BackdropState,
+  LayerPlacement,
+  StageSize,
+} from "./backdrop-state.svelte";
 
 let { backdrop, stage }: { backdrop: BackdropState; stage: () => StageSize } =
   $props();
 const id = $props.id();
+const placementLabels: Record<LayerPlacement, string> = {
+  off: "Off",
+  under: "Under",
+  over: "Over",
+};
+const placementOptions = Object.values(placementLabels);
+const layers = [
+  { key: "grid", label: "Grid" },
+  { key: "guides", label: "Guides" },
+] as const;
 
 function choose(event: Event & { currentTarget: HTMLInputElement }) {
   const file = event.currentTarget.files?.[0];
@@ -16,11 +31,26 @@ function choose(event: Event & { currentTarget: HTMLInputElement }) {
 }
 </script>
 
+<SideSheetSection title="Guides">
+  {#each layers as { key, label } (key)}
+    <div class="placement">
+      <span>{label}</span>
+      <SegmentedControl
+        {label}
+        options={placementOptions}
+        stretch
+        bind:value={
+          () => placementLabels[backdrop[key]],
+          (value) => {
+  backdrop[key] = value.toLowerCase() as LayerPlacement;
+}
+        }
+      />
+    </div>
+  {/each}
+</SideSheetSection>
+
 <SideSheetSection title="Backdrop">
-  <label class="row" for={`${id}-grid`}>
-    <span>Grid</span>
-    <Switch id={`${id}-grid`} bind:checked={backdrop.grid} />
-  </label>
   <label class="row" for={`${id}-reference`}>
     <span>Reference image</span>
     <Switch
@@ -58,10 +88,12 @@ function choose(event: Event & { currentTarget: HTMLInputElement }) {
   font-size: var(--font-size-label);
   cursor: pointer;
 }
+.placement,
 .file {
   display: grid;
   gap: var(--spacing-xs);
 }
+.placement > span,
 .file label {
   color: var(--color-text);
   font-size: var(--font-size-label);

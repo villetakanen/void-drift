@@ -9,6 +9,7 @@ import {
 
 export type DecodedImage = { url: string; width: number; height: number };
 export type ReferenceImage = { url: string; rect: CadRect };
+export type LayerPlacement = "off" | "under" | "over";
 export type StageSize = { width: number; height: number; scale: number };
 
 export const TYPE_ERROR = "Choose a PNG, JPEG or WebP image.";
@@ -31,7 +32,8 @@ export async function decodeImageFile(file: File): Promise<DecodedImage> {
 }
 
 export class BackdropState {
-  grid = $state(true);
+  grid = $state<LayerPlacement>("under");
+  guides = $state<LayerPlacement>("under");
   sky = $state(false);
   reference = $state(false);
   image = $state<ReferenceImage | null>(null);

@@ -21,9 +21,10 @@ function setup(sizes: Record<string, [number, number] | "fail">) {
 }
 
 describe("BackdropState", () => {
-  it("opens with the grid on and no sky or image", () => {
+  it("opens with grid and guides under the drawing and no sky or image", () => {
     const { state } = setup({});
-    expect(state.grid).toBe(true);
+    expect(state.grid).toBe("under");
+    expect(state.guides).toBe("under");
     expect(state.sky).toBe(false);
     expect(state.reference).toBe(false);
     expect(state.image).toBeNull();
@@ -48,14 +49,16 @@ describe("BackdropState", () => {
     });
     await state.choose(file("a.png", "image/png"), stage);
     state.sky = true;
-    state.grid = false;
+    state.grid = "off";
+    state.guides = "over";
     await state.choose(file("notes.txt", "text/plain"), stage);
     expect(state.error).toBe(TYPE_ERROR);
     await state.choose(file("bad.png", "image/png"), stage);
     expect(state.error).toBe(DECODE_ERROR);
     expect(state.image?.url).toBe("blob:a.png");
-    expect([state.grid, state.sky, state.reference]).toEqual([
-      false,
+    expect([state.grid, state.guides, state.sky, state.reference]).toEqual([
+      "off",
+      "over",
       true,
       true,
     ]);

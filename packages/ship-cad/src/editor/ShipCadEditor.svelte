@@ -2207,8 +2207,11 @@ $effect(() => {
         height={stageHeight}
         scale={editorScale}
         centre={view.centre}
-      />
-      <canvas bind:this={editorCanvas} aria-hidden="true"></canvas>
+      >
+        {#snippet drawing()}
+          <canvas bind:this={editorCanvas} aria-hidden="true"></canvas>
+        {/snippet}
+      </BackdropLayers>
       <div class="flight-previews">
         {#if visiblePreviews.includes("1x")}
           <FlightPreview
