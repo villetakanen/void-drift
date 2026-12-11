@@ -3294,14 +3294,7 @@ $effect(() => {
       </div>
     {/snippet}
     {#snippet stageContent()}
-      <BackdropSection
-        {backdrop}
-        stage={() => ({
-          width: stageWidth,
-          height: stageHeight,
-          scale: 8,
-        })}
-      />
+      <BackdropSection {backdrop} />
     {/snippet}
     {#snippet designsContent()}
       <SideSheetSection title="Library">

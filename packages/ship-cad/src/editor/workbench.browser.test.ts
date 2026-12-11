@@ -2,7 +2,7 @@ import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
 import { mount, unmount } from "svelte";
 import { assert, expect, type TestContext, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import ShipCadEditor from "./ShipCadEditor.svelte";
 
 function mountEditor({ onTestFinished }: TestContext) {
@@ -194,6 +194,58 @@ test("Trace above an opaque hull", async (context) => {
   expect(over(0, -6.5)).toBe(under(0, -6.5));
   expect(over(0, 0)).toBe(under(0, 0));
   await editShoulder(host, model);
+});
+
+test("Size an uploaded sketch", async (context) => {
+  const host = mountEditor(context);
+  const { file, placement } = await openReferenceControls();
+  await page.getByRole("radio", { name: "Select Node" }).click();
+  await file.upload(
+    "../../packages/ship-cad/src/editor/fixtures/sketch-100x50.png",
+  );
+
+  function expectSketch(width: number, height: number) {
+    const { bounds, position } = modelStage();
+    const image = host.querySelector('img[data-backdrop-layer="reference"]');
+    assert(image);
+    const rect = image.getBoundingClientRect();
+    const start = position(-width / 2, -height / 2);
+    const end = position(width / 2, height / 2);
+    expect(rect.left - bounds.left).toBeCloseTo(start.x, 0);
+    expect(rect.top - bounds.top).toBeCloseTo(start.y, 0);
+    expect(rect.right - bounds.left).toBeCloseTo(end.x, 0);
+    expect(rect.bottom - bounds.top).toBeCloseTo(end.y, 0);
+  }
+
+  const zoom = page.getByRole("slider", { name: "Reference zoom" });
+  await expect.element(zoom).toHaveValue("100");
+  await expect
+    .poll(() => host.querySelector('img[data-backdrop-layer="reference"]'))
+    .toBeTruthy();
+  expectSketch(100, 50);
+
+  const model = modelStage();
+  const origin = model.position(0, 0);
+  model.stage
+    .element()
+    .dispatchEvent(
+      new WheelEvent("wheel", { bubbles: true, deltaX: 70, deltaY: 40 }),
+    );
+  await expect.poll(() => model.position(0, 0)).not.toEqual(origin);
+  (zoom.element() as HTMLInputElement).focus();
+  await userEvent.keyboard("{Home}");
+  expectSketch(20, 10);
+  await userEvent.keyboard("{End}");
+  expectSketch(400, 200);
+
+  await placement.getByText("Over", { exact: true }).click();
+  await page.getByRole("button", { name: "Restore Designs" }).click();
+  await expect
+    .poll(() => modelStage().bounds.width)
+    .not.toBe(model.bounds.width);
+  expectSketch(400, 200);
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  expectSketch(400, 200);
 });
 
 test("Reject an unreadable replacement", async (context) => {

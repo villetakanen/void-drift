@@ -6,7 +6,6 @@ import {
   TYPE_ERROR,
 } from "./backdrop-state.svelte";
 
-const stage = { width: 960, height: 640, scale: 8 };
 const file = (name: string, type: string) => new File(["x"], name, { type });
 
 function setup(sizes: Record<string, [number, number] | "fail">) {
@@ -27,6 +26,7 @@ describe("BackdropState", () => {
     expect(state.guides).toBe("under");
     expect(state.sky).toBe(false);
     expect(state.reference).toBe("off");
+    expect(state.referenceZoom).toBe(100);
     expect(state.source).toBe("wasp");
     expect(state.image).toBeNull();
     expect(state.error).toBe("");
@@ -34,12 +34,12 @@ describe("BackdropState", () => {
 
   it("turns the reference on and places a chosen image", async () => {
     const { state } = setup({ "a.png": [400, 100] });
-    await state.choose(file("a.png", "image/png"), stage);
+    await state.choose(file("a.png", "image/png"));
     expect(state.reference).toBe("under");
     expect(state.source).toBe("upload");
     expect(state.image).toEqual({
       url: "blob:a.png",
-      rect: { x: -60, y: -15, width: 120, height: 30 },
+      rect: { x: -200, y: -50, width: 400, height: 100 },
     });
   });
 
@@ -49,14 +49,14 @@ describe("BackdropState", () => {
       "bad.png": "fail",
       "c.webp": [100, 100],
     });
-    await state.choose(file("a.png", "image/png"), stage);
+    await state.choose(file("a.png", "image/png"));
     state.reference = "over";
     state.sky = true;
     state.grid = "off";
     state.guides = "over";
-    await state.choose(file("notes.txt", "text/plain"), stage);
+    await state.choose(file("notes.txt", "text/plain"));
     expect(state.error).toBe(TYPE_ERROR);
-    await state.choose(file("bad.png", "image/png"), stage);
+    await state.choose(file("bad.png", "image/png"));
     expect(state.error).toBe(DECODE_ERROR);
     expect(state.image?.url).toBe("blob:a.png");
     expect([state.grid, state.guides, state.sky, state.reference]).toEqual([
@@ -65,7 +65,7 @@ describe("BackdropState", () => {
       true,
       "over",
     ]);
-    await state.choose(file("c.webp", "image/webp"), stage);
+    await state.choose(file("c.webp", "image/webp"));
     expect(state.error).toBe("");
     expect(state.image?.url).toBe("blob:c.webp");
     expect(state.reference).toBe("over");
@@ -74,7 +74,7 @@ describe("BackdropState", () => {
 
   it("leaves the reference off when the first file is rejected", async () => {
     const { state } = setup({ "bad.png": "fail" });
-    await state.choose(file("bad.png", "image/png"), stage);
+    await state.choose(file("bad.png", "image/png"));
     expect(state.reference).toBe("off");
     expect(state.source).toBe("wasp");
     expect(state.image).toBeNull();
@@ -83,8 +83,8 @@ describe("BackdropState", () => {
 
   it("keeps a pending choice when a wrong type is picked meanwhile", async () => {
     const { state } = setup({ "a.png": [10, 10] });
-    const pending = state.choose(file("a.png", "image/png"), stage);
-    await state.choose(file("notes.txt", "text/plain"), stage);
+    const pending = state.choose(file("a.png", "image/png"));
+    await state.choose(file("notes.txt", "text/plain"));
     await pending;
     expect(state.image?.url).toBe("blob:a.png");
     expect(state.reference).toBe("under");
@@ -93,9 +93,9 @@ describe("BackdropState", () => {
 
   it("releases replaced and pending uploads on a preset choice", async () => {
     const { state, released } = setup({ "a.png": [10, 10], "b.png": [20, 20] });
-    await state.choose(file("a.png", "image/png"), stage);
+    await state.choose(file("a.png", "image/png"));
     state.reference = "over";
-    const pending = state.choose(file("b.png", "image/png"), stage);
+    const pending = state.choose(file("b.png", "image/png"));
     state.selectSource("scout");
     await pending;
     expect(state.source).toBe("scout");
@@ -112,7 +112,7 @@ describe("BackdropState", () => {
 
   it("releases the image URL on dispose", async () => {
     const { state, released } = setup({ "a.png": [10, 10] });
-    await state.choose(file("a.png", "image/png"), stage);
+    await state.choose(file("a.png", "image/png"));
     state.dispose();
     expect(released).toEqual(["blob:a.png"]);
     expect(state.image).toBeNull();

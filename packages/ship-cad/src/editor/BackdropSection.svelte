@@ -1,4 +1,5 @@
 <script lang="ts">
+import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
@@ -7,11 +8,9 @@ import type {
   BackdropState,
   LayerPlacement,
   ReferenceSource,
-  StageSize,
 } from "./backdrop-state.svelte";
 
-let { backdrop, stage }: { backdrop: BackdropState; stage: () => StageSize } =
-  $props();
+let { backdrop }: { backdrop: BackdropState } = $props();
 const id = $props.id();
 const placementLabels: Record<LayerPlacement, string> = {
   off: "Off",
@@ -51,7 +50,7 @@ function choose(event: Event & { currentTarget: HTMLInputElement }) {
   const file = event.currentTarget.files?.[0];
   // Clear the input so choosing the same file again fires change.
   event.currentTarget.value = "";
-  if (file) void backdrop.choose(file, stage());
+  if (file) void backdrop.choose(file);
 }
 </script>
 
@@ -114,6 +113,14 @@ function choose(event: Event & { currentTarget: HTMLInputElement }) {
       {backdrop.error}
     </p>
   </div>
+  <RingSlider
+    label="Reference zoom"
+    min={20}
+    max={400}
+    step={1}
+    unit="%"
+    bind:value={backdrop.referenceZoom}
+  />
   <label class="row" for={`${id}-sky`}>
     <span>Practice sky</span>
     <Switch id={`${id}-sky`} bind:checked={backdrop.sky} />

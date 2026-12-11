@@ -48,6 +48,9 @@ $effect(() => {
 });
 // The reference image's object URL lasts as long as the editor.
 $effect(() => () => backdrop.dispose());
+const referenceScale = $derived((scale * backdrop.referenceZoom) / 100);
+const originX = $derived(width / 2 - centre.x * scale);
+const originY = $derived(height / 2 - centre.y * scale);
 const schematic = $derived(
   backdrop.source === "upload" ? null : SCHEMATIC_PATHS[backdrop.source],
 );
@@ -61,17 +64,17 @@ const schematic = $derived(
       src={backdrop.image.url}
       alt=""
       draggable="false"
-      style:left={`${width / 2 + (backdrop.image.rect.x - centre.x) * scale}px`}
-      style:top={`${height / 2 + (backdrop.image.rect.y - centre.y) * scale}px`}
-      style:width={`${backdrop.image.rect.width * scale}px`}
-      style:height={`${backdrop.image.rect.height * scale}px`}
+      style:left={`${originX + backdrop.image.rect.x * referenceScale}px`}
+      style:top={`${originY + backdrop.image.rect.y * referenceScale}px`}
+      style:width={`${backdrop.image.rect.width * referenceScale}px`}
+      style:height={`${backdrop.image.rect.height * referenceScale}px`}
     >
   {:else if schematic && width > 0 && height > 0}
     <svg
       aria-hidden="true"
       class="schematic"
       data-backdrop-layer="reference"
-      viewBox={`${centre.x - width / scale / 2} ${centre.y - height / scale / 2} ${width / scale} ${height / scale}`}
+      viewBox={`${-originX / referenceScale} ${-originY / referenceScale} ${width / referenceScale} ${height / referenceScale}`}
     >
       <path
         d={schematic.details}
@@ -96,7 +99,7 @@ const schematic = $derived(
       class="grid"
       data-backdrop-layer="grid"
       class:minor={scale >= 8}
-      style:background-position={`${width / 2 - centre.x * scale}px ${height / 2 - centre.y * scale}px`}
+      style:background-position={`${originX}px ${originY}px`}
       style:background-size={`${scale * 10}px ${scale * 10}px, ${scale * 10}px ${scale * 10}px, ${scale}px ${scale}px, ${scale}px ${scale}px`}
     ></div>
   {/if}
@@ -104,12 +107,12 @@ const schematic = $derived(
     <div
       data-backdrop-layer="centreline"
       class="centreline"
-      style:left={`${width / 2 - centre.x * scale}px`}
+      style:left={`${originX}px`}
     ></div>
     <div
       class="datum"
       data-backdrop-layer="datum"
-      style:top={`${height / 2 - centre.y * scale}px`}
+      style:top={`${originY}px`}
     ></div>
   {/if}
 {/snippet}

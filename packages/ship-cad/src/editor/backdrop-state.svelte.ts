@@ -1,7 +1,7 @@
 import {
   type CadRect,
-  fitReferenceImage,
   isReferenceImageType,
+  referenceImageRect,
 } from "../lib/reference-image";
 
 // What shows behind the model on the stage. Display only: nothing here touches
@@ -12,7 +12,6 @@ export type ReferenceImage = { url: string; rect: CadRect };
 export type LayerPlacement = "off" | "under" | "over";
 export type ReferencePreset = "wasp" | "scout" | "fighter-mk2";
 export type ReferenceSource = ReferencePreset | "upload";
-export type StageSize = { width: number; height: number; scale: number };
 
 export const TYPE_ERROR = "Choose a PNG, JPEG or WebP image.";
 export const DECODE_ERROR = "That image could not be read.";
@@ -38,6 +37,7 @@ export class BackdropState {
   guides = $state<LayerPlacement>("under");
   sky = $state(false);
   reference = $state<LayerPlacement>("off");
+  referenceZoom = $state(100);
   source = $state<ReferenceSource>("wasp");
   image = $state<ReferenceImage | null>(null);
   error = $state("");
@@ -64,7 +64,7 @@ export class BackdropState {
     if (this.reference === "off") this.reference = "under";
   }
 
-  async choose(file: File, stage: StageSize) {
+  async choose(file: File) {
     // A wrong type is rejected at once and leaves any pending choice running.
     if (!isReferenceImageType(file.type)) {
       this.error = TYPE_ERROR;
@@ -85,13 +85,7 @@ export class BackdropState {
     }
     let rect: CadRect;
     try {
-      rect = fitReferenceImage(
-        decoded.width,
-        decoded.height,
-        stage.width,
-        stage.height,
-        stage.scale,
-      );
+      rect = referenceImageRect(decoded.width, decoded.height);
     } catch {
       this.#release(decoded.url);
       this.error = DECODE_ERROR;
