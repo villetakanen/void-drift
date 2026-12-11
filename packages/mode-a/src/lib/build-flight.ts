@@ -424,14 +424,14 @@ export function buyFissionIgnition(
         (mount.x * Math.sin(mount.angle) - mount.y * Math.cos(mount.angle));
   }
   const fraction = kickFraction(ship, dx, dy, stats.poweredCruiseCeiling);
-  if (fraction <= 0) return;
-
   const maxTurn = ((stats.maxTurn ?? settings.maxTurn) * Math.PI) / 180;
   const inertia = stats.mass * stabilizerGroup(build.chassis).inertiaPerMass;
   const spin = Math.max(
     -maxTurn,
-    Math.min(maxTurn, motion.velocity + (torque * fraction) / inertia),
+    Math.min(maxTurn, motion.velocity + torque / inertia),
   );
+  if (fraction <= 0 && spin === motion.velocity) return;
+
   const remaining = frame.reserveSeconds ?? 0;
   if (remaining > 0) {
     // A single pad commands fixed duty; both pads hold the drive and the

@@ -227,13 +227,14 @@ export function hunterKillerStepper(
             kick += fission.impulse * sign * engineLever;
           }
           const fraction = kickFraction(ship.vel, dx, dy, ceiling);
-          if (fraction > 0) {
+          const nextSpin = Math.max(
+            -maxTurn,
+            Math.min(maxTurn, spin + kick / inertia),
+          );
+          if (fraction > 0 || nextSpin !== spin) {
             ship.vel.x += dx * fraction;
             ship.vel.y += dy * fraction;
-            spin = Math.max(
-              -maxTurn,
-              Math.min(maxTurn, spin + (kick * fraction) / inertia),
-            );
+            spin = nextSpin;
             for (const index of commanded)
               readyAt[index] = tick + fission.recoveryTicks;
             ignited = true;

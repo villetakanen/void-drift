@@ -6,12 +6,11 @@ as the starting point for release notes.
 ## 0.8.0
 
 - [Fighter Mk.2](../plans/tasks/0009-mk2-hull-drawing-in-core.md) — Fly the Mk.2 as Mode A’s Fighter with or without Playground.
+- [Steering at cruise](../plans/tasks/0016-steering-at-cruise.md) — Keep steering with angled engines when your ship reaches cruising speed.
 
 ### Maybe
 
 - [Fission exhaust timing](reports/2026-11-27-gemini-carbon-fission-review.md#fission-exhaust-timing) — Try different blast timings while the ship turns.
-
-- [Steering at cruise](reports/2026-11-27-gemini-carbon-fission-review.md#steering-at-cruise) — Keep steering with angled engines when your ship reaches cruising speed.
 
 - [Article metadata](specs/game/field-guide/spec.md) — Make article authorship and verification easy to read through a shared design-system treatment.
 

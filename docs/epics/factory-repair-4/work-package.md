@@ -209,6 +209,21 @@ verifies a spec scenario. The four journeys that import Mode A source are
 replaced, not patched in place. The competition journey keeps working, because
 it gates releases.
 
+### Steering at cruise
+
+Logged 2026-12-11 from [task 0016](../../../plans/tasks/0016-steering-at-cruise.md),
+which tracks the gameplay fix for 0.8.0. Mode A's
+[`build-flight.ts`](../../../packages/mode-a/src/lib/build-flight.ts) contains
+`buyFissionIgnition`. Live flight and replay both reach it through
+`Simulation.step` and `stepMountedActor`. The ignition uses Mode A's fitting,
+power reserve and fixed-tick recovery. Task 0016 keeps the ignition change and
+its tests beside that code. Use the placement review in [The path](#the-path)
+when another game mode needs the same propulsion logic.
+
+The [Hunter-Killer study flight model](../../../apps/web/src/components/studies/hunter-killer-2026-12-06/hk-flight.ts)
+mirrors the Fission calculation for its own hull geometry. Its parity test
+caught the duplicated rule when task 0016 changed the game calculation.
+
 ## Open questions
 
 1. Where does the path's rule live? `AGENTS.md` changes only on the designer's
