@@ -8,7 +8,10 @@ const root = new URL("./", import.meta.url);
 const config = {
   root: fileURLToPath(root),
   test: {
-    include: ["src/components/camera.browser.test.ts"],
+    include: [
+      "src/components/camera.browser.test.ts",
+      "../../packages/mode-a/src/**/*.browser.test.ts",
+    ],
     browser: {
       enabled: true,
       headless: true,

@@ -49,10 +49,10 @@ import { GRAVITY_COLLECTION } from "./gravity-collection";
 import { habitableMass } from "./habitable-world";
 import {
   GAUNTLET_ROSTER,
+  HostileArrivalConfigSchema,
   type HostileType,
-  PLAYGROUND_HOSTILE_ARRIVALS,
-  playgroundHostileType,
   RANKED_HOSTILE_ARRIVALS,
+  selectHostileType,
 } from "./hostile-encounter";
 import {
   applyMercurialGravity,
@@ -341,7 +341,12 @@ export class Simulation {
   ticks = 0;
   wraps = 0;
   private thrust = { left: false, right: false };
-  constructor(settings: unknown = stockSettings()) {
+  private readonly hostileArrivals;
+  constructor(
+    settings: unknown = stockSettings(),
+    hostileArrivals: unknown = RANKED_HOSTILE_ARRIVALS,
+  ) {
+    this.hostileArrivals = HostileArrivalConfigSchema.parse(hostileArrivals);
     this.settings = FlightSettingsSchema.parse(settings);
     if (this.settings.mode === "practice") {
       this.star = createStar("G", 960, 540);
@@ -464,10 +469,7 @@ export class Simulation {
       !!this.settings.loadout;
     if (rankedSurvival || playgroundSurvival)
       this.nextSurvivalPirateTick = Math.round(
-        (playgroundSurvival
-          ? PLAYGROUND_HOSTILE_ARRIVALS
-          : RANKED_HOSTILE_ARRIVALS
-        ).firstArrivalSeconds / STEP,
+        this.hostileArrivals.firstArrivalSeconds / STEP,
       );
     if (this.settings.mode === "gauntlet") {
       const opener = GAUNTLET_ROSTER[0];
@@ -1576,10 +1578,7 @@ export class Simulation {
           this.settings.seed ^
           Math.imul(this.survivalPiratesIssued, 0x85ebca6b);
         const fraction = arrivalBearing(seed) / (2 * Math.PI);
-        const config =
-          this.settings.experimental === "On"
-            ? PLAYGROUND_HOSTILE_ARRIVALS
-            : RANKED_HOSTILE_ARRIVALS;
+        const config = this.hostileArrivals;
         this.nextSurvivalPirateTick =
           this.ticks +
           Math.round(
@@ -1590,10 +1589,11 @@ export class Simulation {
           );
       } else if (this.ticks === this.nextSurvivalPirateTick) {
         const index = this.survivalPiratesIssued++;
-        const type =
-          this.settings.experimental === "On"
-            ? playgroundHostileType(this.settings.seed, index)
-            : "scout";
+        const type = selectHostileType(
+          this.hostileArrivals,
+          this.settings.seed,
+          index,
+        );
         this.spawnHostile(
           type,
           index,

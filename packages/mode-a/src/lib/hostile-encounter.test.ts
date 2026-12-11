@@ -5,7 +5,9 @@ import {
   HostileArrivalConfigSchema,
   PLAYGROUND_HOSTILE_ARRIVALS,
   playgroundHostileType,
+  RANKED_08_HOSTILE_ARRIVALS,
   RANKED_HOSTILE_ARRIVALS,
+  selectHostileType,
 } from "./hostile-encounter";
 import {
   GauntletActorIdSchema,
@@ -48,16 +50,54 @@ describe("hostile encounter contracts", () => {
       firstArrivalSeconds: 45,
       replacementMinSeconds: 45,
       replacementMaxSeconds: 60,
+      roster: [
+        { type: "scout", weight: 1 },
+        { type: "ahk-mk1", weight: 1 },
+      ],
     });
-    expect(RANKED_HOSTILE_ARRIVALS).toEqual(PLAYGROUND_HOSTILE_ARRIVALS);
+    expect(RANKED_HOSTILE_ARRIVALS.roster).toEqual([
+      { type: "scout", weight: 1 },
+    ]);
     expect(RANKED_HOSTILE_ARRIVALS).not.toBe(PLAYGROUND_HOSTILE_ARRIVALS);
-    expect(
-      HostileArrivalConfigSchema.safeParse({
-        firstArrivalSeconds: 45,
-        replacementMinSeconds: 60,
-        replacementMaxSeconds: 45,
-      }).success,
-    ).toBe(false);
+    expect(RANKED_08_HOSTILE_ARRIVALS).toEqual({
+      firstArrivalSeconds: 45,
+      replacementMinSeconds: 45,
+      replacementMaxSeconds: 60,
+      roster: [
+        { type: "scout", weight: 1 },
+        { type: "ahk-mk1", weight: 1 },
+      ],
+    });
+    expect(RANKED_08_HOSTILE_ARRIVALS.roster).not.toBe(
+      PLAYGROUND_HOSTILE_ARRIVALS.roster,
+    );
+    const invalid = HostileArrivalConfigSchema.safeParse({
+      firstArrivalSeconds: 45,
+      replacementMinSeconds: 60,
+      replacementMaxSeconds: 45,
+      roster: [{ type: "scout", weight: 1 }],
+    });
+    expect(invalid.success).toBe(false);
+    if (!invalid.success)
+      expect(invalid.error.issues.map((issue) => issue.path)).toEqual([
+        ["replacementMaxSeconds"],
+      ]);
+    for (const roster of [
+      [],
+      [{ type: "unknown", weight: 1 }],
+      [{ type: "scout", weight: 0 }],
+      [{ type: "scout", weight: Infinity }],
+      [
+        { type: "scout", weight: Number.MAX_VALUE },
+        { type: "scout", weight: Number.MAX_VALUE },
+      ],
+    ])
+      expect(
+        HostileArrivalConfigSchema.safeParse({
+          ...RANKED_08_HOSTILE_ARRIVALS,
+          roster,
+        }).success,
+      ).toBe(false);
   });
 
   it("selects reproducible types independently by seed and arrival index", () => {
@@ -70,6 +110,21 @@ describe("hostile encounter contracts", () => {
     expect(types).not.toEqual(
       Array.from({ length: 1000 }, (_, i) => playgroundHostileType(2027, i)),
     );
+    expect(types).toEqual(
+      Array.from({ length: 1000 }, (_, i) =>
+        selectHostileType(RANKED_08_HOSTILE_ARRIVALS, 2026, i),
+      ),
+    );
+    expect(types).toEqual(
+      Array.from({ length: 1000 }, (_, i) =>
+        selectHostileType(PLAYGROUND_HOSTILE_ARRIVALS, 2026, i),
+      ),
+    );
+    expect(
+      Array.from({ length: 1000 }, (_, i) =>
+        selectHostileType(RANKED_HOSTILE_ARRIVALS, 2026, i),
+      ).every((type) => type === "scout"),
+    ).toBe(true);
     const scouts = types.filter((type) => type === "scout").length;
     expect(scouts).toBeGreaterThan(400);
     expect(scouts).toBeLessThan(600);

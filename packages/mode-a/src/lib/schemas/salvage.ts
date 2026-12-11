@@ -1,5 +1,36 @@
 import { z } from "zod";
 
+export const HostileTypeSchema = z.enum(["scout", "ahk-mk1"]);
+export type HostileType = z.infer<typeof HostileTypeSchema>;
+
+export const HostileArrivalConfigSchema = z
+  .object({
+    firstArrivalSeconds: z.number().nonnegative().finite(),
+    replacementMinSeconds: z.number().nonnegative().finite(),
+    replacementMaxSeconds: z.number().nonnegative().finite(),
+    roster: z
+      .array(
+        z.object({
+          type: HostileTypeSchema,
+          weight: z.number().positive().finite(),
+        }),
+      )
+      .min(1)
+      .refine(
+        (roster) =>
+          Number.isFinite(roster.reduce((sum, entry) => sum + entry.weight, 0)),
+        { message: "Total weight must be finite" },
+      ),
+  })
+  .refine(
+    (config) => config.replacementMaxSeconds >= config.replacementMinSeconds,
+    {
+      path: ["replacementMaxSeconds"],
+      message: "Maximum must be at least minimum",
+    },
+  );
+export type HostileArrivalConfig = z.infer<typeof HostileArrivalConfigSchema>;
+
 const EventFields = {
   id: z.number().int(),
   x: z.number(),

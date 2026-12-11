@@ -28,6 +28,8 @@ import {
   type Loadout,
   LoadoutSchema,
   PLAYER_ROSTER,
+  PLAYGROUND_HOSTILE_ARRIVALS,
+  RANKED_HOSTILE_ARRIVALS,
   RankedRunSchema,
   resizeFlightLayers,
   type ShipProfileId,
@@ -284,17 +286,22 @@ function reset(start = false, previousSeed?: number) {
   action = null;
   accumulator = 0;
   lastFrameTime = performance.now();
-  simulation = new Simulation({
-    ...stock,
-    loadout,
-    experimental: runExperimental,
-    mode,
-    arrival,
-    seed:
-      arrival || previousSeed !== undefined
-        ? freshSeed(previousSeed)
-        : stock.seed,
-  });
+  simulation = new Simulation(
+    {
+      ...stock,
+      loadout,
+      experimental: runExperimental,
+      mode,
+      arrival,
+      seed:
+        arrival || previousSeed !== undefined
+          ? freshSeed(previousSeed)
+          : stock.seed,
+    },
+    runExperimental === "On"
+      ? PLAYGROUND_HOSTILE_ARRIVALS
+      : RANKED_HOSTILE_ARRIVALS,
+  );
   phase = arrival ? "starting" : start ? "playing" : "menu";
   countTime = arrival ? 0 : -1;
   skySeed = arrival ? simulation.settings.seed : undefined;

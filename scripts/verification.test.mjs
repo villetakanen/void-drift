@@ -306,6 +306,9 @@ test("changed paths select the checks that fit them", () => {
   const code = select("docs/roadmap.md", "packages/core/src/lib/physics.ts");
   const backend = select("firestore.rules");
   const browserTest = select("apps/web/src/example.browser.test.ts");
+  const survivalBrowserTest = select(
+    "packages/mode-a/src/lib/survival-arrivals.browser.test.ts",
+  );
   const browserConfig = select("apps/web/vitest.browser.config.ts");
   const legacyPaths = [
     "tests/firebase/competition.spec.ts",
@@ -324,6 +327,7 @@ test("changed paths select the checks that fit them", () => {
   assert(backend.includes("test:rules"));
   assert(!code.includes("test:rules"));
   assert(browserTest.includes("test:browser:vitest"));
+  assert(survivalBrowserTest.includes("test:browser:vitest"));
   assert(browserConfig.includes("test:browser:vitest"));
   for (const path of legacyPaths) {
     const selection = selectSteps(
@@ -337,6 +341,7 @@ test("changed paths select the checks that fit them", () => {
     code,
     backend,
     browserTest,
+    survivalBrowserTest,
     browserConfig,
   ])
     assert(!selection.includes("check:commits"));
