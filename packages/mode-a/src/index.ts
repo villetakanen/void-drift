@@ -2,6 +2,7 @@ export * from "./lib/angular-motion";
 export * from "./lib/build-flight";
 export * from "./lib/build-link";
 export * from "./lib/build-renderer";
+export * from "./lib/camera-target";
 export * from "./lib/cockpit-material";
 export * from "./lib/config";
 export * from "./lib/cruiser";

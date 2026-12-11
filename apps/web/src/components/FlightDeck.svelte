@@ -34,6 +34,7 @@ import {
   type ShipProfileId,
   Simulation,
   STEP,
+  selectCameraTarget,
   stockSettings,
 } from "@void-drift/mode-a";
 import { onMount, type Snippet, tick } from "svelte";
@@ -159,7 +160,7 @@ let flightContacts = $state.raw(noContacts);
 let gauntletOpponentCount = $state(0);
 let zoom = $state(1);
 let zoomLevel = $state(0);
-let speedZoomMode = $state(1);
+let zoomMode = $state(1);
 let cameraFitWidth = $state(0);
 let cameraFitHeight = $state(0);
 let activeZoomSteps = $state(5);
@@ -310,7 +311,7 @@ function reset(start = false, previousSeed?: number) {
   if (start) simulation.start();
   paused = start && (narrow || document.hidden);
   if (paused) reportFlightEvent("paused", mode, chosen);
-  // A new run enters the star system: the speed camera shows star and ship.
+  // The entrance view shows the star and the ship together.
   frameCamera({ snap: true, entrance: true });
   sync();
 }
@@ -336,18 +337,35 @@ function frameCamera({
 } = {}) {
   if (!camera || !simulation) return;
   const ship = simulation.ship;
-  if (!landing && speedCamera) {
+  if (!landing) {
     const star = simulation.star;
-    camera.frameSpeed(
-      ship.pos.x,
-      ship.pos.y,
-      ship.vel.x,
-      ship.vel.y,
-      ship.radius,
-      snap,
-      entrance ? { x: star.pos.x, y: star.pos.y, radius: star.radius } : null,
-      { radius: arrowCircleRadius, wrapped },
-    );
+    const entranceStar = entrance
+      ? { x: star.pos.x, y: star.pos.y, radius: star.radius }
+      : null;
+    const framing = { radius: arrowCircleRadius, wrapped };
+    if (speedCamera) {
+      camera.frameSpeed(
+        ship.pos.x,
+        ship.pos.y,
+        ship.vel.x,
+        ship.vel.y,
+        ship.radius,
+        snap,
+        entranceStar,
+        framing,
+      );
+    } else {
+      camera.frameTarget(
+        ship.pos.x,
+        ship.pos.y,
+        ship.vel.x,
+        ship.vel.y,
+        ship.radius,
+        snap,
+        entranceStar,
+        { ...framing, target: selectCameraTarget(simulation) },
+      );
+    }
     return;
   }
   const c = simulation.settings.camera;
@@ -400,9 +418,14 @@ function sync() {
       ? noContacts
       : projectFlightContacts(simulation, (worldX, worldY, worldDistance) => {
           const point = camera.worldToScreen(worldX, worldY);
+          // Keep the CSS arrow circle and the rounded canvas centred together.
           return projectFlightContact({
-            projectedX: point.x * screen.scale,
-            projectedY: point.y * screen.scale,
+            projectedX:
+              screen.width / 2 +
+              (point.x - camera.viewportWidth / 2) * screen.scale,
+            projectedY:
+              screen.height / 2 +
+              (point.y - camera.viewportHeight / 2) * screen.scale,
             worldDistance,
             active: screen.active.css,
           });
@@ -417,7 +440,7 @@ function sync() {
   cause = simulation.state.deathCause ?? "";
   zoom = camera?.zoom ?? 1;
   zoomLevel = camera?.zoomLevel ?? 0;
-  speedZoomMode = camera?.speedZoomMode ?? 1;
+  zoomMode = camera?.speedZoomMode ?? 1;
   cameraFitWidth = camera?.activeWidth ?? 0;
   cameraFitHeight = camera?.activeHeight ?? 0;
   activeZoomSteps = simulation.settings.camera.zoomSteps;
@@ -634,6 +657,7 @@ onMount(() => {
     fitStage();
     narrow = screen.narrow;
     if (narrow) suspend();
+    // Apply geometry now; the next active step applies preference changes.
     frameCamera({ speedCamera: camera.speedFraming });
   };
   const resize = new ResizeObserver(measure);
@@ -922,9 +946,9 @@ onMount(() => {
                 value={power}
               ></progress>
             </div>
-            {#if $settings.speedCamera && !landing}
+            {#if !landing}
               <div>
-                <small>ZOOM</small><strong>{speedZoomMode}×</strong>
+                <small>ZOOM</small><strong>{zoomMode}×</strong>
               </div>
             {/if}
           </div>

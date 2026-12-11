@@ -5,7 +5,7 @@ export const CAMERA_ARENA_RADIUS = 1200;
 export const CAMERA_MIN_FIT = 1;
 /** Scale of the closest zoom level. */
 export const CAMERA_CLOSEST_ZOOM = 1.6;
-/** Speed framing tuning: the widest level in CSS pixels per world unit, speed
+/** Flight framing tuning: the widest level in CSS pixels per world unit, speed
  * in world units/second, clearance in logical pixels, response rates in
  * inverse seconds. */
 const SPEED_CAMERA = {
@@ -24,6 +24,10 @@ const SPEED_CAMERA = {
   inwardMagnifications: [1, 2, 4, 8],
   inwardHoldSeconds: 1.5,
 };
+type Point = { x: number; y: number };
+type FramingBody = Point & { radius: number };
+type FlightFraming = { radius: number; wrapped?: boolean };
+type TargetFraming = FlightFraming & { target?: Point | null };
 export interface CameraOptions {
   smoothing?: number;
   viewportWidth?: number;
@@ -47,7 +51,7 @@ export class Camera {
   public fitHeight: number | null;
   /** CSS pixels per logical unit of the stage; speed levels are fixed in CSS. */
   public cssScale = 1;
-  public speedFraming = false;
+  private mode: "follow" | "speed" | "target" = "follow";
   private returning = false;
   // View centre displacement from the ship, in logical screen units.
   private speedPan = new Vec2(0, 0);
@@ -64,7 +68,8 @@ export class Camera {
   private inwardSeconds = 0;
   // Active seconds held in an entrance view wider than 1x; null otherwise.
   private entranceSeconds: number | null = null;
-  private subject: { x: number; y: number; radius: number } | null = null;
+  private subject: FramingBody | null = null;
+  private framingTarget: { point: Point; radius: number } | null = null;
   private target = new Vec2(960, 540);
   private targetZoom = 1;
   private smoothing: number;
@@ -92,6 +97,15 @@ export class Camera {
       ? this.viewportHeight
       : Math.max(CAMERA_MIN_FIT, this.fitHeight);
   }
+  get speedFraming() {
+    return this.mode === "speed";
+  }
+  private get flightFraming() {
+    return this.mode !== "follow";
+  }
+  private get targetFraming() {
+    return this.mode === "target";
+  }
   /** The 1× speed level in logical pixels per world unit. */
   get speedWidestZoom() {
     return SPEED_CAMERA.widestCssPerUnit / this.cssScale;
@@ -103,10 +117,11 @@ export class Camera {
   }
   /** Hold the upper label until the next outward level is reached. */
   get speedZoomMode() {
-    const magnification = this.zoom / this.speedWidestZoom;
+    const widest = this.speedWidestZoom;
     const levels = SPEED_CAMERA.inwardMagnifications;
+    const tolerance = this.targetFraming ? 1 : 1 + 1e-10;
     return (
-      levels.find((level) => magnification <= level * (1 + 1e-10)) ??
+      levels.find((level) => this.zoom <= widest * level * tolerance) ??
       levels[levels.length - 1]
     );
   }
@@ -120,18 +135,26 @@ export class Camera {
     cssScale = this.cssScale,
   ) {
     const scale = cssScale > 0 && Number.isFinite(cssScale) ? cssScale : 1;
-    if (
+    const changed =
       this.fitWidth !== width ||
       this.fitHeight !== height ||
-      this.cssScale !== scale
-    ) {
+      this.cssScale !== scale;
+    if (changed) {
       this.resetSpeedEligibility();
       this.widenFilterZoom = null;
     }
     this.fitWidth = width;
     this.fitHeight = height;
+    const rebaseZoom = this.targetFraming && this.cssScale !== scale;
+    if (rebaseZoom) {
+      // Changing CSS scale changes the logical size of each zoom level.
+      const magnification = this.zoom / this.speedWidestZoom;
+      this.zoom = (SPEED_CAMERA.widestCssPerUnit / scale) * magnification;
+    }
     this.cssScale = scale;
-    this.containShip();
+    const restoredFloor = changed && this.restoreTargetZoomFloor();
+    if (rebaseZoom || restoredFloor) this.placeSpeedCamera();
+    else this.containShip();
   }
   setTarget(x: number, y: number) {
     this.target.set(x, y);
@@ -156,8 +179,9 @@ export class Camera {
     this.lastSpeed = null;
     this.previousPanSubject.set(shipX, shipY);
     const previous = { x: this.pos.x, y: this.pos.y, zoom: this.zoom };
-    if (this.speedFraming) this.returning = !snap;
-    this.speedFraming = false;
+    if (this.flightFraming) this.returning = !snap;
+    this.mode = "follow";
+    this.framingTarget = null;
     if (snap) this.returning = false;
     this.smoothing = smoothing;
     this.target.set((shipX + starX) / 2, (shipY + starY) / 2);
@@ -221,10 +245,56 @@ export class Camera {
     velocityY: number,
     radius: number,
     snap = false,
-    entrance: { x: number; y: number; radius: number } | null = null,
-    framing?: { radius: number; wrapped?: boolean },
+    entrance: FramingBody | null = null,
+    framing?: FlightFraming,
   ) {
-    const entering = !this.speedFraming;
+    this.frameFlight(
+      "speed",
+      x,
+      y,
+      velocityX,
+      velocityY,
+      radius,
+      snap,
+      entrance,
+      framing,
+    );
+  }
+  /** Flight framing with a point that can widen the view and veto inward cuts. */
+  frameTarget(
+    x: number,
+    y: number,
+    velocityX: number,
+    velocityY: number,
+    radius: number,
+    snap: boolean,
+    entrance: FramingBody | null,
+    framing: TargetFraming,
+  ) {
+    this.frameFlight(
+      "target",
+      x,
+      y,
+      velocityX,
+      velocityY,
+      radius,
+      snap,
+      entrance,
+      framing,
+    );
+  }
+  private frameFlight(
+    mode: "speed" | "target",
+    x: number,
+    y: number,
+    velocityX: number,
+    velocityY: number,
+    radius: number,
+    snap: boolean,
+    entrance: FramingBody | null,
+    framing?: TargetFraming,
+  ) {
+    const entering = this.mode !== mode;
     if (!snap && framing?.wrapped) {
       const previous = this.subject ?? this.previousPanSubject;
       this.speedPan.set(
@@ -234,16 +304,20 @@ export class Camera {
     }
     if (entering || snap) {
       this.resetSpeedEligibility();
-      this.entranceSeconds = null;
+      if (snap) this.entranceSeconds = null;
       this.widenFilterZoom = null;
       this.lastSpeed = null;
       this.panVelocity.set(0, 0);
       this.previousPanSubject.set(x, y);
       this.previousTravelDirection.set(0, 0);
     }
-    this.speedFraming = true;
+    this.mode = mode;
     this.returning = false;
     this.subject = { x, y, radius };
+    this.framingTarget =
+      mode === "target" && framing?.target
+        ? { point: framing.target, radius: framing.radius }
+        : null;
     this.flightPan = framing !== undefined;
     this.wrapped = !snap && (framing?.wrapped ?? false);
     const speed = Math.hypot(velocityX, velocityY);
@@ -254,17 +328,14 @@ export class Camera {
     this.accelerating = this.lastSpeed !== null && speed > this.lastSpeed;
     if (this.accelerating) this.resetSpeedEligibility();
     this.lastSpeed = speed;
-    const influence = Math.max(
-      0,
-      Math.min(
-        (speed - SPEED_CAMERA.closeSpeed) /
-          (SPEED_CAMERA.wideSpeed - SPEED_CAMERA.closeSpeed),
-        1,
-      ),
-    );
     // Equal speed bands halve desired magnification: 8x through 100u/s,
     // 4x at 200u/s, 2x at 300u/s and 1x at 400u/s. Demand stays continuous.
-    this.targetZoom = this.speedWidestZoom * 8 ** (1 - influence);
+    const speedBand = (SPEED_CAMERA.wideSpeed - SPEED_CAMERA.closeSpeed) / 3;
+    const exponent = Math.max(
+      0,
+      Math.min(3, (SPEED_CAMERA.wideSpeed - speed) / speedBand),
+    );
+    this.targetZoom = this.speedWidestZoom * 2 ** exponent;
     if (this.wrapped) {
       this.previousPanSubject.set(x, y);
       this.previousTravelDirection.set(0, 0);
@@ -277,8 +348,7 @@ export class Camera {
       const right = Math.max(x + radius, entrance.x + entrance.radius);
       const top = Math.min(y - radius, entrance.y - entrance.radius);
       const bottom = Math.max(y + radius, entrance.y + entrance.radius);
-      const shortSide = Math.min(this.activeWidth, this.activeHeight);
-      const clearance = Math.min(SPEED_CAMERA.clearance, shortSide / 4);
+      const clearance = this.shipClearance;
       const fit = Math.min(
         (this.activeWidth / 2 - clearance) / Math.max((right - left) / 2, 1),
         (this.activeHeight / 2 - clearance) / Math.max((bottom - top) / 2, 1),
@@ -317,8 +387,121 @@ export class Camera {
   private shipFitZoom() {
     if (!this.subject) return Number.POSITIVE_INFINITY;
     const shortSide = Math.min(this.activeWidth, this.activeHeight);
-    const clearance = Math.min(SPEED_CAMERA.clearance, shortSide / 4);
-    return (shortSide / 2 - clearance) / Math.max(this.subject.radius, 1);
+    return (
+      (shortSide / 2 - this.shipClearance) / Math.max(this.subject.radius, 1)
+    );
+  }
+  private restoreTargetZoomFloor() {
+    const floor = this.speedWidestZoom;
+    if (
+      !this.targetFraming ||
+      this.entranceSeconds !== null ||
+      this.zoom >= floor ||
+      this.shipFitZoom() < floor
+    )
+      return false;
+    // A collapsed box or an inherited view can leave the zoom below the floor.
+    // Once the hull fits, 1× is restored independently of target eligibility.
+    this.zoom = floor;
+    this.resetSpeedEligibility();
+    this.widenFilterZoom = null;
+    return true;
+  }
+  private get shipClearance() {
+    // Retain positive clearance even while the aspect gate collapses the box.
+    const shortSide = Math.min(this.activeWidth, this.activeHeight);
+    return Math.min(SPEED_CAMERA.clearance, shortSide / 4);
+  }
+  /** Target displacement from the view centre after anchoring and containment. */
+  private projectFramingTarget(point: Point, ship: FramingBody, zoom: number) {
+    const clearance = this.shipClearance;
+    const halfX = Math.max(
+      0,
+      this.activeWidth / 2 - clearance - ship.radius * zoom,
+    );
+    const halfY = Math.max(
+      0,
+      this.activeHeight / 2 - clearance - ship.radius * zoom,
+    );
+    return {
+      x:
+        (point.x - ship.x) * zoom -
+        Math.max(-halfX, Math.min(halfX, this.speedPan.x)),
+      y:
+        (point.y - ship.y) * zoom -
+        Math.max(-halfY, Math.min(halfY, this.speedPan.y)),
+    };
+  }
+  private targetFits(zoom: number) {
+    if (!this.framingTarget || !this.subject) return true;
+    const { point, radius } = this.framingTarget;
+    const projected = this.projectFramingTarget(point, this.subject, zoom);
+    return Math.hypot(projected.x, projected.y) < radius;
+  }
+  private targetFitZoom() {
+    const target = this.framingTarget;
+    const ship = this.subject;
+    const widest = this.speedWidestZoom;
+    if (!target || !ship || this.zoom <= widest || this.targetFits(this.zoom))
+      return this.zoom;
+
+    // The projected point changes linearly with zoom between the scales where
+    // the hull starts to clamp the anchored pan on either axis. Find the first
+    // intersection with the arrow circle as zoom decreases across those pieces.
+    const clearance = this.shipClearance;
+    const boundaries = [
+      (this.activeWidth / 2 - clearance - Math.abs(this.speedPan.x)) /
+        ship.radius,
+      (this.activeHeight / 2 - clearance - Math.abs(this.speedPan.y)) /
+        ship.radius,
+    ].filter((zoom) => zoom > widest && zoom < this.zoom);
+    boundaries.sort((a, b) => b - a);
+    boundaries.push(widest);
+    // Settle just inside the circle so rounding the render transform cannot
+    // leave a cue visible at the resting scale.
+    const radius = target.radius * (1 - 1e-10);
+    let upper = this.zoom;
+    let start = this.projectFramingTarget(target.point, ship, upper);
+    for (const lower of boundaries) {
+      const end = this.projectFramingTarget(target.point, ship, lower);
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const slope = start.x * dx + start.y * dy;
+      const outside = start.x ** 2 + start.y ** 2 - radius ** 2;
+      if (outside <= 0) return upper;
+      const discriminant = slope ** 2 - (dx ** 2 + dy ** 2) * outside;
+      if (slope < 0 && discriminant >= 0) {
+        const fraction = outside / (-slope + Math.sqrt(discriminant));
+        if (fraction <= 1) return upper + (lower - upper) * fraction;
+      }
+      upper = lower;
+      start = end;
+    }
+    return widest;
+  }
+  private widenZoom(demand: number, dt: number) {
+    // Two equal-rate filters give a critically damped step response: zero
+    // initial slope, then acceleration and a gentle settle. Integrate exactly
+    // for simulation-time equivalence; retarget within the outward interval.
+    const filtered = Math.max(
+      demand,
+      Math.min(this.zoom, this.widenFilterZoom ?? this.zoom),
+    );
+    const decay = Math.exp(-SPEED_CAMERA.widenRate * dt);
+    this.zoom = Math.min(
+      this.zoom,
+      demand +
+        (this.zoom -
+          demand +
+          SPEED_CAMERA.widenRate * (filtered - demand) * dt) *
+          decay,
+    );
+    this.widenFilterZoom = demand + (filtered - demand) * decay;
+    if (
+      this.targetFraming &&
+      this.zoom - demand <= this.speedWidestZoom * 1e-10
+    )
+      this.zoom = demand;
   }
   private updateSpeedZoom(dt: number, holdScale = false) {
     if (this.entranceSeconds !== null) {
@@ -335,37 +518,27 @@ export class Camera {
       this.resetSpeedEligibility();
       return;
     }
-    if (this.targetZoom < this.zoom) {
+    if (!holdScale && this.restoreTargetZoomFloor()) return;
+    const outwardDemand = Math.min(this.targetZoom, this.targetFitZoom());
+    const widening = outwardDemand < this.zoom;
+    if (widening && !this.targetFraming) {
       this.resetSpeedEligibility();
-      if (holdScale) return;
-      // Two equal-rate filters give a critically damped step response: zero
-      // initial slope, then acceleration and a gentle settle. Integrate exactly
-      // for simulation-time equivalence; retarget within the outward interval.
-      const filtered = Math.max(
-        this.targetZoom,
-        Math.min(this.zoom, this.widenFilterZoom ?? this.zoom),
-      );
-      const decay = Math.exp(-SPEED_CAMERA.widenRate * dt);
-      this.zoom = Math.min(
-        this.zoom,
-        this.targetZoom +
-          (this.zoom -
-            this.targetZoom +
-            SPEED_CAMERA.widenRate * (filtered - this.targetZoom) * dt) *
-            decay,
-      );
-      this.widenFilterZoom =
-        this.targetZoom + (filtered - this.targetZoom) * decay;
+      if (!holdScale) this.widenZoom(outwardDemand, dt);
       return;
     }
-    this.widenFilterZoom = null;
+    if (!widening) this.widenFilterZoom = null;
+    else if (!holdScale) this.widenZoom(outwardDemand, dt);
+
+    // A target gates execution of a cut. Only speed, hull fit and which level
+    // is next determine how long the candidate has qualified.
+    const tolerance = this.targetFraming ? 1 : 1 + 1e-10;
     const candidate = this.speedZoomLevels.find(
-      (level) => level > this.zoom * (1 + 1e-10),
+      (level) => level > this.zoom * tolerance,
     );
     if (
       this.accelerating ||
       candidate === undefined ||
-      candidate > this.targetZoom * (1 + 1e-10) ||
+      candidate > this.targetZoom * tolerance ||
       candidate > this.shipFitZoom()
     ) {
       this.resetSpeedEligibility();
@@ -378,7 +551,10 @@ export class Camera {
     this.inwardSeconds += dt;
     if (
       !holdScale &&
-      this.inwardSeconds + 1e-9 >= SPEED_CAMERA.inwardHoldSeconds
+      !widening &&
+      this.inwardSeconds + 1e-9 >= SPEED_CAMERA.inwardHoldSeconds &&
+      (this.zoom > this.speedWidestZoom || this.targetFits(this.zoom)) &&
+      this.targetFits(candidate)
     ) {
       this.zoom = candidate;
       this.resetSpeedEligibility();
@@ -386,16 +562,14 @@ export class Camera {
   }
   /** Refresh the subject during standard-policy transitions and geometry changes. */
   keepShipVisible(x: number, y: number, radius: number) {
-    if (!this.speedFraming && !this.returning) return;
+    if (!this.flightFraming && !this.returning) return;
     this.subject = { x, y, radius };
     this.containShip();
   }
   private containShip() {
     if (!this.subject) return;
     const { x, y, radius } = this.subject;
-    const shortSide = Math.min(this.activeWidth, this.activeHeight);
-    // Retain positive clearance even while the aspect gate collapses the box.
-    const clearance = Math.min(SPEED_CAMERA.clearance, shortSide / 4);
+    const clearance = this.shipClearance;
     this.zoom = Math.min(this.zoom, this.shipFitZoom());
     const halfX = (this.activeWidth / 2 - clearance) / this.zoom - radius;
     const halfY = (this.activeHeight / 2 - clearance) / this.zoom - radius;
@@ -405,7 +579,7 @@ export class Camera {
     this.pos.y =
       Math.max(y - halfY, Math.min(y + halfY, this.pos.y + this.offset.y)) -
       this.offset.y;
-    if (this.speedFraming) {
+    if (this.flightFraming) {
       this.speedPan.set(
         (this.pos.x + this.offset.x - x) * this.zoom,
         (this.pos.y + this.offset.y - y) * this.zoom,
@@ -474,7 +648,7 @@ export class Camera {
     return Math.max(-Math.PI / 2, Math.min(Math.PI / 2, lead));
   }
   update(dt: number) {
-    if (this.speedFraming) {
+    if (this.flightFraming) {
       if (dt <= 0 || !this.subject) return;
       if (this.wrapped) {
         // The wrap is an active step for eligibility, with pan and scale held.
