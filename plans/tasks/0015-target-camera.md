@@ -22,4 +22,4 @@ The follow camera stays in Core. The landing view and the Lab tools keep using t
 - [ ] The Options scenario “The Speed camera switch selects the camera” passes: a fresh device flies with Target Camera, and Speed camera On flies with Speed camera.
 - [ ] The landing view and the Lab tools look as they did before this task.
 - [ ] Replay outcome and score submission are the same with either camera.
-- [ ] `pnpm lint`, unit tests and the browser tests that name Speed camera pass.
+- [ ] `pnpm lint`, unit tests and the Vitest Browser tests that name Speed camera pass.

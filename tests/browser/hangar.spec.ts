@@ -1,9 +1,6 @@
 import type { Page } from "@playwright/test";
-import {
-  chooseShip,
-  enablePreviewContent,
-} from "../../../../tests/helpers/hangar";
-import { expect, test } from "../../../../tests/helpers/local-browser";
+import { chooseShip, enablePreviewContent } from "../helpers/hangar";
+import { expect, test } from "../helpers/local-browser";
 import { fittedCapacity } from "./fitted-stats";
 
 const buildsKey = "void-drift-builds-v3";

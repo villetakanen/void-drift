@@ -8,7 +8,6 @@ import {
   readFileSync,
   rmdirSync,
 } from "node:fs";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
@@ -63,17 +62,7 @@ function updates(input) {
   return ranges.values();
 }
 
-function loopbackPort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer().once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const port = server.address().port;
-      server.close((error) => (error ? reject(error) : resolve(port)));
-    });
-  });
-}
-
-async function verify({ tip, base, remoteRef }, root) {
+function verify({ tip, base, remoteRef }, root) {
   const evidence = mkdtempSync(join(root, "run-"));
   console.log(
     `Verifying ${tip} for ${remoteRef} (base ${base}). Evidence: ${evidence}`,
@@ -89,13 +78,6 @@ async function verify({ tip, base, remoteRef }, root) {
   if (existsSync(join(javaHome, "bin/java"))) env.JAVA_HOME = javaHome;
   if (env.JAVA_HOME)
     env.PATH = `${join(env.JAVA_HOME, "bin")}${delimiter}${env.PATH}`;
-  const browserPort = await loopbackPort();
-  let competitionPort = await loopbackPort();
-  while (competitionPort === browserPort)
-    competitionPort = await loopbackPort();
-  env.PLAYWRIGHT_PORT = String(browserPort);
-  env.PLAYWRIGHT_FIREBASE_PORT = String(competitionPort);
-
   const sandbox = mkdtempSync(join(tmpdir(), "void-drift-push-"));
   const cwd = join(sandbox, "checkout");
   let added = false;
@@ -146,7 +128,7 @@ try {
       "artifacts/pre-push",
     );
     mkdirSync(root, { recursive: true });
-    await verify(range, root);
+    verify(range, root);
   }
 } catch (error) {
   console.error(`Pre-push blocked: ${error.message}`);

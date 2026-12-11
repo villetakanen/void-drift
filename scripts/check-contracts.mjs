@@ -8,6 +8,19 @@ import {
   designSystemEntrySchema,
   designSystemHref,
 } from "../packages/design-system-docs/src/schema.mjs";
+import { trackedPlaywrightImports } from "./check-playwright-imports.mjs";
+
+const playwrightImports = trackedPlaywrightImports();
+for (const file of playwrightImports)
+  console.error(
+    `FAIL: ${file} imports @playwright/test outside the legacy exceptions`,
+  );
+assert.equal(
+  playwrightImports.length,
+  0,
+  "Raw Playwright imports are restricted to legacy tooling",
+);
+console.log("Tracked Playwright imports are confined to legacy tooling.");
 
 // Scope and size limits on context documents warn; they never fail the gate.
 const warnings = [];

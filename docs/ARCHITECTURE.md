@@ -1,7 +1,7 @@
 ---
 verified:
   - by: human:ville-takanen
-    at: 2026-12-10
+    at: "2026-12-11T09:02:43Z"
 ---
 
 # Architecture
@@ -142,7 +142,10 @@ migration documents remain historical; scores are not migrated.
   An attacker can fabricate a plausible score; no server simulation or rate limiting exists.
 - Lab tuning is unranked. Only stock game configuration offers submission.
 - No credentials are needed for local flight/Lab; unavailable scores are explicit.
-- Auth/Firestore emulator competition is a separate gate from live release checks.
+- Firestore rules tests run against the emulator as a verification gate. The root
+  Playwright suites, including competition, are hand-run legacy: never extend them
+  or use them as gates. See [development](development.md#required-gates) for
+  verification and release checks.
 
 ## Change discipline
 

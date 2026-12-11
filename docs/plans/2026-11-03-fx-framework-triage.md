@@ -151,13 +151,16 @@ budget reduces decorative work. Review overlaps in motion and at gameplay scale.
 
 ## Test changes proposed with the replacement
 
+The browser-test recommendations in this historical table are superseded; use
+[current verification](../development.md) without extending or gating on raw Playwright.
+
 | Existing check                                                                                                   | Recommended treatment                                                                                                                                                              |
 | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/browser/ion-effects.spec.ts`: exact production/frozen-reference PNG equality                              | Retire the equality gate. Keep optional captures and controls/lifecycle smoke checks.                                                                                              |
+| `tests/browser/ion-effects.spec.ts`: exact production/frozen-reference PNG equality                              | Retire the equality gate. Optional development captures remain useful.                                                                                                             |
 | `packages/core/src/lib/effects/ion-beam.test.ts`: exact rectangle/ellipse counts and shadow colors               | Remove painter recipe assertions; preserve meaningful world-heading, source identity and release/lifetime behavior.                                                                |
 | `packages/mode-a/src/lib/gravity-coil.test.ts`: every frozen study face/color/order and exact drawing operations | If core artwork is changed, retire these fidelity locks. Keep fitting, schema, persistence, stats and usable mount geometry checks. Static body art is separate from transient FX. |
-| `tests/browser/alpha.spec.ts`: full flight canvas screenshot                                                     | Retain captures as review evidence; remove transient painter fidelity from the gate when implementing the replacement. Preserve replay/import/death/input behavior tests.          |
-| `tests/browser/local-session.spec.ts`: image changes after chassis selection                                     | Not a frozen appearance requirement; keep a meaningful control-wiring check without prescribing particular pixels.                                                                 |
+| `tests/browser/alpha.spec.ts`: full flight canvas screenshot                                                     | Retain optional development captures; verify replay/import/death/input behavior without a raw Playwright gate.                                                                  |
+| `tests/browser/local-session.spec.ts`: image changes after chassis selection                                     | Not a frozen appearance requirement; verify control wiring without prescribing particular pixels or extending this test.                                                         |
 | Engine, gravity-collection, replay, power, controls and lifetime tests                                           | Keep; these protect behavior rather than a specific rendering recipe.                                                                                                              |
 
 Do not replace deleted pixel assertions with an equally rigid list of drawing calls.

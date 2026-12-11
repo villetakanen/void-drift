@@ -2,12 +2,14 @@
 generated:
   by: openai-codex/gpt-6.2-sol
   at: "2026-11-29T13:47:36Z"
-verified: []
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-11T09:02:43Z"
 ---
 
 # Voice-led development factory
 
-> Historical record; nonauthoritative. Current practices live in [development](../../../development.md), and developer-facing application guidance in [Design](../../../DESIGN.md#developer-facing-applications).
+> Historical record; nonauthoritative. The verification and browser-test instructions below are superseded; follow [development](../../../development.md) and [AGENTS.md](../../../../AGENTS.md). Developer-facing application guidance lives in [Design](../../../DESIGN.md#developer-facing-applications).
 
 Status: implemented alpha gates; human experience review remains open. Created 2026-10-28.
 Authority: the latest agreed project decisions. Origin: the archived

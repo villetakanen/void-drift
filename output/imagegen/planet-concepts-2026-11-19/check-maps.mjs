@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { chromium } from "../../../tests/helpers/manual-chromium.mjs";
 
 const dir = fileURLToPath(new URL(".", import.meta.url));
 const names = [

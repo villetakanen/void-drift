@@ -21,4 +21,4 @@ Keep Mk.2 configuration in this task and Core data, not in the [Ships spec](../.
 
 ## Coordination
 
-The Core chassis and stabilizer work in [0005](0005-fighter-chassis-definition.md) and [0006](0006-stabilizer-pairs-as-chassis-data.md) supply the model. [0011](0011-advance-visor-mk2-master.md) supplies the visor. Mode A browser tests follow [0004](0004-mode-a-end-to-end-tests.md).
+The Core chassis and stabilizer work in [0005](0005-fighter-chassis-definition.md) and [0006](0006-stabilizer-pairs-as-chassis-data.md) supply the model. [0011](0011-advance-visor-mk2-master.md) supplies the visor.

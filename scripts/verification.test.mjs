@@ -54,7 +54,7 @@ const args = process.argv.slice(2);
 if (process.env.MUTATE_SOURCE) fs.writeFileSync("source.txt", "changed");
 console.log("PASSED (deliberately misleading output)");
 if (process.argv[2] === "exec" && process.argv[3] === "firebase") {
-  assert.deepEqual(args.slice(0, 7), ["exec", "firebase", "emulators:exec", "--only", "firestore,auth", "--project", "demo-void-drift"]);
+  assert.deepEqual(args.slice(0, 7), ["exec", "firebase", "emulators:exec", "--only", "firestore", "--project", "demo-void-drift"]);
   assert.equal(args.length, 8);
   assert(args[7].includes(${JSON.stringify(backendRunner)}));
   fs.mkdirSync("artifacts", { recursive: true });
@@ -78,10 +78,7 @@ if (args[0] === "run") stage = args[1];
 else if (args[1] === "node") {
   assert.deepEqual(args, ["exec", "node", "--test", "packages/mode-a/tests/firestore.test.mjs"]);
   stage = "test:rules";
-} else {
-  assert.deepEqual(args, ["exec", "playwright", "test", "-c", "playwright.firebase.config.ts"]);
-  stage = "test:competition";
-}
+} else throw new Error("Unexpected command: " + args.join(" "));
 process.exit(stage === process.env.FAIL_STAGE ? 7 : 0);
 `,
   );
@@ -114,7 +111,7 @@ process.exit(stage === process.env.FAIL_STAGE ? 7 : 0);
   return { result, report, cwd };
 }
 
-test("quick success is explicitly partial, retains logs and records URLs", (t) => {
+test("quick success is explicitly partial and retains logs", (t) => {
   const { result, report, cwd } = trial(t, ["--quick"]);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(report.mode, "quick");
@@ -130,11 +127,8 @@ test("quick success is explicitly partial, retains logs and records URLs", (t) =
       "pnpm run test",
     ],
   );
-  assert.equal(report.skippedSteps.length, 5);
-  assert.deepEqual(report.browserUrls, {
-    browser: "http://127.0.0.1:4342",
-    competition: "http://127.0.0.1:4343",
-  });
+  assert.equal(report.skippedSteps.length, 4);
+  assert.equal(report.browserUrls, undefined);
   assert.match(result.stdout, /not a full pass/);
   for (const step of report.steps)
     assert.match(
@@ -175,9 +169,8 @@ test("full mode still requires every stage", (t) => {
       "check:types",
       "test",
       "build",
-      "test:browser",
+      "test:browser:vitest",
       "test:rules",
-      "test:competition",
     ].map((name) => `pnpm run ${name}`),
   );
   assert.deepEqual(report.skippedSteps, []);
@@ -191,26 +184,18 @@ test("full mode still requires every stage", (t) => {
   );
   assert.equal(report.backendLifecycle.status, "passed");
   assert.deepEqual(
-    report.steps.slice(-2).map((step) => step.executedCommand),
-    [
-      "pnpm exec node --test packages/mode-a/tests/firestore.test.mjs",
-      "pnpm exec playwright test -c playwright.firebase.config.ts",
-    ],
+    report.steps.slice(-1).map((step) => step.executedCommand),
+    ["pnpm exec node --test packages/mode-a/tests/firestore.test.mjs"],
   );
 });
 
-test("backend startup and either suite failure remain distinct failures", (t) => {
-  for (const stage of [
-    "emulator-startup",
-    "test:rules",
-    "test:competition",
-    "backend-corrupt",
-  ]) {
+test("backend startup and rules failure remain distinct failures", (t) => {
+  for (const stage of ["emulator-startup", "test:rules", "backend-corrupt"]) {
     const { result, report, cwd } = trial(t, [], { FAIL_STAGE: stage });
     assert.equal(result.status, 1);
     assert.equal(report.passed, false);
     assert.equal(report.backendLifecycle.status, "failed");
-    const steps = report.steps.slice(-2);
+    const steps = report.steps.slice(-1);
     if (stage === "emulator-startup" || stage === "backend-corrupt") {
       assert(steps.every((step) => step.status === "failed" && step.notRun));
     } else {
@@ -218,7 +203,7 @@ test("backend startup and either suite failure remain distinct failures", (t) =>
         steps.find((step) => step.command === `pnpm run ${stage}`).exitCode,
         7,
       );
-      assert.equal(steps.filter((step) => step.status === "passed").length, 1);
+      assert.equal(steps.filter((step) => step.status === "passed").length, 0);
       assert.equal(
         readFileSync(join(cwd, "artifacts/emulator-stopped"), "utf8"),
         "stopped",
@@ -268,14 +253,24 @@ test("browser ports have defaults and reject invalid or colliding overrides", ()
   assert.throws(() => verificationUrls({ PLAYWRIGHT_PORT: "4323" }));
 });
 
+test("invalid raw port environment cannot affect gate selection", (t) => {
+  const paths = ["apps/web/src/example.browser.test.ts", "firestore.rules"];
+  const { result, report } = trial(
+    t,
+    ["--changed"],
+    { PLAYWRIGHT_PORT: "invalid", PLAYWRIGHT_FIREBASE_PORT: "invalid" },
+    undefined,
+    paths,
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(
+    report.steps.map((step) => step.command),
+    selectSteps(paths, stages).map((name) => `pnpm run ${name}`),
+  );
+});
+
 test("a command error fails even when the child exits zero", (t) => {
   const source = readFileSync(runner, "utf8")
-    .replace(
-      '"../packages/core/src/lib/schemas/verification-ports.mjs"',
-      JSON.stringify(
-        resolve("packages/core/src/lib/schemas/verification-ports.mjs"),
-      ),
-    )
     .replace('"./verify-backend.mjs"', JSON.stringify(backendRunner))
     .replace('"./verification-source.mjs"', JSON.stringify(verificationSource))
     .replace(
@@ -301,9 +296,8 @@ const stages = [
   "check:types",
   "test",
   "build",
-  "test:browser",
+  "test:browser:vitest",
   "test:rules",
-  "test:competition",
 ];
 
 test("changed paths select the checks that fit them", () => {
@@ -311,44 +305,40 @@ test("changed paths select the checks that fit them", () => {
   const documents = select("docs/specs/game/spec.md", "README.md");
   const code = select("docs/roadmap.md", "packages/core/src/lib/physics.ts");
   const backend = select("firestore.rules");
-  const firebaseTest = select("tests/firebase/competition.spec.ts");
-  const firebaseHelper = select("tests/helpers/competition-flight.ts");
-  const browserHelper = select("tests/helpers/thrust-pads.ts");
-  const journeys = select("tests/browser/flight-deck.spec.ts");
-  const modeAJourney = select("packages/mode-a/tests/e2e/hangar.spec.ts");
-  const browserConfig = select("playwright.config.ts");
-  const competitionConfig = select("playwright.firebase.config.ts");
-  const ports = select("packages/core/src/lib/schemas/verification-ports.mjs");
+  const browserTest = select("apps/web/src/example.browser.test.ts");
+  const browserConfig = select("apps/web/vitest.browser.config.ts");
+  const legacyPaths = [
+    "tests/firebase/competition.spec.ts",
+    "tests/helpers/competition-flight.ts",
+    "tests/browser/flight-deck.spec.ts",
+    "packages/mode-a/tests/e2e/hangar.spec.ts",
+    "playwright.config.ts",
+    "playwright.firebase.config.ts",
+    "playwright.capture.config.ts",
+  ];
 
   assert.deepEqual(select(), []);
   assert.deepEqual(documents, ["check:repo", "lint"]);
-  assert.deepEqual(modeAJourney, [
-    "check:repo",
-    "lint",
-    "check:types",
-    "test",
-    "build",
-    "test:browser",
-  ]);
   // One code path among documents brings the code checks for the whole tree.
   assert.deepEqual(code, ["check:repo", "lint", "check:types", "test"]);
-  for (const name of ["test:rules", "test:competition"]) {
-    assert(backend.includes(name));
-    assert(firebaseTest.includes(name));
-    assert(firebaseHelper.includes(name));
-    assert(competitionConfig.includes(name));
-    assert(browserConfig.includes(name));
-    assert(ports.includes(name));
-    assert(!code.includes(name));
-    assert(!browserHelper.includes(name));
+  assert(backend.includes("test:rules"));
+  assert(!code.includes("test:rules"));
+  assert(browserTest.includes("test:browser:vitest"));
+  assert(browserConfig.includes("test:browser:vitest"));
+  for (const path of legacyPaths) {
+    const selection = selectSteps(
+      [path],
+      [...stages, "test:browser", "test:competition"],
+    );
+    assert.deepEqual(selection, code, path);
   }
-  for (const name of ["build", "test:browser"]) {
-    assert(journeys.includes(name));
-    assert(browserConfig.includes(name));
-    assert(ports.includes(name));
-    assert(!code.includes(name));
-  }
-  for (const selection of [documents, code, backend, journeys])
+  for (const selection of [
+    documents,
+    code,
+    backend,
+    browserTest,
+    browserConfig,
+  ])
     assert(!selection.includes("check:commits"));
 });
 

@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { cpus } from "node:os";
-import { chromium } from "@playwright/test";
+import { chromium } from "../tests/helpers/manual-chromium.mjs";
 
 const baseURL = process.env.FX_BASE_URL ?? "http://127.0.0.1:4347";
 const duration = Number(process.env.FX_PROFILE_SECONDS ?? 60);

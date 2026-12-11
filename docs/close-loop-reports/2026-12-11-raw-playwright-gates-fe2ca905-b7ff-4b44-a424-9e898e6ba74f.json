@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "fe2ca905-b7ff-4b44-a424-9e898e6ba74f",
+  "recorded_at": "2026-12-11T09:02:13+00:00",
+  "loop": "First-mate delivery of tasks 0020 and 0021: remove raw Playwright from gates and correct the test-direction documents",
+  "worked": [
+    "Splitting changes by file ownership let workers update verification, releases, the import guard and documentation without overlapping writes.",
+    "Reviewing the integrated diff caught raw browser ports still coupled to the push gate and a false positive the import guard would trigger on its own test fixtures once tracked.",
+    "I observed full and changed verification pass after the import-guard correction, and repository checks and lint pass after the documentation sweep. No raw Playwright ran."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "The first import scan found six existing direct imports in manual art, profiling and asset tools outside the allowed paths.",
+      "effect": "An extra assignment was needed to keep those tools available without widening the exceptions.",
+      "interpretation": "The boundary covered more than the legacy browser suites; I had not inventoried the manual tools before the first assignment."
+    },
+    {
+      "area": "project",
+      "observation": "Full verification passed while the first import-guard test was untracked, but its quoted examples matched the guard regex.",
+      "effect": "The pass did not establish that the check would stay green after staging. We replaced the regex with syntax-aware detection and added an isolated Git regression.",
+      "interpretation": "The check correctly scanned tracked files only; the lesson is to test that boundary explicitly when new test files include matching examples."
+    },
+    {
+      "area": "context",
+      "observation": "One documentation worker returned a proposed diff rather than an edit, and the task 0021 instructions had stale counterparts in older plans beyond the named files.",
+      "effect": "I applied the runbook changes and assigned a separate sweep to distinguish stale directives from historical results.",
+      "interpretation": "The expected worker artifact needed to be explicit. The older references required judgment rather than wholesale deletion."
+    }
+  ]
+}

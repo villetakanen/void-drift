@@ -59,7 +59,7 @@ Dev server: `pnpm --filter web exec astro dev --port 4330`.
 | <http://localhost:4330/lab/landing>     | `FlightDeck` with no props: the title screen with Press Start.                                                                                | A game mode. Identical to `/`.                                                                                    | None needed. `tests/review/landing.spec.ts` captures `/` instead.                                                                    |
 | <http://localhost:4330/lab/flight>      | A 302 to `/builder`, which redirects to `/hangar`.                                                                                            | A retired route kept alive by a test.                                                                             | None.                                                                                                                                |
 | <http://localhost:4330/lab/ion-engines> | Light and Heavy ion plumes side by side, built from two study components (registry source: `sketch`), plus a frozen reference.                | A study comparison promoted to a page. `/lab/fx` shows ion on the shared surface, and the study keeps the record. | If the firing/turning/released/faded stepping is wanted, it already lives in the `ion-engines-2026-10-31` study; keep it there only. |
-| <http://localhost:4330/lab/buttons>     | An unlisted alias that renders the buttons block above `/lab/inputs`.                                                                         | Exists for one test and old links.                                                                                | Fold `LabButtons` into `/lab/inputs` and point `buttons.spec.ts` there.                                                              |
+| <http://localhost:4330/lab/buttons>     | An unlisted alias that renders the buttons block above `/lab/inputs`.                                                                         | Exists for one test and old links.                                                                                | Fold `LabButtons` into `/lab/inputs`; the former direction to retarget `buttons.spec.ts` is superseded by the [verification runbook](../development.md#required-gates).                                                              |
 
 ### Kept, open to a later call (old, not game modes)
 
@@ -102,12 +102,8 @@ brought up to date.
   (`heavy-cruiser-slots`, `scout-firefly`, `engine-identities`,
   `base-movement-ion`, `ship-silhouettes`) get the href changed to `/hangar`
   and nothing else; their text is history and stays.
-- **Tests:** `builder.spec.ts:132`, `hangar-opening.spec.ts` "shared Lab
-  opening" and `scout.spec.ts:29` lose their `/lab/builder` cases (the same
-  behaviour is already asserted on `/hangar`); `alpha.spec.ts` "retired Flight
-  Lab redirects" goes; `tests/review/landing.spec.ts` targets `/`;
-  `ion-effects.spec.ts` and the `captures.spec.ts` ion capture move to the
-  study page or go; `buttons.spec.ts` targets `/lab/inputs`.
+- **Tests:** The former directions to remove, move or retarget raw specs for
+  these routes are superseded. Use the current [verification runbook](../development.md#required-gates).
 - **Game specs that name the Lab:** [Hangar](../specs/game/hangar/spec.md)
   (four `/lab/builder` mentions), [landing page](../specs/game/landing-page/spec.md)
   (`/lab/landing`). Remove the mentions.

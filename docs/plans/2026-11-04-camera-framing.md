@@ -118,8 +118,9 @@ the box:
   - `FlightDeck` passes the selected subjects and the tuning to the camera.
   - The Flight Lab's existing camera panel replaces its zoom-level controls with the
     new tuning values, so trials keep working.
-  - Replace the stepped-zoom browser test in `tests/browser/alpha.spec.ts` with a
-    check that play frames the ship inside the box. Keyboard and touch checks stay.
+  - Check that play frames the ship inside the box, preserving keyboard and touch
+    behavior. The former browser-test direction is superseded; follow
+    [development](../development.md) for verification.
 - [ ] 6. Evidence:
   - Run `FX_PROFILE_CAMERA=moving` profiles, recording the device and backend.
     Report them as measurements, not as gates.
