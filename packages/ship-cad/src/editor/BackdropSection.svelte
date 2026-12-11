@@ -4,7 +4,6 @@ import Switch from "@void-drift/design-system/Switch.svelte";
 import { REFERENCE_IMAGE_ACCEPT } from "../lib/reference-image";
 import type { BackdropState, StageSize } from "./backdrop-state.svelte";
 
-// The Tool options sheet's last section: what shows behind the model.
 let { backdrop, stage }: { backdrop: BackdropState; stage: () => StageSize } =
   $props();
 const id = $props.id();

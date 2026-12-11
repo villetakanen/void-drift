@@ -2706,124 +2706,123 @@ $effect(() => {
   {/snippet}
   {#snippet sidesheets()}
     {#snippet toolOptionsContent()}
-      <div class="sheet-layout" bind:this={toolOptions}>
-        <div class="tool-pane">
-          {#key coloring}
-            <SideSheetSection
-              title={selection.mode === "mesh" &&
-              !coloring &&
-              !addingFace &&
-              !removingFace &&
-              !splittingEdge
-                ? "Layers"
-                : activeTool.label}
-            >
-              {#if addingFace}
-                <p class="empty">
-                  {assessment && !assessment.ok
-                    ? assessment.reason
-                    : `${pending.length} of 3 points`}
-                </p>
-              {:else if removingFace}
-                <p class="empty">
-                  Click a face or panel to mark the cut, then click the same
-                  face or panel to remove it. Or aim with the arrow keys and
-                  press Enter twice.
-                </p>
-              {:else if splittingEdge}
-                <p class="empty">
-                  {splitPreview && !splitPreview.ok
-                    ? splitPreview.reason
-                    : "Click an edge to split it, or aim with the arrow keys and press Enter."}
-                </p>
-              {:else if selection.mode === "node"}
-                {#each nodeOptions as option (option.axis)}
-                  <!-- Keys bubble from the slider's native input. -->
-                  <!-- svelte-ignore a11y_no_static_element_interactions -->
-                  <div
-                    class="option"
-                    onkeydowncapture={(event) => stepOffStep(event, option)}
-                    onpointerdowncapture={(event) =>
-                      startOptionDrag(event, option)}
-                  >
-                    <RingSlider
-                      bind:value={
-                        () =>
-                          option.shown.kind === "none" ? 0 : option.shown.value,
-                        (value) => setNodeOption(option.axis, value)
-                      }
-                      min={option.min}
-                      max={option.max}
-                      step={option.step}
-                      label={option.label}
-                      unit="u"
-                      digits={digitsFor(
-                        option.shown.kind === "none" ? 0 : option.shown.value,
-                        option.step,
-                        option.axis === "z" ? 1 : 2,
-                      )}
-                      valueText={option.shown.kind === "none"
-                        ? ""
-                        : option.shown.kind === "mixed"
-                          ? "Mixed"
-                          : option.axis !== "z" &&
-                              isOffStep(option.shown.value, option.step)
-                            ? `${option.shown.value} u`
-                            : undefined}
-                      disabled={option.shown.kind === "none" || option.locked}
-                    />
-                  </div>
-                {/each}
+      <div bind:this={toolOptions}>
+        {#key coloring}
+          <SideSheetSection
+            title={selection.mode === "mesh" &&
+            !coloring &&
+            !addingFace &&
+            !removingFace &&
+            !splittingEdge
+              ? "Layers"
+              : activeTool.label}
+          >
+            {#if addingFace}
+              <p class="empty">
+                {assessment && !assessment.ok
+                  ? assessment.reason
+                  : `${pending.length} of 3 points`}
+              </p>
+            {:else if removingFace}
+              <p class="empty">
+                Click a face or panel to mark the cut, then click the same face
+                or panel to remove it. Or aim with the arrow keys and press
+                Enter twice.
+              </p>
+            {:else if splittingEdge}
+              <p class="empty">
+                {splitPreview && !splitPreview.ok
+                  ? splitPreview.reason
+                  : "Click an edge to split it, or aim with the arrow keys and press Enter."}
+              </p>
+            {:else if selection.mode === "node"}
+              {#each nodeOptions as option (option.axis)}
+                <!-- Keys bubble from the slider's native input. -->
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                 <div
                   class="option"
-                  onpointerdowncapture={(event) => {
-                    if (
-                      event.target instanceof HTMLInputElement &&
-                      event.target.type === "range" &&
-                      slideShown.kind !== "none"
-                    )
-                      slideDrag = {
-                        start:
-                          slideShown.kind === "value" ? slideShown.value : null,
-                        x: event.clientX,
-                        moved: 0,
-                      };
-                  }}
-                  onkeydowncapture={(event) => {
-                    if (
-                      slideShown.kind !== "value" ||
-                      event.altKey ||
-                      event.ctrlKey ||
-                      event.metaKey ||
-                      event.shiftKey
-                    )
-                      return;
-                    const direction = ["ArrowUp", "ArrowRight"].includes(
-                      event.key,
-                    )
-                      ? 1
-                      : ["ArrowDown", "ArrowLeft"].includes(event.key)
-                        ? -1
-                        : 0;
-                    if (direction && isOffStep(slideShown.value, 5)) {
-                      event.preventDefault();
-                      const next = boundedStepFrom(
-                        slideShown.value,
-                        5,
-                        direction,
-                        5,
-                        95,
-                      );
-                      if (next !== null)
-                        modelState.setNodeSlide(selectedNodeIds, next / 100);
-                    }
-                  }}
+                  onkeydowncapture={(event) => stepOffStep(event, option)}
+                  onpointerdowncapture={(event) =>
+                    startOptionDrag(event, option)}
                 >
                   <RingSlider
                     bind:value={
-                      () => (slideShown.kind === "none" ? 5 : slideShown.value),
-                      (value) => {
+                      () =>
+                        option.shown.kind === "none" ? 0 : option.shown.value,
+                      (value) => setNodeOption(option.axis, value)
+                    }
+                    min={option.min}
+                    max={option.max}
+                    step={option.step}
+                    label={option.label}
+                    unit="u"
+                    digits={digitsFor(
+                      option.shown.kind === "none" ? 0 : option.shown.value,
+                      option.step,
+                      option.axis === "z" ? 1 : 2,
+                    )}
+                    valueText={option.shown.kind === "none"
+                      ? ""
+                      : option.shown.kind === "mixed"
+                        ? "Mixed"
+                        : option.axis !== "z" &&
+                            isOffStep(option.shown.value, option.step)
+                          ? `${option.shown.value} u`
+                          : undefined}
+                    disabled={option.shown.kind === "none" || option.locked}
+                  />
+                </div>
+              {/each}
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <div
+                class="option"
+                onpointerdowncapture={(event) => {
+                  if (
+                    event.target instanceof HTMLInputElement &&
+                    event.target.type === "range" &&
+                    slideShown.kind !== "none"
+                  )
+                    slideDrag = {
+                      start:
+                        slideShown.kind === "value" ? slideShown.value : null,
+                      x: event.clientX,
+                      moved: 0,
+                    };
+                }}
+                onkeydowncapture={(event) => {
+                  if (
+                    slideShown.kind !== "value" ||
+                    event.altKey ||
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    event.shiftKey
+                  )
+                    return;
+                  const direction = ["ArrowUp", "ArrowRight"].includes(
+                    event.key,
+                  )
+                    ? 1
+                    : ["ArrowDown", "ArrowLeft"].includes(event.key)
+                      ? -1
+                      : 0;
+                  if (direction && isOffStep(slideShown.value, 5)) {
+                    event.preventDefault();
+                    const next = boundedStepFrom(
+                      slideShown.value,
+                      5,
+                      direction,
+                      5,
+                      95,
+                    );
+                    if (next !== null)
+                      modelState.setNodeSlide(selectedNodeIds, next / 100);
+                  }
+                }}
+              >
+                <RingSlider
+                  bind:value={
+                    () => (slideShown.kind === "none" ? 5 : slideShown.value),
+                    (value) => {
   const applied =
     slideDrag?.start != null
       ? dragFrom(slideDrag.start, 5, value, slideDrag.moved)
@@ -2838,472 +2837,468 @@ $effect(() => {
   )
     modelState.setNodeSlide(selectedNodeIds, applied / 100);
 }
-                    }
-                    min={5}
-                    max={95}
-                    step={5}
-                    label="Slide"
-                    unit="%"
-                    valueText={slideShown.kind === "none"
-                      ? ""
-                      : slideShown.kind === "mixed"
-                        ? "Mixed"
-                        : `${Number(slideShown.value.toFixed(10))} %`}
-                    disabled={slideShown.kind === "none"}
-                  />
-                </div>
-                <ActionGroup label="Node options"
-                  ><button
-                    type="button"
-                    class="btn btn-normal"
-                    aria-disabled={anyLocked ? undefined : "true"}
-                    onclick={() => {
-                      if (anyLocked) modelState.unlockNodes(selectedNodeIds);
-                    }}
-                  >
-                    Unlock
-                  </button></ActionGroup
+                  }
+                  min={5}
+                  max={95}
+                  step={5}
+                  label="Slide"
+                  unit="%"
+                  valueText={slideShown.kind === "none"
+                    ? ""
+                    : slideShown.kind === "mixed"
+                      ? "Mixed"
+                      : `${Number(slideShown.value.toFixed(10))} %`}
+                  disabled={slideShown.kind === "none"}
+                />
+              </div>
+              <ActionGroup label="Node options"
+                ><button
+                  type="button"
+                  class="btn btn-normal"
+                  aria-disabled={anyLocked ? undefined : "true"}
+                  onclick={() => {
+                    if (anyLocked) modelState.unlockNodes(selectedNodeIds);
+                  }}
                 >
-              {:else if selection.mode === "surface"}
-                <ActionGroup label="Surface options">
+                  Unlock
+                </button></ActionGroup
+              >
+            {:else if selection.mode === "surface"}
+              <ActionGroup label="Surface options">
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  class:btn-blocked={linkStatus === "refused"}
+                  aria-disabled={linkStatus === "available"
+                    ? undefined
+                    : "true"}
+                  aria-describedby={linkStatus === "refused"
+                    ? "ship-cad-link-refused"
+                    : undefined}
+                  onclick={chooseLink}
+                >
+                  Link
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  aria-disabled={unlinkAvailable ? undefined : "true"}
+                  onclick={chooseUnlink}
+                >
+                  Unlink
+                </button>
+              </ActionGroup>
+              {#if linkStatus === "refused"}
+                <p class="refusal" id="ship-cad-link-refused">
+                  These faces can't share a plane within the height range.
+                </p>
+              {/if}
+            {:else if selection.mode === "mesh"}
+              {#if !coloring}
+                <ActionGroup label="Layers">
                   <button
                     type="button"
                     class="btn btn-normal"
-                    class:btn-blocked={linkStatus === "refused"}
-                    aria-disabled={linkStatus === "available"
-                      ? undefined
-                      : "true"}
-                    aria-describedby={linkStatus === "refused"
-                      ? "ship-cad-link-refused"
-                      : undefined}
-                    onclick={chooseLink}
+                    onclick={chooseAddMesh}
                   >
-                    Link
+                    Add mesh
                   </button>
                   <button
                     type="button"
                     class="btn btn-normal"
-                    aria-disabled={unlinkAvailable ? undefined : "true"}
-                    onclick={chooseUnlink}
+                    onclick={() =>
+                      selectMesh(modelState.addCockpit(selectedMeshIds))}
                   >
-                    Unlink
+                    Add cockpit
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-normal"
+                    aria-disabled={canRaise ? undefined : "true"}
+                    onclick={() => chooseMove("raise")}
+                  >
+                    Raise
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-normal"
+                    aria-disabled={canLower ? undefined : "true"}
+                    onclick={() => chooseMove("lower")}
+                  >
+                    Lower
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-normal"
+                    aria-disabled={canEditCockpits ? undefined : "true"}
+                    onclick={chooseRemoveCockpit}
+                  >
+                    Remove cockpit
                   </button>
                 </ActionGroup>
-                {#if linkStatus === "refused"}
-                  <p class="refusal" id="ship-cad-link-refused">
-                    These faces can't share a plane within the height range.
-                  </p>
-                {/if}
-              {:else if selection.mode === "mesh"}
-                {#if !coloring}
-                  <ActionGroup label="Layers">
-                    <button
-                      type="button"
-                      class="btn btn-normal"
-                      onclick={chooseAddMesh}
-                    >
-                      Add mesh
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-normal"
-                      onclick={() =>
-                        selectMesh(modelState.addCockpit(selectedMeshIds))}
-                    >
-                      Add cockpit
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-normal"
-                      aria-disabled={canRaise ? undefined : "true"}
-                      onclick={() => chooseMove("raise")}
-                    >
-                      Raise
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-normal"
-                      aria-disabled={canLower ? undefined : "true"}
-                      onclick={() => chooseMove("lower")}
-                    >
-                      Lower
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-normal"
-                      aria-disabled={canEditCockpits ? undefined : "true"}
-                      onclick={chooseRemoveCockpit}
-                    >
-                      Remove cockpit
-                    </button>
-                  </ActionGroup>
-                {/if}
-                <!-- The list is a single Tab stop; rows are its options. -->
-                <div class="layers-wrap">
-                  <div
-                    class="layers"
-                    role="listbox"
-                    aria-label="Layers"
-                    aria-multiselectable="true"
-                    tabindex="0"
-                    aria-activedescendant={lastActiveMeshId
-                      ? layerId(lastActiveMeshId)
-                      : undefined}
-                    bind:this={layerList}
-                    onkeydown={layerKey}
-                    onfocus={revealLayerPosition}
-                    onpointerleave={() => hoverLayer(null)}
-                  >
-                    {#each layers as part (part.id)}
-                      <!-- Keys belong to the listbox; a row only takes the pointer. -->
-                      <!-- svelte-ignore a11y_click_events_have_key_events -->
-                      <!-- biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the listbox -->
-                      <div
-                        class="layer"
-                        id={layerId(part.id)}
-                        role="option"
-                        tabindex="-1"
-                        aria-selected={selection.isSelected(meshRef(part.id))}
-                        aria-disabled={coloring && part.kind === "cockpit"
-                          ? "true"
-                          : undefined}
-                        class:unavailable={coloring && part.kind === "cockpit"}
-                        aria-label={layerLabels[
-                          model.parts.findIndex((item) => item.id === part.id)
-                        ]}
-                        aria-describedby={part.id === activeLayerId
-                          ? layerEditingId(part.id)
-                          : undefined}
-                        class:selected={selection.isSelected(meshRef(part.id))}
-                        class:hovered={selection.isHover(meshRef(part.id))}
-                        class:active={part.id === lastActiveMeshId}
-                        onpointerdown={(event) => {
-                          if (coloring && part.kind === "cockpit")
-                            event.preventDefault();
-                        }}
-                        onclick={(event) => clickLayer(event, part.id)}
-                        ondblclick={() => {
-                          if (!coloring) startRename(part.id);
-                        }}
-                        onpointerenter={() => hoverLayer(part.id)}
-                      >
-                        <span
-                          >{layerLabels[
-                            model.parts.findIndex((item) => item.id === part.id)
-                          ]}</span
-                        >
-                        {#if part.id === activeLayerId}
-                          <span id={layerEditingId(part.id)} class="editing"
-                            >Editing</span
-                          >
-                        {/if}
-                      </div>
-                    {/each}
-                  </div>
-                  {#if renamingId}
-                    <input
-                      class="rename"
-                      type="text"
-                      maxlength="32"
-                      aria-label="Name"
-                      style:top="{renameBox.top}px"
-                      style:height="{renameBox.height}px"
-                      value={model.parts.find((part) => part.id === renamingId)
-                        ?.name}
-                      {@attach focusAndSelect}
-                      onkeydown={(event) => {
-                        if (event.key === "Enter") {
+              {/if}
+              <!-- The list is a single Tab stop; rows are its options. -->
+              <div class="layers-wrap">
+                <div
+                  class="layers"
+                  role="listbox"
+                  aria-label="Layers"
+                  aria-multiselectable="true"
+                  tabindex="0"
+                  aria-activedescendant={lastActiveMeshId
+                    ? layerId(lastActiveMeshId)
+                    : undefined}
+                  bind:this={layerList}
+                  onkeydown={layerKey}
+                  onfocus={revealLayerPosition}
+                  onpointerleave={() => hoverLayer(null)}
+                >
+                  {#each layers as part (part.id)}
+                    <!-- Keys belong to the listbox; a row only takes the pointer. -->
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the listbox -->
+                    <div
+                      class="layer"
+                      id={layerId(part.id)}
+                      role="option"
+                      tabindex="-1"
+                      aria-selected={selection.isSelected(meshRef(part.id))}
+                      aria-disabled={coloring && part.kind === "cockpit"
+                        ? "true"
+                        : undefined}
+                      class:unavailable={coloring && part.kind === "cockpit"}
+                      aria-label={layerLabels[
+                        model.parts.findIndex((item) => item.id === part.id)
+                      ]}
+                      aria-describedby={part.id === activeLayerId
+                        ? layerEditingId(part.id)
+                        : undefined}
+                      class:selected={selection.isSelected(meshRef(part.id))}
+                      class:hovered={selection.isHover(meshRef(part.id))}
+                      class:active={part.id === lastActiveMeshId}
+                      onpointerdown={(event) => {
+                        if (coloring && part.kind === "cockpit")
                           event.preventDefault();
-                          endRename(event.currentTarget.value, true);
-                        } else if (event.key === "Escape") {
-                          event.preventDefault();
-                          endRename(null, true);
-                        }
-                        event.stopPropagation();
                       }}
-                      onblur={(event) =>
-                        endRename(event.currentTarget.value, false)}
+                      onclick={(event) => clickLayer(event, part.id)}
+                      ondblclick={() => {
+                        if (!coloring) startRename(part.id);
+                      }}
+                      onpointerenter={() => hoverLayer(part.id)}
                     >
-                  {/if}
+                      <span
+                        >{layerLabels[
+                          model.parts.findIndex((item) => item.id === part.id)
+                        ]}</span
+                      >
+                      {#if part.id === activeLayerId}
+                        <span id={layerEditingId(part.id)} class="editing"
+                          >Editing</span
+                        >
+                      {/if}
+                    </div>
+                  {/each}
                 </div>
-                {#if coloring}
-                  <h3>Colormap</h3>
-                  {#if selectedColorMeshes.length && !selectedColorLabel}
-                    <div>Mixed</div>
-                  {/if}
-                  <SegmentedControl
-                    label="Colormap"
-                    options={colorLabels}
-                    stretch
-                    wrap
-                    disabledOptions={selectedColorMeshes.length
-                      ? []
-                      : colorLabels}
-                    bind:value={
-                      () => selectedColorLabel,
-                      (value) => {
+                {#if renamingId}
+                  <input
+                    class="rename"
+                    type="text"
+                    maxlength="32"
+                    aria-label="Name"
+                    style:top="{renameBox.top}px"
+                    style:height="{renameBox.height}px"
+                    value={model.parts.find((part) => part.id === renamingId)
+                      ?.name}
+                    {@attach focusAndSelect}
+                    onkeydown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        endRename(event.currentTarget.value, true);
+                      } else if (event.key === "Escape") {
+                        event.preventDefault();
+                        endRename(null, true);
+                      }
+                      event.stopPropagation();
+                    }}
+                    onblur={(event) =>
+                      endRename(event.currentTarget.value, false)}
+                  >
+                {/if}
+              </div>
+              {#if coloring}
+                <h3>Colormap</h3>
+                {#if selectedColorMeshes.length && !selectedColorLabel}
+                  <div>Mixed</div>
+                {/if}
+                <SegmentedControl
+                  label="Colormap"
+                  options={colorLabels}
+                  stretch
+                  wrap
+                  disabledOptions={selectedColorMeshes.length
+                    ? []
+                    : colorLabels}
+                  bind:value={
+                    () => selectedColorLabel,
+                    (value) => {
   const choice = colorChoices.find((item) => item.label === value);
   if (choice && selectedColorMeshes.length)
     modelState.setColormap(selectedMeshIds, choice.id);
 }
-                    }
+                  }
+                >
+                  {#snippet optionSuffix(label)}
+                    <span
+                      class="color-swatch"
+                      aria-hidden="true"
+                      style:background={colorChoices.find(
+                        (item) => item.label === label,
+                      )?.colors[5]}
+                    ></span>
+                  {/snippet}
+                </SegmentedControl>
+              {:else}
+                <h3>Artwork</h3>
+                <label class="stamp-picker"
+                  >Import PNG or SVG
+                  <input
+                    type="file"
+                    accept="image/png,image/svg+xml,.png,.svg"
+                    disabled={activeLayer?.kind !== "mesh" ||
+                      !geometryFaces.length}
+                    onchange={chooseStamp}
                   >
-                    {#snippet optionSuffix(label)}
-                      <span
-                        class="color-swatch"
-                        aria-hidden="true"
-                        style:background={colorChoices.find(
-                          (item) => item.label === label,
-                        )?.colors[5]}
-                      ></span>
-                    {/snippet}
-                  </SegmentedControl>
-                {:else}
-                  <h3>Artwork</h3>
-                  <label class="stamp-picker"
-                    >Import PNG or SVG
-                    <input
-                      type="file"
-                      accept="image/png,image/svg+xml,.png,.svg"
-                      disabled={activeLayer?.kind !== "mesh" ||
-                        !geometryFaces.length}
-                      onchange={chooseStamp}
+                </label>
+                {#if stampError}
+                  <p class="refusal" role="status">{stampError}</p>
+                {/if}
+                {#if activeLayer?.kind === "mesh" && activeLayer.stamps?.length}
+                  <label class="stamp-field"
+                    >Stamp
+                    <select
+                      value={selectedStampId ?? ""}
+                      onchange={(event) =>
+                        (selectedStampId = event.currentTarget.value || null)}
                     >
+                      <option value="">Select artwork</option>
+                      {#each activeLayer.stamps as stamp (stamp.id)}
+                        <option value={stamp.id}>{stamp.name}</option>
+                      {/each}
+                    </select>
                   </label>
-                  {#if stampError}
-                    <p class="refusal" role="status">{stampError}</p>
-                  {/if}
-                  {#if activeLayer?.kind === "mesh" &&
-                    activeLayer.stamps?.length}
+                {/if}
+                {#if selectedStamp && activeLayer?.kind === "mesh"}
+                  {#each [
+                    ["x", "X"],
+                    ["y", "Y"],
+                    ["rotation", "Rotation (clockwise °)"],
+                    ["width", "Width"],
+                    ["height", "Height"],
+                  ] as const as [key, label]}
                     <label class="stamp-field"
-                      >Stamp
-                      <select
-                        value={selectedStampId ?? ""}
-                        onchange={(event) =>
-                          (selectedStampId = event.currentTarget.value || null)}
-                      >
-                        <option value="">Select artwork</option>
-                        {#each activeLayer.stamps as stamp (stamp.id)}
-                          <option value={stamp.id}>{stamp.name}</option>
-                        {/each}
-                      </select>
-                    </label>
-                  {/if}
-                  {#if selectedStamp && activeLayer?.kind === "mesh"}
-                    {#each [
-                      ["x", "X"],
-                      ["y", "Y"],
-                      ["rotation", "Rotation (clockwise °)"],
-                      ["width", "Width"],
-                      ["height", "Height"],
-                    ] as const as [key, label]}
-                      <label class="stamp-field"
-                        >{label}
-                        <input
-                          type="number"
-                          step="any"
-                          min={key === "width" || key === "height"
-                            ? 0.01
-                            : undefined}
-                          value={selectedStamp[key]}
-                          onchange={(event) => {
-                            const value = event.currentTarget.valueAsNumber;
-                            if (
-                              Number.isFinite(value) &&
-                              activeLayer?.kind === "mesh"
-                            )
-                              modelState.updateMeshStamp(
-                                activeLayer.id,
-                                selectedStamp.id,
-                                {
-                                  [key]: value,
-                                },
-                              );
-                            event.currentTarget.value = String(
-                              selectedStamp[key],
-                            );
-                          }}
-                        >
-                      </label>
-                    {/each}
-                    <ActionGroup label="Artwork options"
-                      ><button
-                        type="button"
-                        class="btn btn-normal"
-                        onclick={() => {
-                          if (activeLayer?.kind === "mesh")
-                            modelState.removeMeshStamp(
+                      >{label}
+                      <input
+                        type="number"
+                        step="any"
+                        min={key === "width" || key === "height"
+                          ? 0.01
+                          : undefined}
+                        value={selectedStamp[key]}
+                        onchange={(event) => {
+                          const value = event.currentTarget.valueAsNumber;
+                          if (
+                            Number.isFinite(value) &&
+                            activeLayer?.kind === "mesh"
+                          )
+                            modelState.updateMeshStamp(
                               activeLayer.id,
                               selectedStamp.id,
+                              {
+                                [key]: value,
+                              },
                             );
-                          selectedStampId = null;
+                          event.currentTarget.value = String(
+                            selectedStamp[key],
+                          );
                         }}
                       >
-                        Remove artwork
-                      </button></ActionGroup
+                    </label>
+                  {/each}
+                  <ActionGroup label="Artwork options"
+                    ><button
+                      type="button"
+                      class="btn btn-normal"
+                      onclick={() => {
+                        if (activeLayer?.kind === "mesh")
+                          modelState.removeMeshStamp(
+                            activeLayer.id,
+                            selectedStamp.id,
+                          );
+                        selectedStampId = null;
+                      }}
                     >
-                  {/if}
-                  <h3>Cockpit</h3>
-                  {#if canEditCockpits && !selectedCockpitLabel}
-                    <div>Mixed</div>
-                  {/if}
-                  <SegmentedControl
-                    label="Cockpit"
-                    options={cockpitLabels}
-                    stretch
-                    wrap
-                    disabledOptions={canEditCockpits ? [] : cockpitLabels}
-                    bind:value={
-                      () => selectedCockpitLabel,
-                      (value) => {
+                      Remove artwork
+                    </button></ActionGroup
+                  >
+                {/if}
+                <h3>Cockpit</h3>
+                {#if canEditCockpits && !selectedCockpitLabel}
+                  <div>Mixed</div>
+                {/if}
+                <SegmentedControl
+                  label="Cockpit"
+                  options={cockpitLabels}
+                  stretch
+                  wrap
+                  disabledOptions={canEditCockpits ? [] : cockpitLabels}
+                  bind:value={
+                    () => selectedCockpitLabel,
+                    (value) => {
   const choice = cockpitChoices.find((item) => item.label === value);
   if (canEditCockpits && choice)
     modelState.setCockpitType(selectedMeshIds, choice.id);
 }
-                    }
-                  />
-                  {#each cockpitOptions as option (option.axis)}
-                    <div
-                      class="option"
-                      onkeydowncapture={(event) => {
+                  }
+                />
+                {#each cockpitOptions as option (option.axis)}
+                  <div
+                    class="option"
+                    onkeydowncapture={(event) => {
+                      if (
+                        option.shown.kind !== "value" ||
+                        event.altKey ||
+                        event.ctrlKey ||
+                        event.metaKey ||
+                        event.shiftKey
+                      )
+                        return;
+                      const direction = ["ArrowUp", "ArrowRight"].includes(
+                        event.key,
+                      )
+                        ? 1
+                        : ["ArrowDown", "ArrowLeft"].includes(event.key)
+                          ? -1
+                          : 0;
+                      if (
+                        direction &&
+                        (option.shown.value < option.min ||
+                          option.shown.value > option.max)
+                      ) {
+                        event.preventDefault();
                         if (
-                          option.shown.kind !== "value" ||
-                          event.altKey ||
-                          event.ctrlKey ||
-                          event.metaKey ||
-                          event.shiftKey
+                          (option.shown.value > option.max && direction < 0) ||
+                          (option.shown.value < option.min && direction > 0)
                         )
-                          return;
-                        const direction = ["ArrowUp", "ArrowRight"].includes(
-                          event.key,
-                        )
-                          ? 1
-                          : ["ArrowDown", "ArrowLeft"].includes(event.key)
-                            ? -1
-                            : 0;
-                        if (
-                          direction &&
-                          (option.shown.value < option.min ||
-                            option.shown.value > option.max)
-                        ) {
-                          event.preventDefault();
-                          if (
-                            (option.shown.value > option.max &&
-                              direction < 0) ||
-                            (option.shown.value < option.min && direction > 0)
-                          )
-                            modelState.setCockpitAxis(
-                              selectedMeshIds,
-                              option.axis,
-                              option.shown.value > option.max
-                                ? option.max
-                                : option.min,
-                            );
-                        } else if (
-                          direction &&
-                          isOffStep(option.shown.value, 0.25)
-                        ) {
-                          event.preventDefault();
                           modelState.setCockpitAxis(
                             selectedMeshIds,
                             option.axis,
-                            Math.min(
-                              option.max,
-                              Math.max(
-                                option.min,
-                                stepFrom(option.shown.value, 0.25, direction),
-                              ),
-                            ),
+                            option.shown.value > option.max
+                              ? option.max
+                              : option.min,
                           );
-                        }
-                      }}
-                    >
-                      <RingSlider
-                        label={option.axis.toUpperCase()}
-                        min={option.min}
-                        max={option.max}
-                        step={0.25}
-                        unit="u"
-                        digits={2}
-                        disabled={option.shown.kind === "none"}
-                        valueText={option.shown.kind === "none"
-                          ? ""
-                          : option.shown.kind === "mixed"
-                            ? "Mixed"
-                            : option.shown.value < option.min ||
-                                option.shown.value > option.max ||
-                                isOffStep(option.shown.value, 0.25)
-                              ? `${option.shown.value} u`
-                              : undefined}
-                        bind:value={
-                          () =>
-                            option.shown.kind === "none"
-                              ? 0
-                              : option.shown.value,
-                          (value) => modelState.setCockpitAxis(selectedMeshIds, option.axis, value)
-                        }
-                      />
-                    </div>
-                  {/each}
-                  <h3>Mesh</h3>
-                  <!-- svelte-ignore a11y_no_static_element_interactions -->
-                  <div
-                    class="option"
-                    onpointerdowncapture={(event) =>
-                      startMeshDrag(event, "scale")}
-                    onlostpointercapture={cancelMeshDrag}
-                  >
-                    <RingSlider
-                      label="Scale"
-                      min={MESH_SCALE_MIN}
-                      max={MESH_SCALE_MAX}
-                      step={MESH_SCALE_STEP}
-                      unit="%"
-                      disabled={!canTransformMeshes}
-                      valueText={`${Number(meshScale.toFixed(8))} %`}
-                      bind:value={
-                        () => meshScale,
-                        (value) => updateMeshTransform("scale", value)
+                      } else if (
+                        direction &&
+                        isOffStep(option.shown.value, 0.25)
+                      ) {
+                        event.preventDefault();
+                        modelState.setCockpitAxis(
+                          selectedMeshIds,
+                          option.axis,
+                          Math.min(
+                            option.max,
+                            Math.max(
+                              option.min,
+                              stepFrom(option.shown.value, 0.25, direction),
+                            ),
+                          ),
+                        );
                       }
-                    />
-                  </div>
-                  <!-- svelte-ignore a11y_no_static_element_interactions -->
-                  <div
-                    class="option"
-                    onpointerdowncapture={(event) =>
-                      startMeshDrag(event, "move")}
-                    onlostpointercapture={cancelMeshDrag}
+                    }}
                   >
                     <RingSlider
-                      label="Move Y"
-                      min={MESH_MOVE_Y_MIN}
-                      max={MESH_MOVE_Y_MAX}
-                      step={MESH_MOVE_Y_STEP}
+                      label={option.axis.toUpperCase()}
+                      min={option.min}
+                      max={option.max}
+                      step={0.25}
                       unit="u"
-                      disabled={!canTransformMeshes}
-                      valueText={`${Number(meshMove.toFixed(8))} u`}
+                      digits={2}
+                      disabled={option.shown.kind === "none"}
+                      valueText={option.shown.kind === "none"
+                        ? ""
+                        : option.shown.kind === "mixed"
+                          ? "Mixed"
+                          : option.shown.value < option.min ||
+                              option.shown.value > option.max ||
+                              isOffStep(option.shown.value, 0.25)
+                            ? `${option.shown.value} u`
+                            : undefined}
                       bind:value={
-                        () => meshMove,
-                        (value) => updateMeshTransform("move", value)
+                        () =>
+                          option.shown.kind === "none" ? 0 : option.shown.value,
+                        (value) => modelState.setCockpitAxis(selectedMeshIds, option.axis, value)
                       }
                     />
                   </div>
-                {/if}
-              {:else}
-                <p class="empty">No options</p>
+                {/each}
+                <h3>Mesh</h3>
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div
+                  class="option"
+                  onpointerdowncapture={(event) =>
+                    startMeshDrag(event, "scale")}
+                  onlostpointercapture={cancelMeshDrag}
+                >
+                  <RingSlider
+                    label="Scale"
+                    min={MESH_SCALE_MIN}
+                    max={MESH_SCALE_MAX}
+                    step={MESH_SCALE_STEP}
+                    unit="%"
+                    disabled={!canTransformMeshes}
+                    valueText={`${Number(meshScale.toFixed(8))} %`}
+                    bind:value={
+                      () => meshScale,
+                      (value) => updateMeshTransform("scale", value)
+                    }
+                  />
+                </div>
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div
+                  class="option"
+                  onpointerdowncapture={(event) => startMeshDrag(event, "move")}
+                  onlostpointercapture={cancelMeshDrag}
+                >
+                  <RingSlider
+                    label="Move Y"
+                    min={MESH_MOVE_Y_MIN}
+                    max={MESH_MOVE_Y_MAX}
+                    step={MESH_MOVE_Y_STEP}
+                    unit="u"
+                    disabled={!canTransformMeshes}
+                    valueText={`${Number(meshMove.toFixed(8))} u`}
+                    bind:value={
+                      () => meshMove,
+                      (value) => updateMeshTransform("move", value)
+                    }
+                  />
+                </div>
               {/if}
-            </SideSheetSection>
-          {/key}
-        </div>
-        <BackdropSection
-          {backdrop}
-          stage={() => ({
-            width: stageWidth,
-            height: stageHeight,
-            scale: 8,
-          })}
-        />
+            {:else}
+              <p class="empty">No options</p>
+            {/if}
+          </SideSheetSection>
+        {/key}
       </div>
+    {/snippet}
+    {#snippet stageContent()}
+      <BackdropSection
+        {backdrop}
+        stage={() => ({
+          width: stageWidth,
+          height: stageHeight,
+          scale: 8,
+        })}
+      />
     {/snippet}
     {#snippet designsContent()}
       <SideSheetSection title="Library">
@@ -3339,6 +3334,13 @@ $effect(() => {
           title: "Designs",
           label: "Designs",
           content: designsContent,
+        },
+        {
+          id: "stage",
+          title: "Stage",
+          label: "Stage",
+          initialOpen: false,
+          content: stageContent,
         },
       ]}
     />
@@ -3381,18 +3383,6 @@ $effect(() => {
   color: var(--color-alert);
 }
 
-/* The tool pane fills the sheet above Backdrop and scrolls on its own, so
-   Backdrop stays at the bottom of the sheet. */
-.sheet-layout {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-.tool-pane {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
 .face-preview {
   fill: none;
   stroke: var(--color-action);
