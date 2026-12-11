@@ -1,4 +1,4 @@
-import { FIGHTER_MK1_DRAWING, FIGHTER_MK2_HULL } from "@void-drift/core";
+import { FIGHTER_MK1_DRAWING, FIGHTER_MK2_DRAWING } from "@void-drift/core";
 import { AEGIS_VISOR_MK2_OUTLINE } from "@void-drift/core/ships/aegis-visor";
 import { CRUISER } from "./cruiser";
 import { FIDDLER } from "./fiddler";
@@ -396,12 +396,9 @@ export function drawCockpitMaterial(
   if (ship === "scout") drawScoutGlass(ctx);
   else if (ship === "fighter") drawAegisGlass(ctx, -79, -39, "#427fe0", 0.32);
   else if (ship === "fighter-mk2") {
-    // CAD centre (0, -10), transformed into the drawing's shifted pivot.
     ctx.save();
-    ctx.translate(
-      48 + FIGHTER_MK2_HULL.mountOffsetX - 24.3125 * (40 / 41.625),
-      0,
-    );
+    const { x, y } = FIGHTER_MK2_DRAWING.cockpit;
+    ctx.translate(x, y);
     drawAegisMk2Glass(ctx);
     ctx.restore();
   } else if (ship === "wasp" || ship === "fiddler")
