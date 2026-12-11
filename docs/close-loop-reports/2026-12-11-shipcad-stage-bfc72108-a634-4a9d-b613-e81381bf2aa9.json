@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "run_id": "bfc72108-a634-4a9d-b613-e81381bf2aa9",
+  "recorded_at": "2026-12-11T16:01:41Z",
+  "loop": "ShipCAD Stage design and delivery tasks",
+  "worked": [
+    "Discussing grid placement and reference sizing separately produced concrete defaults and boundary examples.",
+    "Mapping the named scenarios to delivery tasks made runner collection part of the first usable increment."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The task writer asks for binary acceptance criteria and recent tasks use Markdown checkboxes.",
+      "effect": "The first task drafts repeated checkboxes and needed a formatting correction.",
+      "interpretation": "The examples may have supplied a convention the skill leaves open."
+    },
+    {
+      "area": "project",
+      "observation": "The initial tasks cited unit tests but omitted package-local browser scenarios. The configured browser runner did not collect ShipCAD.",
+      "effect": "The designer prompted a second pass to specify Vitest Browser coverage and collection.",
+      "interpretation": null
+    }
+  ]
+}

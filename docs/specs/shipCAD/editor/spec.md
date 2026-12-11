@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-06T12:52:09Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-11T15:50:29Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T12:53:16Z"
+    at: "2026-12-11T16:01:31Z"
 ---
 
 # Editor
@@ -15,14 +15,14 @@ Ship designers shape and inspect a model on the [ShipCAD](../spec.md) stage whil
 
 ## Blueprint
 
-Draw the model on an edge-to-edge bow-up stage over a one-CAD-unit grid aligned to the CAD origin, with 10-unit major lines and a distinct `x = 0` centreline. [View](view/spec.md) owns the stage's magnification and position, and the levels at which the one-unit lines show. [Backdrop](backdrop/spec.md) decides whether the grid shows and what else shows behind the model. The canvas has no surrounding prose captions.
+Draw the model on an edge-to-edge bow-up stage over a one-CAD-unit grid aligned to the CAD origin, with 10-unit major lines and a distinct `x = 0` centreline. [View](view/spec.md) owns the stage's magnification and position, and the levels at which the one-unit lines show. [Stage](backdrop/spec.md) controls the placement and visibility of the grid and guides. The canvas has no surrounding prose captions.
 
 | Space | Convention |
 | --- | --- |
 | CAD | `x` crosses the ship with negative port, positive starboard and `x = 0` at the centreline. Negative `y` is forward (bow, up on screen) and positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
 | Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit equals one game ship unit. |
 
-The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and sets their colormaps. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the pane of options for the active tool. [Backdrop](backdrop/spec.md) owns the last section of that pane's sheet and the stage layers behind the model: the grid, the reference image and the Practice sky.
+The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and sets their colormaps. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the pane of options for the active tool. [Stage](backdrop/spec.md) owns the separate sheet for guides, grid, reference and Practice sky.
 
 ### Changing designs
 
