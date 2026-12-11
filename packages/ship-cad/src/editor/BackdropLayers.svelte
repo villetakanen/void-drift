@@ -1,18 +1,19 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
+import { SCHEMATIC_PATHS } from "../lib/reference-schematics";
 import type { BackdropState } from "./backdrop-state.svelte";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 
-// The stage layers behind the model, bottom to top: Practice sky, reference
-// image, grid and centreline. The stage surface beneath them is the host's
-// background. Every layer lets stage input pass through.
 let {
+  drawing,
   backdrop,
   width,
   height,
   scale,
   centre,
 }: {
+  drawing: Snippet;
   backdrop: BackdropState;
   width: number;
   height: number;
@@ -47,8 +48,74 @@ $effect(() => {
 });
 // The reference image's object URL lasts as long as the editor.
 $effect(() => () => backdrop.dispose());
-const image = $derived(backdrop.reference ? backdrop.image : null);
+const referenceScale = $derived((scale * backdrop.referenceZoom) / 100);
+const originX = $derived(width / 2 - centre.x * scale);
+const originY = $derived(height / 2 - centre.y * scale);
+const schematic = $derived(
+  backdrop.source === "upload" ? null : SCHEMATIC_PATHS[backdrop.source],
+);
 </script>
+
+{#snippet reference()}
+  {#if backdrop.image && backdrop.source === "upload"}
+    <img
+      class="reference"
+      data-backdrop-layer="reference"
+      src={backdrop.image.url}
+      alt=""
+      draggable="false"
+      style:left={`${originX + backdrop.image.rect.x * referenceScale}px`}
+      style:top={`${originY + backdrop.image.rect.y * referenceScale}px`}
+      style:width={`${backdrop.image.rect.width * referenceScale}px`}
+      style:height={`${backdrop.image.rect.height * referenceScale}px`}
+    >
+  {:else if schematic && width > 0 && height > 0}
+    <svg
+      aria-hidden="true"
+      class="schematic"
+      data-backdrop-layer="reference"
+      viewBox={`${-originX / referenceScale} ${-originY / referenceScale} ${width / referenceScale} ${height / referenceScale}`}
+    >
+      <path
+        d={schematic.details}
+        stroke-opacity="0.7"
+        vector-effect="non-scaling-stroke"
+      />
+      <path
+        d={schematic.outline}
+        stroke-dasharray="5 3"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
+  {/if}
+{/snippet}
+
+{#snippet layers(placement: "under" | "over")}
+  {#if backdrop.reference === placement}
+    {@render reference()}
+  {/if}
+  {#if backdrop.grid === placement}
+    <div
+      class="grid"
+      data-backdrop-layer="grid"
+      class:minor={scale >= 8}
+      style:background-position={`${originX}px ${originY}px`}
+      style:background-size={`${scale * 10}px ${scale * 10}px, ${scale * 10}px ${scale * 10}px, ${scale}px ${scale}px, ${scale}px ${scale}px`}
+    ></div>
+  {/if}
+  {#if backdrop.guides === placement}
+    <div
+      data-backdrop-layer="centreline"
+      class="centreline"
+      style:left={`${originX}px`}
+    ></div>
+    <div
+      class="datum"
+      data-backdrop-layer="datum"
+      style:top={`${originY}px`}
+    ></div>
+  {/if}
+{/snippet}
 
 <div class="backdrop" aria-hidden="true">
   {#if backdrop.sky}
@@ -58,38 +125,22 @@ const image = $derived(backdrop.reference ? backdrop.image : null);
       bind:this={skyCanvas}
     ></canvas>
   {/if}
-  {#if image}
-    <img
-      class="reference"
-      data-backdrop-layer="reference"
-      src={image.url}
-      alt=""
-      draggable="false"
-      style:left={`${width / 2 + (image.rect.x - centre.x) * scale}px`}
-      style:top={`${height / 2 + (image.rect.y - centre.y) * scale}px`}
-      style:width={`${image.rect.width * scale}px`}
-      style:height={`${image.rect.height * scale}px`}
-    >
-  {/if}
-  {#if backdrop.grid}
-    <div
-      class="grid"
-      data-backdrop-layer="grid"
-      class:minor={scale >= 8}
-      style:background-position={`${width / 2 - centre.x * scale}px ${height / 2 - centre.y * scale}px`}
-      style:background-size={`${scale * 10}px ${scale * 10}px, ${scale * 10}px ${scale * 10}px, ${scale}px ${scale}px, ${scale}px ${scale}px`}
-    ></div>
-    <div
-      class="centreline"
-      style:left={`${width / 2 - centre.x * scale}px`}
-    ></div>
-    <div class="datum" style:top={`${height / 2 - centre.y * scale}px`}></div>
-  {/if}
+  {@render layers("under")}
 </div>
+
+{@render drawing()}
+{#if backdrop.reference === "over" ||
+  backdrop.grid === "over" ||
+  backdrop.guides === "over"}
+  <div class="backdrop" aria-hidden="true">
+    {@render layers("over")}
+  </div>
+{/if}
 
 <style>
 .backdrop,
 .sky,
+.schematic,
 .grid {
   position: absolute;
   inset: 0;
@@ -102,6 +153,11 @@ const image = $derived(backdrop.reference ? backdrop.image : null);
 }
 .sky {
   display: block;
+}
+.schematic {
+  fill: none;
+  stroke: var(--color-brand);
+  opacity: 0.75;
 }
 .reference {
   position: absolute;

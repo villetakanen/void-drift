@@ -7,7 +7,7 @@ import type { StabilizerGroup } from "./stabilizers";
 
 // ShipCAD export, in paint order and CAD coordinates (+x starboard, -y bow).
 // Each row is a ramp stop followed by its triangles. Cockpit and stamp are separate.
-const meshes = [
+export const FIGHTER_MK2_CAD_MESHES = [
   {
     ramp: "weapon",
     faces: [
@@ -165,9 +165,15 @@ const chromeMarkings = [
   },
 ] as const;
 
+export const FIGHTER_MK2_CAD_COCKPIT = { x: 0, y: -10 } as const;
+
 /** Advance Fighter Mk.2 artwork. */
 export const FIGHTER_MK2_DRAWING = {
   width: 20,
+  cockpit: {
+    x: noseX - (FIGHTER_MK2_CAD_COCKPIT.y + 34.3125) * scale,
+    y: FIGHTER_MK2_CAD_COCKPIT.x * scale,
+  },
   markings: chromeMarkings.map((marking) => ({
     path: marking.path,
     color: facetRampColor("chrome", marking.stop),
@@ -177,7 +183,7 @@ export const FIGHTER_MK2_DRAWING = {
     scale: marking.scale * scale,
     origin: marking.origin,
   })),
-  facets: meshes.flatMap(({ ramp, faces }) =>
+  facets: FIGHTER_MK2_CAD_MESHES.flatMap(({ ramp, faces }) =>
     faces.flatMap(([stop, ...tris]) =>
       tris.map((tri) => ({
         ramp,

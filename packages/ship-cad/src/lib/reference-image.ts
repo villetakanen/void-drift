@@ -26,18 +26,8 @@ export const cadRectSchema = z.object({
 });
 export type CadRect = z.infer<typeof cadRectSchema>;
 
-// Centre the image on the CAD origin, keep its aspect ratio and fit it inside
-// a stage of the given CSS size, drawn at `scale` CSS px per CAD unit.
-export function fitReferenceImage(
-  imageWidth: number,
-  imageHeight: number,
-  stageWidth: number,
-  stageHeight: number,
-  scale: number,
-): CadRect {
-  const fit = Math.min(stageWidth / imageWidth, stageHeight / imageHeight);
-  const width = (imageWidth * fit) / scale;
-  const height = (imageHeight * fit) / scale;
+// At 100% reference zoom, each source pixel spans one CAD unit.
+export function referenceImageRect(width: number, height: number): CadRect {
   return cadRectSchema.parse({
     x: -width / 2,
     y: -height / 2,
