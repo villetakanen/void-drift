@@ -6,6 +6,7 @@ import { REFERENCE_IMAGE_ACCEPT } from "../lib/reference-image";
 import type {
   BackdropState,
   LayerPlacement,
+  ReferenceSource,
   StageSize,
 } from "./backdrop-state.svelte";
 
@@ -22,6 +23,29 @@ const layers = [
   { key: "grid", label: "Grid" },
   { key: "guides", label: "Guides" },
 ] as const;
+
+const sourceLabels: Record<ReferenceSource, string> = {
+  wasp: "Wasp",
+  scout: "Scout",
+  "fighter-mk2": "Fighter Mk.2",
+  upload: "Uploaded image",
+};
+const sourceOptions = Object.values(sourceLabels);
+function selectSource(label: string) {
+  const source = (Object.keys(sourceLabels) as ReferenceSource[]).find(
+    (key) => sourceLabels[key] === label,
+  );
+  if (source) backdrop.selectSource(source);
+}
+
+// Native radios do not emit change when the already-selected source is chosen.
+function reselectSource(event: MouseEvent) {
+  if (
+    event.target instanceof HTMLInputElement &&
+    event.target.value === sourceLabels[backdrop.source]
+  )
+    selectSource(event.target.value);
+}
 
 function choose(event: Event & { currentTarget: HTMLInputElement }) {
   const file = event.currentTarget.files?.[0];
@@ -50,15 +74,33 @@ function choose(event: Event & { currentTarget: HTMLInputElement }) {
   {/each}
 </SideSheetSection>
 
-<SideSheetSection title="Backdrop">
-  <label class="row" for={`${id}-reference`}>
-    <span>Reference image</span>
-    <Switch
-      id={`${id}-reference`}
-      bind:checked={backdrop.reference}
-      disabled={!backdrop.image}
+<SideSheetSection title="Reference">
+  <div class="placement">
+    <span>Reference</span>
+    <SegmentedControl
+      label="Reference"
+      options={placementOptions}
+      stretch
+      bind:value={
+        () => placementLabels[backdrop.reference],
+        (value) => {
+  backdrop.reference = value.toLowerCase() as LayerPlacement;
+}
+      }
     />
-  </label>
+  </div>
+  <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions (native radios also dispatch click on keyboard activation) -->
+  <div class="placement" onclickcapture={reselectSource}>
+    <span>Source</span>
+    <SegmentedControl
+      label="Source"
+      options={sourceOptions}
+      disabledOptions={backdrop.image ? [] : [sourceLabels.upload]}
+      stretch
+      wrap
+      bind:value={() => sourceLabels[backdrop.source], selectSource}
+    />
+  </div>
   <div class="file">
     <label for={`${id}-file`}>Choose image</label>
     <input

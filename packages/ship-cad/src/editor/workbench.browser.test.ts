@@ -21,6 +21,68 @@ function mountEditor({ onTestFinished }: TestContext) {
   return host;
 }
 
+function modelStage() {
+  const stage = page.getByRole("listbox", { name: "Model nodes" });
+  const svg = stage.element().querySelector("svg");
+  assert(svg, "Stage SVG is missing");
+  const bounds = stage.element().getBoundingClientRect();
+  const position = (x: number, y: number) => {
+    const transform = svg.getScreenCTM();
+    assert(transform, "Stage SVG has no screen transform");
+    const point = new DOMPoint(x, y).matrixTransform(transform);
+    return { x: point.x - bounds.left, y: point.y - bounds.top };
+  };
+
+  return { stage, bounds, position };
+}
+
+async function sampleStage({
+  stage,
+  bounds,
+  position,
+}: ReturnType<typeof modelStage>) {
+  const image = new Image();
+  image.src = `data:image/png;base64,${await page.screenshot({ element: stage, save: false })}`;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext("2d");
+  assert(ctx, "Pixel sampling requires a 2D context");
+  return (x: number, y: number) => {
+    const point = position(x, y);
+    ctx.drawImage(
+      image,
+      Math.round((point.x * image.width) / bounds.width),
+      Math.round((point.y * image.height) / bounds.height),
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+    );
+    return Array.from(ctx.getImageData(0, 0, 1, 1).data).join(",");
+  };
+}
+
+async function editShoulder(
+  host: HTMLElement,
+  { stage, position }: ReturnType<typeof modelStage>,
+) {
+  const shoulder = host.querySelector<SVGCircleElement>(
+    '[data-node-id="body/starboard-shoulder"]',
+  );
+  assert(shoulder, "Starboard shoulder node is missing");
+  const start = shoulder.cx.baseVal.value;
+  await stage.click({ position: position(start, shoulder.cy.baseVal.value) });
+  await expect
+    .element(stage.getByRole("option", { name: "body/starboard-shoulder" }))
+    .toHaveAttribute("aria-selected", "true");
+  const handle = page.getByRole("slider", { name: "Shoulder half-width" });
+  await handle.dropTo(stage);
+  expect(shoulder.cx.baseVal.value).not.toBe(start);
+}
+
 test("Supply the workbench sheets", async (context) => {
   const host = mountEditor(context);
   const designs = page.getByRole("complementary", { name: "Designs" });
@@ -64,41 +126,9 @@ test("Place Grid and Guides independently", async (context) => {
     .element(group("Guides").getByRole("radio", { name: "Under" }))
     .toBeChecked();
 
-  const stage = page.getByRole("listbox", { name: "Model nodes" });
-  const svg = stage.element().querySelector("svg");
-  assert(svg, "Stage SVG is missing");
-  const bounds = stage.element().getBoundingClientRect();
-  const position = (x: number, y: number) => {
-    const transform = svg.getScreenCTM();
-    assert(transform, "Stage SVG has no screen transform");
-    const point = new DOMPoint(x, y).matrixTransform(transform);
-    return { x: point.x - bounds.left, y: point.y - bounds.top };
-  };
-
-  // Compare pixels inside the opaque hull, independent of palette and shading.
+  const model = modelStage();
   async function hullSamples() {
-    const image = new Image();
-    image.src = `data:image/png;base64,${await page.screenshot({ element: stage, save: false })}`;
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 1;
-    const ctx = canvas.getContext("2d");
-    assert(ctx, "Pixel sampling requires a 2D context");
-    const sample = (x: number, y: number) => {
-      const point = position(x, y);
-      ctx.drawImage(
-        image,
-        Math.round((point.x * image.width) / bounds.width),
-        Math.round((point.y * image.height) / bounds.height),
-        1,
-        1,
-        0,
-        0,
-        1,
-        1,
-      );
-      return Array.from(ctx.getImageData(0, 0, 1, 1).data).join(",");
-    };
+    const sample = await sampleStage(model);
     return {
       grid: sample(-2.5, -10),
       centreline: sample(0, -6.5),
@@ -127,16 +157,77 @@ test("Place Grid and Guides independently", async (context) => {
   expect(both.centreline).toBe(guides.centreline);
   expect(both.node).toBe(under.node);
 
-  const shoulder = host.querySelector<SVGCircleElement>(
-    '[data-node-id="body/starboard-shoulder"]',
-  );
-  assert(shoulder, "Starboard shoulder node is missing");
-  const start = shoulder.cx.baseVal.value;
-  await stage.click({ position: position(start, shoulder.cy.baseVal.value) });
+  await editShoulder(host, model);
+});
+
+async function openReferenceControls() {
+  await page.getByRole("button", { name: "Collapse Designs" }).click();
+  await page.getByRole("button", { name: "Collapse Options" }).click();
+  await page.getByRole("button", { name: "Restore Stage" }).click();
+  return {
+    file: page.getByLabelText("Choose image"),
+    source: page.getByRole("radiogroup", { name: "Source", exact: true }),
+    placement: page.getByRole("radiogroup", { name: "Reference", exact: true }),
+  };
+}
+
+test("Trace above an opaque hull", async (context) => {
+  const host = mountEditor(context);
+  const { source, placement } = await openReferenceControls();
+  await page.getByRole("radio", { name: "Select Node" }).click();
+  const model = modelStage();
+  await page
+    .getByRole("radiogroup", { name: "Guides" })
+    .getByText("Over", { exact: true })
+    .click();
+  await source.getByText("Scout", { exact: true }).click();
   await expect
-    .element(stage.getByRole("option", { name: "body/starboard-shoulder" }))
-    .toHaveAttribute("aria-selected", "true");
-  const handle = page.getByRole("slider", { name: "Shoulder half-width" });
-  await handle.dropTo(stage);
-  expect(shoulder.cx.baseVal.value).not.toBe(start);
+    .element(placement.getByRole("radio", { name: "Under" }))
+    .toBeChecked();
+  const under = await sampleStage(model);
+  await placement.getByText("Over", { exact: true }).click();
+  const over = await sampleStage(model);
+
+  // The schematic must cross this slice inside the opaque forward panel.
+  const slice = Array.from({ length: 81 }, (_, i) => 1 + i / 10);
+  expect(slice.some((x) => over(x, -6.5) !== under(x, -6.5))).toBe(true);
+  expect(over(0, -6.5)).toBe(under(0, -6.5));
+  expect(over(0, 0)).toBe(under(0, 0));
+  await editShoulder(host, model);
+});
+
+test("Reject an unreadable replacement", async (context) => {
+  const host = mountEditor(context);
+  const { file, placement, source } = await openReferenceControls();
+  const sky = page.getByLabelText("Practice sky");
+  await sky.click();
+  await file.upload("public/study-references/scout-trident-placement.png");
+  await expect
+    .element(source.getByRole("radio", { name: "Uploaded image" }))
+    .toBeChecked();
+  await placement.getByText("Over", { exact: true }).click();
+
+  const activeImage = () =>
+    host.querySelector<HTMLImageElement>(
+      'img[data-backdrop-layer="reference"]',
+    );
+  const original = activeImage();
+  assert(original);
+  await original.decode();
+  const originalUrl = original.currentSrc;
+  await file.upload(
+    new File(["invalid bytes"], "replacement.png", { type: "image/png" }),
+  );
+  await expect
+    .element(page.getByText("That image could not be read."))
+    .toBeVisible();
+  expect(activeImage()).toBeVisible();
+  expect(activeImage()?.currentSrc).toBe(originalUrl);
+  await expect
+    .element(source.getByRole("radio", { name: "Uploaded image" }))
+    .toBeChecked();
+  await expect
+    .element(placement.getByRole("radio", { name: "Over" }))
+    .toBeChecked();
+  await expect.element(sky).toBeChecked();
 });

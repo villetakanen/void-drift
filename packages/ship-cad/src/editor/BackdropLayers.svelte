@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
+import { SCHEMATIC_PATHS } from "../lib/reference-schematics";
 import type { BackdropState } from "./backdrop-state.svelte";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 
@@ -47,10 +48,45 @@ $effect(() => {
 });
 // The reference image's object URL lasts as long as the editor.
 $effect(() => () => backdrop.dispose());
-const image = $derived(backdrop.reference ? backdrop.image : null);
+const schematic = $derived(
+  backdrop.source === "upload" ? null : SCHEMATIC_PATHS[backdrop.source],
+);
 </script>
 
-{#snippet gridAndGuides(placement: "under" | "over")}
+{#snippet reference()}
+  {#if backdrop.image && backdrop.source === "upload"}
+    <img
+      class="reference"
+      data-backdrop-layer="reference"
+      src={backdrop.image.url}
+      alt=""
+      draggable="false"
+      style:left={`${width / 2 + (backdrop.image.rect.x - centre.x) * scale}px`}
+      style:top={`${height / 2 + (backdrop.image.rect.y - centre.y) * scale}px`}
+      style:width={`${backdrop.image.rect.width * scale}px`}
+      style:height={`${backdrop.image.rect.height * scale}px`}
+    >
+  {:else if schematic && width > 0 && height > 0}
+    <svg
+      aria-hidden="true"
+      class="schematic"
+      data-backdrop-layer="reference"
+      viewBox={`${centre.x - width / scale / 2} ${centre.y - height / scale / 2} ${width / scale} ${height / scale}`}
+    >
+      <path d={schematic.details} vector-effect="non-scaling-stroke" />
+      <path
+        d={schematic.outline}
+        stroke-dasharray="5 3"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
+  {/if}
+{/snippet}
+
+{#snippet layers(placement: "under" | "over")}
+  {#if backdrop.reference === placement}
+    {@render reference()}
+  {/if}
   {#if backdrop.grid === placement}
     <div
       class="grid"
@@ -82,32 +118,22 @@ const image = $derived(backdrop.reference ? backdrop.image : null);
       bind:this={skyCanvas}
     ></canvas>
   {/if}
-  {#if image}
-    <img
-      class="reference"
-      data-backdrop-layer="reference"
-      src={image.url}
-      alt=""
-      draggable="false"
-      style:left={`${width / 2 + (image.rect.x - centre.x) * scale}px`}
-      style:top={`${height / 2 + (image.rect.y - centre.y) * scale}px`}
-      style:width={`${image.rect.width * scale}px`}
-      style:height={`${image.rect.height * scale}px`}
-    >
-  {/if}
-  {@render gridAndGuides("under")}
+  {@render layers("under")}
 </div>
 
 {@render drawing()}
-{#if backdrop.grid === "over" || backdrop.guides === "over"}
+{#if backdrop.reference === "over" ||
+  backdrop.grid === "over" ||
+  backdrop.guides === "over"}
   <div class="backdrop" aria-hidden="true">
-    {@render gridAndGuides("over")}
+    {@render layers("over")}
   </div>
 {/if}
 
 <style>
 .backdrop,
 .sky,
+.schematic,
 .grid {
   position: absolute;
   inset: 0;
@@ -120,6 +146,11 @@ const image = $derived(backdrop.reference ? backdrop.image : null);
 }
 .sky {
   display: block;
+}
+.schematic {
+  fill: none;
+  stroke: var(--color-text);
+  opacity: 0.75;
 }
 .reference {
   position: absolute;
