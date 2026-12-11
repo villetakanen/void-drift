@@ -880,398 +880,156 @@ function targetScreenDistance(camera: Camera, point: { x: number; y: number }) {
   return Math.hypot(displacement.x, displacement.y);
 }
 
-it("widens immediately and smoothly for a target, stopping inside the circle", () => {
-  const camera = stageCamera(STAGES[1]);
+it("picks up a closing contact outside the arrow circle and ignores a remote one", () => {
+  const camera = new Camera();
   targetStep(camera, 0, { snap: true });
-  const point = { x: TARGET_SHIP.x + 300, y: TARGET_SHIP.y };
-  const zoom = camera.zoom;
-  const centre = camera.getViewCentre();
-  expect(targetScreenDistance(camera, point)).toBeGreaterThan(
-    FLIGHT_FRAMING.radius,
-  );
-  targetStep(camera, 0, { target: point });
-  expect(camera.zoom).toBe(zoom);
-  targetStep(camera, 0.01, { target: point });
-  const firstStep = zoom - camera.zoom;
-  expect(firstStep).toBeGreaterThan(0);
-  const firstZoom = camera.zoom;
-  targetStep(camera, 0.01, { target: point });
-  expect(firstZoom - camera.zoom).toBeGreaterThan(firstStep);
-  for (let tick = 0; tick < 240; tick++) {
-    const previous = camera.zoom;
-    targetStep(camera, 1 / 60, { target: point });
-    expect(camera.zoom).toBeLessThanOrEqual(previous);
-    expect(camera.getViewCentre()).toEqual(centre);
-  }
-  expect(camera.zoom).toBeCloseTo(FLIGHT_FRAMING.radius / 300, 8);
-  expect(targetScreenDistance(camera, point)).toBeLessThan(
-    FLIGHT_FRAMING.radius,
-  );
-  expect(camera.speedZoomMode).toBe(4);
-  const settledZoom = camera.zoom;
-  targetStep(camera, 1, { target: point });
-  expect(camera.zoom).toBe(settledZoom);
+  const start = camera.zoom;
+  const point = { x: TARGET_SHIP.x + 115, y: TARGET_SHIP.y };
+  targetStep(camera, 1 / 60, { target: point });
+  expect(camera.zoom).toBe(start);
+  point.x -= 5;
+  expect(targetScreenDistance(camera, point)).toBeGreaterThan(400);
+  targetStep(camera, 1 / 60, { target: point });
+  expect(camera.zoom).toBeLessThan(start);
 });
 
-it("holds an eligible cut for a target for ten seconds and cuts as soon as it fits", () => {
-  const camera = stageCamera(STAGES[1]);
-  targetStep(camera, 0, { speed: 300, snap: true });
-  const distant = { x: TARGET_SHIP.x + 300, y: TARGET_SHIP.y };
-  const close = { x: TARGET_SHIP.x + 50, y: TARGET_SHIP.y };
-  const [, two, four, eight] = camera.speedZoomLevels;
-  for (let tick = 0; tick < 10 * 60; tick++) {
-    targetStep(camera, 1 / 60, { target: distant });
-    expect(camera.zoom).toBe(two);
-    expect(targetScreenDistance(camera, distant)).toBeLessThan(
-      FLIGHT_FRAMING.radius,
-    );
+it("tightens continuously across 2× and 4× with a gentle onset and bounded rate", () => {
+  const camera = new Camera();
+  targetStep(camera, 0, { speed: 600, snap: true });
+  const first = camera.zoom;
+  for (let frame = 0; frame < 660; frame++) {
+    const before = camera.zoom;
+    targetStep(camera, 1 / 60);
+    const rate = Math.log2(camera.zoom / before) * 60;
+    expect(rate).toBeGreaterThan(0);
+    expect(rate).toBeLessThanOrEqual(0.220001);
+    if (frame === 0) expect(rate).toBeLessThan(0.01);
   }
-  targetStep(camera, 1 / 60, { target: close });
-  expect(camera.zoom).toBe(four);
-  targetStep(camera, 1.49, { target: close });
-  expect(camera.zoom).toBe(four);
-  targetStep(camera, 0.01, { target: close });
-  expect(camera.zoom).toBe(eight);
+  expect(camera.zoom / first).toBeGreaterThan(4);
 });
 
-it("projects ahead and behind a fast ship from the view centre", () => {
-  const ahead = { x: TARGET_SHIP.x + 700, y: TARGET_SHIP.y };
-  const behind = { x: TARGET_SHIP.x - 700, y: TARGET_SHIP.y };
-  const camera = stageCamera(STAGES[1]);
-  targetStep(camera, 0, { speed: 600, snap: true, target: ahead });
-  const centre = camera.getViewCentre();
-  expect(targetScreenDistance(camera, ahead)).toBeCloseTo(250);
-  expect(targetScreenDistance(camera, behind)).toBeCloseTo(450);
-  targetStep(camera, 0, { speed: 600, target: behind });
-  expect(camera.getViewCentre()).toEqual(centre);
-  expect(camera.speedZoomMode).toBe(1);
-
-  // With room to widen, only the target behind requires a wider view.
-  const scales = [ahead, behind].map((point) => {
-    const c = stageCamera(STAGES[1]);
-    targetStep(c, 0, { speed: 380, snap: true });
-    const ship = { ...TARGET_SHIP, x: TARGET_SHIP.x + 380 / 60 };
-    const initial = c.zoom;
-    targetStep(c, 1 / 60, {
-      speed: 380,
+it("paces a fast enemy at a non-rung scale and follows a closing gap", () => {
+  const camera = new Camera();
+  for (let frame = 0; frame < 2400; frame++) {
+    const ship = { ...TARGET_SHIP, x: 8 * frame };
+    const gap = 45 - Math.max(0, frame - 1800) / 30;
+    targetStep(camera, 1 / 60, {
+      speed: 480,
       ship,
-      target: { x: point.x + ship.x - TARGET_SHIP.x, y: point.y },
+      snap: frame === 0,
+      target: { x: ship.x + gap, y: ship.y },
     });
-    return { initial, zoom: c.zoom };
-  });
-  expect(scales[0].zoom).toBe(scales[0].initial);
-  expect(scales[1].zoom).toBeLessThan(scales[1].initial);
-});
-
-it("does not let a closer replacement start or reset an inward timer", () => {
-  const camera = stageCamera(STAGES[1]);
-  targetStep(camera, 0, { speed: 300, snap: true });
-  const distant = { x: TARGET_SHIP.x + 300, y: TARGET_SHIP.y };
-  const close = { x: TARGET_SHIP.x + 50, y: TARGET_SHIP.y };
-  const [, two, four] = camera.speedZoomLevels;
-  targetStep(camera, 3, { speed: 250, target: distant });
-  targetStep(camera, 3, { speed: 250, target: close });
-  expect(camera.zoom).toBe(two);
-  targetStep(camera, 1.2, { speed: 200, target: distant });
-  targetStep(camera, 0.29, { speed: 200, target: close });
-  expect(camera.zoom).toBe(two);
-  targetStep(camera, 0.01, { speed: 200 });
-  expect(camera.zoom).toBe(four);
-});
-
-it("keeps counting while a target causes outward motion without changing the candidate", () => {
-  const camera = stageCamera(STAGES[1]);
-  const between = speedForMagnification(1.6);
-  targetStep(camera, 0, { speed: between, snap: true });
-  const [, two] = camera.speedZoomLevels;
-  targetStep(camera, 1.2, { speed: 0 });
-  targetStep(camera, 0.2, {
-    target: { x: TARGET_SHIP.x + 550, y: TARGET_SHIP.y },
-  });
-  expect(camera.zoom / camera.speedWidestZoom).toBeLessThan(1.6);
-  expect(camera.zoom).toBeLessThan(two);
-  targetStep(camera, 0.1);
-  expect(camera.zoom).toBe(two);
-});
-
-it("stops at exactly 1× for an unreachable target in a 4000-unit system", () => {
-  const camera = stageCamera(STAGES[1]);
-  const entrance = { x: TARGET_SHIP.x - 3900, y: TARGET_SHIP.y, radius: 60 };
-  const target = { x: TARGET_SHIP.x - 3600, y: TARGET_SHIP.y };
-  const one = camera.speedWidestZoom;
-  targetStep(camera, 0, { speed: 600, snap: true, entrance, target });
-  expect(camera.zoom).toBeLessThan(one);
-  expect(contains(camera, entrance)).toBe(true);
-  expect(contains(camera, TARGET_SHIP)).toBe(true);
-  expect(camera.speedZoomMode).toBe(1);
-  const initial = camera.zoom;
-  targetStep(camera, 1.49, { speed: 605, target });
-  expect(camera.zoom).toBe(initial);
-  targetStep(camera, 0, { speed: 605, target });
-  expect(camera.zoom).toBe(initial);
-  targetStep(camera, 0.01, { speed: 606, target });
-  expect(camera.zoom).toBe(one);
-  expect(targetScreenDistance(camera, target)).toBeGreaterThan(
-    FLIGHT_FRAMING.radius,
-  );
-  for (let tick = 0; tick < 10 * 60; tick++) {
-    targetStep(camera, 1 / 60, { target });
-    expect(camera.zoom).toBe(one);
+    if (frame === 1800) {
+      expect(camera.zoom / camera.speedWidestZoom).toBeCloseTo(2.386, 3);
+      expect(camera.speedZoomMode).toBe(2.4);
+    }
   }
-  expect(camera.speedZoomMode).toBe(1);
+  expect(camera.speedZoomMode).toBeGreaterThan(2.4);
 });
 
-it("handles an unreachable target by widening from 8× and holding 1×", () => {
-  const camera = stageCamera(STAGES[1]);
-  targetStep(camera, 0, { snap: true });
-  const one = camera.speedWidestZoom;
-  const target = { x: TARGET_SHIP.x + 3950, y: TARGET_SHIP.y };
-  for (let tick = 0; tick < 300; tick++) {
-    const previous = camera.zoom;
-    targetStep(camera, 1 / 60, { target });
-    expect(camera.zoom).toBeLessThanOrEqual(previous);
-    expect(camera.zoom).toBeGreaterThanOrEqual(one);
+it.each([0, 720])(
+  "doubles below-1× entrance scale each active second at speed %i",
+  (speed) => {
+    const camera = new Camera();
+    const entrance = { x: -12000, y: TARGET_SHIP.y, radius: 100 };
+    targetStep(camera, 0, { speed, snap: true, entrance });
+    expect(contains(camera, entrance)).toBe(true);
+    expect(contains(camera, TARGET_SHIP)).toBe(true);
+    const initial = camera.zoom;
+    for (let i = 0; i < 60; i++) targetStep(camera, 1 / 60, { speed });
+    expect(camera.zoom).toBeCloseTo(initial * 2, 10);
+    targetStep(camera, 0, { speed });
+    expect(camera.zoom).toBeCloseTo(initial * 2, 10);
+    for (let i = 0; i < 300; i++) targetStep(camera, 1 / 60, { speed });
+    if (speed) expect(camera.zoom).toBe(camera.speedWidestZoom);
+    else expect(camera.zoom).toBeGreaterThan(camera.speedWidestZoom);
+  },
+);
+
+it("keeps its speed-dependent lead through a wrap and preserves CSS magnification on resize", () => {
+  const camera = new Camera();
+  for (const speed of [300, 600, 900]) {
+    targetStep(camera, 0, { speed, snap: true });
+    const before = screenDisplacement(camera, TARGET_SHIP.x, TARGET_SHIP.y);
+    expect(before.x).toBeCloseTo((-400 / 3) * Math.min(speed / 600, 1));
+    const scale = camera.zoom;
+    const ship = { ...TARGET_SHIP, x: -1000 };
+    targetStep(camera, 1 / 60, { ship, speed, wrapped: true });
+    expect(camera.zoom).toBe(scale);
+    expect(screenDisplacement(camera, ship.x, ship.y).x).toBeCloseTo(before.x);
   }
-  expect(camera.zoom).toBe(one);
-  expect(camera.speedZoomMode).toBe(1);
+  const ratio = camera.zoom / camera.speedWidestZoom;
+  camera.setActiveArea(800, 600, 0.75);
+  expect(camera.zoom / camera.speedWidestZoom).toBeCloseTo(ratio);
 });
 
-it("checks target fit after the containment correction that an inward cut would make", () => {
-  const camera = stageCamera(STAGES[1]);
-  const ship = { ...TARGET_SHIP, radius: 200 };
-  targetStep(camera, 0, { ship, speed: 600, snap: true });
-  targetStep(camera, 1.49, { ship });
-  camera.pos.y += 1e6;
-  camera.keepShipVisible(ship.x, ship.y, ship.radius);
-  const [one, two] = camera.speedZoomLevels;
-  const target = { x: ship.x, y: ship.y + 715 };
-  expect(targetScreenDistance(camera, target)).toBeLessThan(
-    FLIGHT_FRAMING.radius,
-  );
-  targetStep(camera, 0.01, { ship, target });
-  expect(camera.zoom).toBe(one);
-  targetStep(camera, 0.01, { ship, target: { x: ship.x, y: ship.y + 645 } });
-  expect(camera.zoom).toBe(two);
-  expect(contains(camera, ship)).toBe(true);
-});
-
-it("starts from the current view with fresh timing when Target Camera takes over", () => {
-  const camera = stageCamera(STAGES[1]);
-  camera.frameSpeed(
-    TARGET_SHIP.x,
-    TARGET_SHIP.y,
-    600,
-    0,
-    TARGET_SHIP.radius,
-    true,
-    null,
-    FLIGHT_FRAMING,
-  );
-  camera.frameSpeed(
-    TARGET_SHIP.x,
-    TARGET_SHIP.y,
-    0,
-    0,
-    TARGET_SHIP.radius,
-    false,
-    null,
-    FLIGHT_FRAMING,
-  );
-  camera.update(1.4);
-  const [one, two] = camera.speedZoomLevels;
-  const before = camera.worldToScreen(TARGET_SHIP.x, TARGET_SHIP.y);
-  targetStep(camera, 0);
-  expect(camera.zoom).toBe(one);
-  expect(camera.worldToScreen(TARGET_SHIP.x, TARGET_SHIP.y)).toEqual(before);
-  targetStep(camera, 1.49);
-  expect(camera.zoom).toBe(one);
-  targetStep(camera, 0.01);
-  expect(camera.zoom).toBe(two);
-});
-
-it("follows speed alone without a target", () => {
-  const targetCamera = stageCamera(STAGES[1]);
-  const speedCamera = stageCamera(STAGES[1]);
-  let x = TARGET_SHIP.x;
-  for (let tick = 0; tick < 8 * 60; tick++) {
-    const speed =
-      tick < 180
-        ? Math.min(tick * 20, 600)
-        : Math.max(0, 600 - (tick - 180) * 20);
-    const dt = 1 / 60;
-    x += speed * dt;
-    targetStep(targetCamera, dt, {
-      speed,
-      ship: { ...TARGET_SHIP, x },
-      snap: tick === 0,
-    });
-    speedCamera.frameSpeed(
-      x,
-      TARGET_SHIP.y,
-      speed,
-      0,
-      TARGET_SHIP.radius,
-      tick === 0,
-      null,
-      FLIGHT_FRAMING,
-    );
-    speedCamera.update(dt);
-    expect(targetCamera.zoom).toBeCloseTo(speedCamera.zoom, 8);
-    expect(targetCamera.pos.x).toBeCloseTo(speedCamera.pos.x, 6);
-  }
-  expect(targetCamera.speedZoomMode).toBe(8);
-});
-
-it("shows each target zoom label only once its exact level is reached", () => {
-  const camera = cssStage(700);
-  targetStep(camera, 0, { snap: true });
-  const one = camera.speedWidestZoom;
-  for (const [zoom, label] of [
-    [8, 8],
-    [6, 8],
-    [4 + 1e-12, 8],
-    [4, 4],
-    [2 + 1e-12, 4],
-    [2, 2],
-    [1 + 1e-12, 2],
-    [1, 1],
-  ]) {
-    camera.zoom = one * zoom;
-    expect(camera.speedZoomMode).toBe(label);
-  }
-  targetStep(camera, 0, { snap: true });
-  const labels = new Set<number>();
-  for (let tick = 0; tick < 300; tick++) {
-    targetStep(camera, 1 / 60, { speed: 600 });
-    labels.add(camera.speedZoomMode);
-  }
-  expect([...labels]).toEqual([8, 4, 2, 1]);
-  expect(camera.zoom).toBe(one);
-});
-
-it("holds an off-circle target at 1× even when a transient pan could fit it at 2×", () => {
-  const camera = stageCamera(STAGES[1]);
-  const [one, two] = camera.speedZoomLevels;
+it("recovers smoothly after a small fitting box forces the hull below 1×", () => {
+  const camera = new Camera();
   targetStep(camera, 0, { speed: 600, snap: true });
-  targetStep(camera, 1.49);
-  camera.pos.x = TARGET_SHIP.x + 500 / camera.zoom;
-  camera.keepShipVisible(TARGET_SHIP.x, TARGET_SHIP.y, TARGET_SHIP.radius);
-  const target = { x: TARGET_SHIP.x + 120, y: TARGET_SHIP.y };
-  expect(targetScreenDistance(camera, target)).toBeGreaterThan(
-    FLIGHT_FRAMING.radius,
-  );
-  targetStep(camera, 0.01, { target });
-  expect(camera.zoom).toBe(one);
-  const visible = { x: TARGET_SHIP.x + 240, y: TARGET_SHIP.y };
-  expect(targetScreenDistance(camera, visible)).toBeLessThan(
-    FLIGHT_FRAMING.radius,
-  );
-  targetStep(camera, 0.01, { target: visible });
-  expect(camera.zoom).toBe(two);
-});
-
-it("retains a qualified target cut across a wrap and holds scale on the wrap step", () => {
-  const camera = stageCamera(STAGES[1]);
-  const [one, two] = camera.speedZoomLevels;
-  targetStep(camera, 0, { speed: 600, snap: true });
-  targetStep(camera, 1.2, { target: TARGET_SHIP });
-  const before = screenDisplacement(camera, TARGET_SHIP.x, TARGET_SHIP.y);
-  const wrappedShip = { ...TARGET_SHIP, x: TARGET_SHIP.x - 2400 };
-  targetStep(camera, 0.01, {
-    ship: wrappedShip,
-    target: wrappedShip,
-    wrapped: true,
-  });
-  expect(camera.zoom).toBe(one);
-  const after = screenDisplacement(camera, wrappedShip.x, wrappedShip.y);
-  expect(after.x).toBeCloseTo(before.x, 10);
-  expect(after.y).toBeCloseTo(before.y, 10);
-  targetStep(camera, 0.28, { ship: wrappedShip, target: wrappedShip });
-  expect(camera.zoom).toBe(one);
-  targetStep(camera, 0.01, { ship: wrappedShip, target: wrappedShip });
-  expect(camera.zoom).toBe(two);
-});
-
-it("preserves exact CSS zoom levels and clears target cut timing when the fit changes", () => {
-  const camera = cssStage(700);
-  targetStep(camera, 0, { speed: 600, snap: true });
-  targetStep(camera, 1.49);
-  camera.setActiveArea(
-    camera.activeWidth - 10,
-    camera.activeHeight,
-    799 / HEIGHT,
-  );
-  expect(camera.zoom).toBe(camera.speedWidestZoom);
-  expect(camera.speedZoomMode).toBe(1);
-  expect(cssPerUnit(camera)).toBe(0.5);
-  targetStep(camera, 1.49);
-  expect(camera.speedZoomMode).toBe(1);
-  targetStep(camera, 0.01);
-  expect(camera.speedZoomMode).toBe(2);
-});
-
-it("restores 1× immediately when the fitting box can contain the hull again", () => {
-  const stage = STAGES[1];
-  const camera = stageCamera(stage);
-  const target = { x: TARGET_SHIP.x + 3900, y: TARGET_SHIP.y };
-  targetStep(camera, 0, { speed: 600, snap: true, target });
   camera.setActiveArea(10, 10);
-  expect(camera.zoom).toBeLessThan(camera.speedWidestZoom);
+  const small = camera.zoom;
   expect(contains(camera, TARGET_SHIP)).toBe(true);
-  const held = screenDisplacement(camera, TARGET_SHIP.x, TARGET_SHIP.y);
-
-  camera.setActiveArea(stage.fitWidth, stage.fitHeight);
-  expect(camera.zoom).toBe(camera.speedWidestZoom);
-  expect(screenDisplacement(camera, TARGET_SHIP.x, TARGET_SHIP.y)).toEqual(
-    held,
-  );
-  expect(contains(camera, TARGET_SHIP)).toBe(true);
-  expect(targetScreenDistance(camera, target)).toBeGreaterThan(
-    FLIGHT_FRAMING.radius,
-  );
-  targetStep(camera, 3, { target });
-  expect(camera.zoom).toBe(camera.speedWidestZoom);
+  camera.setActiveArea(900, 600);
+  expect(camera.zoom).toBe(small);
+  targetStep(camera, 0.5, { speed: 600 });
+  expect(camera.zoom).toBeCloseTo(small * Math.SQRT2);
 });
 
-it("preserves the entrance hold across changes to the fitting box", () => {
-  const stage = STAGES[1];
-  const camera = stageCamera(stage);
-  const entrance = { x: TARGET_SHIP.x - 3900, y: TARGET_SHIP.y, radius: 60 };
-  const target = { x: TARGET_SHIP.x + 3900, y: TARGET_SHIP.y };
-  targetStep(camera, 0, { speed: 600, snap: true, entrance, target });
-  const heldZoom = camera.zoom;
-  expect(heldZoom).toBeLessThan(camera.speedWidestZoom);
-  targetStep(camera, 1, { speed: 600, target });
-  camera.setActiveArea(stage.fitWidth - 10, stage.fitHeight);
-  expect(camera.zoom).toBe(heldZoom);
-  targetStep(camera, 0.49, { speed: 600, target });
-  expect(camera.zoom).toBe(heldZoom);
-  targetStep(camera, 0.01, { speed: 600, target });
-  expect(camera.zoom).toBe(camera.speedWidestZoom);
+it("holds a wreck on a moderate arc", () => {
+  const c = new Camera();
+  let max = 0;
+  for (let i = 0; i < 180; i++) {
+    const t = i / 60,
+      a = t * 0.8;
+    c.frameTarget(
+      100 * Math.cos(a),
+      100 * Math.sin(a),
+      -80 * Math.sin(a),
+      80 * Math.cos(a),
+      10,
+      i === 0,
+      null,
+      { radius: 440, target: { x: 0, y: 0 } },
+    );
+    c.update(1 / 60);
+    const p = c.worldToScreen(0, 0);
+    max = Math.max(max, Math.hypot(p.x - 960, p.y - 540));
+  }
+  expect(max).toBeLessThan(440);
+});
+it("allows a fast departure and limits widening", () => {
+  const c = new Camera();
+  let prior = 4;
+  for (let i = 0; i < 230; i++) {
+    c.frameTarget(i * 12, 0, i === 0 ? 0 : 720, 0, 10, i === 0, null, {
+      radius: 400,
+      target: { x: 0, y: 0 },
+    });
+    c.update(1 / 60);
+    expect(c.zoom).toBeGreaterThanOrEqual(prior * 2 ** (-1 / 60) - 1e-8);
+    prior = c.zoom;
+  }
+  expect(c.worldToScreen(0, 0).x).toBeLessThan(0);
 });
 
-it("starts from a wider inherited transform and restores 1× on the first active step", () => {
-  const camera = stageCamera(STAGES[1]);
-  camera.frame(
-    TARGET_SHIP.x,
-    TARGET_SHIP.y,
-    STAR.x,
-    STAR.y,
-    PADDING,
-    4,
-    true,
-    5,
-    0,
-  );
-  const heldZoom = camera.zoom;
-  const heldCentre = camera.getViewCentre();
-  expect(heldZoom).toBeLessThan(camera.speedWidestZoom);
-  const target = { x: TARGET_SHIP.x + 3900, y: TARGET_SHIP.y };
-  targetStep(camera, 0, { target });
-  expect(camera.zoom).toBe(heldZoom);
-  expect(camera.getViewCentre()).toEqual(heldCentre);
-  targetStep(camera, 1 / 60, { target });
-  expect(camera.zoom).toBe(camera.speedWidestZoom);
-  targetStep(camera, 1.5, { target });
-  expect(camera.zoom).toBe(camera.speedWidestZoom);
+it("hands a receding contact off after half a second outside the circle", () => {
+  const camera = new Camera();
+  targetStep(camera, 0, { snap: true });
+  const point = { x: TARGET_SHIP.x + 90, y: TARGET_SHIP.y };
+  targetStep(camera, 1 / 60, { target: point });
+  // Keep the wreck beyond the circle even as the lens widens.
+  point.x += 1000;
+  let previousZoom = camera.zoom;
+  for (let frame = 0; frame < 29; frame++) {
+    point.x += 5;
+    targetStep(camera, 1 / 60, { target: point });
+    expect(camera.zoom).toBeLessThan(previousZoom);
+    previousZoom = camera.zoom;
+  }
+  for (let frame = 0; frame < 3; frame++) {
+    previousZoom = camera.zoom;
+    point.x += 5;
+    targetStep(camera, 1 / 60, { target: point });
+  }
+  expect(camera.zoom).toBeGreaterThan(previousZoom);
 });

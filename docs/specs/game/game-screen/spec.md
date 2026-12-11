@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "claude-code/claude-fable-5-2"
-  at: "2026-12-10T12:36:14Z"
+  by: "openai-codex/gpt-6"
+  at: "2026-12-11T07:36:22+00:00"
 verified:
   - by: "human:ville-takanen"
     at: "2026-12-10T13:02:25Z"
@@ -77,12 +77,11 @@ never the run.
   [Playground](../experimental/spec.md) On, the scoring-off notice takes
   the score's place. In flight, with either camera that
   [Options](../options/spec.md) selects, the left gutter shows a passive ZOOM
-  readout below Hull and Power. It follows the deck's visibility rules. Values are
-  `1×`, `2×`, `4×` or `8×`: outward zoom holds `8×` until actual `4×`, then
-  `4×` until actual `2×`, then `2×` until actual `1×`. Exact levels show their
-  own label; no decimal values or nearest-level rounding appear. The entrance
-  view at the start of a run, which is wider than `1×`, shows `1×`. The camera
-  contract owns the scale and label calculation.
+  readout below Hull and Power. It follows the deck's visibility rules. [Target Camera](../camera/target-camera/spec.md)
+  shows actual magnification rounded to the nearest tenth, including below 1×.
+  [Speed camera](../camera/speed-camera/spec.md) shows 1×, 2×, 4× or 8×,
+  retaining the upper label while widening until the next level is reached.
+  Its below-1× entrance reads 1×.
 - The deck's `POWER` number shows the ship's absolute energy rounded to a
   whole number with a `%` suffix, so 300 energy reads `300%`. The power bar
   shows the fraction of the fitted capacity instead.

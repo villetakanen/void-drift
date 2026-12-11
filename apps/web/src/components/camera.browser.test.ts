@@ -252,26 +252,25 @@ async function checkRankedReplay() {
   });
 }
 
-test("a fresh flight keeps its target in view across pause and cuts when the target fits", async () => {
+test("a fresh flight resumes continuous target framing from its paused view", async () => {
   let distance = Infinity;
   const fixture = arrangeFlight(() => ({ wreckDistance: distance }));
   const deck = startFlight();
-  runClock(7000);
+  runClock(35000);
   expect(zoomReadout(deck)).toBe("8×");
   const close = zoom(deck);
-
-  distance = 280;
-  runClock(34);
+  distance = 1000;
+  runClock(500);
   expect(wreckCue(deck)).not.toBeNull();
-  expect(zoom(deck)).toBeLessThan(close);
-  runClock(5000);
-  const wide = zoom(deck);
-  expect(wide).toBeLessThan(close * 0.6);
-  distance = 270;
-  runClock(34);
+  expect(zoom(deck)).toBeCloseTo(close, 3);
+  // Walk the contact through pickup and then back out while it is framed.
+  distance = 40;
+  runClock(500);
   expect(wreckCue(deck)).toBeNull();
-  runClock(10000);
-  expect(zoom(deck)).toBeCloseTo(wide, 2);
+  distance = 280;
+  runClock(400);
+  const wide = zoom(deck);
+  expect(wide).toBeLessThan(close);
 
   element<HTMLButtonElement>(
     deck,
@@ -279,7 +278,7 @@ test("a fresh flight keeps its target in view across pause and cuts when the tar
   ).click();
   flushSync();
   const pausedTicks = deck.dataset.ticks;
-  distance = 100;
+  distance = 40;
   runClock(10000);
   expect(deck.dataset.ticks).toBe(pausedTicks);
   expect(zoom(deck)).toBeCloseTo(wide, 2);
@@ -289,8 +288,9 @@ test("a fresh flight keeps its target in view across pause and cuts when the tar
   ).click();
   flushSync();
   runClock(STEP * 1000 + 0.01);
-  expect(zoomReadout(deck)).toBe("4×");
-  expect(zoom(deck)).toBeGreaterThan(wide * 1.5);
+  expect(zoom(deck)).toBeCloseTo(wide, 2);
+  runClock(2500);
+  expect(zoom(deck)).toBeGreaterThan(wide);
   expect(wreckCue(deck)).toBeNull();
 
   await unmountScreen();
