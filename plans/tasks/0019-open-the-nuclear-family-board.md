@@ -20,9 +20,8 @@ first personal best can be zero” names that board.
 One change activates the ruleset; no part of it lands alone.
 
 1. Set the client's roster to the 0.8.0 roster in the [loadout catalog](../../packages/mode-a/src/lib/schemas/loadout.ts),
-   which brings the one Fighter ([0013](0013-prepare-fighter-mk2-cutover.md)),
-   the sanctioned set ([0017](0017-sanction-the-nuclear-family-set.md)) and
-   ranked arrivals ([0018](0018-ranked-hostile-arrivals.md)).
+   which brings the one Fighter and sanctioned set from the [candidate](0022-deliver-roster-candidate.md),
+   and ranked arrivals from [0018](0018-ranked-hostile-arrivals.md).
 2. Set `CHALLENGE` in the [score schema](../../packages/mode-a/src/schemas/highscore.ts)
    to `the-nuclear-family`.
 3. In `firestore.rules`, add the new name beside the existing ones and accept
@@ -49,7 +48,7 @@ One change activates the ruleset; no part of it lands alone.
 
 ## Coordination
 
-- Needs 0013, 0017 and 0018 delivered and the [title hints](../../apps/web/src/data/landing-hints.ts)
+- Needs [0022](0022-deliver-roster-candidate.md) and [0018](0018-ranked-hostile-arrivals.md) delivered and the [title hints](../../apps/web/src/data/landing-hints.ts)
   updated for 0.8.0; the player-facing pass is not part of this task.
 - The Playground Fighter swap in the [ship setup store](../../apps/web/src/lib/stores/ship-setup.ts)
   and `DEFAULT_SHIP_PROFILE_ID` in [config](../../packages/mode-a/src/lib/config.ts)

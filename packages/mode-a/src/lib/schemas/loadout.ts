@@ -97,7 +97,7 @@ export const PartSchema = PartBaseSchema.extend({
 );
 export const PaidIgnitionPartSchema = PartBaseSchema.extend({
   id: EngineIdSchema.extract(["fusion"]),
-  releaseClass: z.literal("preview"),
+  releaseClass: ReleaseClassSchema,
   category: z.literal("E"),
   response: z.literal("paid-ignition"),
   /** Momentum delivered by one firing nozzle, before the ceiling limits it. */
@@ -661,6 +661,11 @@ export function createPlayerRoster(release: "shipped" | "mk2") {
       : release === "mk2" && id === "fighter-mk2"
         ? ("scored" as const)
         : CHASSIS[id].releaseClass;
+  const partClass = (id: PartId) =>
+    release === "mk2" &&
+    (id === "drone-launcher" || id === "fusion" || id === "service-ion")
+      ? ("scored" as const)
+      : PARTS[id].releaseClass;
   return {
     release,
     ids,
@@ -676,22 +681,29 @@ export function createPlayerRoster(release: "shipped" | "mk2") {
     },
     isMember,
     chassisClass,
+    partClass,
     canLaunch: (build: Loadout, playgroundOn: boolean) =>
       isMember(build.chassis) &&
       (playgroundOn ||
         (chassisClass(build.chassis) === "scored" &&
-          fittedParts(build).every(
-            (id) => PARTS[id].releaseClass === "scored",
-          ))),
+          fittedParts(build).every((id) => partClass(id) === "scored"))),
   };
 }
 
-/** Static client policy; changing it is a release operation, not a setting. */
-export const PLAYER_ROSTER = createPlayerRoster("shipped");
+/** The managed development preview is isolated from released builds. */
+declare const __ROSTER_CANDIDATE__: boolean;
+export const PLAYER_ROSTER = createPlayerRoster(
+  typeof __ROSTER_CANDIDATE__ !== "undefined" && __ROSTER_CANDIDATE__
+    ? "mk2"
+    : "shipped",
+);
 
 /** Whether this complete fitting uses only catalog entries eligible for scored play. */
-export function isScoredEligible(build: Loadout): boolean {
-  return PLAYER_ROSTER.canLaunch(build, false);
+export function isScoredEligible(
+  build: Loadout,
+  roster: ReturnType<typeof createPlayerRoster> = PLAYER_ROSTER,
+): boolean {
+  return roster.canLaunch(build, false);
 }
 export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
   const chassis = flightChassis(build);

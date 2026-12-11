@@ -25,7 +25,6 @@ import {
   type FlightMode,
   type FlightTickInput,
   fittedParts,
-  isScoredEligible,
   type Loadout,
   LoadoutSchema,
   PLAYER_ROSTER,
@@ -57,6 +56,7 @@ import {
   systemBackground,
 } from "../lib/game-field";
 import { fitGameScreen, GAME_HEIGHT } from "../lib/game-screen";
+import { isRankedRun } from "../lib/ranked-run";
 import { settings } from "../lib/stores/settings";
 import {
   fittingFor,
@@ -136,12 +136,7 @@ const blockedReason = $derived(
     : "Playground is Off; this setup requires Playground. Change it in Hangar or turn Playground on.",
 );
 const experimentalRun = $derived(runExperimental === "On");
-const rankedRun = $derived(
-  mode === "survival" &&
-    runLoadout !== undefined &&
-    runExperimental === "Off" &&
-    isScoredEligible(runLoadout),
-);
+const rankedRun = $derived(isRankedRun(mode, runLoadout, runExperimental));
 let status = $state("MENU");
 let weaponsChoice = $state<Simulation["weaponsChoice"]>("auto");
 let weaponsEnergyEmergency = $state(false);

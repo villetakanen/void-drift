@@ -35,6 +35,7 @@ import {
   WASP,
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
+import { isRosterCandidate } from "../lib/ranked-run";
 import {
   fittingFor,
   initializeShipSetup,
@@ -158,8 +159,8 @@ const compatible = $derived(
     )
     .sort(
       (a, b) =>
-        Number(a.releaseClass === "preview") -
-        Number(b.releaseClass === "preview"),
+        Number(PLAYER_ROSTER.partClass(a.id) === "preview") -
+        Number(PLAYER_ROSTER.partClass(b.id) === "preview"),
     ),
 );
 onMount(() => {
@@ -214,7 +215,7 @@ function install(id: PartId | null) {
     mount.linkedTo ||
     (!id && mount.required) ||
     (id && !slotAccepts(mount.type, PARTS[id].category)) ||
-    (id && experimental === "Off" && PARTS[id].releaseClass === "preview")
+    (id && experimental === "Off" && PLAYER_ROSTER.partClass(id) === "preview")
   )
     return;
   const next = { ...build, hull: [...build.hull], aft: [...build.aft] };
@@ -593,8 +594,13 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
       <p class="footnote">
         Practice: fly a repeatable star system with full health and energy.
         Derelicts: survive, destroy wrecks and collect energy. Gauntlet: an
-        unranked encounter: defeat seven Scouts; the Mk.1 is optional. Survival
-        is ranked while Playground is Off and your active setup is eligible.
+        unranked encounter: defeat seven Scouts; the Mk.1 is optional.
+        {#if isRosterCandidate()}
+          Survival is unranked in this preview.
+        {:else}
+          Survival is ranked while Playground is Off and your active setup is
+          eligible.
+        {/if}
         Press Shift to toggle automatic weapons in Practice, or once inside the
         arena in Derelicts and Gauntlet. Pause to resume or abort back to the
         Hangar.

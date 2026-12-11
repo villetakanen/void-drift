@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { encodeBuildLink, parseBuildLink } from "./build-link";
 import {
+  CHASSIS,
   createPlayerRoster,
   defaultLoadout,
+  isScoredEligible,
+  LoadoutSchema,
+  PARTS,
+  PaidIgnitionPartSchema,
+  PLAYER_ROSTER,
   starterLoadout,
 } from "./schemas/loadout";
 
@@ -17,9 +23,7 @@ describe("release player roster", () => {
     expect(roster.PlayerLoadoutSchema.safeParse(old).success).toBe(false);
     expect(roster.canLaunch(old, true)).toBe(false);
     expect(roster.canLaunch(mk2, false)).toBe(true);
-    expect(roster.canLaunch({ ...mk2, side: "service-ion" }, false)).toBe(
-      false,
-    );
+    expect(roster.canLaunch({ ...mk2, side: "service-ion" }, false)).toBe(true);
     expect(
       roster.BuildStoreSchema.safeParse(roster.defaultBuildStore()).success,
     ).toBe(true);
@@ -36,6 +40,52 @@ describe("release player roster", () => {
       }).success,
     ).toBe(false);
     expect(roster.defaultBuildStore().wasp).toEqual(starterLoadout("wasp"));
+  });
+  it("sanctions the family together for launch and ranked eligibility", () => {
+    const base = defaultLoadout("fighter-mk2");
+    const build = LoadoutSchema.parse({
+      ...base,
+      side: "service-ion",
+      hull: base.hull.map((part, i) => (i === 0 ? "drone-launcher" : part)),
+      aft: base.aft.map((part, i) => (i === 0 ? "fusion" : part)),
+    });
+    for (const id of ["drone-launcher", "fusion", "service-ion"] as const) {
+      expect(roster.partClass(id)).toBe("scored");
+      expect(PLAYER_ROSTER.partClass(id)).toBe("preview");
+    }
+    expect(
+      PaidIgnitionPartSchema.safeParse({
+        ...PARTS.fusion,
+        releaseClass: "scored",
+      }).success,
+    ).toBe(true);
+    expect(roster.canLaunch(build, false)).toBe(true);
+    expect(isScoredEligible(build, roster)).toBe(true);
+    expect(isScoredEligible(build)).toBe(false);
+  });
+  it("keeps the remaining preview ships and parts unsanctioned", () => {
+    for (const id of ["fiddler", "corvette"] as const) {
+      expect(roster.chassisClass(id)).toBe("preview");
+      expect(roster.canLaunch(defaultLoadout(id), false)).toBe(false);
+    }
+    const base = defaultLoadout("fighter-mk2");
+    for (const id of ["rail", "laser", "coil"] as const) {
+      const build = LoadoutSchema.parse({
+        ...base,
+        hull: base.hull.map((part, i) => (i === 0 ? id : part)),
+      });
+      expect(roster.partClass(id)).toBe("preview");
+      expect(roster.canLaunch(build, false)).toBe(false);
+      expect(isScoredEligible(build, roster)).toBe(false);
+    }
+  });
+  it("leaves every shipped classification unchanged", () => {
+    for (const id of PLAYER_ROSTER.ids) {
+      expect(PLAYER_ROSTER.chassisClass(id)).toBe(CHASSIS[id].releaseClass);
+    }
+    for (const part of Object.values(PARTS)) {
+      expect(PLAYER_ROSTER.partClass(part.id)).toBe(part.releaseClass);
+    }
   });
   it("uses literal current IDs in links independent of Playground", () => {
     const query = encodeBuildLink(defaultLoadout("fighter-mk2"), false, roster);
