@@ -1,0 +1,66 @@
+---
+title: "Command bar"
+purpose: "Run local commands from a compact row of icons."
+source: production
+order: 27
+defines:
+  - "packages/design-system/src/CommandBar.svelte"
+spec: "docs/specs/design-system/toolbar/command-bar/spec.md#blueprint"
+---
+
+import { Code } from "astro:components";
+import ComponentFrame from "../components/ComponentFrame.svelte";
+import LabCommandBar from "../components/LabCommandBar.svelte";
+import exampleSource from "../components/LabCommandBar.svelte?raw";
+import TokenTable from "../components/TokenTable.astro";
+
+# Command bar
+
+Hover over the dimmed icon to read its name, then activate **Rotate clockwise** to turn the preview 90° and enable **Reset heading**.
+
+<ComponentFrame fit>
+  <LabCommandBar client:load />
+</ComponentFrame>
+
+## Usage
+
+<Code code={exampleSource.trim()} lang="svelte" />
+
+## Inputs and placement
+
+| Input | Host responsibility |
+| --- | --- |
+| `label` | Give the group an accessible name that identifies the work it affects. |
+| `commands` | Supply commands in display order. Give each a unique, stable `id`, a stable `label`, an `available` flag and an `onActivate()` callback that performs the action. |
+| `icon(id)` | Render the icon for each command in its 16 × 16 CSS px slot. The command label supplies its accessible name. |
+
+Place the group near the work it affects. Allow room for one horizontal row of 24 × 24 CSS px targets and for the name hints to open.
+
+## Activation and keyboard
+
+| Interaction | Result |
+| --- | --- |
+| Click, Enter or Space | An available command calls its action once. The held appearance ends on release. |
+| Tab or Shift+Tab | Focus moves between available commands in document order. Arrow keys leave focus in place. |
+| Change availability | An unavailable command stays dimmed in place and ignores activation. A focused command that becomes unavailable retains focus until the user moves it. |
+| Hover or focus | The command name appears. Focus takes priority over hover within the group. Moving the pointer into the hint keeps it open. |
+| Escape | The hint closes until fresh focus or pointer entry. Only the group showing its focused command’s hint consumes Escape. With a hover-only hint, Escape reaches the focused control. |
+
+## Consumed tokens
+
+<TokenTable rows={[
+  { token: "--color-elev-1", value: "lch(5.5% 10 290)", description: "Continuous bar surface." },
+  { token: "--color-text-muted", value: "lch(56.7% 0 0)", description: "Resting icon." },
+  { token: "--color-surface-hover", value: "lch(100% 0 0 / 0.051)", description: "Hovered command background." },
+  { token: "--color-text", value: "lch(99.7% 7.45 104.72)", description: "Hovered and held icons and hint text." },
+  { token: "--color-elev-3", value: "lch(16.5% 20 290)", description: "Held command background and hint surface." },
+  { token: "--state-disabled-opacity", value: "0.45", description: "Opacity of the unavailable icon." },
+  { token: "--focus-ring-width", value: "2px", description: "Keyboard focus outline thickness." },
+  { token: "--color-focus-ring", value: "var(--color-text)", description: "Keyboard focus outline colour." },
+  { token: "--color-border", value: "lch(100% 0 0 / 0.141)", description: "Hint border." },
+  { token: "--spacing-xs", value: "4px", description: "Hint block padding." },
+  { token: "--spacing-sm", value: "8px", description: "Hint inline padding." },
+  { token: "--font-size-caption", value: "0.75rem", description: "Hint text size." },
+  { token: "--font-family-ui", value: '"B612 Mono", ui-monospace, SFMono-Regular, Consolas, monospace', description: "Hint typeface." },
+  { token: "--layer-hud", value: "10", description: "Stacks the hint above neighbouring controls." },
+]} />

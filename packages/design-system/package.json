@@ -30,6 +30,7 @@
     "./ToolToggleRail.svelte": "./src/ToolToggleRail.svelte",
     "./ToolToggle.svelte": "./src/ToolToggle.svelte",
     "./ToolButton.svelte": "./src/ToolButton.svelte",
+    "./CommandBar.svelte": "./src/CommandBar.svelte",
     "./tool-rail": "./src/tool-rail.ts",
     "./Tray.svelte": "./src/Tray.svelte"
   },
