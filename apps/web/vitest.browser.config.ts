@@ -10,6 +10,7 @@ const config = {
   test: {
     include: [
       "src/components/camera.browser.test.ts",
+      "../../packages/design-system/src/**/*.browser.test.ts",
       "../../packages/mode-a/src/**/*.browser.test.ts",
       "../../packages/ship-cad/src/**/*.browser.test.ts",
     ],

@@ -1,0 +1,62 @@
+---
+title: "Side sheet list"
+purpose: "Browse rows and report an activation while the host controls selection."
+source: production
+order: 26
+defines:
+  - "packages/design-system/src/SideSheetList.svelte"
+spec: "docs/specs/design-system/side-sheet/list/spec.md#blueprint"
+---
+
+import { Code } from "astro:components";
+import ComponentFrame from "../components/ComponentFrame.svelte";
+import LabSideSheetList from "../components/LabSideSheetList.svelte";
+import exampleSource from "../components/LabSideSheetList.svelte?raw";
+import TokenTable from "../components/TokenTable.astro";
+
+# Side sheet list
+
+Activate Canopy to see its reported ID while Hull stays selected, then choose **Apply selection** to move the marker. Choose **Select ready** to mark both available layers.
+
+<ComponentFrame fit>
+  <LabSideSheetList client:load />
+</ComponentFrame>
+
+## Usage
+
+<Code code={exampleSource.trim()} lang="svelte" />
+
+## Inputs and activation
+
+| Input | Behaviour |
+| --- | --- |
+| `entries` | Ordered rows with a stable, unique string `id` and visible `label`. Optional `trailing` text appears beside the label. Set `disabled: true` to make a row unavailable. |
+| `labelledby` | ID of the visible section heading. Pass the same ID to the [section’s](/lab/ds/side-sheet) `titleId`. |
+| `selectedIds` | String array of IDs to mark. Supply an empty array, one ID or several IDs. |
+| `entryId` | Optional ID of the preferred row for the next Tab entry. |
+| `onactivate(id)` | Clicking an available row or pressing Enter on it reports its ID once. The host updates `selectedIds` to change the markers. |
+
+## Keyboard and focus
+
+| Action | Focus |
+| --- | --- |
+| Tab into the list | Heading actions have their own tab stops. The list has one stop, using the first available match in order of entry ID, last focused row, first selected row, then first row. |
+| ArrowUp or ArrowDown | Move to the previous or next available row, stopping at either end. Selection stays in place. |
+| Update rows or inputs | Focus stays on its row across renders and changes to selection or entry ID. If that row disappears or becomes unavailable, focus moves to the first available selected row, then the first available row. Updates preserve focus outside the list. A list with no available rows has no tab stop. |
+
+## Consumed tokens
+
+<TokenTable rows={[
+  { token: "--spacing-xs", value: "4px", description: "Vertical row padding." },
+  { token: "--spacing-sm", value: "8px", description: "Horizontal row inset and gap between label and trailing text." },
+  { token: "--font-size-label", value: "0.875rem", description: "Row label size." },
+  { token: "--font-size-caption", value: "0.75rem", description: "Trailing text size." },
+  { token: "--color-text", value: "lch(99.7% 7.45 104.72)", description: "Available row label." },
+  { token: "--color-text-muted", value: "lch(56.7% 0 0)", description: "Trailing text and unavailable row label." },
+  { token: "--color-surface-hover", value: "lch(100% 0 0 / 0.051)", description: "Overlay on the row under the pointer." },
+  { token: "--color-selected", value: "var(--color-brand)", description: "Selected row fill and edge accent." },
+  { token: "--state-selected-indicator-width", value: "var(--spacing-xs)", description: "Width of the selection accent." },
+  { token: "--focus-ring-width", value: "2px", description: "Keyboard focus outline thickness." },
+  { token: "--color-focus-ring", value: "var(--color-text)", description: "Keyboard focus outline colour." },
+  { token: "--focus-ring-offset-inset", value: "-5px", description: "Keyboard focus outline inset." },
+]} />

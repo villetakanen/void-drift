@@ -22,6 +22,7 @@
     "./Switch.svelte": "./src/Switch.svelte",
     "./SideSheet.svelte": "./src/SideSheet.svelte",
     "./SideSheetDock.svelte": "./src/SideSheetDock.svelte",
+    "./SideSheetList.svelte": "./src/SideSheetList.svelte",
     "./SideSheetSection.svelte": "./src/SideSheetSection.svelte",
     "./Tabs.svelte": "./src/Tabs.svelte",
     "./Toolbar.svelte": "./src/Toolbar.svelte",

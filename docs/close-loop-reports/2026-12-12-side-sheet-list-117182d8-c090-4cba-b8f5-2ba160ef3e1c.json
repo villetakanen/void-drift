@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "run_id": "117182d8-c090-4cba-b8f5-2ba160ef3e1c",
+  "recorded_at": "2026-12-12T14:32:53Z",
+  "loop": "Task 29 SideSheetList component, reference and focus recovery",
+  "worked": [
+    "Opening the reference from the grouped Tray let me check the distinction between reporting a row ID and applying its selection.",
+    "A clean-context architecture review identified two timing cases. Both new Chromium regressions failed on the original code and passed after the repair."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "Repository-wide spec lint produced the same 55 findings on HEAD and in the working tree. The side-sheet specs passed.",
+      "effect": "The task’s all-checks-pass criterion stayed open.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "The sandbox denied the Vitest server permission to listen on localhost.",
+      "effect": "The focused Chromium run required a retry with local server permission.",
+      "interpretation": null
+    }
+  ]
+}

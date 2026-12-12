@@ -54,9 +54,9 @@ Place a `SideSheetDock` beside a flexible workspace. Supply sheets in outer-to-i
 | `SideSheet` `side` | Standalone edge: `right` (default); `left` is deprecated and retained for existing compositions. |
 | `SideSheet` `open`, `onToggle(open)` | Bindable expanded state, initially true, and optional notification of user toggles. |
 | `SideSheet` `children` | Host-supplied ordered sections and controls. |
-| `SideSheetSection` `title`, `meta`, `children` | Section heading, optional metadata snippet and content snippet. |
+| `SideSheetSection` `title`, `titleId`, `meta`, `children` | Section heading, optional heading ID, optional metadata snippet and content snippet. |
 
-The host owns layout, available size, values, validation and effects. Set `--side-sheet-width` to choose the expanded width (default `296px`); the collapsed edge strip is `36px`. Give each sheet a distinct name and use controls according to their own contracts.
+The host owns layout, available size, values, validation and effects. Set `--side-sheet-width` to choose the expanded width (default `296px`); the collapsed edge strip is `36px`. Give each sheet a distinct name. Use a [side sheet list](/lab/ds/side-sheet-list) to browse rows and mark the selection in a titled section.
 
 ## States, keyboard and accessibility
 

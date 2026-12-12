@@ -1,0 +1,45 @@
+<script lang="ts">
+import SideSheet from "@void-drift/design-system/SideSheet.svelte";
+import SideSheetList from "@void-drift/design-system/SideSheetList.svelte";
+import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
+import ToolButton from "@void-drift/design-system/ToolButton.svelte";
+
+const titleId = $props.id();
+const entries = [
+  { id: "hull", label: "Hull", trailing: "Ready" },
+  { id: "canopy", label: "Canopy", trailing: "Ready" },
+  { id: "decals", label: "Decals", trailing: "Locked", disabled: true },
+];
+let selectedIds = $state(["hull"]);
+let reportedId = $state<string>();
+
+function selectReady() {
+  selectedIds = entries
+    .filter((row) => row.trailing === "Ready")
+    .map((row) => row.id);
+}
+
+function applySelection() {
+  if (reportedId !== undefined) selectedIds = [reportedId];
+}
+</script>
+
+<SideSheet title="Layers" label="Layer settings">
+  <SideSheetSection title="Surface layers" {titleId}>
+    {#snippet meta()}
+      <ToolButton label="Select ready" onActivate={selectReady} />
+    {/snippet}
+    <SideSheetList
+      labelledby={titleId}
+      {entries}
+      {selectedIds}
+      onactivate={(id) => (reportedId = id)}
+    />
+    <output>Reported ID: {reportedId ?? "—"}</output>
+    <ToolButton
+      label="Apply selection"
+      disabled={reportedId === undefined}
+      onActivate={applySelection}
+    />
+  </SideSheetSection>
+</SideSheet>
