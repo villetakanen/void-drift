@@ -1,7 +1,10 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
-import { SCHEMATIC_PATHS } from "../lib/reference-schematics";
+import {
+  FIGHTER_MK2_MATERIAL_PATHS,
+  SCHEMATIC_PATHS,
+} from "../lib/reference-schematics";
 import type { BackdropState } from "./backdrop-state.svelte";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 
@@ -76,6 +79,18 @@ const schematic = $derived(
       data-backdrop-layer="reference"
       viewBox={`${-originX / referenceScale} ${-originY / referenceScale} ${width / referenceScale} ${height / referenceScale}`}
     >
+      {#if backdrop.source === "fighter-mk2"}
+        <g opacity="0.45" stroke="none">
+          {#each FIGHTER_MK2_MATERIAL_PATHS as material}
+            <path
+              d={material.path}
+              fill={material.ramp === "weapon"
+                ? "var(--color-text-muted)"
+                : "var(--color-grid)"}
+            />
+          {/each}
+        </g>
+      {/if}
       <path
         d={schematic.details}
         stroke-opacity="0.7"

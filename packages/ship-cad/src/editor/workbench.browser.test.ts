@@ -234,7 +234,7 @@ test("Size an uploaded sketch", async (context) => {
   await expect.poll(() => model.position(0, 0)).not.toEqual(origin);
   (zoom.element() as HTMLInputElement).focus();
   await userEvent.keyboard("{Home}");
-  expectSketch(20, 10);
+  expectSketch(5, 2.5);
   await userEvent.keyboard("{End}");
   expectSketch(400, 200);
 

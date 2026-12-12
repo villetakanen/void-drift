@@ -6,7 +6,10 @@ import {
 import { AEGIS_VISOR_MK2_OUTLINE } from "@void-drift/core/ships/aegis-visor";
 import { SCOUT, WASP } from "@void-drift/mode-a";
 import { expect, it } from "vitest";
-import { SCHEMATIC_PATHS } from "./reference-schematics";
+import {
+  FIGHTER_MK2_MATERIAL_PATHS,
+  SCHEMATIC_PATHS,
+} from "./reference-schematics";
 
 // Each baseline pairs the production coordinates with the reviewed Stage paths.
 // On a mismatch, retrace the changed boundary or interior lines in CAD units,
@@ -47,6 +50,16 @@ it("keeps the Fighter Mk.2 schematic registered to the Core CAD triangles", () =
       fighter.details.slice(0, visorStart).trim(),
     ]),
   ).toBe("b870bae139e79e7d5fc492b493bad18c573974dbd7a5150e732c79c7fcb23869");
+});
+
+it("keeps Fighter Mk.2 material fills in the reviewed Core paint order", () => {
+  expect(FIGHTER_MK2_MATERIAL_PATHS.map(({ ramp }) => ramp)).toEqual([
+    "weapon",
+    "adv-mk2",
+  ]);
+  expect(FIGHTER_MK2_MATERIAL_PATHS.every(({ path }) => path.length > 0)).toBe(
+    true,
+  );
 });
 
 it("keeps the Fighter Mk.2 visor curve registered to the Core outline", () => {

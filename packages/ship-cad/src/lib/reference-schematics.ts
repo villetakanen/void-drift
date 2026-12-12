@@ -1,3 +1,23 @@
+import { FIGHTER_MK2_CAD_MESHES } from "@void-drift/core";
+
+// One nonzero-winding path per mesh avoids antialiased seams between facets.
+// Normalise triangle winding so overlapping facets cannot cancel each other.
+export const FIGHTER_MK2_MATERIAL_PATHS = FIGHTER_MK2_CAD_MESHES.map(
+  ({ ramp, faces }) => ({
+    ramp,
+    path: faces
+      .flatMap<readonly number[]>(([, ...triangles]) => triangles)
+      .map((triangle) => {
+        const [x1, y1, x2, y2, x3, y3] = triangle;
+        const clockwise = (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1) >= 0;
+        return clockwise
+          ? `M ${x1} ${y1} L ${x2} ${y2} ${x3} ${y3} Z`
+          : `M ${x1} ${y1} L ${x3} ${y3} ${x2} ${y2} Z`;
+      })
+      .join(" "),
+  }),
+);
+
 // Bow-up paths in authored CAD units. Silhouettes follow the exposed facet
 // boundaries. Interior paths retain the cockpit, wing creases and tail panels.
 export const SCHEMATIC_PATHS = {

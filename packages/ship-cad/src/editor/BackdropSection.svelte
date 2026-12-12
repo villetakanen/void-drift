@@ -115,7 +115,7 @@ function choose(event: Event & { currentTarget: HTMLInputElement }) {
   </div>
   <RingSlider
     label="Reference zoom"
-    min={20}
+    min={5}
     max={400}
     step={1}
     unit="%"

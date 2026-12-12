@@ -8,13 +8,36 @@ export const referenceImageTypeSchema = z.enum([
   "image/png",
   "image/jpeg",
   "image/webp",
+  "image/svg+xml",
 ]);
 
-export const REFERENCE_IMAGE_ACCEPT =
-  referenceImageTypeSchema.options.join(",");
+export const REFERENCE_IMAGE_ACCEPT = `${referenceImageTypeSchema.options.join(",")},.png,.jpg,.jpeg,.webp,.svg`;
 
 export function isReferenceImageType(type: string): boolean {
   return referenceImageTypeSchema.safeParse(type).success;
+}
+
+// Some platforms omit the MIME type. Do not override a conflicting declared type.
+export function referenceImageFileType(file: Pick<File, "name" | "type">) {
+  const type = file.type.toLowerCase();
+  if (isReferenceImageType(type)) return referenceImageTypeSchema.parse(type);
+  if (type && type !== "application/octet-stream") return null;
+  const dot = file.name.lastIndexOf(".");
+  if (dot === -1) return null;
+  const extension = file.name.slice(dot + 1).toLowerCase();
+  switch (extension) {
+    case "png":
+      return "image/png";
+    case "jpg":
+    case "jpeg":
+      return "image/jpeg";
+    case "webp":
+      return "image/webp";
+    case "svg":
+      return "image/svg+xml";
+    default:
+      return null;
+  }
 }
 
 // An axis-aligned rectangle in CAD units; x and y name its top-left corner.
