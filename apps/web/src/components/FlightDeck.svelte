@@ -399,7 +399,7 @@ function sync() {
   status = simulation.state.status;
   weaponsChoice = simulation.weaponsChoice;
   weaponsEnergyEmergency = simulation.weaponsEnergyEmergency;
-  canToggleWeapons = simulation.canToggleWeapons;
+  canToggleWeapons = phase === "playing" && simulation.canToggleWeapons;
   seconds = simulation.state.elapsedTime;
   score = simulation.survivalScore;
   derelictsResult = simulation.derelictsResult;
@@ -509,7 +509,7 @@ function togglePause() {
 }
 function toggleWeapons() {
   pendingWeaponsShift = undefined;
-  if (status !== "PLAYING" || paused || narrow || document.hidden) return;
+  if (phase !== "playing" || paused || narrow || document.hidden) return;
   if (simulation.toggleWeapons()) weaponsChoice = simulation.weaponsChoice;
 }
 function advance(state: FlightTickInput) {
@@ -667,7 +667,7 @@ onMount(() => {
       camera.viewportWidth = renderWidth;
     }
     lastFrameTime = time;
-    let released = false;
+    let flightDelta = dt;
     if (phase === "starting" && !blocked) {
       transitionTime += reducedMotion ? 0.3 : dt;
       if (transitionTime >= 0.15 && landing) {
@@ -678,24 +678,25 @@ onMount(() => {
         transitionTime < 0.15
           ? 1 - transitionTime / 0.15
           : Math.min(1, (transitionTime - 0.15) / 0.15);
-      if (transitionTime >= 0.3 && countTime >= 3) {
-        released = true;
-        phase = "playing";
-        accumulator = 0;
+      if (transitionTime >= 0.3 && !landing) {
+        countTime += dt;
+        if (countTime >= 3) {
+          // GO / FIGHT renders the first active tick, plus any time past release.
+          flightDelta = STEP + (countTime - 3);
+          countTime = 3;
+          phase = "playing";
+        }
       }
     }
-    if (phase === "starting" && !landing && transitionTime >= 0.3 && !blocked)
-      countTime = Math.min(3, countTime + dt);
     const invert = settings.get().invertControls;
     const controls = input.getEffectiveState(invert);
     action = input.getAction(invert);
     if (
       !blocked &&
-      !released &&
-      phase !== "starting" &&
+      phase === "playing" &&
       simulation.state.status === "PLAYING"
     ) {
-      accumulator += dt;
+      accumulator += flightDelta;
       while (accumulator >= STEP) {
         advance(controls);
         accumulator -= STEP;

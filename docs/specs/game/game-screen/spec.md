@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6"
-  at: "2026-12-11T07:36:22+00:00"
+  at: "2026-12-12T18:38:32+00:00"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-11T08:03:15Z"
+    at: "2026-12-12T18:40:03Z"
 ---
 
 # Game Screen
@@ -90,10 +90,10 @@ never the run.
 - Every mode uses the [paired deck flaps](../../design-system/inputs/spec.md#deck-flaps)
   just above the pads: Pause on the left and Weapons on the right. Activating
   Pause opens the Paused dialog as Escape does.
-- In flight, the right flap shows the simulation's Auto or Off choice. When
-  the [controls contract](../controls/spec.md#automatic-weapons-command) leaves
-  the choice fixed at Auto, the flap is a passive readout with no focus stop,
-  Shift cue or response to activation. A [weapon energy emergency](../parts/spec.md#weapon-operation)
+- In flight, the right flap shows the simulation's Auto or Off choice. The operable flap shows
+  the Shift cue and accepts the [weapons command](../controls/spec.md#automatic-weapons-command).
+  During the arrival countdown it shows Auto without a focus stop, cue or action.
+  A [weapon energy emergency](../parts/spec.md#weapon-operation)
   takes priority: the flap shows only `EMERGENCY / LOW ENERGY` as an alert,
   without a choice, cue or action. When the emergency ends, the flap again
   shows the current choice, with the Shift cue only if operable.
@@ -206,11 +206,12 @@ Scenario: Deck at the design floor
   And none of them overlap one another or the active area
   And the mode label sits in the bottom gutter
 
-Scenario: Passive Auto is visibly distinct from the weapons toggle
-  Given a Survival run or locked arena entry with enough power
-  When I inspect or tab through the deck
-  Then the paired flaps show Pause and Weapons Auto
-  And Weapons has no Shift cue, action affordance or focus stop
+Scenario: Weapons become operable at GO
+  Given a ranked Survival arrival countdown with enough power
+  When I inspect the Weapons flap during the count
+  Then it shows Auto without a Shift cue or focus stop
+  When GO starts flight
+  Then Weapons shows Auto with the Shift cue and accepts keyboard focus
 
 Scenario: Power number is independent of capacity
   Given the ship holds 300 energy out of 300 capacity

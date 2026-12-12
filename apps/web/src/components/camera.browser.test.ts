@@ -19,6 +19,7 @@ import {
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { settings } from "../lib/stores/settings";
+import { setExperimentalSetting } from "../lib/stores/ship-setup";
 import FlightDeck from "./FlightDeck.svelte";
 import Settings from "./Settings.svelte";
 
@@ -251,6 +252,79 @@ async function checkRankedReplay() {
     deathCause: replay.state.deathCause,
   });
 }
+
+test.each([
+  ["survival", "Off", "GO"],
+  ["survival", "On", "GO"],
+  ["derelicts", "Off", "GO"],
+  ["gauntlet", "Off", "FIGHT"],
+  ["practice", "Off", "none"],
+] as const)(
+  "%s with Playground %s enables the weapons flap and Shift at %s",
+  (mode, experimental, release) => {
+    setExperimentalSetting(experimental);
+    const step = vi.spyOn(Simulation.prototype, "step");
+    mounted = mount(FlightDeck, {
+      target: host,
+      props: { launchSource: "hangar", loadout, mode },
+    });
+    flushSync();
+    const deck = element<HTMLElement>(host, ".flight-page");
+    expect(deck.dataset.experimental).toBe(experimental);
+    const flap = 'button[aria-label="Automatic weapons"]';
+    const pressShift = () => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ShiftLeft", shiftKey: true }),
+      );
+      window.dispatchEvent(new KeyboardEvent("keyup", { code: "ShiftLeft" }));
+      flushSync();
+    };
+    if (mode !== "practice") {
+      for (const numeral of ["3", "2", "1"]) {
+        expect(deck.dataset.countdownText).toBe(numeral);
+        expect(deck.querySelector(flap)).toBeNull();
+        pressShift();
+        for (
+          let frame = 0;
+          frame < 20 && deck.dataset.countdownText === numeral;
+          frame++
+        ) {
+          expect(step).not.toHaveBeenCalled();
+          runClock(100);
+        }
+      }
+      expect(step).toHaveBeenCalled();
+      expect(Number(deck.dataset.ticks)).toBeGreaterThan(0);
+    }
+    expect(deck.dataset.countdownText).toBe(release);
+    expect(deck.dataset.phase).toBe("playing");
+    const button = element<HTMLButtonElement>(deck, flap);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    button.click();
+    flushSync();
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    pressShift();
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    runClock(STEP * 1000 + 0.01);
+    expect(step).toHaveBeenCalled();
+
+    element<HTMLButtonElement>(
+      deck,
+      'button[aria-keyshortcuts="Escape"]',
+    ).click();
+    flushSync();
+    const pausedTicks = deck.dataset.ticks;
+    pressShift();
+    runClock(100);
+    expect(deck.dataset.ticks).toBe(pausedTicks);
+    element<HTMLButtonElement>(
+      deck,
+      '[aria-label="Paused"] button[data-autofocus]',
+    ).click();
+    flushSync();
+    expect(element(deck, flap).getAttribute("aria-pressed")).toBe("true");
+  },
+);
 
 test("a fresh flight resumes continuous target framing from its paused view", async () => {
   let distance = Infinity;
