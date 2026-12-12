@@ -325,9 +325,9 @@ or drops. Earlier contact determines attribution; equal-time terminal contacts w
 
 ## Verification and completion
 
-Run focused simulation/schema tests with each slice and browser journeys when
-entry/UI changes. Use repository-required checks from docs/development.md before
-completion. Report failed, skipped and unavailable checks explicitly. Review Lab
+Run focused simulation/schema tests with each slice. Use the supported checks in
+the [verification runbook](../development.md#required-gates) for entry/UI changes
+and before completion. Report failed, skipped and unavailable checks explicitly. Review Lab
 references at widths of at least 1280px; flight additionally retains landscape
 phone controls. Record human review and measured frame-time/body/effect budgets.
 Preserve all existing plans. The owner explicitly authorized committing and pushing

@@ -25,7 +25,7 @@ const groups = [
     title: "Camera",
     key: "speedCamera",
     name: "Speed camera",
-    hint: "Zooms out with speed and shows more space ahead.",
+    hint: "Zooms by speed alone. Off also widens the view to keep the closest target in sight.",
   },
   {
     title: "Display",

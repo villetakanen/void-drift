@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { applyBuildLink, encodeBuildLink, parseBuildLink } from "./build-link";
 import {
-  CHASSIS,
   defaultLoadout,
   LoadoutSchema,
+  PLAYER_ROSTER,
   starterLoadout,
 } from "./schemas/loadout";
 
@@ -15,7 +15,7 @@ function valid(query: string, playgroundOn = false) {
 
 describe("build links", () => {
   it("round-trips every starter fitting", () => {
-    for (const chassis of Object.keys(CHASSIS) as (keyof typeof CHASSIS)[]) {
+    for (const chassis of PLAYER_ROSTER.ids) {
       const build = starterLoadout(chassis);
       const query = encodeBuildLink(build, chassis === "fighter-mk2");
       expect(applyBuildLink(valid(query), build)).toEqual(build);
@@ -69,12 +69,10 @@ describe("build links", () => {
         .aft,
     ).toEqual(["ion", "ion"]);
   });
-  it("resolves Fighter after the Playground instruction and preserves target options", () => {
-    const query = "v=1&ship=fighter&parts=ion,battery,-,-,-";
-    expect(valid(query).chassis).toBe("fighter");
-    expect(valid(query, true).chassis).toBe("fighter-mk2");
-    const link = valid(`${query}&playground=on`);
-    expect(link).toMatchObject({ chassis: "fighter-mk2", playgroundOn: true });
+  it("preserves recipient options when importing a Fighter Mk.2", () => {
+    const link = valid(
+      "v=1&ship=fighter-mk2&parts=ion,battery,-,-,-&playground=on",
+    );
     expect(
       applyBuildLink(link, {
         ...defaultLoadout("fighter-mk2"),
@@ -104,7 +102,7 @@ describe("build links", () => {
       "v=1",
       "v=2&ship=wasp&parts=ion,-,-",
       "v=1&v=1&ship=wasp&parts=ion,-,-",
-      "v=1&ship=fighter-mk2&parts=ion,-,-,-,-",
+      "v=1&ship=fighter&parts=ion,-,-,-,-",
       "v=1&ship=wasp&parts=ion,-,rail",
       "v=1&ship=wasp&parts=ion,-",
       "v=1&ship=wasp&parts=ion,-,-&playground=off",

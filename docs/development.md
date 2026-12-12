@@ -34,17 +34,16 @@ Use `pnpm dev:status` to see ownership, start time, readiness and the log path. 
 `pnpm verify` runs every stage, retains individual results and exits nonzero on any
 failure or source change during verification. It never auto-fixes source.
 
-| Command                 | Evidence                                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm check:repo`       | Context and Markdown links, CSS/Canvas parity, runner regressions; missing link targets fail; size/scope warnings are advisory                   |
-| `pnpm check:commits`    | Conventional Commit syntax after the adoption baseline                                                                                           |
-| `pnpm lint`             | Biome formatting/imports/recommended rules, warnings fail                                                                                        |
-| `pnpm check:types`      | Astro, Svelte, workspace and browser-harness TypeScript; Astro/Svelte warnings fail                                                              |
-| `pnpm test`             | Physics, stock profile effects, replay, death/reset, camera/wrap                                                                                 |
-| `pnpm build`            | Static production build                                                                                                                          |
-| `pnpm test:browser`     | Input/release, pause/suspension, saved fittings/recovery, eligibility, focus isolation, death/fresh entry, document integrity and Canvas history |
-| `pnpm test:rules`       | Firestore emulator allowed/rejected access cases                                                                                                 |
-| `pnpm test:competition` | Two browser identities submit completed runs; third reads both scores via emulators                                                              |
+| Command | Evidence |
+| --- | --- |
+| `pnpm check:repo` | Context and Markdown links, CSS/Canvas parity, raw Playwright import boundary, runner regressions; size/scope warnings are advisory |
+| `pnpm check:commits` | Conventional Commit syntax after the adoption baseline |
+| `pnpm lint` | Biome formatting, imports and recommended rules; warnings fail |
+| `pnpm check:types` | Astro, Svelte, workspace and browser-harness TypeScript; Astro/Svelte warnings fail |
+| `pnpm test` | Physics, stock profile effects, replay, death/reset, camera/wrap |
+| `pnpm build` | Static production build |
+| `pnpm test:browser:vitest` | Camera checks in headless Chromium through Vitest Browser |
+| `pnpm test:rules` | Firestore emulator allowed/rejected access cases |
 
 `check:repo` skips links in Markdown files under `plans/`. Links from other
 tracked docs must still resolve, even when they point into `plans/`.
@@ -66,14 +65,13 @@ Push logs and reports stay under `artifacts/pre-push/`.
 Run `pnpm verify:changed` manually to use the same selection on working-tree
 changes against HEAD:
 
-| Changed paths                                                                   | Checks                                    | Typical time |
-| ------------------------------------------------------------------------------- | ----------------------------------------- | ------------ |
-| Only documents (`docs/`, agent skills and instructions, top-level Markdown)     | `check:repo`, `lint`                      | 6 s          |
-| Anything else                                                                   | adds `check:types`, `test`                | 25 s         |
-| Design System docs (`packages/design-system-docs/`)                             | adds `build`                             |              |
-| Browser tests and their helpers, including `packages/mode-a/tests/e2e/`         | adds `build`, `test:browser`              | 2 min        |
-| `playwright.config.ts`, `packages/core/src/lib/schemas/verification-ports.mjs`  | adds `build`, `test:browser`, `test:rules`, `test:competition` |              |
-| Firestore rules/indexes, Firebase config or client, leaderboard schema, Firebase tests and their shared helpers | adds `test:rules`, `test:competition` (Java emulators) | 1.5 min |
+| Changed paths | Checks |
+| --- | --- |
+| Only documents (`docs/`, agent skills and instructions, top-level Markdown) | `check:repo`, `lint` |
+| Anything else | adds `check:types`, `test` |
+| Design System docs (`packages/design-system-docs/`) | adds `build` |
+| `*.browser.test.ts` or `apps/web/vitest.browser.config.ts` | adds `test:browser:vitest` |
+| Firestore rules/indexes, Firebase config or client, leaderboard schema, or `packages/mode-a/tests/firestore.test.mjs` | adds `test:rules` (Java emulator) |
 
 Full `pnpm verify` stays a release gate. A changed-mode report is partial
 verification, like a quick run.
@@ -89,39 +87,41 @@ include `mode`, `partial`, `skippedSteps` and `selectedChecksPassed`; `passed` i
 reserved for successful full verification. `pnpm test:factory` tests the runner
 with isolated fake commands; these are not gameplay-check results.
 
-Full verification runs rules and competition sequentially in one owned
-Firestore/Auth emulator session. Each keeps its own named result, log and duration;
-`backendLifecycle` records the shared command outcome, inclusive duration and
-setup/cleanup overhead. Do not add its inclusive duration to the two suite durations.
-Startup/shutdown has a seven-minute deadline with ten seconds for graceful cleanup
-before terminating the owned process group. Either suite or
-lifecycle failure fails full verification. Test data is cleared between the suites.
-`pnpm test:backend` runs this combined backend check alone; `test:rules` and
-`test:competition` remain independent focused commands.
+Full verification runs `test:rules` in an owned Firebase emulator session.
+The suite keeps its own result, log and duration. `backendLifecycle` records
+the session outcome, inclusive duration and setup/cleanup overhead. Do not add
+its inclusive duration to the suite duration. The session has a seven-minute
+deadline, then ten seconds for graceful cleanup before the runner terminates
+the process group. A suite or lifecycle failure fails verification.
+`pnpm test:backend` runs the supervised rules check alone; `pnpm test:rules`
+runs it independently.
 
-During a push, Playwright starts an isolated preview of the outgoing commit.
-For manual offline browser checks, run `pnpm dev:ensure` in the shared Mac
-checkout (port 4321). Elsewhere, start the preview for the checkout under test
-and set `PLAYWRIGHT_PORT` if needed. Keep that source unchanged during verification.
-
-Competition owns its server on port 4323 (`PLAYWRIGHT_FIREBASE_PORT`).
-It uses a separate Vite cache and disables hot reload. Port overrides must be
-decimal TCP ports (1–65535) and must differ. Verification reports record both
-resolved URLs under `browserUrls`.
-Emulators still use 8080/9099; these overrides do not isolate concurrent emulators. Offline browser tests
-block external requests. Competition uses `demo-void-drift`,
-never the live project. There is no hosted CI (removed 2026-11-08); verification
-runs locally and its retained reports are the evidence. `main` rejects force-push
-and deletion.
+There is no hosted CI (removed 2026-11-08). Verification runs locally and
+retains its reports as evidence. `main` rejects force-push and deletion.
 
 `artifacts/verification/<timestamp>-<unique-suffix>/report.json` records revision,
 dirty state, source fingerprint, environment, commands and run-local log paths.
 Every invocation gets a new directory, including failed runs; later runs do not
 overwrite earlier reports or logs. `latest.json` is an atomic convenience copy of
 the last completed report. Link the specific run from closure records. These ignored
-local artifacts are not a durable backup; retain essential outcomes in tracked notes. Ignored reports/traces/screenshots remain inspectable
-with `pnpm exec playwright show-report`. A later source change invalidates evidence.
-Commit identity and deployment identity are separate from passing working-tree checks.
+local artifacts are not a durable backup; retain essential outcomes in tracked
+notes. A later source change invalidates evidence. Commit identity and deployment
+identity are separate from passing working-tree checks.
+
+### Manual development tooling
+
+Raw Playwright is development-time tooling only (see [AGENTS.md](../AGENTS.md)).
+
+- `pnpm test:browser`: Run the legacy offline suite against a running dev server.
+  On macOS, use `pnpm dev:ensure` (port 4321); elsewhere, start the dev server
+  and set `PLAYWRIGHT_PORT` if needed. The suite blocks external requests.
+- `pnpm test:competition`: Run the legacy two-player journey against
+  `demo-void-drift`, never the live project. The suite starts its own server
+  (port 4323, override with `PLAYWRIGHT_FIREBASE_PORT`) with a separate Vite
+  cache and hot reload disabled. Overrides must be distinct decimal TCP ports
+  (1–65535). They do not isolate emulators on ports 8080/9099.
+
+Open manual HTML reports with `pnpm exec playwright show-report`.
 
 ## Visual review and experience
 
@@ -190,7 +190,7 @@ Make the decision against the last published release, not intermediate edits.
 See the [scores contract](specs/game/scores/spec.md), including its narrow
 [0.7.5 weapon reserve exception](specs/game/scores/spec.md#constraints).
 
-Release-line challenge names: `0.5.x` → `alpha-1`, `0.6.x` → `ion-storm`, `0.7.x` → `fires-in-the-sky`.
+Release-line challenge names: `0.5.x` → `alpha-1`, `0.6.x` → `ion-storm`, `0.7.x` → `fires-in-the-sky`, `0.8.x` → `the-nuclear-family`.
 Use the current release line's name in all non-release work; never create development, temporary or per-feature challenge names.
 
 After the full verification gates pass on a stable candidate, prepare the production
@@ -221,12 +221,16 @@ Leave all four values blank to prepare with reporting off. Partial configuration
 fails before building. Keep the token in `.env.local` or the shell environment
 used for preparation. [Sentry token permissions](https://docs.sentry.io/api/permissions/).
 
-The command builds once into the new run's `bundle/public`, confirms that the production
-identifiers reached the JavaScript, and smoke-tests that built site in Chromium: real
-keyboard flight, pause and the FX Lab controls, with page/asset errors checked.
-Chromium blocks external requests during smoke and leaves the live Firebase backend
-unverified. A failed build or smoke check, or a source edit during preparation,
-prevents a prepared release. Full verification remains a separate gate.
+`pnpm release:prepare` builds once into the new run's `bundle/public`, confirms
+that the production identifiers reached the JavaScript, and hashes the bundle.
+A build or validation failure, or a source edit during preparation, prevents a
+prepared release. `pnpm release:check` validates the saved report and re-hashes
+the bundle. Neither command launches a browser.
+
+Before publication, no automated smoke test opens the built site to check
+runtime and asset-load errors, keyboard flight, pause or FX Lab controls.
+Preparation does not check the live Firebase backend. Full verification remains
+a separate gate.
 
 When configured, preparation assigns a unique Sentry release to the build, including
 when building the same checkout twice, and uploads the matching JavaScript source maps
@@ -241,7 +245,7 @@ the Fable HTML with inline JavaScript remained until the study archive. This doe
 not establish that a current Sentry-configured preparation succeeds; the strict
 upload gate still applies.
 
-Each `artifacts/prepared-releases/<run>/` retains a report, build log and smoke captures.
+Each `artifacts/prepared-releases/<run>/` retains a report and build log.
 The report identifies revision, dirty state, source fingerprint, version, environment,
 file hashes and artifact fingerprint. `bundle/` includes the built site and snapshots of
 Firestore rules/indexes plus the Firebase configuration used to publish them. Never edit

@@ -141,8 +141,9 @@ history are records; they are rewritten too, since a dead link serves no one.
    slice history stays in git. Blocked on open question 1.
 4. **Remove the chrome.** Implementation against the rewritten spec: the
    header in `FlightDeck.svelte` and the hangar, high scores and options
-   headers go; navigation moves into the landing page; browser tests follow the
-   new composition. `game/dialogs/spec.md` and the deferred
+   headers go; navigation moves into the landing page. Verify the new composition
+   using [current verification](../development.md); the former browser-test direction
+   is superseded. `game/dialogs/spec.md` and the deferred
    [dialog boundary plan](https://github.com/villetakanen/void-drift/blob/9e1e7a2e861ba43db58b536339421da586e3e928/docs/plans/2026-11-03-opening-screen-dialog-boundary.md)
    resolve at the same time, since the opening menu no longer depends on
    external navigation.

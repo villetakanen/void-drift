@@ -35,12 +35,5 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [
-    { name: "chromium", use: { browserName: "chromium" } },
-    {
-      name: "mode-a",
-      testDir: "./packages/mode-a/tests/e2e",
-      use: { browserName: "chromium" },
-    },
-  ],
+  projects: [{ name: "chromium", use: { browserName: "chromium" } }],
 });

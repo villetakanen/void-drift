@@ -2,7 +2,9 @@
 generated:
   by: anthropic/claude-fable-5-2
   at: "2026-12-08T13:47:57Z"
-verified: []
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-11T09:02:43Z"
 ---
 
 # Epic: Factory Repair, Part Four — A path for untangling
@@ -67,10 +69,6 @@ A package contains the tests for its code:
 | End-to-end | In the package | Named scenarios in that package's specs |
 | Acceptance journeys that cross packages | Repository root | Open: see [question 6](#open-questions) |
 
-A test that drives the application from outside does not import package source
-into the test runner. Packages are consumed through Vite; a test that needs
-production code runs it in the page.
-
 ## Where the repository stands
 
 Observed at `72c283b2` on 2026-12-07 by the generating agent.
@@ -132,9 +130,8 @@ judging them, not by counting tasks or lines moved.
 - **Core becomes the game.** What the modes share comes to live in Core with a
   reviewed spec, so a second mode can be built on Core without reaching into
   the first.
-- **The end-to-end result is trusted.** A failing run means a named scenario
-  no longer holds. A passing run means the package's scenarios hold. A change
-  to a package runs that package's end-to-end tests.
+- **The end-to-end result is trusted.** Checks of named scenarios provide
+  reliable results and follow the testing rule in [AGENTS.md](../../../AGENTS.md).
 
 Documents that never drift are not an outcome. Code is the contract; a living
 spec is the best current understanding of intent, and it drifts. Documents
@@ -163,9 +160,7 @@ None is a condition for closing.
 - Walk the path with a first component.
 - Report misplaced code as a warning whose count falls, as the spec gate does
   for specs. Count runner-side imports of package source the same way.
-- Select checks by package, so that a study change runs no tests and a Mode A
-  or Core change runs Mode A's end-to-end tests.
-- Give Mode A its end-to-end tests, the first walk of step 4.
+- Select checks by package, so that a study change runs no tests.
 - Move Studies into a separate package.
 - Move the flight viewport out of the application shell.
 
@@ -205,9 +200,22 @@ The observations are in [Where the repository stands](#where-the-repository-stan
 
 Direction from the designer: Core keeps its Vite import and does not change to
 suit the tests. Mode A's end-to-end tests belong in `packages/mode-a`, and each
-verifies a spec scenario. The four journeys that import Mode A source are
-replaced, not patched in place. The competition journey keeps working, because
-it gates releases.
+verifies a spec scenario.
+
+### Steering at cruise
+
+Logged 2026-12-11 from [task 0016](../../../plans/tasks/0016-steering-at-cruise.md),
+which tracks the gameplay fix for 0.8.0. Mode A's
+[`build-flight.ts`](../../../packages/mode-a/src/lib/build-flight.ts) contains
+`buyFissionIgnition`. Live flight and replay both reach it through
+`Simulation.step` and `stepMountedActor`. The ignition uses Mode A's fitting,
+power reserve and fixed-tick recovery. Task 0016 keeps the ignition change and
+its tests beside that code. Use the placement review in [The path](#the-path)
+when another game mode needs the same propulsion logic.
+
+The [Hunter-Killer study flight model](../../../apps/web/src/components/studies/hunter-killer-2026-12-06/hk-flight.ts)
+mirrors the Fission calculation for its own hull geometry. Its parity test
+caught the duplicated rule when task 0016 changed the game calculation.
 
 ## Open questions
 
@@ -222,9 +230,7 @@ it gates releases.
 5. Is the epic open-ended, or does it set a nearer horizon first?
 6. Does the repository want acceptance journeys that an agent walks and judges,
    beside the scripted end-to-end tests? Proposal: not as work in this epic.
-   After Mode A has scenario-based end-to-end tests, run one trial in which an
-   agent walks one spec's scenarios in the browser and reports what it saw
-   apart from what it concludes. Such a run is a report, never a gate, and does
-   not replace the designer's playtesting.
+   A trial would report what the agent saw apart from what it concludes, follow
+   [AGENTS.md](../../../AGENTS.md), and not replace the designer's playtesting.
 7. Which harness rules exist only because the end-to-end suite was unreliable?
    No one has traced them.

@@ -1,7 +1,7 @@
 /** Freeze the procedural Practice material using the shared dev server on port 4321. */
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { chromium } from "../tests/helpers/manual-chromium.mjs";
 
 const root = new URL("../", import.meta.url);
 const modulePath = (path) => `/@fs${fileURLToPath(new URL(path, root))}`;

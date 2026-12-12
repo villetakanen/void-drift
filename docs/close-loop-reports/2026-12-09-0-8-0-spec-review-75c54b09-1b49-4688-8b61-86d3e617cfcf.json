@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "75c54b09-1b49-4688-8b61-86d3e617cfcf",
+  "recorded_at": "2026-12-09T14:16:26Z",
+  "loop": "0.8.0 first-mate spec audit, amendments, and human verification",
+  "worked": [
+    "Splitting the initial audit by ownership exposed concrete gaps in the preview contracts and ranked release handoff. Presenting one case at a time let the user settle intent before edits.",
+    "The user’s distinction between living rules and release configuration gave the amendments a consistent boundary. I checked the scoped spec lint and diffs and recorded human verification after presenting the text."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The first subagent call returned no available agents with the default scope; the project-inclusive scope worked.",
+      "effect": "The initial read-only audit dispatch had to be retried.",
+      "interpretation": "The agents appeared to be available only in the project-inclusive scope for this session."
+    },
+    {
+      "area": "harness",
+      "observation": "I supplied two directories to a spec checker that accepts only one directory per invocation.",
+      "effect": "The combined check exited with a usage error; running the two checks individually succeeded.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "My initial proposal used the new Fighter as a spec rule before the user clarified that release-specific configurations belong in the plan and catalog.",
+      "effect": "The proposal was recast before any edits, and the same distinction guided the later encounter and equipment amendments.",
+      "interpretation": null
+    }
+  ]
+}

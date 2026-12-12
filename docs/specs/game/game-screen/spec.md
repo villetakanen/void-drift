@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T06:46:49Z"
+  by: "openai-codex/gpt-6"
+  at: "2026-12-12T18:38:32+00:00"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-25T09:16:37+02:00"
+    at: "2026-12-12T18:40:03Z"
 ---
 
 # Game Screen
@@ -33,7 +33,8 @@ never the run.
 - This contract owns screen geometry, layer placement, browser interaction
   containment, the aspect gate and access to navigation during flight, in every
   mode and from either launch source (title screen or Hangar).
-- [Survival](../survival/spec.md) owns resources, death and scoring eligibility;
+- [Game](../spec.md) owns ranked eligibility;
+  [Survival](../survival/spec.md) owns resources, endings and score calculation;
   [camera](../camera/spec.md) owns world framing and zoom within the active area;
   [controls](../controls/spec.md) owns command mappings, input aggregation and
   the appearance and arrangement of the thrust pads within the side gutters;
@@ -65,20 +66,22 @@ never the run.
   the safe viewport less 360 CSS px in width and 96 CSS px in height. The screen
   exposes the active area in both CSS pixels and logical units.
 - The rendered scene fills the whole stage, behind every gutter. The active area
-  is the camera-fitting boundary, not a rendering clip.
+  is the camera-fitting boundary, not a rendering clip. The screen hands the
+  camera the active area as its fitting box. In flight it also hands the camera
+  the radius of the [flight contacts](../render/flight-contacts/spec.md) arrow
+  circle, with Combat HUD On or Off.
 - The side gutters hold the thrust pads; thrust touches register only on those
   pads, at the bottom of each side gutter. At the top, the left gutter holds the
   hull and power instruments and the right gutter the survival time with the
   running [Survival score](../survival/spec.md) below it. With
   [Playground](../experimental/spec.md) On, the scoring-off notice takes
-  the score's place. With [Speed camera](../camera/speed-camera/spec.md) On,
-  the left gutter shows a passive ZOOM readout below Hull and Power. It is absent
-  with Speed camera Off and follows the deck's visibility rules. Values are
-  `1×`, `2×`, `4×` or `8×`: outward zoom holds `8×` until actual `4×`, then
-  `4×` until actual `2×`, then `2×` until actual `1×`. Exact levels show their
-  own label; no decimal values or nearest-level rounding appear. The entrance
-  view at the start of a run, which is wider than `1×`, shows `1×`. The camera
-  contract owns the scale and label calculation.
+  the score's place. In flight, with either camera that
+  [Options](../options/spec.md) selects, the left gutter shows a passive ZOOM
+  readout below Hull and Power. It follows the deck's visibility rules. [Target Camera](../camera/target-camera/spec.md)
+  shows actual magnification rounded to the nearest tenth, including below 1×.
+  [Speed camera](../camera/speed-camera/spec.md) shows 1×, 2×, 4× or 8×,
+  retaining the upper label while widening until the next level is reached.
+  Its below-1× entrance reads 1×.
 - The deck's `POWER` number shows the ship's absolute energy rounded to a
   whole number with a `%` suffix, so 300 energy reads `300%`. The power bar
   shows the fraction of the fitted capacity instead.
@@ -87,10 +90,10 @@ never the run.
 - Every mode uses the [paired deck flaps](../../design-system/inputs/spec.md#deck-flaps)
   just above the pads: Pause on the left and Weapons on the right. Activating
   Pause opens the Paused dialog as Escape does.
-- In flight, the right flap shows the simulation's Auto or Off choice. When
-  the [controls contract](../controls/spec.md#automatic-weapons-command) leaves
-  the choice fixed at Auto, the flap is a passive readout with no focus stop,
-  Shift cue or response to activation. A [weapon energy emergency](../parts/spec.md#weapon-operation)
+- In flight, the right flap shows the simulation's Auto or Off choice. The operable flap shows
+  the Shift cue and accepts the [weapons command](../controls/spec.md#automatic-weapons-command).
+  During the arrival countdown it shows Auto without a focus stop, cue or action.
+  A [weapon energy emergency](../parts/spec.md#weapon-operation)
   takes priority: the flap shows only `EMERGENCY / LOW ENERGY` as an alert,
   without a choice, cue or action. When the emergency ends, the flap again
   shows the current choice, with the Shift cue only if operable.
@@ -203,11 +206,12 @@ Scenario: Deck at the design floor
   And none of them overlap one another or the active area
   And the mode label sits in the bottom gutter
 
-Scenario: Passive Auto is visibly distinct from the weapons toggle
-  Given a Survival run or locked arena entry with enough power
-  When I inspect or tab through the deck
-  Then the paired flaps show Pause and Weapons Auto
-  And Weapons has no Shift cue, action affordance or focus stop
+Scenario: Weapons become operable at GO
+  Given a ranked Survival arrival countdown with enough power
+  When I inspect the Weapons flap during the count
+  Then it shows Auto without a Shift cue or focus stop
+  When GO starts flight
+  Then Weapons shows Auto with the Shift cue and accepts keyboard focus
 
 Scenario: Power number is independent of capacity
   Given the ship holds 300 energy out of 300 capacity

@@ -1,28 +1,19 @@
 import {
   applyBuildLink,
-  defaultBuildStore,
-  defaultLoadout,
   type ExperimentalSetting,
   ExperimentalSettingSchema,
   type Loadout,
-  LoadoutSchema,
+  PLAYER_ROSTER,
   parseBuildLink,
   type ShipProfileId,
-  ShipProfileIdSchema,
 } from "@void-drift/mode-a";
 import { atom } from "nanostores";
 
 const STORAGE_KEY = "void-drift-builds-v3";
 const EXPERIMENTAL_STORAGE_KEY = "void-drift:experimental";
-const CHASSIS_IDS = [
-  "wasp",
-  "scout",
-  "fighter",
-  "fighter-mk2",
-  "corvette",
-  "fiddler",
-] as const;
-type BuildStore = ReturnType<typeof defaultBuildStore>;
+type BuildStore = ReturnType<typeof PLAYER_ROSTER.defaultBuildStore> & {
+  fighter?: Loadout;
+};
 
 export type ShipSetup = {
   builds: BuildStore;
@@ -35,7 +26,15 @@ export type ShipSetupStatus = {
 };
 
 function defaultSetup(): ShipSetup {
-  return { builds: defaultBuildStore(), experimental: "Off" };
+  return { builds: PLAYER_ROSTER.defaultBuildStore(), experimental: "Off" };
+}
+
+/** Retrieve a fitting guaranteed by the selected roster and store invariant. */
+export function fittingFor(builds: BuildStore, id: ShipProfileId): Loadout {
+  const fitting = builds[id];
+  if (!fitting || fitting.chassis !== id)
+    throw new Error(`Missing fitting for ${id}`);
+  return fitting;
 }
 
 /** Shared web owner for ship fittings, the active chassis, and the player setting. */
@@ -59,28 +58,28 @@ export function recoverShipSetup(value: unknown): {
   setup: ShipSetup;
   recovered: boolean;
 } {
-  const defaults = defaultBuildStore();
+  const defaults = defaultSetup().builds;
   const source = isRecord(value) ? value : {};
   let recovered = !isRecord(value);
-  const fittings = { ...defaults };
+  const fittings: BuildStore = { ...defaults };
   let validFittings = 0;
 
-  for (const id of CHASSIS_IDS) {
+  for (const id of PLAYER_ROSTER.ids) {
     const candidate = source[id];
-    const parsed = LoadoutSchema.safeParse(candidate);
+    const parsed = PLAYER_ROSTER.PlayerLoadoutSchema.safeParse(candidate);
     if (parsed.success && parsed.data.chassis === id) {
       fittings[id] = parsed.data;
       validFittings++;
     } else {
-      fittings[id] = defaults[id] ?? defaultLoadout(id);
+      fittings[id] = fittingFor(defaults, id);
       if (candidate !== undefined) recovered = true;
     }
   }
 
-  const active = ShipProfileIdSchema.safeParse(source.activeChassis);
+  const active = PLAYER_ROSTER.PlayerIdSchema.safeParse(source.activeChassis);
   if (active.success) fittings.activeChassis = active.data;
   else {
-    fittings.activeChassis = "wasp";
+    fittings.activeChassis = defaults.activeChassis;
     if (source.activeChassis !== undefined) recovered = true;
   }
 
@@ -98,7 +97,8 @@ export function recoverShipSetup(value: unknown): {
 function persist(setup = shipSetup.get()) {
   if (!initialized || !activeStorage) return;
   try {
-    activeStorage.setItem(STORAGE_KEY, JSON.stringify(setup.builds));
+    const builds = PLAYER_ROSTER.BuildStoreSchema.parse(setup.builds);
+    activeStorage.setItem(STORAGE_KEY, JSON.stringify(builds));
     activeStorage.setItem(EXPERIMENTAL_STORAGE_KEY, setup.experimental);
   } catch {
     activeStorage = undefined;
@@ -111,25 +111,13 @@ function persist(setup = shipSetup.get()) {
   }
 }
 
-function normalizeFighter(setup: ShipSetup): ShipSetup {
-  const active = setup.builds.activeChassis;
-  if (active !== "fighter" && active !== "fighter-mk2") return setup;
-  const target = setup.experimental === "On" ? "fighter-mk2" : "fighter";
-  if (active === target) return setup;
-  const fitting = LoadoutSchema.parse({
-    ...setup.builds[active],
-    chassis: target,
-  });
-  return {
-    ...setup,
-    builds: { ...setup.builds, [target]: fitting, activeChassis: target },
-  };
-}
-
 function setupFromQuery(setup: ShipSetup, query: string) {
-  const result = parseBuildLink(query, setup.experimental === "On");
-  if (result.kind !== "valid")
-    return { setup: normalizeFighter(setup), kind: result.kind };
+  const result = parseBuildLink(
+    query,
+    setup.experimental === "On",
+    PLAYER_ROSTER,
+  );
+  if (result.kind !== "valid") return { setup, kind: result.kind };
   const { link } = result;
   return {
     kind: result.kind,
@@ -137,7 +125,10 @@ function setupFromQuery(setup: ShipSetup, query: string) {
       experimental: link.playgroundOn ? ("On" as const) : ("Off" as const),
       builds: {
         ...setup.builds,
-        [link.chassis]: applyBuildLink(link, setup.builds[link.chassis]),
+        [link.chassis]: applyBuildLink(
+          link,
+          fittingFor(setup.builds, link.chassis),
+        ),
         activeChassis: link.chassis,
       },
     },
@@ -147,7 +138,11 @@ function setupFromQuery(setup: ShipSetup, query: string) {
 /** Load once from browser storage, optionally importing a Hangar query before migration. */
 export function initializeShipSetup(storage?: StorageLike, query = "") {
   if (initialized) {
-    const result = parseBuildLink(query, shipSetup.get().experimental === "On");
+    const result = parseBuildLink(
+      query,
+      shipSetup.get().experimental === "On",
+      PLAYER_ROSTER,
+    );
     if (result.kind === "valid") {
       shipSetup.set(setupFromQuery(shipSetup.get(), query).setup);
       persist();
@@ -253,6 +248,7 @@ export function initializeShipSetup(storage?: StorageLike, query = "") {
 }
 
 export function setActiveChassis(chassis: ShipProfileId) {
+  if (!PLAYER_ROSTER.isMember(chassis)) return;
   shipSetup.set({
     ...shipSetup.get(),
     builds: { ...shipSetup.get().builds, activeChassis: chassis },
@@ -261,17 +257,19 @@ export function setActiveChassis(chassis: ShipProfileId) {
 }
 
 export function saveFitting(fitting: Loadout) {
+  const parsed = PLAYER_ROSTER.PlayerLoadoutSchema.safeParse(fitting);
+  if (!parsed.success) return;
   const current = shipSetup.get();
   shipSetup.set({
     ...current,
-    builds: { ...current.builds, [fitting.chassis]: fitting },
+    builds: { ...current.builds, [parsed.data.chassis]: parsed.data },
   });
   persist();
 }
 
 export function setExperimentalSetting(setting: ExperimentalSetting) {
   const parsed = ExperimentalSettingSchema.parse(setting);
-  shipSetup.set(normalizeFighter({ ...shipSetup.get(), experimental: parsed }));
+  shipSetup.set({ ...shipSetup.get(), experimental: parsed });
   persist();
 }
 

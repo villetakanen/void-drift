@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 // Resolve from this helper. Production code runs in the page through the dev
 // server; the test runner never imports it.
-const loadoutUrl = `/@fs${new URL("../../src/lib/schemas/loadout.ts", import.meta.url).pathname}`;
+const loadoutUrl = `/@fs${new URL("../../packages/mode-a/src/lib/schemas/loadout.ts", import.meta.url).pathname}`;
 
 /**
  * The power capacity production gives a ship in a stored fitting, computed in

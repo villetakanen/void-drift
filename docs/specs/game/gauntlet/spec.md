@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-07T07:54:47Z"
+  by: "openai-codex/gpt-6"
+  at: "2026-12-12T18:38:32+00:00"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T07:56:50Z"
+    at: "2026-12-12T18:40:03Z"
 ---
 
 # Gauntlet
@@ -56,8 +56,9 @@ damage after destruction. Ship contact uses shared collision circles and
 [Gauntlet’s bounce and hull damage settings](../../../../packages/mode-a/src/lib/gauntlet.ts#L50)
 for both ships.
 
-Enemies can fire while approaching, including during the player’s
-[arrival lock](../controls/spec.md#automatic-weapons-command). A reinforcement
+The player and enemies can fire on approach from the first tick at `FIGHT`
+under the shared [combat and weapons command rules](../controls/spec.md#automatic-weapons-command).
+A reinforcement can engage on its arrival tick and
 leaves other actors’ firing eligibility and projectiles already in flight
 unchanged.
 

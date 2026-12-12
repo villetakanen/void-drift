@@ -1,11 +1,13 @@
 import { buildMounts } from "./build-renderer";
 import { buildLinkSchema, type ParsedBuildLink } from "./schemas/build-link";
 import {
+  type createPlayerRoster,
   EngineIdSchema,
   type Loadout,
   LoadoutSchema,
   PARTS,
   type PartId,
+  PLAYER_ROSTER,
   slotAccepts,
 } from "./schemas/loadout";
 
@@ -20,12 +22,13 @@ export type BuildLinkParseResult =
 export function parseBuildLink(
   query: string,
   playgroundOn: boolean,
+  roster: ReturnType<typeof createPlayerRoster> = PLAYER_ROSTER,
 ): BuildLinkParseResult {
   const params = new URLSearchParams(query);
   if (!keys.some((key) => params.has(key))) return { kind: "none" };
   if (keys.some((key) => params.getAll(key).length > 1))
     return { kind: "malformed" };
-  const result = buildLinkSchema(playgroundOn).safeParse({
+  const result = buildLinkSchema(playgroundOn, roster).safeParse({
     v: params.get("v"),
     ship: params.get("ship"),
     parts: params.get("parts")?.split(","),
@@ -78,12 +81,19 @@ export function applyBuildLink(
 }
 
 /** Return a canonical query (without '?'), leaving the fitting unchanged. */
-export function encodeBuildLink(build: Loadout, playgroundOn: boolean): string {
-  const fitting = LoadoutSchema.parse(build);
+export function encodeBuildLink(
+  build: Loadout,
+  playgroundOn: boolean,
+  roster: ReturnType<typeof createPlayerRoster> = PLAYER_ROSTER,
+): string {
+  const fitting = roster.PlayerLoadoutSchema.parse(build);
   const parts = orderedMounts(fitting).map(({ part }) =>
     part === null || part === "rail" ? "-" : part,
   );
-  const ship = fitting.chassis === "fighter-mk2" ? "fighter" : fitting.chassis;
+  const ship =
+    roster.release === "shipped" && fitting.chassis === "fighter-mk2"
+      ? "fighter"
+      : fitting.chassis;
   const query = `v=1&ship=${ship}&parts=${parts.join(",")}`;
   return playgroundOn ? `${query}&playground=on` : query;
 }

@@ -15,7 +15,6 @@ import DeckFlap from "@void-drift/design-system/DeckFlap.svelte";
 import Dialog from "@void-drift/design-system/Dialog.svelte";
 import {
   buildStats,
-  CHALLENGE,
   type DerelictsResult,
   type ExperimentalSetting,
   ExperimentalSettingSchema,
@@ -24,15 +23,15 @@ import {
   type FlightLayerContexts,
   type FlightMode,
   type FlightTickInput,
-  fittedParts,
-  isScoredEligible,
   type Loadout,
   LoadoutSchema,
-  RankedRunSchema,
+  PLAYER_ROSTER,
+  PLAYGROUND_HOSTILE_ARRIVALS,
   resizeFlightLayers,
   type ShipProfileId,
   Simulation,
   STEP,
+  selectCameraTarget,
   stockSettings,
 } from "@void-drift/mode-a";
 import { onMount, type Snippet, tick } from "svelte";
@@ -40,7 +39,10 @@ import { HabitableMaterials } from "../lib/assets/habitable-materials";
 import { planetAppearances } from "../lib/assets/planet-appearances";
 import { createPracticeVenus } from "../lib/assets/practice-venus";
 import { createOuterMercurialMaterial } from "../lib/assets/rock-planets/authored-materials";
-import { projectFlightContact } from "../lib/flight-contact-projection";
+import {
+  flightContactArrowRadius,
+  projectFlightContact,
+} from "../lib/flight-contact-projection";
 import {
   type FlightContactCue,
   projectFlightContacts,
@@ -52,8 +54,13 @@ import {
   systemBackground,
 } from "../lib/game-field";
 import { fitGameScreen, GAME_HEIGHT } from "../lib/game-screen";
+import { isRankedRun, rankedRunRecord } from "../lib/ranked-run";
 import { settings } from "../lib/stores/settings";
-import { initializeShipSetup, shipSetup } from "../lib/stores/ship-setup";
+import {
+  fittingFor,
+  initializeShipSetup,
+  shipSetup,
+} from "../lib/stores/ship-setup";
 import ThrustPads from "./controls/ThrustPads.svelte";
 import { PAD_ASSEMBLY_HEIGHT_PX } from "./controls/thrust-pads";
 import FlightContacts from "./FlightContacts.svelte";
@@ -110,7 +117,7 @@ const background = $derived(
 );
 const flightFx = new FlightFx();
 const currentLoadout = $derived(
-  loadout ?? $shipSetup.builds[$shipSetup.builds.activeChassis],
+  loadout ?? fittingFor($shipSetup.builds, $shipSetup.builds.activeChassis),
 );
 const runLoadout = $derived(runSetup?.loadout);
 const runExperimental = $derived(
@@ -119,7 +126,7 @@ const runExperimental = $derived(
 let launchBlocked = $state(false);
 let chosen = $derived<ShipProfileId>((runLoadout ?? currentLoadout).chassis);
 const currentLaunchAvailable = $derived(
-  $shipSetup.experimental === "On" || isScoredEligible(currentLoadout),
+  PLAYER_ROSTER.canLaunch(currentLoadout, $shipSetup.experimental === "On"),
 );
 const blockedReason = $derived(
   currentLaunchAvailable
@@ -127,12 +134,7 @@ const blockedReason = $derived(
     : "Playground is Off; this setup requires Playground. Change it in Hangar or turn Playground on.",
 );
 const experimentalRun = $derived(runExperimental === "On");
-const rankedRun = $derived(
-  mode === "survival" &&
-    runLoadout !== undefined &&
-    runExperimental === "Off" &&
-    isScoredEligible(runLoadout),
-);
+const rankedRun = $derived(isRankedRun(mode, runLoadout, runExperimental));
 let status = $state("MENU");
 let weaponsChoice = $state<Simulation["weaponsChoice"]>("auto");
 let weaponsEnergyEmergency = $state(false);
@@ -151,7 +153,7 @@ let flightContacts = $state.raw(noContacts);
 let gauntletOpponentCount = $state(0);
 let zoom = $state(1);
 let zoomLevel = $state(0);
-let speedZoomMode = $state(1);
+let zoomMode = $state(1);
 let cameraFitWidth = $state(0);
 let cameraFitHeight = $state(0);
 let activeZoomSteps = $state(5);
@@ -218,6 +220,11 @@ let accumulator = 0;
 let narrow = $state(false);
 let viewport: HTMLElement;
 let screen = $state(fitGameScreen(1920, 1080));
+const arrowCircleRadius = $derived(
+  screen.scale > 0
+    ? Math.max(0, flightContactArrowRadius(screen.active.css)) / screen.scale
+    : 0,
+);
 // Every flight mode uses the adaptive stage; only the title landing does not.
 const adaptive = $derived(!landing);
 let sceneOpacity = $state(1);
@@ -275,17 +282,20 @@ function reset(start = false, previousSeed?: number) {
   action = null;
   accumulator = 0;
   lastFrameTime = performance.now();
-  simulation = new Simulation({
-    ...stock,
-    loadout,
-    experimental: runExperimental,
-    mode,
-    arrival,
-    seed:
-      arrival || previousSeed !== undefined
-        ? freshSeed(previousSeed)
-        : stock.seed,
-  });
+  simulation = new Simulation(
+    {
+      ...stock,
+      loadout,
+      experimental: runExperimental,
+      mode,
+      arrival,
+      seed:
+        arrival || previousSeed !== undefined
+          ? freshSeed(previousSeed)
+          : stock.seed,
+    },
+    runExperimental === "On" ? PLAYGROUND_HOSTILE_ARRIVALS : undefined,
+  );
   phase = arrival ? "starting" : start ? "playing" : "menu";
   countTime = arrival ? 0 : -1;
   skySeed = arrival ? simulation.settings.seed : undefined;
@@ -297,8 +307,8 @@ function reset(start = false, previousSeed?: number) {
   if (start) simulation.start();
   paused = start && (narrow || document.hidden);
   if (paused) reportFlightEvent("paused", mode, chosen);
-  // A new run enters the star system: the speed camera shows star and ship.
-  frameCamera(true, $settings.speedCamera, true);
+  // The entrance view shows the star and the ship together.
+  frameCamera({ snap: true, entrance: true });
   sync();
 }
 function refreshPlanetAppearances() {
@@ -310,24 +320,48 @@ function refreshPlanetAppearances() {
     cradle: mode === "practice" ? practiceCradle : undefined,
   });
 }
-function frameCamera(
+function frameCamera({
   snap = false,
   speedCamera = $settings.speedCamera,
   entrance = false,
-) {
+  wrapped = false,
+}: {
+  snap?: boolean;
+  speedCamera?: boolean;
+  entrance?: boolean;
+  wrapped?: boolean;
+} = {}) {
   if (!camera || !simulation) return;
   const ship = simulation.ship;
-  if (!landing && speedCamera) {
+  if (!landing) {
     const star = simulation.star;
-    camera.frameSpeed(
-      ship.pos.x,
-      ship.pos.y,
-      ship.vel.x,
-      ship.vel.y,
-      ship.radius,
-      snap,
-      entrance ? { x: star.pos.x, y: star.pos.y, radius: star.radius } : null,
-    );
+    const entranceStar = entrance
+      ? { x: star.pos.x, y: star.pos.y, radius: star.radius }
+      : null;
+    const framing = { radius: arrowCircleRadius, wrapped };
+    if (speedCamera) {
+      camera.frameSpeed(
+        ship.pos.x,
+        ship.pos.y,
+        ship.vel.x,
+        ship.vel.y,
+        ship.radius,
+        snap,
+        entranceStar,
+        framing,
+      );
+    } else {
+      camera.frameTarget(
+        ship.pos.x,
+        ship.pos.y,
+        ship.vel.x,
+        ship.vel.y,
+        ship.radius,
+        snap,
+        entranceStar,
+        { ...framing, target: selectCameraTarget(simulation) },
+      );
+    }
     return;
   }
   const c = simulation.settings.camera;
@@ -338,7 +372,7 @@ function frameCamera(
     540,
     c.padding,
     c.smoothing,
-    snap,
+    snap || wrapped,
     c.zoomSteps,
     null,
   );
@@ -365,7 +399,7 @@ function sync() {
   status = simulation.state.status;
   weaponsChoice = simulation.weaponsChoice;
   weaponsEnergyEmergency = simulation.weaponsEnergyEmergency;
-  canToggleWeapons = simulation.canToggleWeapons;
+  canToggleWeapons = phase === "playing" && simulation.canToggleWeapons;
   seconds = simulation.state.elapsedTime;
   score = simulation.survivalScore;
   derelictsResult = simulation.derelictsResult;
@@ -380,9 +414,14 @@ function sync() {
       ? noContacts
       : projectFlightContacts(simulation, (worldX, worldY, worldDistance) => {
           const point = camera.worldToScreen(worldX, worldY);
+          // Keep the CSS arrow circle and the rounded canvas centred together.
           return projectFlightContact({
-            projectedX: point.x * screen.scale,
-            projectedY: point.y * screen.scale,
+            projectedX:
+              screen.width / 2 +
+              (point.x - camera.viewportWidth / 2) * screen.scale,
+            projectedY:
+              screen.height / 2 +
+              (point.y - camera.viewportHeight / 2) * screen.scale,
             worldDistance,
             active: screen.active.css,
           });
@@ -397,7 +436,7 @@ function sync() {
   cause = simulation.state.deathCause ?? "";
   zoom = camera?.zoom ?? 1;
   zoomLevel = camera?.zoomLevel ?? 0;
-  speedZoomMode = camera?.speedZoomMode ?? 1;
+  zoomMode = camera?.speedZoomMode ?? 1;
   cameraFitWidth = camera?.activeWidth ?? 0;
   cameraFitHeight = camera?.activeHeight ?? 0;
   activeZoomSteps = simulation.settings.camera.zoomSteps;
@@ -407,7 +446,7 @@ function captureSetup() {
   const experimental = ExperimentalSettingSchema.parse(
     shipSetup.get().experimental,
   );
-  if (experimental === "Off" && !isScoredEligible(loadout)) return false;
+  if (!PLAYER_ROSTER.canLaunch(loadout, experimental === "On")) return false;
   runSetup = {
     loadout,
     experimental,
@@ -470,7 +509,7 @@ function togglePause() {
 }
 function toggleWeapons() {
   pendingWeaponsShift = undefined;
-  if (status !== "PLAYING" || paused || narrow || document.hidden) return;
+  if (phase !== "playing" || paused || narrow || document.hidden) return;
   if (simulation.toggleWeapons()) weaponsChoice = simulation.weaponsChoice;
 }
 function advance(state: FlightTickInput) {
@@ -479,22 +518,11 @@ function advance(state: FlightTickInput) {
   flightFx.captureFission(simulation);
   if (pendingWeaponsShift && !simulation.canToggleWeapons)
     pendingWeaponsShift = undefined;
-  frameCamera(before !== simulation.wraps);
+  frameCamera({ wrapped: before !== simulation.wraps });
   camera.update(STEP);
 }
-/* The completed ranked run as its score record, without initials. */
-function rankedRecord() {
-  if (!rankedRun || !runLoadout) return undefined;
-  return RankedRunSchema.safeParse({
-    seconds: Math.max(0.001, simulation.elapsedSeconds),
-    score: simulation.survivalScore,
-    shipId: chosen,
-    fitting: fittedParts(runLoadout),
-    stabilizers: runLoadout.stabilizers,
-    linkedEngines: runLoadout.linkedEngines ?? false,
-    challenge: CHALLENGE,
-    deathCause: simulation.state.deathCause ?? "POWER",
-  });
+function completedRankedRecord() {
+  return rankedRun ? rankedRunRecord(simulation) : undefined;
 }
 // Pad presses count only while flight runs; releases always clear.
 function padPress(pointerId: number, pad: ThrustPad | null) {
@@ -614,7 +642,8 @@ onMount(() => {
     fitStage();
     narrow = screen.narrow;
     if (narrow) suspend();
-    frameCamera(false, camera.speedFraming);
+    // Apply geometry now; the next active step applies preference changes.
+    frameCamera({ speedCamera: camera.speedFraming });
   };
   const resize = new ResizeObserver(measure);
   resize.observe(stage);
@@ -638,7 +667,7 @@ onMount(() => {
       camera.viewportWidth = renderWidth;
     }
     lastFrameTime = time;
-    let released = false;
+    let flightDelta = dt;
     if (phase === "starting" && !blocked) {
       transitionTime += reducedMotion ? 0.3 : dt;
       if (transitionTime >= 0.15 && landing) {
@@ -649,24 +678,25 @@ onMount(() => {
         transitionTime < 0.15
           ? 1 - transitionTime / 0.15
           : Math.min(1, (transitionTime - 0.15) / 0.15);
-      if (transitionTime >= 0.3 && countTime >= 3) {
-        released = true;
-        phase = "playing";
-        accumulator = 0;
+      if (transitionTime >= 0.3 && !landing) {
+        countTime += dt;
+        if (countTime >= 3) {
+          // GO / FIGHT renders the first active tick, plus any time past release.
+          flightDelta = STEP + (countTime - 3);
+          countTime = 3;
+          phase = "playing";
+        }
       }
     }
-    if (phase === "starting" && !landing && transitionTime >= 0.3 && !blocked)
-      countTime = Math.min(3, countTime + dt);
     const invert = settings.get().invertControls;
     const controls = input.getEffectiveState(invert);
     action = input.getAction(invert);
     if (
       !blocked &&
-      !released &&
-      phase !== "starting" &&
+      phase === "playing" &&
       simulation.state.status === "PLAYING"
     ) {
-      accumulator += dt;
+      accumulator += flightDelta;
       while (accumulator >= STEP) {
         advance(controls);
         accumulator -= STEP;
@@ -902,9 +932,9 @@ onMount(() => {
                 value={power}
               ></progress>
             </div>
-            {#if $settings.speedCamera && !landing}
+            {#if !landing}
               <div>
-                <small>ZOOM</small><strong>{speedZoomMode}×</strong>
+                <small>ZOOM</small><strong>{zoomMode}×</strong>
               </div>
             {/if}
           </div>
@@ -1036,7 +1066,7 @@ onMount(() => {
             <p>{derelictsResult.playerKills} derelicts destroyed</p>
           {/if}
         {/snippet}
-        {@const ranked = rankedRecord()}
+        {@const ranked = completedRankedRecord()}
         {#snippet unranked()}
           <p role="status" class="unranked">Unranked</p>
         {/snippet}

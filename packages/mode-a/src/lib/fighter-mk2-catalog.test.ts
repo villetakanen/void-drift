@@ -15,7 +15,7 @@ import {
   ShipProfilesSchema,
 } from "./schemas/ship-profile";
 
-it("registers the preview identity, profile and Core physical chassis", () => {
+it("registers the Mk.2 identity, profile and Core physical chassis", () => {
   expect(ShipIdentitiesSchema.parse(SHIP_IDENTITY)["fighter-mk2"]).toEqual({
     shortName: "Fighter",
     longName: "Advance X-F Interceptor Mk.2",
@@ -33,7 +33,7 @@ it("registers the preview identity, profile and Core physical chassis", () => {
   });
 });
 
-it("shares Fighter fittings and validation but cannot be ranked", () => {
+it("shares Fighter fitting validation but uses the Mk.2 for ranked play", () => {
   const fighter = starterLoadout("fighter");
   const mk2 = starterLoadout("fighter-mk2");
   expect(mk2).toEqual({ ...fighter, chassis: "fighter-mk2" });
@@ -45,8 +45,8 @@ it("shares Fighter fittings and validation but cannot be ranked", () => {
   expect(LoadoutSchema.safeParse({ ...mk2, hull: ["ion", null] }).success).toBe(
     false,
   );
-  expect(isScoredEligible(fighter)).toBe(true);
-  expect(isScoredEligible(mk2)).toBe(false);
+  expect(isScoredEligible(fighter)).toBe(false);
+  expect(isScoredEligible(mk2)).toBe(true);
 });
 
 it("defaults a missing Mk.2 build without replacing saved builds and checks its key", () => {

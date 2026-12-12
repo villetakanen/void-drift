@@ -1,9 +1,11 @@
 ---
 
 generated:
-  by: "openai/gpt-6.1-terra"
-  at: "2026-11-24T14:37:17+02:00"
-verified: [{ by: "codex/gpt-6", at: "2026-11-19T19:21:23+02:00" }]
+  by: "claude-code/claude-fable-5-2"
+  at: "2026-12-10T12:36:14Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-10T13:02:25Z"
 
 ---
 
@@ -52,7 +54,9 @@ the [Speed camera](../camera/speed-camera/spec.md) preference. Combat HUD contro
 - Every setting can be changed by pointer, keyboard and touch. Each control has
   its setting name as its accessible name and its supporting copy as its
   accessible description.
-- The shared binary Switch selects Speed camera framing, Off by default, in the Camera section. Options is its only control
+- The shared binary Switch for Speed camera sits in the Camera section, Off by default. Mode A flight uses
+  [Target Camera](../camera/target-camera/spec.md) by default; with the switch On it uses
+  [Speed camera](../camera/speed-camera/spec.md) instead. Options is the switch's only control
   location. The in-flight ZOOM readout is passive. The Pause dialog contains
   no settings controls; its Settings action navigates to Options. Speed camera
   is independent of Playground and scoring.
@@ -70,7 +74,7 @@ the [Speed camera](../camera/speed-camera/spec.md) preference. Combat HUD contro
 - O3: A changed setting persists across a page reload.
 - O4: A missing or invalid stored value reads as the default, and unavailable storage leaves the game playable.
 - O5: `SettingsSchema` holds no ship choice.
-- O6: Speed camera uses the shared Switch, defaults to Off, persists across reloads and is presented only in Options. Legacy settings retain a valid Invert controls choice when the Speed camera field is missing.
+- O6: Speed camera uses the shared Switch, defaults to Off, persists across reloads and is presented only in Options. Off, a flight uses Target Camera; On, it uses Speed camera. Legacy settings retain a valid Invert controls choice when the Speed camera field is missing.
 - O7: Options renders the same game field backdrop as the Title Screen and Top Scores.
 
 ### Regression guardrails
@@ -113,6 +117,13 @@ Feature: Options
     When I turn Combat HUD Off and reload Options
     Then the switch is Off
     And my next flight shows the ordinary deck without contact cues
+
+  Scenario: The Speed camera switch selects the camera
+    Given a device with default settings
+    When I start a flight
+    Then the flight uses Target Camera
+    When I turn Speed camera On in Options and start a flight
+    Then the flight uses Speed camera
 
   Scenario: The choice is kept
     Given I changed Invert controls

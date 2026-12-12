@@ -6,6 +6,7 @@ import { DRONE_WAVE_SECONDS, DroneFlight } from "./drone-flight";
 import { advanceDroneAngle, applyDroneForwardImpulse } from "./drone-motion";
 import { predictTick } from "./drone-pilot";
 import { createStar } from "./game-loop";
+import { RANKED_HOSTILE_ARRIVALS } from "./hostile-encounter";
 import { liveShipBody, type SalvageBody, SalvageSystem } from "./salvage";
 import { DRONE_BODY } from "./schemas/drone-body";
 import { defaultLoadout } from "./schemas/loadout";
@@ -658,10 +659,10 @@ describe("Encounter drone flight", () => {
     expect(sim.salvage?.energySpent).toBe(6);
   });
   it("lets Survival point defence intercept a hostile drone after its carrier dies", () => {
-    const build = defaultLoadout("fighter");
+    const build = defaultLoadout("fighter-mk2");
     build.hull[0] = "ion-point-defence";
     const sim = new Simulation({
-      ...gameSettings("fighter"),
+      ...gameSettings("fighter-mk2"),
       loadout: build,
       seed: 12,
     });
@@ -698,7 +699,14 @@ describe("Encounter drone flight", () => {
     ).toHaveLength(0);
   });
   it("does not recover onto a replacement pirate at the same roster index", () => {
-    const sim = new Simulation({ ...gameSettings("fighter"), seed: 37 });
+    // Isolate carrier identity from the replacement's point defence.
+    const sim = new Simulation(
+      { ...gameSettings("fighter-mk2"), seed: 37 },
+      {
+        ...RANKED_HOSTILE_ARRIVALS,
+        roster: [{ type: "scout", weight: 1 }],
+      },
+    );
     sim.planets.length = 0;
     sim.star.pos.set(10000, 10000);
     sim.ship.pos.set(450, 540);

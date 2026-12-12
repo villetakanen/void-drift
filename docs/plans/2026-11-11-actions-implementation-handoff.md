@@ -75,18 +75,17 @@ From section 04 of the study. Slices 2, 3 and 4 can go in any order after 1.
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | 2 / The game | Six game files swap the outlined class for the quiet one: `TitleScreen`, `ShipBuilder`, `FlightDeck`, `Leaderboard`, `Settings`, `pages/credits.astro`. Game specs that name the outline follow.                                                                                                                                                    | 1       |
 | 3 / The band | `.button-group--strip` becomes the band: one flex row, 8px above and below, 16px at the ends and between buttons, no stacking; it sets `--button-ground` back to elevation 2. The Hangar's `.actions` row adopts it and shares its width below 800px.                                                                                               | 1       |
-| 4 / The Lab  | About fifteen Lab components adopt the button; bare `.btn` and `btn-primary` name a variant; switch-like buttons (`FxBench`, `MountPlanner`, catalogue examples) become `Switch` or `Toggle`; the `aria-pressed` rule goes; `/lab/inputs` loses its button section; `tests/browser/buttons.spec.ts` moves to the actions page and the new contract. | 1       |
+| 4 / The Lab  | About fifteen Lab components adopt the button; bare `.btn` and `btn-primary` name a variant; switch-like buttons (`FxBench`, `MountPlanner`, catalogue examples) become `Switch` or `Toggle`; the `aria-pressed` rule goes; `/lab/inputs` loses its button section; verify the actions page against the new contract. | 1       |
 | 5 / One link | `.prose` links take the link's line; `.btn-link` and `.button-group-frame` are removed once unused.                                                                                                                                                                                                                                                 | 1, 3, 4 |
 
 ## Checks
 
 - `pnpm exec biome check <changed files>`, `pnpm check:contracts`, and
   `pnpm exec astro check` in `apps/web` pass.
-- Browser tests: `tests/browser/buttons.spec.ts` and
-  `tests/browser/landing.spec.ts`. These were not run at any point during the
-  study. `buttons.spec.ts` asserts a focus outline and a strip that stacks at
-  600px; slice 3 and slice 4 change it. New assertions are relations, never
-  pinned colours or sizes.
+- The former browser-test direction is superseded; follow
+  [current verification](../development.md). `tests/browser/buttons.spec.ts` and
+  `tests/browser/landing.spec.ts` were not run during the study. The former
+  asserted a focus outline and a strip that stacks at 600px.
 - Fidelity: `/lab/ds/actions` against the 02.14 sheet, state by state, at
   1280px or wider. The Lab is never checked below 1280px.
 - Earlier studies: `/lab/studies/buttons` renders as before.

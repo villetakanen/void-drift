@@ -19,11 +19,11 @@ import {
   EngineIdSchema,
   encodeBuildLink,
   FIDDLER,
-  isScoredEligible,
   LIFE_SUPPORT_DRAIN,
   LoadoutSchema,
   PARTS,
   type PartId,
+  PLAYER_ROSTER,
   SCOUT,
   SHIP_IDENTITY,
   type ShipProfileId,
@@ -36,6 +36,7 @@ import {
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import {
+  fittingFor,
   initializeShipSetup,
   saveFitting,
   setActiveChassis,
@@ -58,17 +59,10 @@ let flying = $state<"test" | "derelicts" | "gauntlet" | "survival" | null>(
 let fontsLoaded = $state(false);
 let badLink = $state(false);
 let canvas = $state<HTMLCanvasElement>();
-const build = $derived($shipSetup.builds[chosen]);
+const build = $derived(fittingFor($shipSetup.builds, chosen));
 const experimental = $derived($shipSetup.experimental);
-const shipIds = $derived<ShipProfileId[]>([
-  "wasp",
-  "scout",
-  experimental === "On" ? "fighter-mk2" : "fighter",
-  "corvette",
-  "fiddler",
-]);
 const shipTabs = $derived(
-  shipIds.map((id) => ({
+  PLAYER_ROSTER.ids.map((id) => ({
     id,
     label: SHIP_IDENTITY[id].shortName,
     facts: [
@@ -76,10 +70,12 @@ const shipTabs = $derived(
       `${CHASSIS[id].mass} mass`,
     ],
     unavailable:
-      experimental === "Off" && CHASSIS[id].releaseClass === "preview",
+      experimental === "Off" && PLAYER_ROSTER.chassisClass(id) === "preview",
   })),
 );
-const canLaunch = $derived(experimental === "On" || isScoredEligible(build));
+const canLaunch = $derived(
+  PLAYER_ROSTER.canLaunch(build, experimental === "On"),
+);
 const stats = $derived(buildStats(build));
 const ignitionCosts = $derived(
   stats.engineBreakdown.flatMap(({ id, count }) => {
@@ -155,8 +151,8 @@ const compatible = $derived(
     )
     .sort(
       (a, b) =>
-        Number(a.releaseClass === "preview") -
-        Number(b.releaseClass === "preview"),
+        Number(PLAYER_ROSTER.partClass(a.id) === "preview") -
+        Number(PLAYER_ROSTER.partClass(b.id) === "preview"),
     ),
 );
 onMount(() => {
@@ -167,8 +163,9 @@ onMount(() => {
     initializeShipSetup(undefined, window.location.search) === "malformed";
   return shipSetup.subscribe((setup) => {
     const query = encodeBuildLink(
-      setup.builds[setup.builds.activeChassis],
+      fittingFor(setup.builds, setup.builds.activeChassis),
       setup.experimental === "On",
+      PLAYER_ROSTER,
     );
     window.history.replaceState(
       window.history.state,
@@ -210,7 +207,7 @@ function install(id: PartId | null) {
     mount.linkedTo ||
     (!id && mount.required) ||
     (id && !slotAccepts(mount.type, PARTS[id].category)) ||
-    (id && experimental === "Off" && PARTS[id].releaseClass === "preview")
+    (id && experimental === "Off" && PLAYER_ROSTER.partClass(id) === "preview")
   )
     return;
   const next = { ...build, hull: [...build.hull], aft: [...build.aft] };
@@ -276,7 +273,7 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
         bind:value={
           () => chosen,
           (value) => {
-  const id = shipIds.find((id) => id === value);
+  const id = PLAYER_ROSTER.ids.find((id) => id === value);
   if (id) choose(id);
 }
         }
@@ -590,10 +587,9 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
         Practice: fly a repeatable star system with full health and energy.
         Derelicts: survive, destroy wrecks and collect energy. Gauntlet: an
         unranked encounter: defeat seven Scouts; the Mk.1 is optional. Survival
-        is ranked while Playground is Off and your active setup is eligible.
-        Press Shift to toggle automatic weapons in Practice, or once inside the
-        arena in Derelicts and Gauntlet. Pause to resume or abort back to the
-        Hangar.
+        is ranked while Playground is Off and your active setup is eligible. Tap
+        Shift to toggle automatic weapons during flight in any mode. Pause to
+        resume or abort back to the Hangar.
       </p>
     </div>
   </main>

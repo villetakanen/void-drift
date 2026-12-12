@@ -24,7 +24,11 @@ import {
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import { version } from "../../package.json";
-import { LANDING_HINTS } from "../data/landing-hints";
+import {
+  LANDING_HINT_GROUPS,
+  LANDING_HINT_OPENER,
+  type LandingHint,
+} from "../data/landing-hints";
 import { isNarrowerThanMinRatio } from "../lib/game-screen";
 import PlaygroundStatus from "./PlaygroundStatus.svelte";
 
@@ -111,7 +115,8 @@ function drawArrival() {
   drawBuild(ctx, loadout, 0, 0, 0, scale);
 }
 const MENU_CONTROLS = "button, a[href], input, select, textarea";
-let hint = $state(0);
+let hint = $state<LandingHint>(LANDING_HINT_OPENER);
+let hintSlot = 0;
 let narrow = $state(false);
 
 onMount(() => {
@@ -136,14 +141,29 @@ onMount(() => {
   if (disabled && blockedReason) hangarLink.focus();
   else startButton.focus();
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const resetMotion = () => {
+    if (motion.matches) {
+      hintSlot = 0;
+      hint = LANDING_HINT_OPENER;
+    }
+  };
+  motion.addEventListener("change", resetMotion);
   const timer = window.setInterval(() => {
-    if (!motion.matches && !narrow) hint = (hint + 1) % LANDING_HINTS.length;
+    if (motion.matches || narrow) return;
+    hintSlot = (hintSlot + 1) % 4;
+    if (hintSlot === 0) {
+      hint = LANDING_HINT_OPENER;
+    } else {
+      const group = LANDING_HINT_GROUPS[hintSlot - 1];
+      hint = group[Math.floor(Math.random() * group.length)];
+    }
   }, 8000);
   return () => {
     window.removeEventListener("resize", resize);
     window.removeEventListener("mousedown", ignoreStray);
     window.removeEventListener("contextmenu", ignoreStray);
     window.removeEventListener("dragstart", ignore);
+    motion.removeEventListener("change", resetMotion);
     window.clearInterval(timer);
   };
 });
@@ -222,7 +242,7 @@ onMount(() => {
       {/if}
       {#if !narrow}
         {#key hint}
-          <p>{LANDING_HINTS[hint].text}</p>
+          <p>{hint.text}</p>
         {/key}
       {/if}
     </aside>

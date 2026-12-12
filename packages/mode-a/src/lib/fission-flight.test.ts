@@ -52,6 +52,8 @@ function fitted(sim: Simulation) {
 const pair = () =>
   flight({ ...defaultLoadout("fighter"), aft: ["fusion", "fusion"] });
 
+const mk2 = () => flight({ ...defaultLoadout("fighter-mk2"), side: "fusion" });
+
 describe("Scout prediction", () => {
   it.each(["side", "aft"] as const)(
     "rejects Fission in a %s mount",
@@ -263,7 +265,7 @@ describe("paid Fission flight", () => {
     );
   });
 
-  it("scales the signed side lever by the same fraction as the kick", () => {
+  it("applies full signed side torque with a partial kick", () => {
     const create = () =>
       flight({ ...defaultLoadout("fighter"), side: "fusion" });
     const full = create();
@@ -277,10 +279,12 @@ describe("paid Fission flight", () => {
     expect(fraction).toBeGreaterThan(0);
     expect(fraction).toBeLessThan(1);
     expect(partial.angularMotion.velocity).toBeCloseTo(
-      full.angularMotion.velocity * fraction,
+      full.angularMotion.velocity,
       10,
     );
     expect(partial.ship.vel.mag()).toBeCloseTo(ceiling, 10);
+    expect(partial.fissionIgnitions).toHaveLength(1);
+    expect(partial.state.resources.power).toBe(full.state.resources.power);
     const mirror = create();
     mirror.step(right);
     expect(mirror.angularMotion.velocity).toBeCloseTo(
@@ -288,6 +292,93 @@ describe("paid Fission flight", () => {
       10,
     );
   });
+
+  it.each([
+    ["at cruise", 0, "left", left],
+    ["above cruise", 50, "right", right],
+  ] as const)(
+    "pays for Mk.2 steering %s in flight and replay",
+    (_, excess, mount, input) => {
+      const sim = mk2();
+      const replay = mk2();
+      const stats = buildStats(fitted(sim));
+      const speed = stats.poweredCruiseCeiling + excess;
+      const maxTurn =
+        ((stats.maxTurn ?? sim.settings.ion.maxTurn) * Math.PI) / 180;
+      // At cruise the left command reverses a small opposing spin. Above cruise
+      // the right command reaches the negative turn limit from just inside it.
+      const initialSpin = excess ? -maxTurn + 0.01 : -0.01;
+      for (const actor of [sim, replay]) {
+        actor.ship.vel.set(speed, 0);
+        actor.angularMotion.velocity = initialSpin;
+      }
+
+      sim.step(input);
+      replay.replay([{ ...input, ticks: 1 }]);
+      expect(sim.ship.vel.x).toBe(speed);
+      expect(sim.ship.vel.y).toBe(0);
+      expect(Math.sign(sim.ship.rotation)).toBe(mount === "left" ? 1 : -1);
+      if (excess) expect(sim.angularMotion.velocity).toBe(-maxTurn);
+      else expect(sim.angularMotion.velocity).toBeGreaterThan(0);
+      expect(Math.abs(sim.angularMotion.velocity)).toBeLessThanOrEqual(maxTurn);
+      expect(
+        sim.fissionIgnitions.map((event) => [event.mountKey, event.tick]),
+      ).toEqual([[mount, 0]]);
+      expect(sim.state.resources.power).toBe(
+        stats.capacity - PARTS.fusion.energyPerIgnition,
+      );
+      expect(replay.ship).toEqual(sim.ship);
+      expect(replay.angularMotion).toEqual(sim.angularMotion);
+      expect(replay.fissionIgnitions).toEqual(sim.fissionIgnitions);
+      expect(replay.state.resources.power).toBe(sim.state.resources.power);
+
+      sim.ship.vel.set(0, 0);
+      const { recoveryTicks } = PARTS.fusion;
+      for (let tick = 1; tick < recoveryTicks; tick++) {
+        sim.step(input);
+        expect(sim.fissionIgnitions).toHaveLength(0);
+      }
+      expect(sim.state.resources.power).toBe(replay.state.resources.power);
+      sim.step(input);
+      expect(sim.fissionIgnitions.map((event) => event.tick)).toEqual([
+        recoveryTicks,
+      ]);
+    },
+  );
+
+  it.each([
+    ["a straight group", both, ["left", "right"]],
+    ["a turn already at its limit", left, ["left"]],
+  ] as const)(
+    "keeps %s ready when its kick cannot fit at cruise",
+    (_, input, mounts) => {
+      const sim = mk2();
+      const stats = buildStats(fitted(sim));
+      const speed = stats.poweredCruiseCeiling;
+      const spin =
+        input === left
+          ? ((stats.maxTurn ?? sim.settings.ion.maxTurn) * Math.PI) / 180
+          : 0;
+      sim.ship.vel.set(speed, 0);
+      sim.angularMotion.velocity = spin;
+
+      sim.step(input);
+      expect(sim.ship.vel.x).toBe(speed);
+      expect(sim.ship.vel.y).toBe(0);
+      expect(sim.angularMotion.velocity).toBe(spin);
+      expect(sim.fissionIgnitions).toHaveLength(0);
+      expect(sim.state.resources.power).toBe(stats.capacity);
+
+      sim.ship.vel.set(0, 0);
+      sim.step(input);
+      expect(sim.fissionIgnitions.map((event) => event.mountKey)).toEqual(
+        mounts,
+      );
+      expect(sim.state.resources.power).toBe(
+        stats.capacity - mounts.length * PARTS.fusion.energyPerIgnition,
+      );
+    },
+  );
 
   it("does not ignite for a linked Fiddler's release braking", () => {
     const sim = flight({

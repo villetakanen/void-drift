@@ -4,10 +4,10 @@ title: "Spec: Hangar"
 status: draft
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T08:50:27Z"
+  at: "2026-12-09T13:24:52Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T09:02:03Z"
+    at: "2026-12-09T13:29:07Z"
 
 ---
 
@@ -150,7 +150,7 @@ an optional Playground instruction.
 | Parameter | Value |
 | --- | --- |
 | `v` | Required. `1`. |
-| `ship` | Required. A player catalog chassis ID, except that `fighter` names either Fighter revision and `fighter-mk2` is not a link ID. |
+| `ship` | Required. Exactly one current player catalog chassis ID. The ID names the same chassis with Playground Off or On, with no alias between revisions. |
 | `parts` | Required. A comma-separated list of catalog part IDs or `-` for an empty mount. `rail` is not a shareable part ID. |
 | `playground` | Optional. `on` enables Playground; absence keeps the recipient's setting. A link never turns it Off. |
 
@@ -165,12 +165,11 @@ Treat the presence of any of the four parameters as a build-link attempt.
 Ignore unrelated parameters, including legacy `chassis`; a query with none of
 the four does not attempt an import. Reject the whole link if a required
 parameter is missing, any build parameter is duplicated, the version or
-Playground value is unsupported, the ship or part token is invalid (including
-`rail`), or the list length differs from the resolved chassis's settable mount
-count.
+Playground value is unsupported, the ship ID is not in the current player catalog
+(including retired IDs), a part token is invalid (including `rail`), or the
+list length differs from the named chassis's settable mount count.
 
-1. Resolve the effective Playground setting without changing stored state.
-   For `fighter`, resolve the target to the revision [offered in that setting](../experimental/spec.md#constraints).
+1. Determine the effective Playground setting without changing stored state.
 2. Match each supplied entry to its mount using the chooser's `slotAccepts`
    rule. Drop a known but incompatible part without shifting later entries. An empty marker or a dropped part leaves an
    optional mount empty. A required engine mount with no usable supplied part
@@ -183,15 +182,16 @@ count.
    parts show the red card state, and the [launch block](../experimental/spec.md#constraints)
    still applies to an unsanctioned ship or part.
 
-A malformed link changes neither the active ship, any fitting nor Playground,
-including when it requests `playground=on`. Ordinary storage migration and
-recovery still apply. Show a brief, nonblocking bad-link notice outside the
-header, and replace the bad address with the address for the local active build.
+Rejecting a build link leaves the active ship, every fitting and Playground
+unchanged, even if the link requests `playground=on`. Ordinary [storage
+migration and recovery](../active-ship/spec.md#constraints) are separate and
+still apply. Show a brief, nonblocking bad-link notice outside the header,
+and replace the bad address with the address for the local active build.
 
 The Hangar address follows the active ship, its parts and Playground on
-opening and as they change. Encode `playground=on` only when On, use `fighter`
-for either revision, and encode any saved rail as `-` without removing it from
-the local fitting. Replace the current history entry without re-importing the
+opening and as they change. Encode the active ship's actual chassis ID, include
+`playground=on` only when On, and encode any saved rail as `-` without removing
+it from the local fitting. Replace the current history entry without re-importing the
 build or adding an entry. Players copy the browser address; the Hangar has no
 Share control.
 
@@ -229,20 +229,27 @@ Feature: Hangar
     And a brief nonblocking bad-link notice appears outside the header
     And the address is replaced with my Wasp's build address
 
-  Scenario: A shared Fighter turns Playground On
-    Given Playground is Off and Mk.1 is active
-    And the two Fighters have different saved parts and system choices
-    When I open /hangar?v=1&ship=fighter&parts=ion,battery,-,-,-&playground=on
-    Then Playground is On and Mk.2 is active with the linked build's parts
-    And Mk.2 keeps its own local system choices
-    And Mk.1's saved fitting is unchanged
+  Scenario Outline: Playground does not change which chassis a link opens
+    Given Playground is <before> and a different ship is active
+    And I have a valid link naming a current player catalog chassis ID
+    When I open the link with <instruction>
+    Then the named chassis becomes active with the linked fitting and its own local system choices
+    And the outgoing ship's saved fitting is unchanged
+    And Playground is <after>
 
-  Scenario: A build link enables Playground without swapping the outgoing Fighter
-    Given Playground is Off and Mk.1 is active
-    And the two Fighters have different saved fittings
-    When I open /hangar?v=1&ship=wasp&parts=ion,-,-&playground=on
-    Then Playground is On and the Wasp is active
-    And both Fighters' saved fittings are unchanged
+    Examples:
+      | before | instruction               | after |
+      | Off    | no Playground instruction | Off   |
+      | On     | no Playground instruction | On    |
+      | Off    | playground=on             | On    |
+
+  Scenario: A retired chassis ID does not open its replacement
+    Given Playground is Off and I have a valid local active build
+    And a saved build link names a chassis no longer in the player catalog
+    And its replacement would accept the same part list
+    When I open that link with playground=on
+    Then the link is rejected and my local ship remains active
+    And every fitting is unchanged and Playground stays Off
 
   Scenario: A Fiddler link supplies one part per engine pair
     Given Playground is already On
@@ -260,9 +267,10 @@ Feature: Hangar
 
   Scenario: Import an unsanctioned part with Playground Off
     Given Playground is Off
-    When I open /hangar?v=1&ship=wasp&parts=fusion,-,-
-    Then Playground stays Off and the Wasp has the Fission engine fitted
-    And the fitted engine has the red unsanctioned state
+    And a valid link lists an unsanctioned catalog part in a compatible mount on a sanctioned chassis
+    When I open that link without a Playground instruction
+    Then Playground stays Off and the part is fitted in that mount
+    And the fitted part has the red unsanctioned state
     And every flight launch is unavailable
 
   Scenario: The address follows a Hangar edit
@@ -270,7 +278,7 @@ Feature: Hangar
     When I empty the first wing mount
     Then the address carries v=1, ship=wasp and parts=ion,-,- without adding a history entry
     When I choose another ship and turn Playground On
-    Then the address carries the new active ship, its parts and playground=on
+    Then the address carries the new active ship's exact catalog chassis ID, its parts and playground=on
     And opening that address in another browser shows the shared fitting with Playground On
 
   Scenario: Change preferences and return to the Hangar

@@ -1,8 +1,18 @@
 import { z } from "zod";
 import { GauntletActorIdSchema } from "./schemas/gauntlet";
 
-export const HostileTypeSchema = z.enum(["scout", "ahk-mk1"]);
-export type HostileType = z.infer<typeof HostileTypeSchema>;
+import {
+  type HostileArrivalConfig,
+  HostileArrivalConfigSchema,
+  type HostileType,
+  HostileTypeSchema,
+} from "./schemas/salvage";
+
+export type { HostileArrivalConfig, HostileType } from "./schemas/salvage";
+export {
+  HostileArrivalConfigSchema,
+  HostileTypeSchema,
+} from "./schemas/salvage";
 
 export const GauntletRosterEntrySchema = z
   .object({
@@ -45,41 +55,53 @@ export const GAUNTLET_ROSTER = GauntletRosterSchema.parse([
   })),
 ]);
 
-export const HostileArrivalConfigSchema = z
-  .object({
-    firstArrivalSeconds: z.number().nonnegative().finite(),
-    replacementMinSeconds: z.number().nonnegative().finite(),
-    replacementMaxSeconds: z.number().nonnegative().finite(),
-  })
-  .refine(
-    (config) => config.replacementMaxSeconds >= config.replacementMinSeconds,
-    {
-      path: ["replacementMaxSeconds"],
-      message: "Maximum must be at least minimum",
-    },
-  );
-
 // Separate objects let Playground tuning change without affecting ranked rules.
-export const RANKED_HOSTILE_ARRIVALS = HostileArrivalConfigSchema.parse({
-  firstArrivalSeconds: 45,
-  replacementMinSeconds: 45,
-  replacementMaxSeconds: 60,
-});
 export const PLAYGROUND_HOSTILE_ARRIVALS = HostileArrivalConfigSchema.parse({
   firstArrivalSeconds: 45,
   replacementMinSeconds: 45,
   replacementMaxSeconds: 60,
+  roster: [
+    { type: "scout", weight: 1 },
+    { type: "ahk-mk1", weight: 1 },
+  ],
+});
+export const RANKED_HOSTILE_ARRIVALS = HostileArrivalConfigSchema.parse({
+  firstArrivalSeconds: 45,
+  replacementMinSeconds: 45,
+  replacementMaxSeconds: 60,
+  roster: [
+    { type: "scout", weight: 1 },
+    { type: "ahk-mk1", weight: 1 },
+  ],
 });
 
 /** A separate, indexed random stream: never consumes ranked timing randomness. */
-export function playgroundHostileType(
-  seed: number,
-  arrivalIndex: number,
-): HostileType {
+function hostileDraw(seed: number, arrivalIndex: number): number {
   let value =
     (seed ^ Math.imul(arrivalIndex + 1, 0x9e3779b9) ^ 0x68bc21eb) >>> 0;
   value = Math.imul(value ^ (value >>> 16), 0x7feb352d);
   value = Math.imul(value ^ (value >>> 15), 0x846ca68b);
   value = (value ^ (value >>> 16)) >>> 0;
-  return value < 0x80000000 ? "scout" : "ahk-mk1";
+  return value / 0x100000000;
+}
+
+export function playgroundHostileType(
+  seed: number,
+  arrivalIndex: number,
+): HostileType {
+  return hostileDraw(seed, arrivalIndex) < 0.5 ? "scout" : "ahk-mk1";
+}
+
+export function selectHostileType(
+  config: HostileArrivalConfig,
+  seed: number,
+  arrivalIndex: number,
+): HostileType {
+  const total = config.roster.reduce((sum, entry) => sum + entry.weight, 0);
+  let choice = hostileDraw(seed, arrivalIndex) * total;
+  for (const entry of config.roster) {
+    if (choice < entry.weight) return entry.type;
+    choice -= entry.weight;
+  }
+  return config.roster[config.roster.length - 1].type;
 }

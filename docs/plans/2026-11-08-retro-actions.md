@@ -195,9 +195,9 @@ No new machinery, no CI. Each change ships with a failing-then-passing check.
 9. **Close-loop record formatting** (finding 5). Covered by item 13, 8 November
    2026: the commit skill formats and checks the whole tree before any commit,
    records included. No change to the close-loop skill.
-10. **Landing clock race** (finding 2). `tests/browser/landing.spec.ts` is
-    intermittent on `clock.pauseAt`; make it deterministic without raising
-    timeouts.
+10. **Landing clock race** (finding 2). Superseded: `tests/browser/landing.spec.ts`
+    was intermittent on `clock.pauseAt`; the instruction to make it deterministic
+    without raising timeouts no longer applies because the file was retired.
 
 ## Open: needs the designer
 

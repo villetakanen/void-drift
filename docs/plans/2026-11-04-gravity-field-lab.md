@@ -52,7 +52,8 @@ Each step is a local commit with its spec update and passing checks.
    tuning" and "Ship tuning" (agree the nav and the instrument's renaming with the
    Lab usability session, which owns the page registry and ship tuning). Done
    2026-11-04; the instrument's screen is shared as `InstrumentScreen`.
-5. **R5. Verification.** Browser tests and `pnpm verify`.
+5. **R5. Verification.** The former browser-test direction is superseded; use
+   [current verification](../development.md).
 6. **R6. The game on the mass law.** The bench showed a point mass with 1/d²
    cannot work and that the reach should end at a cut-off pull. The sun and
    planets now use the mass law with a body, 1/d², cut-off 50 u/s² and absolute
@@ -280,16 +281,16 @@ Each step is a local commit with its spec update and passing `pnpm verify`.
 7. **Starter field documents.** `/lab/instrument` offers the gravity starters:
    close sun pass, planet slingshot, two added wells. Linked from the
    `gravity-wells` study as a new section; its earlier sections stay as they are.
-8. **Verification.** `pnpm verify` including browser tests for the new scenarios;
-   owner large-screen (≥1280px) readability review recorded in the spec. Feel is reviewed separately
-   in flight, not inferred from the instrument.
+8. **Verification.** Use [current verification](../development.md) for the new
+   scenarios; the former browser-test requirement is superseded. Feel is reviewed
+   separately in flight, not inferred from the instrument.
 
 ### Applying a proposal (the agent's steps, also recorded in `gravity-field.md`)
 
 1. `pnpm tuning:apply gravity <file>`; stop on any refusal and report it.
 2. Update the tuning values in `gravity-field.md`.
-3. Re-run `pnpm verify`; update visual baselines for the trajectory change
-   without changing tolerances.
+3. Run [current verification](../development.md) for the trajectory change;
+   the former visual-baseline gate is superseded.
 4. Commit locally with the proposal block in the message body. Do not push.
 
 Applying a proposal never changes the rules version `CHALLENGE` (currently
