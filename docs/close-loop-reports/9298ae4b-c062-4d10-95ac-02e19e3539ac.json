@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "9298ae4b-c062-4d10-95ac-02e19e3539ac",
+  "recorded_at": "2026-12-12T18:44:57+00:00",
+  "loop": "0.8.0 candidate weapons controls and countdown",
+  "worked": [
+    "Tracing the duel and reinforcement rules helped us distinguish the frozen countdown from the arena crossing. The team confirmed that GO or FIGHT starts ordinary combat for everyone.",
+    "I toggled ranked Survival weapons off with Shift and back on from the HUD. Full verification passed on f0ae375e, including countdown and approach coverage."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially treated the player-only entry lock as a rule to preserve.",
+      "effect": "We revisited the original duel and the team's intended starting condition before patching the candidate.",
+      "interpretation": "I gave the later plan more weight than its account of the design decision warranted."
+    },
+    {
+      "area": "harness",
+      "observation": "The sandbox blocked the local browser server and emulator ports.",
+      "effect": "Full verification required another run with localhost access.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The recursive Game spec check reported nine findings in four untouched world specs.",
+      "effect": "I reported these separately from the changed specs and the release verification suite.",
+      "interpretation": null
+    }
+  ]
+}
