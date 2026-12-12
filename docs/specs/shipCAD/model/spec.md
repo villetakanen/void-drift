@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-06T06:35:02Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-12T16:55:44Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T06:38:47Z"
+    at: "2026-12-12T17:25:46Z"
 ---
 
 # Model
@@ -32,7 +32,7 @@ The model holds these parts.
 
 | Part | What it is | Belongs to | Stored facts |
 | --- | --- | --- | --- |
-| Model | The whole document. It produces one ship body. | — | Its meshes, cockpits, nodes, faces and panels, each in order. |
+| Model | The whole document. It produces one ship body. | — | Its [Light](../editor/light/spec.md) direction and elevation, and its meshes, cockpits, nodes, faces and panels, each in order. |
 | Mesh | A shape with its own nodes and triangular faces, such as the wings. It is drawn into the ship body, over or under the other meshes. | The model. | Identity, name, colormap ID and its stamps in draw order. |
 | Mesh stamp | Imported artwork drawn on its host's surfaces. | One mesh. | The artwork itself, without an external asset dependency, and its centre in CAD `x`, `y`, rotation and size. |
 | Cockpit | A placed production cockpit. It is drawn into the ship body but is not a mesh and has no nodes or faces. A model holds any number of cockpits, including none. | The model. | Identity, name, Design System cockpit ID and centre position `x`, `y`. |
@@ -47,7 +47,7 @@ Faces are stored and are not regenerated from the nodes by a rule. A stored face
 | Derived fact | Computed from |
 | --- | --- |
 | A face's vertex positions, normal and side | Its nodes' positions. |
-| A face's shade step and colour | The shade step is the face's facet class under ShipCAD's fixed light. [Body shaping](../editor/body-shaping/spec.md) owns the shading rule. The fill is the owning mesh's [colormap token value](../editor/color/spec.md#mesh-colormaps) for that step. |
+| A face's shade step and colour | The shade step is the face's facet class under the model’s light. [Light](../editor/light/spec.md#facet-shading) owns the shading rule. The fill is the owning mesh's [colormap token value](../editor/color/spec.md#mesh-colormaps) for that step. |
 | A face's mirror twin | The face of the same mesh whose nodes are the twins of its nodes, a centreline node standing for itself. |
 | A panel's plane and its twin panel | Its faces and their twins, under [Panels](../editor/body-shaping/panels/spec.md). |
 | A node's panels | The panels of the faces it is a vertex of. |

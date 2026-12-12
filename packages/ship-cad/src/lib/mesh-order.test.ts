@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { assessAddFace } from "./add-face";
 import { seedModel } from "./body";
 import { addMesh, canMove, moveMeshes } from "./mesh-order";
-import type { Model } from "./model-schema";
+import { DEFAULT_LIGHT, type Model } from "./model-schema";
 import { validateModel } from "./model-validity";
 
 const ids = (model: Model) => model.parts.map((part) => part.id);
@@ -23,6 +23,7 @@ const node = (mesh: string, name: string) => ({
   mirror: null,
 });
 const make = (meshes: string[], withCockpit = true): Model => ({
+  light: DEFAULT_LIGHT,
   parts: [
     ...meshes.map((id) => ({
       kind: "mesh" as const,

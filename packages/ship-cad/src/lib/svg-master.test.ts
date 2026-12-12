@@ -1,14 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
+import { addMesh, moveMeshes, renamePart } from "./mesh-order";
 import {
   groupMeshStampPieces,
   projectMeshStamp,
 } from "./mesh-stamp-projection";
 import { resolveFaces } from "./model";
 import type { Model } from "./model-schema";
-import { serializeModel } from "./saved-model";
+import { setNodeAxis } from "./node-position";
+import { decodeModel, serializeModel } from "./saved-model";
 import { toSvgMaster } from "./svg-master";
 import { TINY_PNG } from "./test-png";
+
+function metadataText(svg: string): string {
+  const elements = [
+    ...svg.matchAll(/<metadata id="shipcad-model">(.*?)<\/metadata>/gs),
+  ];
+  expect(elements).toHaveLength(1);
+  return elements[0][1]
+    .replaceAll("&quot;", '"')
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
 
 describe("SVG master", () => {
   it("exports an empty document and ignores loose nodes", () => {
@@ -58,7 +72,12 @@ describe("SVG master", () => {
     expect(svg.indexOf("<use ")).toBeLessThan(svg.lastIndexOf("<image x="));
     expect(svg).toContain("secret");
     expect(svg).not.toContain(' onload="bad');
-    expect(svg).toBe(toSvgMaster(model));
+    const relit = toSvgMaster({
+      ...model,
+      light: { direction: 90, elevation: 0 },
+    });
+    expect(relit.match(/<image [^>]+>/g)).toEqual(svg.match(/<image [^>]+>/g));
+    expect(relit.match(/<use [^>]+>/g)).toEqual(svg.match(/<use [^>]+>/g));
   });
 
   it("preserves canonical invisible data and XML-sensitive text", () => {
@@ -88,22 +107,59 @@ describe("SVG master", () => {
       ],
     };
     const svg = toSvgMaster(model);
-    const metadata = svg.match(
-      /<metadata id="shipcad-model">(.*?)<\/metadata>/g,
-    );
-    expect(metadata).toHaveLength(1);
-    const text = metadata?.[0]
-      .replace(/^<metadata id="shipcad-model">|<\/metadata>$/g, "")
-      .replaceAll("&quot;", '"')
-      .replaceAll("&lt;", "<")
-      .replaceAll("&gt;", ">")
-      .replaceAll("&amp;", "&");
-    expect(JSON.parse(text ?? "")).toEqual(
-      JSON.parse(serializeModel(model) ?? ""),
-    );
+    const text = metadataText(svg);
+    expect(JSON.parse(text)).toEqual(JSON.parse(serializeModel(model) ?? ""));
     expect(svg).not.toContain("\u0001");
     expect(svg).not.toMatch(/[\uFFFE\uFFFF]/);
     expect(text).toContain("\\ufffe\\uffff");
+  });
+
+  it("reopens the same fills and future fields after reorder, rename and relighting", () => {
+    const seed = addMesh(seedModel(), [], "empty");
+    const extension = {
+      ramps: [
+        ["warm", "cool"],
+        [5, 0],
+      ],
+      caption: "A & B",
+    };
+    const source = {
+      ...seed,
+      version: "1.12.3",
+      extension,
+      parts: seed.parts.map((part) => ({ ...part, owner: part.id })),
+      light: { ...seed.light, extension },
+    };
+    const opening = decodeModel(JSON.stringify(source));
+    if (opening.kind !== "valid") throw new Error("Cannot open future model");
+    const ridge = setNodeAxis(opening.model, ["body/spine"], "z", 12);
+    const reordered = moveMeshes(ridge, ["body"], "raise");
+    const renamed = renamePart(reordered, "body", "Ridge & deck");
+    const edited = {
+      ...renamed,
+      light: { ...renamed.light, direction: 90, elevation: 0 },
+    };
+    const exported = toSvgMaster(edited);
+    const json = metadataText(exported);
+    expect(JSON.parse(json)).toEqual(JSON.parse(serializeModel(edited) ?? ""));
+    expect(JSON.parse(json)).toMatchObject({
+      version: source.version,
+      extension,
+      parts: [
+        { id: "empty", owner: "empty" },
+        { id: "body", owner: "body", name: "Ridge & deck" },
+      ],
+      light: { direction: 90, elevation: 0, extension },
+    });
+    const reopened = decodeModel(json);
+    if (reopened.kind !== "valid") throw new Error("Cannot reopen SVG artwork");
+    const fills = (svg: string) =>
+      [...svg.matchAll(/<path [^>]*fill="([^"]+)"/g)].map((match) => match[1]);
+    expect(fills(exported)).toEqual(
+      resolveFaces(edited).map((face) => face.color),
+    );
+    expect(fills(exported)).not.toEqual(fills(toSvgMaster(renamed)));
+    expect(fills(toSvgMaster(reopened.model))).toEqual(fills(exported));
   });
 
   it.each([1e7, 1e15, 1e30, 1e99, 1e101])(

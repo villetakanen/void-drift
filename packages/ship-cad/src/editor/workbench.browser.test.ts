@@ -1,9 +1,12 @@
 import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
-import { mount, unmount } from "svelte";
+import { flushSync, mount, unmount } from "svelte";
 import { assert, expect, type TestContext, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { decodeModel } from "../lib/saved-model";
+import { seedModel } from "../lib/body";
+import { DEFAULT_LIGHT } from "../lib/model-schema";
+import { setNodeAxis } from "../lib/node-position";
+import { decodeModel, serializeModel } from "../lib/saved-model";
 import ShipCadPage from "../route/ShipCadPage.svelte";
 import { LIBRARY_KEY } from "./design-storage";
 import { DRAFT_KEY } from "./draft-storage";
@@ -559,4 +562,369 @@ test("Restore edited layers and hand the visible ship to SVG export", async ({
   expect(rowNames()).toEqual([]);
   await expect.element(page.getByText("No active layer")).toBeVisible();
   expect((await exported()).parts).toEqual([]);
+});
+
+const lightTool = page.getByRole("radio", { name: "Light", exact: true });
+const lightHandle = page.getByRole("slider", {
+  name: "Light direction on stage",
+});
+const angleSlider = (name: "Direction" | "Elevation") =>
+  page.getByRole("slider", { name, exact: true });
+const workbenchButton = (name: string) =>
+  page.getByRole("button", { name, exact: true });
+
+function lightStage() {
+  const stage = document.querySelector(".editor");
+  assert(stage);
+  return stage;
+}
+
+function gridOrigin() {
+  const grid = document.querySelector<HTMLElement>(
+    '[data-backdrop-layer="grid"]',
+  );
+  assert(grid);
+  return grid.style.backgroundPosition;
+}
+
+function centre(element: Element) {
+  const box = element.getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
+test("Light keeps the current selection on a mesh, a cockpit and an empty stage", async (context) => {
+  mountEditor(context);
+  const rail = page.getByRole("radiogroup", { name: "Selection mode" });
+  expect(
+    rail
+      .getByRole("radio")
+      .elements()
+      .map((el) => el.getAttribute("aria-label")),
+  ).toEqual([
+    "Select Node",
+    "Select Surface",
+    "Select Layer",
+    "Color",
+    "Light",
+  ]);
+  const nodes = modelStage();
+  (nodes.stage.element() as HTMLElement).focus();
+  await userEvent.keyboard("{ArrowRight}");
+  const selected = nodes.stage
+    .getByRole("option", { selected: true })
+    .element()
+    .textContent?.trim();
+  assert(selected);
+  await lightTool.click();
+  await expect.element(lightTool).toHaveFocus();
+  expect([...rail.element().querySelectorAll("[aria-checked=true]")]).toEqual([
+    lightTool.element(),
+  ]);
+  expect(
+    page
+      .getByRole("radiogroup", { name: "Build" })
+      .element()
+      .querySelector("[aria-checked=true]"),
+  ).toBeNull();
+  const selectedNode = nodes.stage.getByRole("option", {
+    name: selected,
+    exact: true,
+  });
+  await page.elementLocator(lightStage()).click({ position: { x: 16, y: 16 } });
+  (angleSlider("Elevation").element() as HTMLElement).focus();
+  await userEvent.keyboard("n");
+  await expect.element(nodes.stage).toHaveFocus();
+  await expect.element(lightHandle).not.toBeInTheDocument();
+  await expect.element(selectedNode).toHaveAttribute("aria-selected", "true");
+
+  await selectLayer.click();
+  await command("Add cockpit").click();
+  await layerRow(visor).click();
+  await lightTool.click();
+  const layers = page.getByRole("listbox", { name: "Layers on stage" });
+  await expect
+    .element(page.getByText(`Active layer: ${visor}`, { exact: true }))
+    .toBeVisible();
+  await selectLayer.click();
+  await expect
+    .element(layers.getByRole("option", { name: visor }))
+    .toHaveAttribute("aria-selected", "true");
+  await command("Delete layer").click();
+  await userEvent.keyboard("{Tab}{Enter}");
+  await command("Delete layer").click();
+  await lightTool.click();
+  await expect.element(lightHandle).toBeVisible();
+  await expect.element(page.getByText("No active layer")).toBeVisible();
+  await selectLayer.click();
+  expect(layers.getByRole("option").elements()).toHaveLength(0);
+});
+
+test("Sweep clockwise around the visible centre as previews and sheets resize the stage", async (context) => {
+  mountEditor(context);
+  await lightTool.click();
+  const stage = lightStage();
+  const sweep = async () => {
+    const handle = lightHandle.element();
+    const box = stage.getBoundingClientRect();
+    const mid = centre(stage);
+    const halfHandle = handle.getBoundingClientRect().width / 2;
+    const obstacles = document.querySelectorAll(
+      ".flight-previews [role=img], .view-controls, .bow, .active-layer-status",
+    );
+    const clearance = Array.from(obstacles, (el) => {
+      const area = el.getBoundingClientRect();
+      return Math.hypot(
+        Math.max(area.left - mid.x, 0, mid.x - area.right),
+        Math.max(area.top - mid.y, 0, mid.y - area.bottom),
+      );
+    });
+    const radius =
+      Math.min(box.width / 2, box.height / 2, ...clearance) - halfHandle;
+    expect(radius).toBeGreaterThan(35);
+    for (const degrees of [0, 45, 90, 135, 180, 225, 270, 315, 360]) {
+      const radians = (degrees * Math.PI) / 180;
+      const x = radius * Math.sin(radians);
+      const y = -radius * Math.cos(radians);
+      await lightHandle.dropTo(page.elementLocator(stage), {
+        force: true,
+        targetPosition: { x: box.width / 2 + x, y: box.height / 2 + y },
+      });
+      const end = centre(handle);
+      expect(Math.abs(end.x - mid.x - x)).toBeLessThan(3);
+      expect(Math.abs(end.y - mid.y - y)).toBeLessThan(3);
+      const hit = document.elementFromPoint(end.x, end.y);
+      expect(handle.contains(hit)).toBe(true);
+      const bearing = Number(handle.getAttribute("aria-valuenow"));
+      const error = ((bearing - degrees + 540) % 360) - 180;
+      expect(Math.abs(error)).toBeLessThan(2);
+    }
+    return radius;
+  };
+  await expect
+    .element(page.getByRole("complementary", { name: "Options" }))
+    .toBeVisible();
+  expect(
+    page.getByRole("img", { name: /flight preview/ }).elements(),
+  ).toHaveLength(4);
+  const initialRadius = await sweep();
+  const width = stage.clientWidth;
+  await workbenchButton("Collapse Options").click();
+  await expect.poll(() => stage.clientWidth).toBeGreaterThan(width);
+  for (const zoom of [1, 2, 4, 8])
+    await workbenchButton(`${zoom}× preview`).click();
+  const expandedRadius = await sweep();
+  expect(expandedRadius).toBeGreaterThan(initialRadius + 10);
+}, 20000);
+
+test("Pan from the light handle and hold the view throughout a captured drag", async (context) => {
+  mountEditor(context);
+  await lightTool.click();
+  const stage = lightStage();
+  const handle = lightHandle.element() as HTMLElement;
+  const start = centre(handle);
+  const direction = () => handle.getAttribute("aria-valuenow");
+  const bearing = direction();
+  const origin = gridOrigin();
+  handle.focus();
+  await userEvent.keyboard("{Space>}");
+  await lightHandle.dropTo(page.elementLocator(stage), { force: true });
+  await userEvent.keyboard("{/Space}");
+  expect(gridOrigin()).not.toEqual(origin);
+  expect(centre(handle)).toEqual(start);
+  expect(direction()).toBe(bearing);
+
+  const zoom = page.getByRole("group", { name: "View", exact: true });
+  const wheel = (ctrlKey: boolean) =>
+    stage.dispatchEvent(
+      new WheelEvent("wheel", {
+        bubbles: true,
+        cancelable: true,
+        clientX: start.x,
+        clientY: start.y,
+        deltaY: 85,
+        ctrlKey,
+      }),
+    );
+  const heldOrigin = gridOrigin();
+  const heldZoom = zoom.element().textContent;
+  let observed:
+    | { capture: boolean; pan: boolean; origin: string; zoom: string | null }
+    | undefined;
+  const onMove = (event: PointerEvent) => {
+    if (!event.buttons) return;
+    handle.dispatchEvent(
+      new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true }),
+    );
+    wheel(false);
+    wheel(true);
+    flushSync();
+    observed = {
+      capture: handle.hasPointerCapture(event.pointerId),
+      pan: !!handle.closest(".pan-armed"),
+      origin: gridOrigin(),
+      zoom: zoom.element().textContent,
+    };
+    handle.dispatchEvent(
+      new KeyboardEvent("keyup", { key: " ", code: "Space", bubbles: true }),
+    );
+  };
+  handle.addEventListener("pointermove", onMove);
+  const outside = workbenchButton("Reset light");
+  await lightHandle.dropTo(outside, { force: true });
+  handle.removeEventListener("pointermove", onMove);
+  expect(observed).toEqual({
+    capture: true,
+    pan: false,
+    origin: heldOrigin,
+    zoom: heldZoom,
+  });
+  const mid = centre(stage);
+  const end = centre(outside.element());
+  const outsideBearing =
+    ((Math.atan2(end.x - mid.x, mid.y - end.y) * 180) / Math.PI + 360) % 360;
+  expect(Math.abs(Number(direction()) - outsideBearing)).toBeLessThan(2);
+  const released = centre(handle);
+  wheel(true);
+  await expect.poll(() => zoom.element().textContent).not.toBe(heldZoom);
+  expect(centre(handle)).toEqual(released);
+  const zoomedOrigin = gridOrigin();
+  wheel(false);
+  await expect.poll(gridOrigin).not.toEqual(zoomedOrigin);
+  expect(centre(handle)).toEqual(released);
+});
+
+test("Cancellation and a tool change release the light drag immediately", async (context) => {
+  mountEditor(context);
+  const stage = lightStage();
+  for (const interrupt of ["pointercancel", "tool change"]) {
+    await lightTool.click();
+    const handle = lightHandle.element() as HTMLElement;
+    const before = gridOrigin();
+    let interrupted = false;
+    const onMove = (event: PointerEvent) => {
+      if (!event.buttons || interrupted) return;
+      interrupted = true;
+      if (interrupt === "pointercancel")
+        handle.dispatchEvent(
+          new PointerEvent("pointercancel", {
+            pointerId: event.pointerId,
+            bubbles: true,
+          }),
+        );
+      else
+        handle.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "n",
+            code: "KeyN",
+            bubbles: true,
+          }),
+        );
+      flushSync();
+      stage.dispatchEvent(
+        new WheelEvent("wheel", {
+          deltaX: 64,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    };
+    handle.addEventListener("pointermove", onMove);
+    await lightHandle.dropTo(page.elementLocator(stage), { force: true });
+    handle.removeEventListener("pointermove", onMove);
+    expect(interrupted).toBe(true);
+    await expect.poll(() => gridOrigin()).not.toEqual(before);
+    if (interrupt === "tool change")
+      await expect.element(lightHandle).not.toBeInTheDocument();
+  }
+});
+
+test("Edit precise angles independently, remember an overhead bearing, and restore the exact default", async ({
+  onTestFinished,
+}) => {
+  const ridge = setNodeAxis(seedModel(28), ["body/spine"], "z", 12);
+  const precise = { direction: 89.312345678, elevation: 41.812345678 };
+  const existing = localStorage.getItem(LIBRARY_KEY);
+  localStorage.setItem(
+    LIBRARY_KEY,
+    JSON.stringify({
+      version: 1,
+      active: 1,
+      designs: [{ id: 1, model: serializeModel({ ...ridge, light: precise }) }],
+    }),
+  );
+  const host = document.createElement("div");
+  host.style.height = "100vh";
+  document.body.append(host);
+  const open = () =>
+    mount(ShipCadEditor, { target: host, props: { draftEnabled: true } });
+  let editor = open();
+  onTestFinished(async () => {
+    await unmount(editor);
+    host.remove();
+    if (existing === null) localStorage.removeItem(LIBRARY_KEY);
+    else localStorage.setItem(LIBRARY_KEY, existing);
+  });
+  const saved = () => {
+    const source = localStorage.getItem(LIBRARY_KEY);
+    assert(source);
+    const decoded = decodeModel(JSON.parse(source).designs[0].model);
+    assert(decoded.kind === "valid");
+    return decoded.model;
+  };
+  const keys = async (name: "Direction" | "Elevation", sequence: string) => {
+    (angleSlider(name).element() as HTMLElement).focus();
+    await userEvent.keyboard(sequence);
+  };
+  const surfaceTool = page.getByRole("radio", { name: "Select Surface" });
+  const faceNames = async () => {
+    await surfaceTool.click();
+    return page
+      .getByRole("listbox", { name: "Model surfaces" })
+      .getByRole("option")
+      .elements()
+      .map((el) => el.textContent?.trim());
+  };
+  await lightTool.click();
+  expect(saved().light).toEqual(precise);
+  await keys("Direction", "{Home}{ArrowLeft}");
+  expect(saved().light).toEqual({
+    direction: 359,
+    elevation: precise.elevation,
+  });
+  await keys("Direction", "{ArrowRight}");
+  expect(saved().light).toEqual({ direction: 0, elevation: precise.elevation });
+  await workbenchButton("Reset light").click();
+  expect(saved().light).toEqual(DEFAULT_LIGHT);
+  await keys("Elevation", "{End}{ArrowRight}");
+  expect(saved().light).toEqual({
+    direction: DEFAULT_LIGHT.direction,
+    elevation: 90,
+  });
+  const overhead = await faceNames();
+  await lightTool.click();
+  await keys("Direction", `{Home}${"{ArrowRight}".repeat(90)}`);
+  expect(saved().light).toEqual({ direction: 90, elevation: 90 });
+  expect(await faceNames()).toEqual(overhead);
+  await workbenchButton("Add a Design").click();
+  await lightTool.click();
+  await expect
+    .element(angleSlider("Elevation"))
+    .toHaveValue(String(Math.round(DEFAULT_LIGHT.elevation)));
+  await workbenchButton("Design 1").click();
+  await lightTool.click();
+  await expect.element(angleSlider("Direction")).toHaveValue("90");
+  await unmount(editor);
+  editor = open();
+  await lightTool.click();
+  await expect.element(angleSlider("Elevation")).toHaveValue("90");
+  const mid = centre(lightStage());
+  const handle = centre(lightHandle.element());
+  expect(handle.x).toBeGreaterThan(mid.x);
+  expect(handle.y).toBeCloseTo(mid.y, 0);
+  await keys("Elevation", "{Home}{ArrowLeft}");
+  expect(saved().light).toEqual({ direction: 90, elevation: 0 });
+  const lowered = await faceNames();
+  expect(lowered).not.toEqual(overhead);
+  expect(saved().nodes).toEqual(ridge.nodes);
+  expect(saved().faces).toEqual(ridge.faces);
 });

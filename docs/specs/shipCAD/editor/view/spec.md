@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-11T15:50:29Z"
+  at: "2026-12-12T16:55:44Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-11T16:01:31Z"
+    at: "2026-12-12T17:32:12Z"
 ---
 
 # View
@@ -52,7 +52,7 @@ A zoom step at `2` or `64` that would leave the range changes nothing.
 | Ending | The pan drag ends when the button is released or the pointer is cancelled, and the view stays where it is. Releasing Space during the drag does not end it. |
 | Cursor | Over the stage the cursor is `grab` while pan is armed and `grabbing` during a pan drag. Otherwise View leaves the cursor to the active tool. |
 
-A [shoulder drag](../body-shaping/spec.md) or [cockpit drag](../mesh-selection/spec.md#cockpit-drag) in progress holds the view: Space does not arm pan, and wheel and pinch change nothing until the drag ends. Wheel and pinch also change nothing during a pan drag.
+A [light handle drag](../light/spec.md#controls), [shoulder drag](../body-shaping/spec.md) or [cockpit drag](../mesh-selection/spec.md#cockpit-drag) in progress holds the view: Space does not arm pan, and wheel and pinch change nothing until the drag ends. Wheel and pinch also change nothing during a pan drag.
 
 ### View controls
 

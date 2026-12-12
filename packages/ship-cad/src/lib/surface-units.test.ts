@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
-import { fillGroups, panelPlane, resolveFaces, shadeOf } from "./model";
+import { colormaps } from "./colormaps";
+import {
+  fillGroups,
+  lightVector,
+  panelPlane,
+  resolveFaces,
+  shadeOf,
+} from "./model";
 import type { Model } from "./model-schema";
 import { link } from "./panels";
 import {
@@ -109,17 +116,24 @@ describe("panel shading", () => {
 
   it("gives a panel's faces one normal and shade step despite float noise", () => {
     const tilted = noisy([{ faces: [NOSE, TIP] }]);
+    tilted.light = { direction: 0, elevation: 0 };
+    tilted.parts = tilted.parts.map((part) => ({
+      ...part,
+      colormap: "weapon",
+    }));
+    const light = lightVector(tilted.light);
     const faces = resolveFaces(tilted);
     const [nose, tip] = [NOSE, TIP].map((f) =>
       faces.find((resolved) => resolved.id === f),
     );
     if (!nose || !tip) throw new Error("faces not resolved");
     // The faces' own triangles disagree; the panel's plane overrides them.
-    expect(shadeOf(tip.vertices).normal).not.toEqual(
-      shadeOf(nose.vertices).normal,
+    expect(shadeOf(tip.vertices, light).normal).not.toEqual(
+      shadeOf(nose.vertices, light).normal,
     );
     expect(tip.normal).toEqual(nose.normal);
     expect(tip.shade).toBe(nose.shade);
+    expect(tip.color).toBe(colormaps.weapon.colors[nose.shade]);
   });
 
   it("does not depend on the order a panel lists its faces in", () => {

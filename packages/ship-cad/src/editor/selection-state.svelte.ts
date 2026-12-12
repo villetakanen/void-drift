@@ -36,7 +36,11 @@ export class ShipCadSelection {
   #state = $state.raw<SelectionState>() as SelectionState;
   readonly #model: () => Model;
 
-  constructor(model: () => Model, initial: SelectionState) {
+  constructor(
+    model: () => Model,
+    initial: SelectionState,
+    private readonly onModeSet?: () => void,
+  ) {
     this.#model = model;
     this.#state = dropUnresolved(initial, modelResolver(model()));
   }
@@ -109,6 +113,7 @@ export class ShipCadSelection {
     this.#apply(clearHover);
   }
   setMode(mode: SelectionMode) {
+    this.onModeSet?.();
     this.#apply((state) => setMode(state, mode));
   }
 }

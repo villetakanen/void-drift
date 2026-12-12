@@ -9,6 +9,7 @@ it("selects only the active mesh even under overlapping artwork", () => {
   const fin = seedModel(undefined, "fin");
   const renamed = (id: string) => `fin-${id}`;
   const model = {
+    ...hull,
     parts: [
       ...fin.parts,
       ...hull.parts,
@@ -55,6 +56,7 @@ it("selects only the active mesh even under overlapping artwork", () => {
   );
   expect(listElements(geometry, "node")).toHaveLength(fin.nodes.length);
   expect(activeGeometry(model, "cockpit")).toEqual({
+    ...model,
     parts: [],
     nodes: [],
     faces: [],

@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-06T12:55:37Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-12T16:59:40Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T12:55:37Z"
+    at: "2026-12-12T17:29:43Z"
 ---
 
 # SVG export
@@ -25,7 +25,7 @@ The self-contained SVG master shows the whole live model bow-up in a standalone 
 
 Mesh artwork carries the exact authored CSS values of the [colormap's mapped shade tokens](../editor/color/spec.md#mesh-colormaps) as literal `fill` values, without color-space conversion. Mesh fills use no `var(...)` references and require no stylesheet. SVG grouping and attributes outside model metadata need not encode colormap IDs.
 
-The root `<svg>` has exactly one direct SVG `<metadata>` child with `id="shipcad-model"`. Its XML-decoded text parses directly as JSON to the complete [canonical model JSON](../model/file-format/spec.md), including its model-format version and every mesh's colormap ID, with no wrapper, design-library metadata or loss. The SVG is a handoff artifact, not a ShipCAD import format.
+The root `<svg>` has exactly one direct SVG `<metadata>` child with `id="shipcad-model"`. Its XML-decoded text parses directly as JSON to the complete [canonical model JSON](../model/file-format/spec.md), including its model-format version, light and every mesh's colormap ID, with no wrapper, design-library metadata or loss. The SVG is a handoff artifact, not a ShipCAD import format.
 
 ## Scenarios
 
@@ -63,7 +63,7 @@ Feature: SVG export
     Given a valid draft contains an empty mesh, a stamp that projects onto no face, the name `A & <B> ]]> 🚀` and an opaque ID containing U+0001
     When I click Download SVG
     Then the file parses as SVG and its decoded model equals the canonical saved model of the active design
-    And the embedded model's format version is the JSON number 0
+    And the embedded model's format version matches the saved model's semantic version string
 
   Scenario: Export without changing the model
     Given a model with a panel and a placed cockpit

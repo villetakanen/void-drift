@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-12T15:35:10Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-12T16:55:44Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-12T16:33:53Z"
+    at: "2026-12-12T17:35:09Z"
 ---
 
 # Editor
@@ -22,7 +22,7 @@ Draw the model on an edge-to-edge bow-up stage over a one-CAD-unit grid aligned 
 | CAD | `x` crosses the ship with negative port, positive starboard and `x = 0` at the centreline. Negative `y` is forward (bow, up on screen) and positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
 | Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit equals one game ship unit. |
 
-The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and sets their colormaps. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the pane of options for the active tool. [Stage](backdrop/spec.md) owns the separate sheet for guides, grid, reference and Practice sky.
+The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and sets their colormaps. [Light](light/spec.md) sets the model’s directional light. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the pane of options for the active tool. [Stage](backdrop/spec.md) owns the separate sheet for guides, grid, reference and Practice sky.
 
 ### Changing designs
 
@@ -46,7 +46,7 @@ The active layer does not filter the stage's model artwork, the [Previews](../pr
 
 ### Stage selection input
 
-These stage input rules apply while Select Node, Select Surface, Select Layer or Color is active. Each Build tool owns stage input while active. Under every tool, [View](view/spec.md) owns wheel and pinch input on the stage and left-drags made with Space held; those are not clicks or pointer moves under the rules below.
+These stage input rules apply while Select Node, Select Surface, Select Layer or Color is active. Light and each Build tool own stage input while active. Under every tool, [View](view/spec.md) owns wheel and pinch input on the stage and left-drags made with Space held; those are not clicks or pointer moves under the rules below.
 
 | Stage input | Effect |
 | --- | --- |

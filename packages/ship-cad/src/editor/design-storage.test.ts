@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { seedModel } from "../lib/body";
 import * as validity from "../lib/model-validity";
-import { DesignStorage, LIBRARY_KEY } from "./design-storage";
+import {
+  DesignStorage,
+  LIBRARY_KEY,
+  NUMERIC_LIBRARY_KEY,
+} from "./design-storage";
 import { DRAFT_KEY } from "./draft-storage";
 
 function memory(initial: Record<string, string> = {}) {
@@ -34,89 +38,171 @@ describe("design library", () => {
     expect(DesignStorage.open(() => storage).active).toBe(1);
   });
 
-  it("converts a pre-version autosave, retaining it if writing fails", () => {
-    const legacy =
-      '{"parts":[{"kind":"mesh","id":"body","name":"Hull","colormap":"ship"}],"nodes":[],"faces":[],"panels":[]}';
-    const storage = memory({ [DRAFT_KEY]: legacy });
-    storage.setItem.mockImplementationOnce(() => {
-      throw Error();
+  const hull =
+    '{"parts":[{"kind":"mesh","id":"body","name":"Hull","colormap":"ship"}],"nodes":[],"faces":[],"panels":[]}';
+  const numeric = JSON.stringify({ version: 0, ...JSON.parse(hull) });
+  const unsupported = '{  "version": "2.0.0", "future" : [] }';
+  const source = JSON.stringify({
+    version: 1,
+    active: 9,
+    designs: [
+      { id: 2, model: unsupported },
+      { id: 5, model: "{" },
+      { id: 9, model: numeric },
+    ],
+  });
+
+  it("copies the numeric library in one write and keeps both editors independent", () => {
+    const storage = memory({
+      [NUMERIC_LIBRARY_KEY]: source,
+      [DRAFT_KEY]: hull,
     });
-    const session = DesignStorage.open(() => storage);
-    expect(session.entries[0].model).toEqual(JSON.parse(legacy));
-    expect(session.failed).toBe(true);
-    expect(storage.data.get(DRAFT_KEY)).toBe(legacy);
-    expect(session.save(1, seedModel())).toBe(true);
-    expect(storage.data.has(DRAFT_KEY)).toBe(false);
+    const copied = DesignStorage.open(() => storage);
+    expect(copied.active).toBe(9);
+    expect(copied.entries.map(({ id, status }) => [id, status])).toEqual([
+      [2, "unsupported"],
+      [9, "valid"],
+    ]);
+    expect(storage.getItem.mock.calls.flat()).toEqual([
+      LIBRARY_KEY,
+      NUMERIC_LIBRARY_KEY,
+    ]);
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    const library = JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null");
+    expect(library.designs[0]).toEqual({ id: 2, model: unsupported });
+    expect(JSON.parse(library.designs[1].model)).toMatchObject({
+      version: "1.0.0",
+      ...JSON.parse(hull),
+    });
+    const model = copied.entries[1].model;
+    if (!model) throw Error("Missing copied model");
+    model.light = { direction: 10, elevation: 90 };
+    expect(copied.save(9, model)).toBe(true);
+    expect(storage.data.get(NUMERIC_LIBRARY_KEY)).toBe(source);
+    expect(storage.data.get(DRAFT_KEY)).toBe(hull);
+    storage.data.set(NUMERIC_LIBRARY_KEY, "{");
+    storage.getItem.mockClear();
+    expect(DesignStorage.open(() => storage).entries[1].model?.light).toEqual(
+      model.light,
+    );
+    expect(storage.getItem.mock.calls.flat()).toEqual([LIBRARY_KEY]);
+  });
+
+  it("migrates only the lone autosave to slot one", () => {
+    const storage = memory({ [DRAFT_KEY]: hull });
+    const copied = DesignStorage.open(() => storage);
+    expect(copied.active).toBe(1);
+    expect(copied.entries[0].model).toMatchObject(JSON.parse(hull));
     expect(
       JSON.parse(
         JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null").designs[0].model,
       ).version,
-    ).toBe(0);
+    ).toBe("1.0.0");
+    expect(storage.data.get(DRAFT_KEY)).toBe(hull);
   });
 
-  it("restores a healthy library when only the legacy read fails", () => {
-    const storage = memory();
-    DesignStorage.open(() => storage).save(1, seedModel());
-    storage.getItem.mockImplementation((key) => {
-      if (key === DRAFT_KEY) throw Error();
-      return storage.data.get(key) ?? null;
-    });
-    const reopened = DesignStorage.open(() => storage);
-    expect(reopened.entries[0].model).toEqual(seedModel());
-    expect(reopened.failed).toBe(true);
-    expect(storage.removeItem).not.toHaveBeenCalled();
-  });
+  it.each([LIBRARY_KEY, NUMERIC_LIBRARY_KEY, DRAFT_KEY])(
+    "blocks all writes after a failed read of %s until reopening",
+    (key) => {
+      const storage = memory(
+        key === DRAFT_KEY
+          ? { [DRAFT_KEY]: hull }
+          : { [NUMERIC_LIBRARY_KEY]: source },
+      );
+      storage.getItem.mockImplementation((reading) => {
+        if (reading === key) throw Error("Read denied");
+        return storage.data.get(reading) ?? null;
+      });
+      const session = DesignStorage.open(() => storage);
+      expect(session.failed).toBe(true);
+      storage.getItem.mockImplementation(
+        (reading) => storage.data.get(reading) ?? null,
+      );
+      const model = seedModel();
+      model.nodes[0].z = 0.25;
+      expect(session.save(1, model)).toBe(false);
+      expect(session.add(seedModel(), model)).toEqual({ id: 2, saved: false });
+      expect(session.select(1)).toBe(false);
+      expect(session.entries[0].model).toEqual(model);
+      expect(storage.setItem).not.toHaveBeenCalled();
+      const recovered = DesignStorage.open(() => storage);
+      expect(recovered.failed).toBe(false);
+      expect(recovered.active).toBe(key === DRAFT_KEY ? 1 : 9);
+      expect(storage.setItem).toHaveBeenCalledTimes(1);
+    },
+  );
 
-  it("migrates a frozen legacy save without duplicating it in the library and retries cleanup safely", () => {
-    const legacy = JSON.stringify(seedModel());
-    const storage = memory({ [DRAFT_KEY]: legacy });
-    storage.removeItem.mockImplementationOnce(() => {
-      throw Error();
-    });
-    expect(DesignStorage.open(() => storage).failed).toBe(true);
-    const library = JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null");
-    expect(library.legacy).toBe(true);
-    expect(library.designs[0].model).not.toBe(legacy);
-    expect(storage.data.get(DRAFT_KEY)).toBe(legacy);
-    expect(DesignStorage.open(() => storage).entries[0].model).toEqual(
-      JSON.parse(legacy),
-    );
-    expect(storage.data.has(DRAFT_KEY)).toBe(false);
-  });
-
-  it("keeps a changed legacy save on reopen without importing another design", () => {
-    const storage = memory({ [DRAFT_KEY]: JSON.stringify(seedModel()) });
-    storage.removeItem.mockImplementationOnce(() => {
-      throw Error();
-    });
-    DesignStorage.open(() => storage);
-    const changed = seedModel();
-    changed.nodes[0].z = 0.3;
-    const raw = JSON.stringify(changed);
-    storage.data.set(DRAFT_KEY, raw);
-    const reopened = DesignStorage.open(() => storage);
-    expect(reopened.entries).toHaveLength(1);
-    expect(storage.data.get(DRAFT_KEY)).toBe(raw);
-  });
-
-  it("preserves unsupported documents when saving a fallback and peers", () => {
-    const future = '{"version":42,"arbitrary":true}';
-    const storage = memory({
-      [LIBRARY_KEY]: JSON.stringify({
-        version: 1,
-        active: 1,
-        designs: [{ id: 1, model: future }],
-      }),
+  it("keeps a failed migration in memory and retries the complete copy on reopen", () => {
+    const storage = memory({ [NUMERIC_LIBRARY_KEY]: source });
+    storage.setItem.mockImplementationOnce(() => {
+      throw Error("Quota exceeded");
     });
     const session = DesignStorage.open(() => storage);
-    expect(session.unsupported).toBe(true);
-    expect(session.active).toBe(2);
-    expect(session.save(2, seedModel())).toBe(true);
-    expect(session.add(seedModel(), seedModel()).saved).toBe(true);
-    expect(
-      JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null").designs[0].model,
-    ).toBe(future);
+    expect(session.failed).toBe(true);
+    expect(session.active).toBe(9);
+    expect(session.save(9, seedModel())).toBe(false);
+    expect(session.add(seedModel(), seedModel())).toEqual({
+      id: 10,
+      saved: false,
+    });
+    expect(session.select(9)).toBe(false);
+    expect(storage.data.has(LIBRARY_KEY)).toBe(false);
+    expect(storage.data.get(NUMERIC_LIBRARY_KEY)).toBe(source);
+    const reopened = DesignStorage.open(() => storage);
+    expect(reopened.active).toBe(9);
+    expect(reopened.entries.map(({ id }) => id)).toEqual([2, 9]);
+    expect(storage.setItem).toHaveBeenCalledTimes(2);
   });
+
+  it.each([NUMERIC_LIBRARY_KEY, LIBRARY_KEY])(
+    "records completed cleanup of the last invalid entry at %s",
+    (key) => {
+      const storage = memory({
+        [NUMERIC_LIBRARY_KEY]: source,
+        [key]: JSON.stringify({
+          version: 1,
+          active: 4,
+          designs: [{ id: 4, model: "{}" }],
+        }),
+      });
+      expect(DesignStorage.open(() => storage).entries).toEqual([]);
+      expect(JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null")).toEqual({
+        version: 1,
+        active: null,
+        designs: [],
+      });
+      storage.getItem.mockClear();
+      const reopened = DesignStorage.open(() => storage);
+      expect(reopened.entries).toEqual([]);
+      expect(storage.getItem.mock.calls.flat()).toEqual([LIBRARY_KEY]);
+      expect(reopened.save(1, seedModel())).toBe(true);
+      expect(DesignStorage.open(() => storage).entries[0].model).toEqual(
+        seedModel(),
+      );
+    },
+  );
+
+  it.each([LIBRARY_KEY, NUMERIC_LIBRARY_KEY])(
+    "preserves unsupported-only libraries at %s when saving a fallback and peers",
+    (key) => {
+      const future = '{"version":42,"arbitrary":true}';
+      const storage = memory({
+        [key]: JSON.stringify({
+          version: 1,
+          active: 1,
+          designs: [{ id: 1, model: future }],
+        }),
+      });
+      const session = DesignStorage.open(() => storage);
+      expect(session.unsupported).toBe(true);
+      expect(session.active).toBe(2);
+      expect(session.save(2, seedModel())).toBe(true);
+      expect(session.add(seedModel(), seedModel()).saved).toBe(true);
+      expect(
+        JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null").designs[0].model,
+      ).toBe(future);
+    },
+  );
 
   it("blocks destructive writes on malformed library, read errors and unexpected validation errors", () => {
     const malformed = memory({ [LIBRARY_KEY]: "{" });
@@ -187,38 +273,5 @@ describe("design library", () => {
     } finally {
       spy.mockRestore();
     }
-  });
-
-  it("retries invalid cleanup and does not remove changed legacy bytes", () => {
-    const invalid = memory({ [DRAFT_KEY]: "{" });
-    invalid.removeItem.mockImplementationOnce(() => {
-      throw Error();
-    });
-    const session = DesignStorage.open(() => invalid);
-    expect(session.failed).toBe(true);
-    expect(session.save(1, seedModel())).toBe(true);
-    expect(invalid.data.has(DRAFT_KEY)).toBe(false);
-    const legacy = JSON.stringify(seedModel());
-    const storage = memory({ [DRAFT_KEY]: legacy });
-    storage.removeItem.mockImplementationOnce(() => {
-      throw Error();
-    });
-    const migrated = DesignStorage.open(() => storage);
-    expect(migrated.failed).toBe(true);
-    storage.data.set(DRAFT_KEY, '{"version":99}');
-    migrated.save(1, seedModel());
-    expect(storage.data.get(DRAFT_KEY)).toBe('{"version":99}');
-  });
-
-  it("removes confirmed invalid legacy and leaves unknown legacy untouched", () => {
-    const invalid = memory({ [DRAFT_KEY]: "{" });
-    expect(DesignStorage.open(() => invalid).failed).toBe(false);
-    expect(invalid.data.has(DRAFT_KEY)).toBe(false);
-    const future = memory({ [DRAFT_KEY]: '{"version":99}' });
-    const session = DesignStorage.open(() => future);
-    expect(session.unsupported).toBe(true);
-    expect(session.save(1, seedModel())).toBe(true);
-    expect(DesignStorage.open(() => future).unsupported).toBe(true);
-    expect(future.data.get(DRAFT_KEY)).toBe('{"version":99}');
   });
 });

@@ -7,7 +7,7 @@ import { addMeshStamp } from "../lib/mesh-stamps";
 import { modelSchema } from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
 import { TINY_PNG } from "../lib/test-png";
-import { DesignStorage } from "./design-storage";
+import { DesignStorage, LIBRARY_KEY } from "./design-storage";
 import { DRAFT_KEY } from "./draft-storage";
 import { ShipCadModelState } from "./model-state.svelte";
 
@@ -91,7 +91,10 @@ describe("mesh stamps", () => {
       removeItem: vi.fn(),
     };
     expect(DesignStorage.open(() => storage).entries).toEqual([]);
-    expect(storage.removeItem).toHaveBeenCalledWith(DRAFT_KEY);
+    expect(storage.setItem).toHaveBeenCalledWith(
+      LIBRARY_KEY,
+      JSON.stringify({ version: 1, active: null, designs: [] }),
+    );
   });
 
   it("reserves stamp identities for other creation routes", () => {

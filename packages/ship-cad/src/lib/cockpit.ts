@@ -110,14 +110,14 @@ export function setCockpitType(
     )
       return part;
     changed = true;
-    return cockpitPartSchema.parse({
+    return {
       ...part,
       cockpit,
       name:
         part.name === COCKPIT_NAMES[part.cockpit]
           ? COCKPIT_NAMES[cockpit]
           : part.name,
-    });
+    };
   });
   return changed ? { ...model, parts } : model;
 }
@@ -152,7 +152,7 @@ export function setCockpitAxis(
     )
       return part;
     changed = true;
-    return cockpitPartSchema.parse({ ...part, [axis]: position });
+    return { ...part, [axis]: position };
   });
   return changed ? { ...model, parts } : model;
 }

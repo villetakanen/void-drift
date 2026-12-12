@@ -294,13 +294,31 @@ function nameUnnamedParts(value: unknown): unknown {
 
 // The model: ShipCAD's editable document, as stored. Each list is in its
 // stable order; later parts draw over earlier ones.
-const storedModelSchema = z.object({
+export const CURRENT_MODEL_VERSION = "1.0.0";
+export const formatVersionSchema = z
+  .string()
+  .regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+export const lightSchema = z.object({
+  direction: z.number().finite().min(0).lt(360),
+  elevation: z.number().finite().min(0).max(90),
+});
+export type Light = z.infer<typeof lightSchema>;
+export const DEFAULT_LIGHT: Readonly<Light> = Object.freeze({
+  direction: 360 - (Math.atan2(2, 1) * 180) / Math.PI,
+  elevation: (Math.asin(2 / 3) * 180) / Math.PI,
+});
+
+const legacyPayloadSchema = z.object({
   parts: z.array(modelPartSchema),
   nodes: z.array(modelNodeSchema),
   faces: z.array(modelFaceSchema),
   panels: z.array(panelSchema),
 });
-const withinStampBudget = (model: Model) =>
+const storedModelSchema = legacyPayloadSchema.extend({
+  version: formatVersionSchema.optional(),
+  light: lightSchema,
+});
+const withinStampBudget = (model: Pick<Model, "parts">) =>
   stampAssetLength(model) <= MESH_STAMP_ASSET_BUDGET;
 
 export const modelSchema = z.preprocess(
@@ -312,7 +330,7 @@ export const modelSchema = z.preprocess(
 );
 export const version0ModelSchema = z.preprocess(
   nameUnnamedParts,
-  storedModelSchema
+  legacyPayloadSchema
     .extend({ version: z.literal(0) })
     .refine(withinStampBudget, "Stamp assets exceed the draft budget"),
 );
@@ -329,7 +347,7 @@ export function modelElements(model: Model): { id: string }[] {
   ];
 }
 
-export function stampAssetLength(model: Model): number {
+export function stampAssetLength(model: Pick<Model, "parts">): number {
   return model.parts.reduce(
     (total, part) =>
       total +

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { assessAddFace } from "./add-face";
 import { bodyBounds, seedModel } from "./body";
 import { faceTwin, fillGroups, meshOutlines, resolveFaces } from "./model";
-import { modelSchema } from "./model-schema";
+import { DEFAULT_LIGHT, modelSchema } from "./model-schema";
 import { validateModel } from "./model-validity";
 import { link } from "./panels";
 import { removeFace } from "./remove-face";
@@ -124,6 +124,7 @@ describe("remove face", () => {
       { id: "r", mesh: "m", x: 2, y: 0, z: 0, mirror: "l" },
     ];
     const model = {
+      light: DEFAULT_LIGHT,
       parts: [
         {
           kind: "mesh" as const,
@@ -182,6 +183,7 @@ describe("remove face", () => {
       node("loose", 0, 8, null),
     ];
     const model = {
+      light: DEFAULT_LIGHT,
       parts: [
         {
           kind: "mesh" as const,
@@ -252,6 +254,7 @@ describe("remove face", () => {
       { id: "unused-r", mesh: "m", x: 28, y: 0, z: 0, mirror: "unused-l" },
     );
     const model = {
+      light: DEFAULT_LIGHT,
       parts: [
         {
           kind: "mesh" as const,
@@ -301,6 +304,7 @@ describe("remove face", () => {
       nodes: [a, b, c] as [string, string, string],
     });
     const withPanel = {
+      light: DEFAULT_LIGHT,
       parts: [
         {
           kind: "mesh" as const,

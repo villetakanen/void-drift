@@ -519,6 +519,7 @@ describe("document-wide identity and ownership", () => {
   });
   it("hits the mesh that owns the face, not the first mesh", () => {
     const both: Model = {
+      ...model,
       parts: [...model.parts, ...other.parts],
       nodes: [...model.nodes, ...other.nodes],
       faces: [...model.faces, ...other.faces],

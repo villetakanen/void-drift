@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cockpitShapes } from "./cockpit";
-import type { Model } from "./model-schema";
+import { DEFAULT_LIGHT, type Model } from "./model-schema";
 import {
   cadToScreen,
   dragView,
@@ -16,6 +16,7 @@ import {
 const stage = { width: 1200, height: 800 };
 const view: View = { level: 8, centre: { x: 0, y: 0 } };
 const empty: Model = {
+  light: DEFAULT_LIGHT,
   parts: [{ kind: "mesh", id: "body", name: "Mesh", colormap: "ship" }],
   nodes: [],
   faces: [],

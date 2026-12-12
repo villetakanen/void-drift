@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-08T10:10:32Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-12T16:55:44Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-08T10:20:30Z"
+    at: "2026-12-12T17:36:29Z"
 ---
 
 # ShipCAD
@@ -15,7 +15,7 @@ Void Drift ship designers need to author low-poly models of ship bodies, judge t
 
 ## Blueprint
 
-ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship body artwork; it does not design standalone parts, fit loadouts or tune flight. It uses model, ship body, mesh and layer as [Model](model/spec.md) defines them. See Model also for the document's parts and identities, the [File format](model/file-format/spec.md) for its saved shape, [Editor](editor/spec.md) for the stage and editing workflows, including [Add Face](editor/add-face/spec.md), [Remove Face](editor/remove-face/spec.md) and [Split Edge](editor/split-edge/spec.md) for building and cutting triangles, and [View](editor/view/spec.md) for zooming and panning the stage, [Previews](previews/spec.md) for judging the current ship at game scale, and [Selection](selection/spec.md) for how nodes, surfaces and whole layers are selected, with its [Selection tools](selection/tools/spec.md) for choosing among them.
+ShipCAD is a sibling app to the [Game Dev Lab](../lab/spec.md). It authors, inspects and hands off ship body artwork; it does not design standalone parts, fit loadouts or tune flight. It uses model, ship body, mesh and layer as [Model](model/spec.md) defines them. See Model also for the document's parts and identities, the [File format](model/file-format/spec.md) for its saved shape, [Editor](editor/spec.md) for the stage and editing workflows, including [Add Face](editor/add-face/spec.md), [Remove Face](editor/remove-face/spec.md) and [Split Edge](editor/split-edge/spec.md) for building and cutting triangles, [Light](editor/light/spec.md) for shading meshes, and [View](editor/view/spec.md) for zooming and panning the stage, [Previews](previews/spec.md) for judging the current ship at game scale, and [Selection](selection/spec.md) for how nodes, surfaces and whole layers are selected, with its [Selection tools](selection/tools/spec.md) for choosing among them.
 
 [Designs](designs/spec.md) owns the local design library, autosave and switching the live model. The [Workbench side sheets](workbench/side-sheets/spec.md) spec defines the right dock’s composition.
 

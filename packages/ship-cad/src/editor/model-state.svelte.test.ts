@@ -120,6 +120,7 @@ it("deletes one mesh with its geometry and artwork before saving", () => {
   kept.moveCockpit(cockpit, 40, 40);
   const before = kept.model;
   const model = {
+    ...before,
     parts: [before.parts[0], ...removed.parts, before.parts[1]],
     nodes: [...before.nodes, ...removed.nodes],
     faces: [...before.faces, ...removed.faces],

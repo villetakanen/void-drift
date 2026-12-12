@@ -28,6 +28,7 @@ import {
 import type {
   CockpitPart,
   ColormapId,
+  Light,
   MeshStamp,
   Model,
   NodeAxis,
@@ -151,6 +152,17 @@ export class ShipCadModelState {
     const id = `mesh-${crypto.randomUUID()}`;
     this.#commit(addMesh(this.#model, selected, id));
     return id;
+  }
+
+  setLight(patch: Partial<Light>) {
+    const current = this.#model.light;
+    const light = { ...current, ...patch };
+    if (
+      light.direction === current.direction &&
+      light.elevation === current.elevation
+    )
+      return;
+    this.#commit({ ...this.#model, light });
   }
 
   setColormap(ids: readonly string[], colormap: ColormapId) {

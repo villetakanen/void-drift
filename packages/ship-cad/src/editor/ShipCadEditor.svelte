@@ -31,6 +31,7 @@ import {
   type CockpitPart,
   type ColormapId,
   cockpitPartSchema,
+  DEFAULT_LIGHT,
   MESH_MOVE_Y_MAX,
   MESH_MOVE_Y_MIN,
   MESH_MOVE_Y_STEP,
@@ -98,6 +99,8 @@ import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import { DesignStorage } from "./design-storage";
 import FlightPreview from "./FlightPreview.svelte";
 import { importStamp } from "./import-stamp";
+import LightHandle from "./LightHandle.svelte";
+import { directionStep } from "./light-direction";
 import {
   type NodeDrag,
   SHOULDER_HANDLE_NODE,
@@ -115,13 +118,32 @@ let {
 // Placed cockpits are external input: parse them before they join the model.
 const initialCockpits = () =>
   cockpits.map((cockpit) => cockpitPartSchema.parse(cockpit));
-type Tool = SelectionMode | "color" | "add-face" | "remove-face" | "split-edge";
+type Tool =
+  | SelectionMode
+  | "color"
+  | "light"
+  | "add-face"
+  | "remove-face"
+  | "split-edge";
 const tools: readonly ToolRailItem<Tool>[] = [
   { id: "node", label: "Select Node", shortcut: "N" },
   { id: "surface", label: "Select Surface", shortcut: "S" },
   { id: "mesh", label: "Select Layer", shortcut: "M" },
   { id: "color", label: "Color" },
+  { id: "light", label: "Light" },
 ];
+let lighting = $state(false);
+let lightPointer = $state<number | null>(null);
+let lightHandle = $state<HTMLDivElement>();
+function leaveLight() {
+  if (lightPointer !== null) {
+    cancelledStagePointer = lightPointer;
+    if (lightHandle?.hasPointerCapture(lightPointer))
+      lightHandle.releasePointerCapture(lightPointer);
+    lightPointer = null;
+  }
+  lighting = false;
+}
 let coloring = $state(false);
 let addingFace = $state(false);
 let removingFace = $state(false);
@@ -497,14 +519,19 @@ const meshRef = (id: string): ElementRef => ({ kind: "mesh", id });
 const nodePickRadius = $derived(8 / editorScale);
 
 // The one live selection, offered to every workbench surface.
-const selection = new ShipCadSelection(() => model, openingSelection(model));
+const selection = new ShipCadSelection(
+  () => model,
+  openingSelection(model),
+  leaveLight,
+);
 setSelection(selection);
 
 const shoulderNode = $derived(
   geometry.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE),
 );
 const dragging = $derived(
-  cockpitDrag !== null ||
+  lightPointer !== null ||
+    cockpitDrag !== null ||
     (shoulderNode !== undefined && shoulderDrag !== undefined),
 );
 const geometryFaces = $derived(
@@ -634,7 +661,9 @@ const activeTool = $derived(
       : splittingEdge
         ? buildTools[2]
         : (tools.find(
-            (tool) => tool.id === (coloring ? "color" : selection.mode),
+            (tool) =>
+              tool.id ===
+              (lighting ? "light" : coloring ? "color" : selection.mode),
           ) ?? tools[0]),
 );
 const selectedNodeIds = $derived(
@@ -1187,6 +1216,7 @@ function selectDesign(id: number) {
 }
 function addDesign() {
   const incoming: Model = {
+    light: { ...DEFAULT_LIGHT },
     parts: [
       { kind: "mesh", id: crypto.randomUUID(), name: "X", colormap: "ship" },
     ],
@@ -1292,6 +1322,7 @@ function placePoint(point: AddFacePoint) {
 }
 async function activateMode(next: Tool) {
   const generation = designGeneration;
+  if (next === "light" && lighting) return;
   if (next === "color" && coloring) return;
   if (next !== "mesh") importGeneration++;
   if (next === "split-edge" && (buildTools[2].disabled || splittingEdge))
@@ -1306,12 +1337,15 @@ async function activateMode(next: Tool) {
   splitAim = null;
   const focused = document.activeElement;
   const wasInRail = toolRail?.containsFocus() || buildRail?.containsFocus();
-  const wasOnStage = focused === shoulderHandle || focused === selector;
+  const wasOnStage =
+    focused === lightHandle ||
+    focused === shoulderHandle ||
+    focused === selector;
   const wasInToolOptions = !!focused && !!toolOptions?.contains(focused);
   const wasRestore = sheetDock?.isRestoreFocused("tool-options");
   const wasColoring = coloring;
   coloring = next === "color";
-  if (wasColoring !== coloring) selection.clearHover();
+  if (wasColoring !== coloring || next === "light") selection.clearHover();
   if (next === "mesh") sheetDock?.restore("tool-options");
   if (removingFace) {
     removeSelected = null;
@@ -1349,7 +1383,8 @@ async function activateMode(next: Tool) {
       selection.setMode("surface");
       selection.clearHover();
       removingFace = true;
-    } else selection.setMode(next === "color" ? "mesh" : next);
+    } else if (next === "light") lighting = true;
+    else selection.setMode(next === "color" ? "mesh" : next);
   }
   if (coloring)
     selection.replace(
@@ -1369,7 +1404,7 @@ async function activateMode(next: Tool) {
     (wasInToolOptions && !focused?.isConnected) ||
     (next === "mesh" && wasRestore && !focused?.isConnected)
   )
-    selector?.focus();
+    (lighting ? lightHandle : selector)?.focus();
 }
 // Body editing reacts to the mode: any other mode than Node cancels a drag.
 $effect(() => {
@@ -1383,7 +1418,7 @@ $effect(() => {
     splittingEdge = false;
     splitAim = null;
   }
-  if (selection.mode !== "node" || addingFace || splittingEdge) {
+  if (lighting || selection.mode !== "node" || addingFace || splittingEdge) {
     cancelShoulderDrag();
     optionDrag = null;
   }
@@ -1401,6 +1436,7 @@ function windowKey(event: KeyboardEvent) {
     const focused = document.activeElement;
     if (
       focused === selector ||
+      focused === lightHandle ||
       focused === shoulderHandle ||
       focused === document.body
     ) {
@@ -1433,7 +1469,7 @@ function stagePoint(event: { clientX: number; clientY: number }) {
   );
 }
 function refreshPointer() {
-  if (!pointerPosition || !pointerCandidate || panDrag) return;
+  if (lighting || !pointerPosition || !pointerCandidate || panDrag) return;
   const point = stagePoint(pointerPosition);
   if (!point) return;
   if (splittingEdge) {
@@ -2055,15 +2091,7 @@ $effect(() => {
           <ToolRail
             bind:this={toolRail}
             items={entry.items}
-            value={addingFace
-              ? "add-face"
-              : removingFace
-                ? "remove-face"
-                : splittingEdge
-                  ? "split-edge"
-                  : coloring
-                    ? "color"
-                    : selection.mode}
+            value={activeTool.id}
             label={entry.label}
             onActivate={activateMode}
           >
@@ -2082,6 +2110,11 @@ $effect(() => {
                   <circle cx="8" cy="3" r="1.4" fill="currentColor" />
                 {:else if item.id === "surface"}
                   <path d="M2 13 8 2l6 11Z M8 2v11" />
+                {:else if item.id === "light"}
+                  <circle cx="8" cy="8" r="3" />
+                  <path
+                    d="M8 1v2m0 10v2M1 8h2m10 0h2M3 3l1.5 1.5m7 7L13 13M3 13l1.5-1.5m7-7L13 3"
+                  />
                 {:else if item.id === "color"}
                   <circle cx="8" cy="8" r="6" />
                   <circle cx="6" cy="6" r="1" fill="currentColor" />
@@ -2099,13 +2132,7 @@ $effect(() => {
           <ToolRail
             bind:this={buildRail}
             items={buildTools}
-            value={addingFace
-              ? "add-face"
-              : removingFace
-                ? "remove-face"
-                : splittingEdge
-                  ? "split-edge"
-                  : selection.mode}
+            value={activeTool.id}
             label={entry.label}
             onActivate={activateMode}
           >
@@ -2277,425 +2304,440 @@ $effect(() => {
           >Fit</ToolButton
         >
       </div>
-      {#if selection.mode === "node" &&
-        !addingFace &&
-        !removingFace &&
-        !splittingEdge &&
-        shoulderNode}
-        <div
-          class="shoulder-handle"
-          bind:this={shoulderHandle}
-          aria-keyshortcuts="Home End"
-          class:dragging
-          style:left={`calc(50% + ${(shoulderNode.x - view.centre.x) * editorScale}px)`}
-          style:top={`calc(50% + ${(shoulderNode.y - view.centre.y) * editorScale + 32}px)`}
-          tabindex="0"
-          role="slider"
-          aria-label="Shoulder half-width"
-          aria-valuemin={MIRROR_X_MIN}
-          aria-valuemax={X_MAX}
-          aria-valuenow={shoulderWidth}
-          aria-valuetext={`${shoulderWidth.toFixed(2)} CAD units from centreline`}
-          onpointerenter={() => {
-            if (!panDrag && !deferPanLeave) selection.clearHover();
-          }}
-          onpointerdown={startDrag}
-          onpointermove={moveShoulder}
-          onpointerup={endDrag}
-          onpointercancel={endDrag}
-          onlostpointercapture={endDrag}
-          onkeydown={shoulderKey}
-        >
-          <span aria-hidden="true"
-            ><svg
-              aria-hidden="true"
-              viewBox="0 0 20 12"
-              width="18"
-              height="12"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <path d="M1 6h18M5 2 1 6l4 4M15 2l4 4-4 4" />
-            </svg></span
+      {#if lighting}
+        <LightHandle
+          stage={stageElement}
+          direction={model.light.direction}
+          bind:handle={lightHandle}
+          bind:pointer={lightPointer}
+          onchange={(direction) => modelState.setLight({ direction })}
+        />
+      {:else}
+        {#if selection.mode === "node" &&
+          !addingFace &&
+          !removingFace &&
+          !splittingEdge &&
+          shoulderNode}
+          <div
+            class="shoulder-handle"
+            bind:this={shoulderHandle}
+            aria-keyshortcuts="Home End"
+            class:dragging
+            style:left={`calc(50% + ${(shoulderNode.x - view.centre.x) * editorScale}px)`}
+            style:top={`calc(50% + ${(shoulderNode.y - view.centre.y) * editorScale + 32}px)`}
+            tabindex="0"
+            role="slider"
+            aria-label="Shoulder half-width"
+            aria-valuemin={MIRROR_X_MIN}
+            aria-valuemax={X_MAX}
+            aria-valuenow={shoulderWidth}
+            aria-valuetext={`${shoulderWidth.toFixed(2)} CAD units from centreline`}
+            onpointerenter={() => {
+              if (!panDrag && !deferPanLeave) selection.clearHover();
+            }}
+            onpointerdown={startDrag}
+            onpointermove={moveShoulder}
+            onpointerup={endDrag}
+            onpointercancel={endDrag}
+            onlostpointercapture={endDrag}
+            onkeydown={shoulderKey}
           >
-        </div>
-      {/if}
-      <div
-        class="selector"
-        bind:this={selector}
-        role="listbox"
-        aria-label={splittingEdge
-          ? "Split Edge stage"
-          : removingFace
-            ? "Remove Face stage"
-            : addingFace
-              ? "Add Face stage"
-              : selection.mode === "node"
-                ? "Model nodes"
-                : selection.mode === "surface"
-                  ? "Model surfaces"
-                  : "Layers on stage"}
-        tabindex="0"
-        aria-multiselectable={addingFace || removingFace || splittingEdge
-          ? undefined
-          : "true"}
-        aria-activedescendant={splittingEdge
-          ? splitAim?.source === "keyboard"
-            ? `split-edge-${splitEdges.findIndex((edge) => edge[0] === splitAim?.edge[0] && edge[1] === splitAim?.edge[1])}`
-            : undefined
-          : addingFace
-            ? undefined
+            <span aria-hidden="true"
+              ><svg
+                aria-hidden="true"
+                viewBox="0 0 20 12"
+                width="18"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <path d="M1 6h18M5 2 1 6l4 4M15 2l4 4-4 4" />
+              </svg></span
+            >
+          </div>
+        {/if}
+        <div
+          class="selector"
+          bind:this={selector}
+          role="listbox"
+          aria-label={splittingEdge
+            ? "Split Edge stage"
             : removingFace
-              ? removeAimSource === "keyboard" &&
-                removeAim &&
-                faces.some((face) => face.id === removeAim)
-                ? domId(removeAim)
-                : undefined
-              : selection.mode === "node"
-                ? activeNodeId
-                  ? domId(activeNodeId)
+              ? "Remove Face stage"
+              : addingFace
+                ? "Add Face stage"
+                : selection.mode === "node"
+                  ? "Model nodes"
+                  : selection.mode === "surface"
+                    ? "Model surfaces"
+                    : "Layers on stage"}
+          tabindex="0"
+          aria-multiselectable={addingFace || removingFace || splittingEdge
+            ? undefined
+            : "true"}
+          aria-activedescendant={splittingEdge
+            ? splitAim?.source === "keyboard"
+              ? `split-edge-${splitEdges.findIndex((edge) => edge[0] === splitAim?.edge[0] && edge[1] === splitAim?.edge[1])}`
+              : undefined
+            : addingFace
+              ? undefined
+              : removingFace
+                ? removeAimSource === "keyboard" &&
+                  removeAim &&
+                  faces.some((face) => face.id === removeAim)
+                  ? domId(removeAim)
                   : undefined
-                : selection.mode === "surface"
-                  ? lastActiveFaceId
-                    ? domId(lastActiveFaceId)
+                : selection.mode === "node"
+                  ? activeNodeId
+                    ? domId(activeNodeId)
                     : undefined
-                  : lastActiveMeshId
-                    ? domId(lastActiveMeshId)
-                    : undefined}
-        aria-keyshortcuts={splittingEdge
-          ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape"
-          : addingFace
-            ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Backspace Escape"
-            : selection.mode === "node"
-              ? "ArrowLeft ArrowRight Escape"
-              : selection.mode === "surface"
-                ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"
-                : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"}
-        onclick={stageClick}
-        onkeydown={stageKey}
-        onpointerdown={startCockpitDrag}
-        onpointerup={endCockpitDrag}
-        onpointercancel={endCockpitDrag}
-        onlostpointercapture={endCockpitDrag}
-        onpointermove={(event) => {
-          if (cockpitDrag) {
-            moveCockpitDrag(event);
-            return;
-          }
-          deferPanLeave = false;
-          pointerPosition = { clientX: event.clientX, clientY: event.clientY };
-          pointerCandidate = true;
-          const point = stagePoint(event);
-          if (splittingEdge) {
-            aimSplit(point);
-            return;
-          }
-          if (removingFace) {
-            const hit = point
-              ? hitTestElement(
-                  geometry,
-                  point,
-                  "surface",
-                  nodePickRadius,
-                  geometryFaces,
-                )
-              : null;
-            removeAim = hit?.id ?? null;
-            removeAimSource = hit ? "pointer" : null;
+                  : selection.mode === "surface"
+                    ? lastActiveFaceId
+                      ? domId(lastActiveFaceId)
+                      : undefined
+                    : lastActiveMeshId
+                      ? domId(lastActiveMeshId)
+                      : undefined}
+          aria-keyshortcuts={splittingEdge
+            ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape"
+            : addingFace
+              ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Backspace Escape"
+              : selection.mode === "node"
+                ? "ArrowLeft ArrowRight Escape"
+                : selection.mode === "surface"
+                  ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"
+                  : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"}
+          onclick={stageClick}
+          onkeydown={stageKey}
+          onpointerdown={startCockpitDrag}
+          onpointerup={endCockpitDrag}
+          onpointercancel={endCockpitDrag}
+          onlostpointercapture={endCockpitDrag}
+          onpointermove={(event) => {
+            if (cockpitDrag) {
+              moveCockpitDrag(event);
+              return;
+            }
+            deferPanLeave = false;
+            pointerPosition = {
+              clientX: event.clientX,
+              clientY: event.clientY,
+            };
+            pointerCandidate = true;
+            const point = stagePoint(event);
+            if (splittingEdge) {
+              aimSplit(point);
+              return;
+            }
+            if (removingFace) {
+              const hit = point
+                ? hitTestElement(
+                    geometry,
+                    point,
+                    "surface",
+                    nodePickRadius,
+                    geometryFaces,
+                  )
+                : null;
+              removeAim = hit?.id ?? null;
+              removeAimSource = hit ? "pointer" : null;
+              if (hit) selection.setHover(hit);
+              else selection.clearHover();
+              return;
+            }
+            if (addingFace) {
+              setCandidate(point ? pointAt(point, event) : null);
+              return;
+            }
+            const hit = point ? selectionHit(point) : null;
             if (hit) selection.setHover(hit);
             else selection.clearHover();
-            return;
-          }
-          if (addingFace) {
-            setCandidate(point ? pointAt(point, event) : null);
-            return;
-          }
-          const hit = point ? selectionHit(point) : null;
-          if (hit) selection.setHover(hit);
-          else selection.clearHover();
-        }}
-        onpointerleave={() => {
-          if (panDrag || deferPanLeave) return;
-          pointerCandidate = false;
-          selection.clearHover();
-          if (addingFace) candidate = null;
-          if (splittingEdge && splitAim?.source === "pointer") splitAim = null;
-          if (removingFace && removeAimSource === "pointer") {
-            removeAim = null;
-            removeAimSource = null;
-          }
-        }}
-        onblur={() => {
-          if (splittingEdge && splitAim?.source === "keyboard") splitAim = null;
-          if (removingFace && removeAimSource === "keyboard") {
-            removeAim = null;
-            removeAimSource = null;
+          }}
+          onpointerleave={() => {
+            if (panDrag || deferPanLeave) return;
+            pointerCandidate = false;
             selection.clearHover();
-          }
-        }}
-      >
-        {#if splittingEdge}
-          {#each splitEdges as edge, index}
-            <div
-              class="sr-only"
-              id={`split-edge-${index}`}
-              role="option"
-              tabindex="-1"
-              aria-selected={splitAim?.source === "keyboard" &&
-                splitAim.edge[0] === edge[0] &&
-                splitAim.edge[1] === edge[1]}
-            >
-              Edge {edge[0]} to {edge[1]}
-            </div>
-          {/each}
-        {:else if selection.mode === "node"}
-          {#each geometry.nodes as node}
-            <div
-              class="sr-only"
-              id={domId(node.id)}
-              role="option"
-              tabindex="-1"
-              aria-selected={selection.isSelected(nodeRef(node.id))}
-            >
-              {node.id}
-            </div>
-          {/each}
-        {:else if selection.mode === "surface"}
-          {#each geometryFaces as face, i}
-            <div
-              class="sr-only"
-              id={domId(face.id)}
-              role="option"
-              tabindex="-1"
-              aria-selected={removingFace
-                ? removeSelectedUnit.has(face.id)
-                : selection.isSelected(surfaceRef(face.id))}
-            >
-              Face {i + 1}, {face.side}, LCH step {face.shade}
-            </div>
-          {/each}
-        {:else}
-          {#each model.parts as part, index (part.id)}
-            {#if !coloring || part.kind === "mesh"}
+            if (addingFace) candidate = null;
+            if (splittingEdge && splitAim?.source === "pointer")
+              splitAim = null;
+            if (removingFace && removeAimSource === "pointer") {
+              removeAim = null;
+              removeAimSource = null;
+            }
+          }}
+          onblur={() => {
+            if (splittingEdge && splitAim?.source === "keyboard")
+              splitAim = null;
+            if (removingFace && removeAimSource === "keyboard") {
+              removeAim = null;
+              removeAimSource = null;
+              selection.clearHover();
+            }
+          }}
+        >
+          {#if splittingEdge}
+            {#each splitEdges as edge, index}
               <div
                 class="sr-only"
-                id={domId(part.id)}
+                id={`split-edge-${index}`}
                 role="option"
                 tabindex="-1"
-                aria-selected={selection.isSelected(meshRef(part.id))}
+                aria-selected={splitAim?.source === "keyboard" &&
+                  splitAim.edge[0] === edge[0] &&
+                  splitAim.edge[1] === edge[1]}
               >
-                {layerLabels[index]}
+                Edge {edge[0]} to {edge[1]}
               </div>
-            {/if}
-          {/each}
-        {/if}
-        <svg
-          aria-hidden="true"
-          width="100%"
-          height="100%"
-          viewBox={`${view.centre.x - stageWidth / editorScale / 2} ${view.centre.y - stageHeight / editorScale / 2} ${stageWidth / editorScale} ${stageHeight / editorScale}`}
-        >
-          <title>Model selection</title>
-          {#if splittingEdge}
-            {#if splitPreview}
-              {#each [
-                splitPreview.edge,
-                ...(splitPreview.mirrorEdge ? [splitPreview.mirrorEdge] : []),
-              ] as edge}
-                {@const a = nodeById.get(edge[0])}
-                {@const b = nodeById.get(edge[1])}
-                {#if a && b}
-                  <line
+            {/each}
+          {:else if selection.mode === "node"}
+            {#each geometry.nodes as node}
+              <div
+                class="sr-only"
+                id={domId(node.id)}
+                role="option"
+                tabindex="-1"
+                aria-selected={selection.isSelected(nodeRef(node.id))}
+              >
+                {node.id}
+              </div>
+            {/each}
+          {:else if selection.mode === "surface"}
+            {#each geometryFaces as face, i}
+              <div
+                class="sr-only"
+                id={domId(face.id)}
+                role="option"
+                tabindex="-1"
+                aria-selected={removingFace
+                  ? removeSelectedUnit.has(face.id)
+                  : selection.isSelected(surfaceRef(face.id))}
+              >
+                Face {i + 1}, {face.side}, LCH step {face.shade}
+              </div>
+            {/each}
+          {:else}
+            {#each model.parts as part, index (part.id)}
+              {#if !coloring || part.kind === "mesh"}
+                <div
+                  class="sr-only"
+                  id={domId(part.id)}
+                  role="option"
+                  tabindex="-1"
+                  aria-selected={selection.isSelected(meshRef(part.id))}
+                >
+                  {layerLabels[index]}
+                </div>
+              {/if}
+            {/each}
+          {/if}
+          <svg
+            aria-hidden="true"
+            width="100%"
+            height="100%"
+            viewBox={`${view.centre.x - stageWidth / editorScale / 2} ${view.centre.y - stageHeight / editorScale / 2} ${stageWidth / editorScale} ${stageHeight / editorScale}`}
+          >
+            <title>Model selection</title>
+            {#if splittingEdge}
+              {#if splitPreview}
+                {#each [
+                  splitPreview.edge,
+                  ...(splitPreview.mirrorEdge ? [splitPreview.mirrorEdge] : []),
+                ] as edge}
+                  {@const a = nodeById.get(edge[0])}
+                  {@const b = nodeById.get(edge[1])}
+                  {#if a && b}
+                    <line
+                      class="face-preview"
+                      class:invalid={!splitPreview.ok}
+                      x1={a.x}
+                      y1={a.y}
+                      x2={b.x}
+                      y2={b.y}
+                    />
+                  {/if}
+                {/each}
+                {#if splitPreview.ok}
+                  {#each splitPreview.cuts as cut}
+                    <line
+                      class="face-preview"
+                      x1={cut.from.x}
+                      y1={cut.from.y}
+                      x2={cut.to.x}
+                      y2={cut.to.y}
+                    />
+                  {/each}
+                  {#each [
+                    splitPreview.point,
+                    ...(splitPreview.mirrorPoint
+                      ? [splitPreview.mirrorPoint]
+                      : []),
+                  ] as point}
+                    <circle
+                      class="candidate-point"
+                      cx={point.x}
+                      cy={point.y}
+                      r={4 / editorScale}
+                    />
+                  {/each}
+                {/if}
+              {/if}
+            {:else if selection.mode === "node"}
+              {#each geometry.nodes as node}
+                <circle
+                  class="node"
+                  data-node-id={node.id}
+                  cx={node.x}
+                  cy={node.y}
+                  r={4 / editorScale}
+                  class:selected={selection.isSelected(nodeRef(node.id))}
+                  class:hovered={selection.isHover(nodeRef(node.id))}
+                />
+              {/each}
+              {#if addingFace}
+                {#if candidate && pending.length}
+                  {@const preview = [...pending, candidate].map(pointPosition)}
+                  <polyline
                     class="face-preview"
-                    class:invalid={!splitPreview.ok}
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
+                    class:invalid={assessment !== null && !assessment.ok}
+                    points={[
+                      ...preview,
+                      ...(preview.length === 3 ? [preview[0]] : []),
+                    ]
+                      .map((p) => `${p.x},${p.y}`)
+                      .join(" ")}
+                  />
+                  <polyline
+                    class="face-preview"
+                    class:invalid={assessment !== null && !assessment.ok}
+                    points={[
+                      ...preview,
+                      ...(preview.length === 3 ? [preview[0]] : []),
+                    ]
+                      .map((p) => `${-p.x},${p.y}`)
+                      .join(" ")}
+                  />
+                {/if}
+                {#each pending as point}
+                  {@const p = pointPosition(point)}
+                  <circle
+                    class="pending-point"
+                    cx={p.x}
+                    cy={p.y}
+                    r={6 / editorScale}
+                  />
+                {/each}
+                {#if candidate}
+                  {@const p = pointPosition(candidate)}
+                  <circle
+                    class="candidate-point"
+                    cx={p.x}
+                    cy={p.y}
+                    r={3 / editorScale}
+                  />
+                {/if}
+              {/if}
+            {:else if removingFace}
+              {#each faces as face}
+                {#if removeAimUnit.has(face.id)}
+                  <polygon
+                    class="remove-aim"
+                    points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
                   />
                 {/if}
               {/each}
-              {#if splitPreview.ok}
-                {#each splitPreview.cuts as cut}
-                  <line
-                    class="face-preview"
-                    x1={cut.from.x}
-                    y1={cut.from.y}
-                    x2={cut.to.x}
-                    y2={cut.to.y}
+              {#each faces as face}
+                {#if removeFootprint.has(face.id)}
+                  <polygon
+                    class="remove-footprint"
+                    data-remove-face-id={face.id}
+                    points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
                   />
-                {/each}
-                {#each [
-                  splitPreview.point,
-                  ...(splitPreview.mirrorPoint
-                    ? [splitPreview.mirrorPoint]
-                    : []),
-                ] as point}
-                  <circle
-                    class="candidate-point"
-                    cx={point.x}
-                    cy={point.y}
-                    r={4 / editorScale}
-                  />
-                {/each}
-              {/if}
-            {/if}
-          {:else if selection.mode === "node"}
-            {#each geometry.nodes as node}
-              <circle
-                class="node"
-                data-node-id={node.id}
-                cx={node.x}
-                cy={node.y}
-                r={4 / editorScale}
-                class:selected={selection.isSelected(nodeRef(node.id))}
-                class:hovered={selection.isHover(nodeRef(node.id))}
-              />
-            {/each}
-            {#if addingFace}
-              {#if candidate && pending.length}
-                {@const preview = [...pending, candidate].map(pointPosition)}
-                <polyline
-                  class="face-preview"
-                  class:invalid={assessment !== null && !assessment.ok}
-                  points={[
-                    ...preview,
-                    ...(preview.length === 3 ? [preview[0]] : []),
-                  ]
-                    .map((p) => `${p.x},${p.y}`)
-                    .join(" ")}
-                />
-                <polyline
-                  class="face-preview"
-                  class:invalid={assessment !== null && !assessment.ok}
-                  points={[
-                    ...preview,
-                    ...(preview.length === 3 ? [preview[0]] : []),
-                  ]
-                    .map((p) => `${-p.x},${p.y}`)
-                    .join(" ")}
-                />
-              {/if}
-              {#each pending as point}
-                {@const p = pointPosition(point)}
-                <circle
-                  class="pending-point"
-                  cx={p.x}
-                  cy={p.y}
-                  r={6 / editorScale}
-                />
+                {/if}
               {/each}
-              {#if candidate}
-                {@const p = pointPosition(candidate)}
-                <circle
-                  class="candidate-point"
-                  cx={p.x}
-                  cy={p.y}
-                  r={3 / editorScale}
-                />
-              {/if}
-            {/if}
-          {:else if removingFace}
-            {#each faces as face}
-              {#if removeAimUnit.has(face.id)}
+            {:else if selection.mode === "surface"}
+              {#each geometryFaces as face}
+                {@const selected = selection.isSelected(surfaceRef(face.id))}
+                {@const active =
+                  activeUnit.has(face.id) && selection.current.length === 0}
+                {@const hovered = hoveredUnit.has(face.id)}
+                {@const edges = panelFaceEdges.get(face.id)}
                 <polygon
-                  class="remove-aim"
+                  data-face-id={face.id}
                   points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                />
-              {/if}
-            {/each}
-            {#each faces as face}
-              {#if removeFootprint.has(face.id)}
-                <polygon
-                  class="remove-footprint"
-                  data-remove-face-id={face.id}
-                  points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                />
-              {/if}
-            {/each}
-          {:else if selection.mode === "surface"}
-            {#each geometryFaces as face}
-              {@const selected = selection.isSelected(surfaceRef(face.id))}
-              {@const active =
-                activeUnit.has(face.id) && selection.current.length === 0}
-              {@const hovered = hoveredUnit.has(face.id)}
-              {@const edges = panelFaceEdges.get(face.id)}
-              <polygon
-                data-face-id={face.id}
-                points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                class:in-panel={!!edges}
-                class:selected
-                class:active
-                class:hovered
-              />
-              {#if edges}
-                <path
-                  class="edges"
-                  d={edgePath(edges)}
+                  class:in-panel={!!edges}
                   class:selected
                   class:active
                   class:hovered
                 />
-              {/if}
-            {/each}
-            {#each innerEdgeLines as edge}
-              <path
-                class="inner-edge"
-                data-inner-edge
-                d={edge.d}
-                class:selected={selection.isSelected(surfaceRef(edge.face))}
-                class:active={activeUnit.has(edge.face) &&
-                  selection.current.length === 0}
-                class:hovered={hoveredUnit.has(edge.face)}
-              />
-            {/each}
-            {#if selectedFace}
-              <circle
-                class="centroid"
-                cx={faceCentroid(selectedFace).x}
-                cy={faceCentroid(selectedFace).y}
-                r={2.8 / editorScale}
-              />
-            {/if}
-          {:else}
-            {#each meshGeometry as mesh}
-              {#if !coloring || mesh.part.kind === "mesh"}
-                <g data-mesh-id={mesh.id}>
-                  {#each mesh.shapes as shape}
-                    <polygon
-                      points={shape.map((v) => `${v.x},${v.y}`).join(" ")}
-                      class:selected={selection.isSelected(meshRef(mesh.id))}
-                      class:hovered={selection.isHover(meshRef(mesh.id))}
-                    />
-                  {/each}
-                  {#if selection.isSelected(meshRef(mesh.id)) && mesh.bounds}
-                    <rect
-                      class="frame"
-                      x={mesh.bounds.minX}
-                      y={mesh.bounds.minY}
-                      width={mesh.bounds.width}
-                      height={mesh.bounds.length}
-                    />
-                  {/if}
-                </g>
-              {/if}
-            {/each}
-            <!-- The empty mesh markers draw over every part. -->
-            {#each meshGeometry as mesh}
-              {#if mesh.part.kind === "mesh" &&
-                !mesh.faces.length &&
-                selection.isSelected(meshRef(mesh.id))}
+                {#if edges}
+                  <path
+                    class="edges"
+                    d={edgePath(edges)}
+                    class:selected
+                    class:active
+                    class:hovered
+                  />
+                {/if}
+              {/each}
+              {#each innerEdgeLines as edge}
                 <path
-                  class="empty-marker"
-                  class:hovered={selection.isHover(meshRef(mesh.id))}
-                  d="M-4,-4L4,4M-4,4L4,-4"
+                  class="inner-edge"
+                  data-inner-edge
+                  d={edge.d}
+                  class:selected={selection.isSelected(surfaceRef(edge.face))}
+                  class:active={activeUnit.has(edge.face) &&
+                    selection.current.length === 0}
+                  class:hovered={hoveredUnit.has(edge.face)}
+                />
+              {/each}
+              {#if selectedFace}
+                <circle
+                  class="centroid"
+                  cx={faceCentroid(selectedFace).x}
+                  cy={faceCentroid(selectedFace).y}
+                  r={2.8 / editorScale}
                 />
               {/if}
-            {/each}
-          {/if}
-        </svg>
-      </div>
+            {:else}
+              {#each meshGeometry as mesh}
+                {#if !coloring || mesh.part.kind === "mesh"}
+                  <g data-mesh-id={mesh.id}>
+                    {#each mesh.shapes as shape}
+                      <polygon
+                        points={shape.map((v) => `${v.x},${v.y}`).join(" ")}
+                        class:selected={selection.isSelected(meshRef(mesh.id))}
+                        class:hovered={selection.isHover(meshRef(mesh.id))}
+                      />
+                    {/each}
+                    {#if selection.isSelected(meshRef(mesh.id)) && mesh.bounds}
+                      <rect
+                        class="frame"
+                        x={mesh.bounds.minX}
+                        y={mesh.bounds.minY}
+                        width={mesh.bounds.width}
+                        height={mesh.bounds.length}
+                      />
+                    {/if}
+                  </g>
+                {/if}
+              {/each}
+              <!-- The empty mesh markers draw over every part. -->
+              {#each meshGeometry as mesh}
+                {#if mesh.part.kind === "mesh" &&
+                  !mesh.faces.length &&
+                  selection.isSelected(meshRef(mesh.id))}
+                  <path
+                    class="empty-marker"
+                    class:hovered={selection.isHover(meshRef(mesh.id))}
+                    d="M-4,-4L4,4M-4,4L4,-4"
+                  />
+                {/if}
+              {/each}
+            {/if}
+          </svg>
+        </div>
+      {/if}
     </div>
   {/snippet}
   {#snippet sidesheets()}
@@ -2705,6 +2747,7 @@ $effect(() => {
           <SideSheetSection
             titleId={optionsHeadingId}
             title={selection.mode === "mesh" &&
+            !lighting &&
             !coloring &&
             !addingFace &&
             !removingFace &&
@@ -2712,7 +2755,50 @@ $effect(() => {
               ? "Layers"
               : activeTool.label}
           >
-            {#if addingFace}
+            {#if lighting}
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <div
+                class="option"
+                onkeydowncapture={(event) => {
+                  const direction = directionStep(event, model.light.direction);
+                  if (direction === undefined) return;
+                  event.preventDefault();
+                  modelState.setLight({ direction });
+                }}
+              >
+                <RingSlider
+                  label="Direction"
+                  min={0}
+                  max={359}
+                  step={1}
+                  unit="°"
+                  bind:value={
+                    () => Math.round(model.light.direction) % 360,
+                    (direction) => modelState.setLight({ direction })
+                  }
+                />
+              </div>
+              <RingSlider
+                label="Elevation"
+                min={0}
+                max={90}
+                step={1}
+                unit="°"
+                bind:value={
+                  () => Math.round(model.light.elevation),
+                  (elevation) => modelState.setLight({ elevation })
+                }
+              />
+              <ActionGroup label="Light options">
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  onclick={() => modelState.setLight(DEFAULT_LIGHT)}
+                >
+                  Reset light
+                </button>
+              </ActionGroup>
+            {:else if addingFace}
               <p class="empty">
                 {assessment && !assessment.ok
                   ? assessment.reason
