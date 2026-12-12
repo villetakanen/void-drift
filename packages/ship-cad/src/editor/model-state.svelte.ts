@@ -4,12 +4,12 @@ import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
 import {
   addCockpit,
   moveCockpit,
-  removeCockpits,
   setCockpitAxis,
   setCockpitType,
 } from "../lib/cockpit";
 import {
   addMesh,
+  deleteLayer,
   type MeshMove,
   moveMeshes,
   renamePart,
@@ -210,8 +210,8 @@ export class ShipCadModelState {
     this.#commit(moveCockpit(this.#model, id, x, y));
   }
 
-  removeCockpits(ids: readonly string[]) {
-    this.#commit(removeCockpits(this.#model, ids));
+  deleteLayer(id: string) {
+    this.#commit(deleteLayer(this.#model, id));
   }
 
   scaleMeshesXY(ids: readonly string[], factor: number) {

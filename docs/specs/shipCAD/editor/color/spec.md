@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-08T20:27:20Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-12T15:35:10Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-08T20:48:18Z"
+    at: "2026-12-12T16:33:53Z"
 ---
 
 # Color
@@ -21,7 +21,7 @@ A designer can distinguish a hull, a gunmetal spine and yellow equipment on the 
 
 Color uses the shared whole-layer [selection](../../selection/spec.md). On entry, keep selected meshes in selection order, remove any selected cockpits and clear any cockpit hover. This does not select a replacement or change the [active editing layer](../spec.md#active-editing-layer). Subsequent selections follow [Layer selection](../mesh-selection/spec.md): replacing the selection or Shift-adding a mesh makes it active for editing; deselecting, clearing and hovering do not. Existing tool-switch and focus rules apply.
 
-- **List:** Use the [Layers list](../mesh-selection/tool-options/spec.md#layer-list)'s topmost-first order, names, selection and editing marks, click and Shift-click, and arrow and Home/End navigation. Include empty meshes. Show cockpit rows grayed out and exposed as unavailable: they cannot be selected, hovered as selection candidates or reached by selection keys. Color offers no layer commands, renaming, transforms, stamp editing or cockpit editing.
+- **List:** Show layers topmost first with the [Layers naming rule](../mesh-selection/tool-options/spec.md#layer-list), shared selection and hover marks, and the active layer marked `Editing`. Clicking a mesh row selects it exclusively. Shift-click toggles it. Hovering a mesh row sets the shared hover candidate and leaving clears it. ArrowUp and ArrowDown select the previous or next available mesh in displayed order, stopping at either end. Home and End select the first or last available mesh. Include empty meshes. Show cockpit rows grayed out and exposed as unavailable: they cannot be selected, hovered as selection candidates or reached by selection keys. Color offers no layer commands, renaming, transforms, stamp editing or cockpit editing.
 - **Stage:** Use the [stage selection inputs](../spec.md#stage-selection-input) and [Layer selection](../mesh-selection/spec.md)'s selection marks, keyboard traversal and drawn-body hit test, restricted to meshes across the whole model. Pick the topmost mesh body at the pointer even if a cockpit is drawn above it; a cockpit alone is a miss. Cockpit artwork stays visible in its layer and does not receive selection marks or cockpit drags. Clicking selects; it does not apply color.
 - **Keyboard position:** The list and stage share the layer keyboard position. Skip cockpits on both surfaces. If the position is on a cockpit on entry, use the first mesh in source model order as the Color navigation position without changing the remembered position or selecting it. With no meshes there is no selectable position.
 

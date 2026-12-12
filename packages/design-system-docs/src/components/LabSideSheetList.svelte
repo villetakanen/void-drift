@@ -5,11 +5,18 @@ import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte"
 import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 
 const titleId = $props.id();
-const entries = [
-  { id: "hull", label: "Hull", trailing: "Ready" },
-  { id: "canopy", label: "Canopy", trailing: "Ready" },
-  { id: "decals", label: "Decals", trailing: "Locked", disabled: true },
-];
+let canopyName = $state("Canopy");
+const entries = $derived([
+  { id: "hull", label: "1. Hull", trailing: "Ready" },
+  {
+    id: "canopy",
+    label: `2. ${canopyName}`,
+    editable: true,
+    editableName: canopyName,
+    trailing: "Ready",
+  },
+  { id: "decals", label: "3. Decals", trailing: "Locked", disabled: true },
+]);
 let selectedIds = $state(["hull"]);
 let reportedId = $state<string>();
 
@@ -21,6 +28,11 @@ function selectReady() {
 
 function applySelection() {
   if (reportedId !== undefined) selectedIds = [reportedId];
+}
+
+function rename(id: string, text: string) {
+  const name = text.trim();
+  if (id === "canopy" && name) canopyName = name;
 }
 </script>
 
@@ -34,6 +46,8 @@ function applySelection() {
       {entries}
       {selectedIds}
       onactivate={(id) => (reportedId = id)}
+      renameMaxLength={32}
+      onrename={rename}
     />
     <output>Reported ID: {reportedId ?? "—"}</output>
     <ToolButton

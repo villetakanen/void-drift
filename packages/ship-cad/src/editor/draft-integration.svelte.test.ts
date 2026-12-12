@@ -37,3 +37,36 @@ it("restores before selection and saves only accepted commits after revalidation
     state.model,
   );
 });
+
+it("reloads the edited layer stack and keeps an empty design after its last deletion", () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key),
+  };
+  const library = DesignStorage.open(() => storage);
+  const state = new ShipCadModelState(
+    () => {},
+    [],
+    null,
+    (model) => library.save(1, model),
+  );
+  const cockpit = state.addCockpit([]);
+  const mesh = state.addMesh([]);
+  state.renamePart(mesh, "Fin");
+  state.moveMeshes([mesh], "lower");
+  state.deleteLayer("body");
+  const reload = () => DesignStorage.open(() => storage).entries[0].model;
+  expect(reload()?.parts).toMatchObject([
+    { id: mesh, name: "Fin" },
+    { id: cockpit },
+  ]);
+  expect(reload()).toEqual(state.model);
+  state.deleteLayer(mesh);
+  state.deleteLayer(cockpit);
+  expect(reload()).toEqual({ parts: [], nodes: [], faces: [], panels: [] });
+  expect(new ShipCadModelState(() => {}, [], reload()).model).toEqual(
+    state.model,
+  );
+});

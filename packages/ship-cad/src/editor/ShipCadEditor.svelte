@@ -1,9 +1,11 @@
 <script lang="ts">
 import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
+import CommandBar from "@void-drift/design-system/CommandBar.svelte";
 import type { CockpitId } from "@void-drift/design-system/cockpits";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import SideSheetDock from "@void-drift/design-system/SideSheetDock.svelte";
+import SideSheetList from "@void-drift/design-system/SideSheetList.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import Toolbar from "@void-drift/design-system/Toolbar.svelte";
@@ -21,7 +23,7 @@ import {
 import { faceCentroid } from "../lib/body";
 import { getCockpit } from "../lib/cockpit-catalog";
 import { colormaps } from "../lib/colormaps";
-import { canMove, type MeshMove } from "../lib/mesh-order";
+import { canMove } from "../lib/mesh-order";
 import { projectMeshStamp } from "../lib/mesh-stamp-projection";
 import { captureMeshBaseline, type MeshBaseline } from "../lib/mesh-transform";
 import { fillGroups, meshesOf, resolveFaces } from "../lib/model";
@@ -38,6 +40,7 @@ import {
   MESH_SCALE_STEP,
   MIRROR_X_MIN,
   type Model,
+  NAME_MAX,
   type NodeAxis,
   X_MAX,
   X_MIN,
@@ -935,41 +938,68 @@ const cockpitOptions = $derived(
     max: 64,
   })),
 );
-function chooseRemoveCockpit() {
-  if (!canEditCockpits) return;
-  const removed = new Set(selectedMeshIds);
-  const at = model.parts.findIndex((part) => part.id === lastActiveMeshId);
-  const next =
-    model.parts.slice(at + 1).find((part) => !removed.has(part.id)) ??
-    model.parts
-      .slice(0, at)
-      .reverse()
-      .find((part) => !removed.has(part.id));
-  modelState.removeCockpits(selectedMeshIds);
+function deleteSelectedLayer() {
+  if (selectedMeshIds.length !== 1) return;
+  const [id] = selectedMeshIds;
+  const at = model.parts.findIndex((part) => part.id === id);
+  const next = model.parts[at + 1] ?? model.parts[at - 1];
+  modelState.deleteLayer(id);
   lastMeshId = next?.id ?? "";
-  if (activeLayerId && removed.has(activeLayerId)) switchLayer(openingLayer());
-  void revealLayerPosition();
+  if (activeLayerId === id) switchLayer(openingLayer(), false);
 }
-const canRaise = $derived(canMove(model, selectedMeshIds, "raise"));
-const canLower = $derived(canMove(model, selectedMeshIds, "lower"));
-function chooseAddMesh() {
-  const id = modelState.addMesh(selectedMeshIds);
-  selectMesh(id);
-}
-function chooseMove(move: MeshMove) {
-  if (canMove(model, selectedMeshIds, move))
-    modelState.moveMeshes(selectedMeshIds, move);
-}
+const layerCommands = $derived([
+  {
+    id: "add-mesh",
+    label: "Add mesh",
+    available: true,
+    onActivate: () => selectMesh(modelState.addMesh(selectedMeshIds)),
+  },
+  {
+    id: "add-cockpit",
+    label: "Add cockpit",
+    available: true,
+    onActivate: () => selectMesh(modelState.addCockpit(selectedMeshIds)),
+  },
+  {
+    id: "raise",
+    label: "Raise",
+    available: canMove(model, selectedMeshIds, "raise"),
+    onActivate: () => modelState.moveMeshes(selectedMeshIds, "raise"),
+  },
+  {
+    id: "lower",
+    label: "Lower",
+    available: canMove(model, selectedMeshIds, "lower"),
+    onActivate: () => modelState.moveMeshes(selectedMeshIds, "lower"),
+  },
+  {
+    id: "delete",
+    label: "Delete layer",
+    available: selectedMeshIds.length === 1,
+    onActivate: deleteSelectedLayer,
+  },
+]);
 function selectMesh(id: string) {
   selection.replace([meshRef(id)]);
   lastMeshId = id;
   switchLayer(id);
 }
-// The layer list: one row per mesh and cockpit, topmost first. It shares the
-// Mesh stage selector's keyboard position and the shared selection.
+const editorId = $props.id();
+const optionsHeadingId = `${editorId}-options-heading`;
+const layers = $derived(
+  model.parts
+    .map((part, index) => ({
+      id: part.id,
+      label: layerLabels[index],
+      trailing: part.id === activeLayerId ? "Editing" : undefined,
+      editable: true,
+      editableName: part.name,
+      disabled: coloring && part.kind === "cockpit",
+    }))
+    .reverse(),
+);
+// Color shares its list's keyboard position, selection and hover with the stage.
 let layerList = $state<HTMLElement>();
-let renamingId = $state<string | null>(null);
-const layers = $derived([...model.parts].reverse());
 const layerId = (id: string) => `layer-row-${domId(id)}`;
 const layerEditingId = (id: string) => `layer-editing-${domId(id)}`;
 async function revealLayerPosition() {
@@ -991,7 +1021,7 @@ async function revealLayerPosition() {
     pane.scrollTop += rowBox.bottom - paneBox.bottom;
 }
 function clickLayer(event: MouseEvent, id: string) {
-  if (coloring && !selectableLayers.some((part) => part.id === id)) return;
+  if (!selectableLayers.some((part) => part.id === id)) return;
   if (event.shiftKey) {
     selection.toggle([meshRef(id)]);
     if (selection.isSelected(meshRef(id))) {
@@ -1002,7 +1032,7 @@ function clickLayer(event: MouseEvent, id: string) {
   layerList?.focus();
 }
 function hoverLayer(id: string | null) {
-  if (id && (!coloring || selectableLayers.some((part) => part.id === id)))
+  if (id && selectableLayers.some((part) => part.id === id))
     selection.setHover(meshRef(id));
   else selection.clearHover();
 }
@@ -1015,11 +1045,6 @@ function layerKey(event: KeyboardEvent) {
     event.shiftKey
   )
     return;
-  if (!coloring && (event.key === "Delete" || event.key === "Backspace")) {
-    chooseRemoveCockpit();
-    event.preventDefault();
-    return;
-  }
   const at = selectableLayers.findIndex((part) => part.id === lastActiveMeshId);
   const last = selectableLayers.length - 1;
   // Rows run topmost first, so ArrowUp goes later in the model's order.
@@ -1033,44 +1058,11 @@ function layerKey(event: KeyboardEvent) {
           : event.key === "End"
             ? 0
             : null;
-  if (!coloring && event.key === "Enter" && lastActiveMeshId)
-    startRename(lastActiveMeshId);
-  else if (target === null || !selectableLayers[target]) return;
-  else {
-    selectMesh(selectableLayers[target].id);
-    void revealLayerPosition();
-  }
+  if (target === null || !selectableLayers[target]) return;
+  selectMesh(selectableLayers[target].id);
+  void revealLayerPosition();
   event.preventDefault();
 }
-// The rename field sits over its row, outside the listbox, so the listbox
-// holds only options. It is placed from the row's own box.
-let renameBox = $state({ top: 0, height: 0 });
-function startRename(id: string) {
-  const row = document.getElementById(layerId(id));
-  if (!row) return;
-  lastMeshId = id;
-  renameBox = { top: row.offsetTop, height: row.offsetHeight };
-  renamingId = id;
-}
-// Enter and Escape hand focus back to the list; a blur leaves it where the
-// user moved it.
-async function endRename(text: string | null, refocus: boolean) {
-  const id = renamingId;
-  if (id === null) return;
-  renamingId = null;
-  if (text !== null) modelState.renamePart(id, text);
-  if (!refocus) return;
-  const generation = designGeneration;
-  await tick();
-  if (generation === designGeneration) layerList?.focus();
-}
-function focusAndSelect(input: HTMLInputElement) {
-  input.focus();
-  input.select();
-}
-$effect(() => {
-  if (selection.mode !== "mesh" || addingFace) renamingId = null;
-});
 function stepMesh(delta: number) {
   const ids = selectableLayers.map((part) => meshRef(part.id));
   if (!ids.length) return;
@@ -1163,7 +1155,6 @@ function openDesign(id: number, incoming: Model) {
   splitAim = null;
   selectedStampId = null;
   stampError = "";
-  renamingId = null;
   coloring = false;
   addingFace = false;
   removingFace = false;
@@ -1806,7 +1797,7 @@ function stageKey(event: KeyboardEvent) {
     else return;
   } else {
     if (!coloring && (event.key === "Delete" || event.key === "Backspace"))
-      chooseRemoveCockpit();
+      deleteSelectedLayer();
     else if (event.key === "Escape") selection.clear();
     else if (!lastActiveMeshId) return;
     else if (event.key === "Enter") selectMesh(lastActiveMeshId);
@@ -2712,6 +2703,7 @@ $effect(() => {
       <div bind:this={toolOptions}>
         {#key coloring}
           <SideSheetSection
+            titleId={optionsHeadingId}
             title={selection.mode === "mesh" &&
             !coloring &&
             !addingFace &&
@@ -2898,50 +2890,42 @@ $effect(() => {
               {/if}
             {:else if selection.mode === "mesh"}
               {#if !coloring}
-                <ActionGroup label="Layers">
-                  <button
-                    type="button"
-                    class="btn btn-normal"
-                    onclick={chooseAddMesh}
-                  >
-                    Add mesh
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-normal"
-                    onclick={() =>
-                      selectMesh(modelState.addCockpit(selectedMeshIds))}
-                  >
-                    Add cockpit
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-normal"
-                    aria-disabled={canRaise ? undefined : "true"}
-                    onclick={() => chooseMove("raise")}
-                  >
-                    Raise
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-normal"
-                    aria-disabled={canLower ? undefined : "true"}
-                    onclick={() => chooseMove("lower")}
-                  >
-                    Lower
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-normal"
-                    aria-disabled={canEditCockpits ? undefined : "true"}
-                    onclick={chooseRemoveCockpit}
-                  >
-                    Remove cockpit
-                  </button>
-                </ActionGroup>
-              {/if}
-              <!-- The list is a single Tab stop; rows are its options. -->
-              <div class="layers-wrap">
+                <CommandBar label="Layer commands" commands={layerCommands}>
+                  {#snippet icon(id)}
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      {#if id === "add-mesh"}
+                        <path d="M1 12 6 3l4 9Z M12 7v6 M9 10h6" />
+                      {:else if id === "add-cockpit"}
+                        <path
+                          d="M1 12V9a5 5 0 0 1 10 0 M1 12h7 M12 8v6 M9 11h6"
+                        />
+                      {:else if id === "raise"}
+                        <path d="M8 13V3 M3 8l5-5 5 5" />
+                      {:else if id === "lower"}
+                        <path d="M8 3v10 M3 8l5 5 5-5" />
+                      {:else}
+                        <path
+                          d="M2 4h12 M6 4V2h4v2 M4 4l1 10h6l1-10 M7 6v6 M9 6v6"
+                        />
+                      {/if}
+                    </svg>
+                  {/snippet}
+                </CommandBar>
+                <SideSheetList
+                  entries={layers}
+                  selectedIds={selectedMeshIds}
+                  entryId={lastActiveMeshId}
+                  labelledby={optionsHeadingId}
+                  onactivate={selectMesh}
+                  onrename={(id, text) => modelState.renamePart(id, text)}
+                  renameMaxLength={NAME_MAX}
+                />
+              {:else}
                 <div
                   class="layers"
                   role="listbox"
@@ -2956,78 +2940,41 @@ $effect(() => {
                   onfocus={revealLayerPosition}
                   onpointerleave={() => hoverLayer(null)}
                 >
-                  {#each layers as part (part.id)}
+                  {#each layers as layer (layer.id)}
                     <!-- Keys belong to the listbox; a row only takes the pointer. -->
                     <!-- svelte-ignore a11y_click_events_have_key_events -->
                     <!-- biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the listbox -->
                     <div
                       class="layer"
-                      id={layerId(part.id)}
+                      id={layerId(layer.id)}
                       role="option"
                       tabindex="-1"
-                      aria-selected={selection.isSelected(meshRef(part.id))}
-                      aria-disabled={coloring && part.kind === "cockpit"
-                        ? "true"
+                      aria-selected={selection.isSelected(meshRef(layer.id))}
+                      aria-disabled={layer.disabled || undefined}
+                      class:unavailable={layer.disabled}
+                      aria-label={layer.label}
+                      aria-describedby={layer.trailing
+                        ? layerEditingId(layer.id)
                         : undefined}
-                      class:unavailable={coloring && part.kind === "cockpit"}
-                      aria-label={layerLabels[
-                        model.parts.findIndex((item) => item.id === part.id)
-                      ]}
-                      aria-describedby={part.id === activeLayerId
-                        ? layerEditingId(part.id)
-                        : undefined}
-                      class:selected={selection.isSelected(meshRef(part.id))}
-                      class:hovered={selection.isHover(meshRef(part.id))}
-                      class:active={part.id === lastActiveMeshId}
+                      class:selected={selection.isSelected(meshRef(layer.id))}
+                      class:hovered={selection.isHover(meshRef(layer.id))}
+                      class:active={layer.id === lastActiveMeshId}
                       onpointerdown={(event) => {
-                        if (coloring && part.kind === "cockpit")
-                          event.preventDefault();
+                        if (layer.disabled) event.preventDefault();
                       }}
-                      onclick={(event) => clickLayer(event, part.id)}
-                      ondblclick={() => {
-                        if (!coloring) startRename(part.id);
-                      }}
-                      onpointerenter={() => hoverLayer(part.id)}
+                      onclick={(event) => clickLayer(event, layer.id)}
+                      onpointerenter={() => hoverLayer(layer.id)}
                     >
-                      <span
-                        >{layerLabels[
-                          model.parts.findIndex((item) => item.id === part.id)
-                        ]}</span
-                      >
-                      {#if part.id === activeLayerId}
-                        <span id={layerEditingId(part.id)} class="editing"
-                          >Editing</span
+                      <span>{layer.label}</span>
+                      {#if layer.trailing}
+                        <span id={layerEditingId(layer.id)} class="editing"
+                          >{layer.trailing}</span
                         >
                       {/if}
                     </div>
                   {/each}
                 </div>
-                {#if renamingId}
-                  <input
-                    class="rename"
-                    type="text"
-                    maxlength="32"
-                    aria-label="Name"
-                    style:top="{renameBox.top}px"
-                    style:height="{renameBox.height}px"
-                    value={model.parts.find((part) => part.id === renamingId)
-                      ?.name}
-                    {@attach focusAndSelect}
-                    onkeydown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        endRename(event.currentTarget.value, true);
-                      } else if (event.key === "Escape") {
-                        event.preventDefault();
-                        endRename(null, true);
-                      }
-                      event.stopPropagation();
-                    }}
-                    onblur={(event) =>
-                      endRename(event.currentTarget.value, false)}
-                  >
-                {/if}
-              </div>
+              {/if}
               {#if coloring}
                 <h3>Colormap</h3>
                 {#if selectedColorMeshes.length && !selectedColorLabel}
@@ -3522,10 +3469,6 @@ $effect(() => {
   stroke: var(--color-text);
   stroke-width: 2px;
 }
-.layers-wrap {
-  position: relative;
-  margin: var(--spacing-sm) 0 0;
-}
 .layers {
   margin: 0;
   padding: 0;
@@ -3560,20 +3503,6 @@ $effect(() => {
 .layers:focus-visible .layer.active {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
   outline-offset: -2px;
-}
-.rename {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  box-sizing: border-box;
-  font: inherit;
-  color: var(--color-text);
-  background: var(--color-void);
-  border: 1px solid var(--color-border);
-  padding: 0 var(--spacing-xs);
-}
-.rename:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus-ring);
 }
 .option {
   display: contents;

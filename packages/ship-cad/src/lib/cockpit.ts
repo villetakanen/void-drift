@@ -165,11 +165,3 @@ export function moveCockpit(
 ): Model {
   return setCockpitAxis(setCockpitAxis(model, [id], "x", x), [id], "y", y);
 }
-
-export function removeCockpits(model: Model, ids: readonly string[]): Model {
-  const chosen = new Set(ids);
-  const parts = model.parts.filter(
-    (part) => part.kind !== "cockpit" || !chosen.has(part.id),
-  );
-  return parts.length === model.parts.length ? model : { ...model, parts };
-}

@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-astra
-  at: "2026-12-11T15:50:29Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-12T15:35:10Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-11T16:01:31Z"
+    at: "2026-12-12T16:33:53Z"
 ---
 
 # Editor
@@ -30,7 +30,7 @@ When [Designs](../designs/spec.md) activates a new or existing design, the edito
 
 ### Active editing layer
 
-The active editing layer is one mesh or placed cockpit, identified by its stable [part ID](../model/spec.md#constraints), or none if the model has no parts. On open, reload or removal of the active cockpit, activate the first mesh in model order (`Hull` in the seed), even if it is empty; if there is no mesh, activate the first cockpit. The active layer is workspace state, not part of the autosaved model or the [SVG master](../export/spec.md).
+The active editing layer is one mesh or placed cockpit, identified by its stable [part ID](../model/spec.md#constraints), or none if the model has no parts. On open, reload or deletion of the active layer, activate the first mesh in model order (`Hull` in the seed), even if it is empty; if there is no mesh, activate the first cockpit. The active layer is workspace state, not part of the autosaved model or the [SVG master](../export/spec.md).
 
 [Layer selection](mesh-selection/spec.md#blueprint) sets the editing target in Select Layer and [Color](color/spec.md#select-meshes). Renaming, reordering and switching or reactivating tools do not change the active layer.
 

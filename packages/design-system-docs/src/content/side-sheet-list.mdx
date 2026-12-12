@@ -1,6 +1,6 @@
 ---
 title: "Side sheet list"
-purpose: "Browse rows and report an activation while the host controls selection."
+purpose: "Browse, activate and rename rows while the host controls selection and labels."
 source: production
 order: 26
 defines:
@@ -16,7 +16,9 @@ import TokenTable from "../components/TokenTable.astro";
 
 # Side sheet list
 
-Activate Canopy to see its reported ID while Hull stays selected, then choose **Apply selection** to move the marker. Choose **Select ready** to mark both available layers.
+Activate **2. Canopy** to report its ID, then choose **Apply selection** to move the marker. **Select ready** marks both available layers.
+
+Click the pencil on **2. Canopy**, or focus the row and press F2. The field selects just the name. Type a new name and press Enter to see the numbered label update.
 
 <ComponentFrame fit>
   <LabSideSheetList client:load />
@@ -26,15 +28,19 @@ Activate Canopy to see its reported ID while Hull stays selected, then choose **
 
 <Code code={exampleSource.trim()} lang="svelte" />
 
-## Inputs and activation
+## Inputs and callbacks
 
 | Input | Behaviour |
 | --- | --- |
 | `entries` | Ordered rows with a stable, unique string `id` and visible `label`. Optional `trailing` text appears beside the label. Set `disabled: true` to make a row unavailable. |
+| `entries[].editable` | Set to `true` to show a rename pencil when an available row has pointer hover or keyboard focus. |
+| `entries[].editableName` | Text selected when the field opens. Defaults to the visible label. Supply the stored name if the label includes a prefix or suffix. |
 | `labelledby` | ID of the visible section heading. Pass the same ID to the [section’s](/lab/ds/side-sheet) `titleId`. |
 | `selectedIds` | String array of IDs to mark. Supply an empty array, one ID or several IDs. |
 | `entryId` | Optional ID of the preferred row for the next Tab entry. |
-| `onactivate(id)` | Clicking an available row or pressing Enter on it reports its ID once. The host updates `selectedIds` to change the markers. |
+| `onactivate(id)` | Clicking an available row's label or pressing Enter on the row reports its ID once. The host updates `selectedIds` to change the markers. |
+| `renameMaxLength` | Optional maximum length for text entered in the rename field. |
+| `onrename(id, text)` | Receives the stable ID and proposed text on submit. The host validates the name and supplies the updated label. |
 
 ## Keyboard and focus
 
@@ -42,6 +48,10 @@ Activate Canopy to see its reported ID while Hull stays selected, then choose **
 | --- | --- |
 | Tab into the list | Heading actions have their own tab stops. The list has one stop, using the first available match in order of entry ID, last focused row, first selected row, then first row. |
 | ArrowUp or ArrowDown | Move to the previous or next available row, stopping at either end. Selection stays in place. |
+| Click the pencil or press F2 on an editable row | Open one focused field with its text selected. The pencil adds no browsing Tab stop. Trailing text and selection marks stay visible. |
+| Enter or Escape in the field | Enter submits once. Escape cancels. Both return focus to the edited row without activating it. |
+| Tab or Shift+Tab in the field | Submit once and move to the next or previous Tab destination. |
+| Click another available row's label while editing | Leaving the field submits once. The clicked row receives focus and reports its own activation once. |
 | Update rows or inputs | Focus stays on its row across renders and changes to selection or entry ID. If that row disappears or becomes unavailable, focus moves to the first available selected row, then the first available row. Updates preserve focus outside the list. A list with no available rows has no tab stop. |
 
 ## Consumed tokens
@@ -52,7 +62,8 @@ Activate Canopy to see its reported ID while Hull stays selected, then choose **
   { token: "--font-size-label", value: "0.875rem", description: "Row label size." },
   { token: "--font-size-caption", value: "0.75rem", description: "Trailing text size." },
   { token: "--color-text", value: "lch(99.7% 7.45 104.72)", description: "Available row label." },
-  { token: "--color-text-muted", value: "lch(56.7% 0 0)", description: "Trailing text and unavailable row label." },
+  { token: "--color-text-muted", value: "lch(56.7% 0 0)", description: "Trailing text, unavailable row label and rename field border." },
+  { token: "--color-void", value: "lch(1.57% 4.76 285.25)", description: "Rename field background." },
   { token: "--color-surface-hover", value: "lch(100% 0 0 / 0.051)", description: "Overlay on the row under the pointer." },
   { token: "--color-selected", value: "var(--color-brand)", description: "Selected row fill and edge accent." },
   { token: "--state-selected-indicator-width", value: "var(--spacing-xs)", description: "Width of the selection accent." },

@@ -32,6 +32,7 @@ function mountList(
   });
   const state = fromStore(store);
   const onactivate = vi.fn<(id: string) => void>();
+  const onrename = vi.fn<(id: string, text: string) => void>();
   const target = host.querySelector("div");
   assert(target);
   const component = mount(SideSheetList, {
@@ -48,6 +49,7 @@ function mountList(
         return state.current.entryId;
       },
       onactivate,
+      onrename: initial.entries ? onrename : undefined,
     },
   });
   flushSync();
@@ -61,6 +63,7 @@ function mountList(
   return {
     destroy,
     onactivate,
+    onrename,
     row: (name: string) => list.getByRole("option", { name, exact: true }),
     update(inputs: Partial<Inputs>) {
       flushSync(() => store.update((previous) => ({ ...previous, ...inputs })));
@@ -70,6 +73,97 @@ function mountList(
 
 const key = (name: string) => userEvent.keyboard(`{${name}}`);
 const button = (name: string) => page.getByRole("button", { name });
+
+function mountRenameList(context: TestContext, selectedIds = ["a"]) {
+  return mountList(context, {
+    selectedIds,
+    entryId: "b",
+    entries: [
+      entries[0],
+      { ...entries[1], editable: true },
+      {
+        ...entries[2],
+        label: "2. Bravo",
+        editable: true,
+        editableName: "Bravo",
+      },
+      { ...entries[3], editable: true },
+    ],
+  });
+}
+
+test("F2 edits the name and Enter reports the stable ID once", async (context) => {
+  const { row, onrename, onactivate } = mountRenameList(context);
+  const bravo = row("2. Bravo");
+  await button("Add").click();
+  await key("Tab");
+  await expect.element(bravo).toHaveFocus();
+  await expect.element(button("Rename 2. Bravo")).toBeVisible();
+  await key("F2");
+  const field = page.getByRole("textbox", { name: "Rename 2. Bravo" });
+  await expect.element(field).toHaveFocus();
+  const input = field.element() as HTMLInputElement;
+  expect([input.value, input.selectionStart, input.selectionEnd]).toEqual([
+    "Bravo",
+    0,
+    5,
+  ]);
+  await expect.element(page.getByText("Ready")).toBeVisible();
+  await userEvent.keyboard("  Hull  {Enter}");
+  expect(onrename.mock.calls).toEqual([["b", "  Hull  "]]);
+  expect(onactivate).not.toHaveBeenCalled();
+  await expect.element(bravo).toHaveFocus();
+  await expect.element(bravo).toHaveAttribute("aria-selected", "false");
+  await expect.element(row("Alpha")).toHaveAttribute("aria-selected", "true");
+  await key("Tab");
+  await expect.element(button("Close")).toHaveFocus();
+});
+
+test("Clicking the pencil edits a selected row and Escape restores its label", async (context) => {
+  const { row, onrename, onactivate } = mountRenameList(context, ["b", "c"]);
+  const charlie = row("Charlie");
+  await charlie.hover();
+  await button("Rename Charlie").click();
+  const field = page.getByRole("textbox", { name: "Rename Charlie" });
+  await expect.element(field).toHaveFocus();
+  await expect.element(field).toHaveValue("Charlie");
+  await expect.element(charlie).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("Fin{Escape}");
+  await expect.element(charlie).toHaveFocus();
+  await expect.element(charlie.getByText("Charlie")).toBeVisible();
+  expect(onrename).not.toHaveBeenCalled();
+  expect(onactivate).not.toHaveBeenCalled();
+});
+
+test.for([
+  ["{Tab}", "Close"],
+  ["{Shift>}{Tab}{/Shift}", "Add"],
+])("%s submits once and moves to %s", async ([keys, destination], context) => {
+  const { onrename, onactivate } = mountRenameList(context);
+  await button("Add").click();
+  await key("Tab");
+  await key("F2");
+  await userEvent.keyboard(`Hull${keys}`);
+  await expect.element(button(destination)).toHaveFocus();
+  expect(onrename.mock.calls).toEqual([["b", "Hull"]]);
+  expect(onactivate).not.toHaveBeenCalled();
+});
+
+test("Clicking another label submits once and activates the clicked row once", async (context) => {
+  const { row, onrename, onactivate } = mountRenameList(context);
+  await button("Add").click();
+  await key("Tab");
+  await key("F2");
+  await userEvent.keyboard("Hull");
+  await row("Alpha").getByText("Alpha").click();
+  await expect.element(row("Alpha")).toHaveFocus();
+  expect(onrename.mock.calls).toEqual([["b", "Hull"]]);
+  expect(onactivate.mock.calls).toEqual([["a"]]);
+  await key("F2");
+  await expect.element(page.getByRole("textbox")).not.toBeInTheDocument();
+  await row("Unavailable").hover();
+  await expect.element(button("Rename Unavailable")).not.toBeInTheDocument();
+});
 
 test("Tab and arrows browse available rows; Enter leaves selection to the host", async (context) => {
   const { row, onactivate, update } = mountList(context);

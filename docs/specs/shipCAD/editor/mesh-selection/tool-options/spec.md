@@ -1,27 +1,21 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-08T09:57:24Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-12T16:23:22Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-08T10:20:30Z"
+    at: "2026-12-12T16:28:55Z"
 ---
 
 # Layers pane
 
 ## Context
 
-Faces of one mesh never overlap in plan, so a ShipCAD ship gets its layers from separate meshes and placed cockpits, each drawn over the ones before it in the [Model](../../../model/spec.md#constraints)'s order. The Layers pane in [Tool options](../../tool-options/spec.md) is the single stack for selecting and arranging layers.
-
-The stage cannot show the whole stack: a mesh covered by another, or one with no faces, has nothing to click. The list gives each mesh and cockpit a row whatever it draws, topmost first as the layers panels of Illustrator and Inkscape do, so the order can be read and any layer selected. Names tell the rows apart; they label and never identify.
-
-A new mesh has no faces, so nothing on the stage can be clicked to select it. Add mesh therefore both selects the mesh it makes and makes it the [active editing layer](../../spec.md#active-editing-layer). The new mesh goes directly above the selection and Raise and Lower move one step at a time, as the layer and arrange commands of Illustrator and Inkscape do.
-
-Designers choose a cockpit master, not just a manufacturer: Aegis has two distinct visors. Designers can resize or shift selected hull meshes as a group without moving or resizing the cockpits placed over them.
+The Layers pane shows every mesh and cockpit in drawing order, including covered layers and empty meshes. Seeing the whole stack makes it possible to choose a layer by name, see what draws above it, and change its position relative to the others.
 
 ## Blueprint
 
-The Layers pane is the only layer-management pane in Tool options and appears while Select Layer is active. It holds command buttons from the Design System's [Actions](../../../../design-system/actions/spec.md) in the order below, followed by the layer list and the Cockpit and Mesh sections. Model owns identities, names, order and mesh validity; the Layers pane owns the commands, the list, renaming, cockpit options and mesh transforms. The commands and controls use the shared [layer selection](../spec.md).
+Select Layer shows one [Command bar](../../../../design-system/toolbar/command-bar/spec.md) above the [Side sheet list](../../../../design-system/side-sheet/list/spec.md) in Options. Name the bar `Layer commands` and supply the following commands in display order. Each uses the current [layer selection](../spec.md), independently of row focus and the active editing layer.
 
 | Command | Available when | Effect |
 | --- | --- | --- |
@@ -29,42 +23,21 @@ The Layers pane is the only layer-management pane in Tool options and appears wh
 | `Add cockpit` | Always. | Adds an `aegis` cockpit with a fresh identity, the master's [default name](../../../model/spec.md#constraints) and centre `x = 0`, `y = 0`. |
 | `Raise` | At least one selected mesh or cockpit has an unselected one after it in the order. | Moves selected meshes and cockpits one step later in the order, so they draw over one more. |
 | `Lower` | At least one selected mesh or cockpit has an unselected one before it in the order. | Moves selected meshes and cockpits one step earlier in the order, so they draw under one more. |
-| `Remove cockpit` | The selection contains at least one layer and no mesh. | Removes all selected cockpits from the model and the selection. |
-
-An unavailable command stays in the pane, shown as unavailable, and choosing it changes nothing. Only Add mesh and Add cockpit replace the layer selection.
+| `Delete layer` | Exactly one mesh or cockpit is selected. | Removes the selected layer, even the last one. Deleting a mesh removes its nodes, faces, panels, locks and stamps. All other layers retain their data and relative order. |
 
 ### Layer list
 
-The layer list has one row for every mesh and cockpit in the model, including meshes without faces. The first row is the last element in the order, which is the topmost drawn, and the last row is the first. Each row shows the layer's editable name. The list is named `Layers` for assistive technology. Accessible option names in both the list and the stage selector use those editable names, distinguish duplicates, and never expose part IDs. Mark the active row `Editing` visibly and to assistive technology, independently of selection, hover and keyboard position. If there is no active layer, no row has the marker. The Design System has no list primitive and no text field primitive; the list and its rename field are native elements styled with Design System tokens.
+The section heading `Layers` names the list. Supply one row per mesh or cockpit, including empty meshes, keyed by stable part ID in reverse model order (topmost first). Supply the active layer's row with visible and accessible trailing text `Editing`, even when it is unselected or another row has focus. With no active layer, omit the marker.
 
-| Input | Effect |
-| --- | --- |
-| Click a row | Replaces the layer selection with that layer and gives the list focus. |
-| Shift-click a row | Toggles that layer in the layer selection and gives the list focus. |
-| Pointer over a row | Sets the shared hover candidate to that mesh or cockpit. Leaving the row clears it. |
-| Double-click a row | Starts renaming it. |
-| `ArrowUp`, `ArrowDown` with the list focused | Replaces the selection with the mesh or cockpit one row above or below the keyboard position, and stops at the first and last rows. |
-| `Home`, `End` with the list focused | Replaces the selection with the first or last row's mesh or cockpit. |
-| `Enter` with the list focused | Starts renaming the row at the keyboard position. |
-| `Delete` or `Backspace` with the list focused and no rename in progress | Runs `Remove cockpit` when available. |
+Assign display labels in model order. Collapse each run of whitespace in a stored name to one space and reserve all resulting names. The first occurrence uses that name. For each duplicate, append a space and a number in parentheses, starting at `(2)` and skipping labels already reserved or assigned. Use the same label as the visible row text, accessible row name and stage option name. Generating labels preserves stored names.
 
-| Rule | Behaviour |
-| --- | --- |
-| One selection | The rows show the shared [Selection](../../../selection/spec.md): each row is unselected, selected, hovered or selected-and-hovered exactly as its mesh or cockpit is on the stage, whichever of the stage, the list and the commands made the change. |
-| One keyboard position | The list and the stage selector share the layer keyboard position. A row click or list key that selects an element moves the position to it, as a stage click does. Deselecting a row leaves the position where it was. The list marks the position's row while the list has focus. |
-| Order | The rows follow the model's order at once, so adding, removing or reordering layers updates the list at once. |
-| Keyboard | The list is one Tab stop after the commands. Its arrow keys follow the rows as shown, so `ArrowUp` there selects the element after the position in the model's order, where the stage selector's `ArrowUp` selects the one before. `Escape` in the list changes nothing unless a rename is open. |
+Supply the shared selected IDs, including every layer in a stage multi-selection. Activating a row by clicking its label or body, or by pressing Enter while browsing, reports its ID. ShipCAD replaces the selection with that layer, makes it active for editing and moves the stage keyboard position to it. Supply the stage keyboard position as the Tab entry row. Up and Down browse rows without changing the model, stage keyboard position, selection or editing target. List hover stays local. The list follows the shared component's focus and activation rules.
 
 ### Renaming
 
-Renaming replaces the row's name with a text field that holds the current name, selected, and has focus.
+In Select Layer, enable [inline rename](../../../../design-system/side-sheet/list/spec.md#inline-rename) on every mesh and cockpit row regardless of selection. The row’s pencil and F2 on the focused row edit the stored name, including its original spacing and without a generated suffix. The shared list handles focus, submission and cancellation. Renaming never activates the row or changes the selection, stage keyboard position or active editing layer.
 
-| Input | Effect |
-| --- | --- |
-| `Enter`, or focus leaving the field | Commits: the mesh or cockpit takes the typed text, trimmed of surrounding whitespace, as its name. Text that is blank after trimming keeps the previous name. |
-| `Escape` | Cancels: the name stays as it was. |
-
-The field accepts at most the 32 characters Model's [Name](../../../model/spec.md#constraints) rule allows. After `Enter` or `Escape` the list has focus again with the keyboard position on that row. Renaming changes only the name: the selection, the order and every identity stay, and a name may repeat another's. [Selection tools](../../../selection/tools/spec.md) skip mode shortcuts while the field has focus.
+Limit input to the 32 characters allowed by the [model](../../../model/spec.md#constraints). On submission, trim the proposed text and update only the name of the layer identified by the submitted row ID. A blank result keeps the previous name. Duplicate stored names are valid. Recompute the list and stage labels using the layer list’s display rules. [Selection tools](../../../selection/tools/spec.md) skip mode shortcuts during text entry.
 
 ### Cockpit options
 
@@ -74,7 +47,7 @@ Use the Design System [Choices](../../../../design-system/choices/spec.md) `Segm
 
 When enabled, check the segment for the shared master ID if all selected cockpits use it. If the IDs differ, show `Mixed` beside the group and leave all segments unchecked and available. When disabled, leave all segments unchecked and disabled, without `Mixed`. Choosing a master updates every selected cockpit. If a cockpit's name equals its previous master's [default name](../../../model/spec.md#constraints), replace it with the new default name; otherwise keep the custom name.
 
-`X` and `Y` are range controls. Each edit sets only its own axis.
+`X` and `Y` are range controls. Each edit changes one axis.
 
 | Control | Centre position | Range (inclusive) | Step | Unit |
 | --- | --- | --- | --- | --- |
@@ -102,11 +75,11 @@ The order is the one order Model keeps for meshes and cockpits together.
 | --- | --- |
 | Where a new layer goes | With no mesh or cockpit selected, the new layer goes last in the order, which is topmost. Otherwise it goes directly after the selected layer that is latest in the order. |
 | After Add mesh or Add cockpit | Replace the selection with the new layer and move the layer keyboard position to it. [Layer selection](../spec.md#blueprint) makes it the active editing layer. A new mesh has no hit area and no frame; the stage shows the [empty mesh marker](../spec.md#blueprint) for it. It is valid under Model's Empty mesh rule. |
-| After Remove cockpit | Move the layer keyboard position to the next remaining layer in model order, or to the previous remaining layer if there is no next one. Clear the position if the model is empty. If the active cockpit was removed, apply the Editor's [opening-layer rule](../../spec.md#active-editing-layer) without selecting the fallback layer. |
+| After Delete layer | Clear selection. Move the stage keyboard position to the deleted layer's next neighbour in model order, or the previous neighbour at the end. Clear the position if the model is empty. Keep a surviving active editing layer. If the active layer was deleted, use the [opening-layer rule](../../spec.md#active-editing-layer) and leave its replacement unselected. Focus stays on the control that invoked deletion. |
 | Raise | Each selected mesh or cockpit moves to directly after the nearest unselected one after it. One with no unselected mesh or cockpit after it stays where it is, so a selected block at the end of the order stays. The selected ones keep their order among themselves, and so do the unselected ones. |
 | Lower | The mirror of Raise: each selected mesh or cockpit moves to directly before the nearest unselected one before it, and a selected block at the start of the order stays. |
 | What a move keeps | Raise and Lower change only the order. The selection, the keyboard position's mesh or cockpit, every identity, every name, every node position, every face and every panel stay as they were. A moved mesh's nodes and faces follow it under Model's [Mesh order](../../../model/spec.md#constraints) rule. |
-| Result | Layer commands, cockpit option edits, mesh transforms and each committed rename change the model at once. Stage drawing, layer selection's topmost hit and keyboard traversal, and the layer list follow it. The [Previews](../../../previews/spec.md), workspace autosave and the [SVG master](../../../export/spec.md) read the same model; each owns what it shows or saves of it. |
+| Result | Layer commands, cockpit option edits, mesh transforms and each committed rename change the model at once. Stage drawing, layer selection's topmost hit and keyboard traversal, and the layer list follow it. The [Previews](../../../previews/spec.md), workspace autosave and the [SVG master](../../../export/spec.md) read the same model. |
 
 ## Scenarios
 
@@ -115,7 +88,7 @@ Feature: Layers pane
 
   Scenario: Add a mesh with nothing selected
     Given Select Layer is active with nothing selected and the order is hull, cockpit
-    Then Add mesh, Add cockpit, Raise, Lower and Remove cockpit are the only commands, in that order above the list
+    Then Add mesh, Add cockpit, Raise, Lower and Delete layer are the only commands, in that order above the list
     And only Add mesh and Add cockpit are available
     When I choose Add mesh
     Then the order is hull, cockpit, new mesh and the new mesh is the first row of the layer list
@@ -168,18 +141,26 @@ Feature: Layers pane
     When I press Home on X and End on Y
     Then the cockpit is centred at `x = -64`, `y = 64`
 
-  Scenario: Remove selected cockpits from the Layers list
-    Given Select Layer is active and the model order is hull, bow cockpit, aft cockpit, fin
-    And both cockpits are selected with the aft cockpit active and at the keyboard position
-    When I press Backspace with the Layers list focused and no rename open
-    Then both cockpits disappear and nothing is selected
-    And the keyboard position is on the fin and the hull is marked Editing
+  Scenario: Delete a selected mesh while another layer is active
+    Given the stage order is Hull, fin, cockpit and only the fin is selected
+    And the cockpit remains active after I Shift-added and Shift-removed it on the stage
+    When I choose Delete layer
+    Then the fin and its geometry disappear and the selection is empty
+    And the order is Hull, cockpit with the cockpit marked Editing and at the stage keyboard position
+    And Delete layer retains focus and becomes unavailable
 
-  Scenario: Block cockpit removal and editing in a mixed selection
-    Given Select Layer is active with a mesh and a cockpit selected
-    When I press Delete with the Layers list focused
-    Then both layers remain and both stay selected
-    And Remove cockpit, Cockpit options and Mesh controls are visible but disabled
+  Scenario: Keep a stage multi-selection in the pane
+    Given I have selected a mesh and Shift-added a cockpit on the stage
+    And the cockpit row has focus above the mesh row
+    When I browse to a different row with ArrowDown
+    Then both layers stay selected and only the cockpit shows Editing
+    And Delete layer, Cockpit options and Mesh controls are unavailable
+
+  Scenario: Delete the final mesh
+    Given only Hull remains and it is selected
+    When I choose Delete layer
+    Then the model and list are empty, the stage shows No active layer and the list has no Tab stop
+    And only Add mesh and Add cockpit are available
 
   Scenario: Enable transforms for a mesh selection with nodes
     Given Select Layer is active with nothing selected
@@ -297,30 +278,14 @@ Feature: Layers pane
     When I choose Select Layer on the rail
     Then the layer list is below the commands and its rows read LHI cockpit, Mesh 2, Hull from the top
 
-  Scenario: Select from the layer list
-    Given Select Layer is active with nothing selected and the order is hull, fin, cockpit
-    When I click the fin's row
-    Then only the fin is selected, its row shows selected and Editing, and the stage frames the fin
-    And the list has focus with the keyboard position on the fin
-    When I Shift-click the hull's row
-    Then the fin and the hull are both selected and each has its own frame on the stage
-    And only the hull is marked Editing and the keyboard position moves to the hull
-    When I Shift-click the hull's row
-    Then only the fin is selected, and the hull keeps the Editing marker and keyboard position
-    When I click the cockpit's row
-    Then only the cockpit is selected and marked Editing
-    And the list keeps focus with the keyboard position on the cockpit
-
-  Scenario: Keep the list and the stage in step
-    Given Select Layer is active with nothing selected and the order is hull, fin, cockpit
-    When I click the cockpit on the stage
-    Then the cockpit's row shows selected and no other row does
-    When I move the pointer over the hull on the stage
-    Then the hull's row shows hovered
-    When I move the pointer over the fin's row
-    Then the stage shows the fin hovered and the cockpit still selected
-    When I move the pointer off the list
-    Then nothing is hovered
+  Scenario: Browse before selecting from the list
+    Given only the fin is selected and its row has focus below the cockpit
+    When I press ArrowUp
+    Then the cockpit row has focus and only the fin shows selection and Editing
+    When I press Enter
+    Then only the cockpit is selected, its row shows Editing and the stage frames it
+    When I click the fin row
+    Then only the fin is selected and marked Editing
 
   Scenario: Select a mesh the stage cannot reach
     Given Select Layer is active and the hull's drawn shape lies wholly under the plate
@@ -328,11 +293,9 @@ Feature: Layers pane
     Then only the hull is selected and marked Editing, and the stage frames it under the plate
 
   Scenario: Select an empty mesh by keyboard
-    Given Select Layer is active with Hull marked Editing and the Layers list focused
-    And an empty fin mesh is the first row
-    When I press Home
-    Then the fin is marked Editing and is the only selected layer
-    And the list keeps focus with the keyboard position on the fin
+    Given Hull is selected and its row has focus below an empty fin mesh
+    When I press ArrowUp and Enter
+    Then only the fin is selected and marked Editing and the stage shows its empty mesh marker
 
   Scenario: Reorder the rows with Raise
     Given Select Layer is active and the rows read cockpit, fin, hull from the top
@@ -340,17 +303,13 @@ Feature: Layers pane
     When I choose Raise
     Then the rows read cockpit, hull, fin from the top and the hull's row still shows selected
 
-  Scenario: Move through the rows with the keyboard
-    Given Select Layer is active and the rows read cockpit, fin, hull from the top
-    And I have just clicked the fin's row
-    When I press ArrowUp
-    Then only the cockpit is selected and marked Editing, and the list keeps focus
-    When I press ArrowUp again
-    Then only the cockpit is selected
-    When I press End
-    Then only the hull is selected
-    When I press Escape
-    Then only the hull is selected
+  Scenario: Rename an unselected layer after browsing to it
+    Given Select Layer is active and only Hull is selected and marked Editing
+    When I browse to Fin and press F2
+    Then the field in that row contains Fin with the name selected
+    When I type Port fin and press Enter
+    Then the list row and stage option both read Port fin
+    And only Hull is selected and marked Editing, and Port fin has keyboard focus in the list
 
   Scenario: Name a new mesh
     Given the model holds meshes named Hull, Mesh 2 and Mesh 4
@@ -361,10 +320,10 @@ Feature: Layers pane
 
   Scenario: Rename a mesh
     Given Select Layer is active and a mesh is named Mesh 2
-    When I double-click its row
-    Then the row holds a text field with Mesh 2 selected in it
+    When I select its row and click its pencil
+    Then the row shows a text field with Mesh 2 selected in it
     When I type Port fin and press Enter
-    Then the row reads Port fin and the list has focus
+    Then the Port fin row has keyboard focus
     And the mesh has the identity, the place in the order and the selected state it had before
     And its row is still marked Editing and the stage status now shows Port fin
     When the workspace autosaves and I reload ShipCAD in the same browser
@@ -372,15 +331,15 @@ Feature: Layers pane
 
   Scenario: Rename from the keyboard without leaving the tool
     Given Select Layer is active and I have just clicked the row of a cockpit named LHI cockpit
-    When I press Enter, type `  Nose glass  ` and press Enter
+    When I press F2, type `  Nose glass  ` and press Enter
     Then the cockpit is named `Nose glass` without the surrounding spaces
-    When I press Enter, type S and M and click another row
+    When I press F2, type S and M and click another row
     Then the cockpit is named SM and Select Layer is still active
 
   Scenario: Cancel a rename
     Given Select Layer is active and I am renaming a mesh named Hull with Keel typed in the field
     When I press Escape
-    Then the mesh is still named Hull, the list has focus and the layer selection is as it was
+    Then the Hull row has keyboard focus, and the layer selection is as it was
 
   Scenario: Reject a blank name
     Given Select Layer is active and I am renaming a mesh named Hull
@@ -392,11 +351,11 @@ Feature: Layers pane
     When I type 40 characters and press Enter
     Then the mesh's name is the first 32 of them
 
-  Scenario: Give two layers the same name
-    Given Select Layer is active and the model holds meshes named Hull and Mesh 2
-    When I rename Mesh 2 to Hull
-    Then both rows show the editable name Hull
-    And both the stage selector and the list distinguish the two Hull options for assistive technology without using IDs
-    When I select each Hull row in turn
-    Then only its mesh is selected and marked Editing, and the stage status uses its distinguishing option label
+  Scenario: Distinguish duplicate names when a numbered name is already in use
+    Given the meshes in model order are named Hull, Fin and Hull (2)
+    When I rename Fin to Hull
+    Then the row labels from the top are Hull (2), Hull (3) and Hull
+    And each visible label names the same mesh in the accessible list and the stage selector
+    When I select Hull (3) and click its pencil
+    Then only that mesh is selected and marked Editing, the stage status uses Hull (3) and the rename field contains Hull
 ```

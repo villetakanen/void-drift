@@ -11,6 +11,24 @@ import {
 
 export type MeshMove = "raise" | "lower";
 
+export function deleteLayer(model: Model, id: string): Model {
+  const layer = model.parts.find((part) => part.id === id);
+  if (!layer) return model;
+  const parts = model.parts.filter((part) => part.id !== id);
+  if (layer.kind === "cockpit") return { ...model, parts };
+
+  const faces = model.faces.filter((face) => face.mesh !== id);
+  const survivingFaces = new Set(faces.map((face) => face.id));
+  // Every face in a panel belongs to the same mesh.
+  return {
+    ...model,
+    parts,
+    faces,
+    nodes: model.nodes.filter((node) => node.mesh !== id),
+    panels: model.panels.filter((panel) => survivingFaces.has(panel.faces[0])),
+  };
+}
+
 // Puts items into the order of their meshes, keeping the order inside each
 // mesh's run.
 function followMeshOrder<T extends { mesh: string }>(

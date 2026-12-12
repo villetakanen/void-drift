@@ -12,7 +12,6 @@ import {
   cockpitShapes,
   hitCockpit,
   moveCockpit,
-  removeCockpits,
   setCockpitAxis,
   setCockpitType,
 } from "./cockpit";
@@ -183,12 +182,6 @@ describe("cockpit model edits", () => {
     expect(() => setCockpitAxis(model, ["a"], "x", NaN)).toThrow();
     expect(() => moveCockpit(model, "a", 0, Infinity)).toThrow();
     expect(modelSchema.safeParse(moved).success).toBe(true);
-  });
-  it("removes only named cockpits", () => {
-    const model = addCockpit(addCockpit(seed, [], "a"), [], "b");
-    const next = removeCockpits(model, ["a", "body", "missing"]);
-    expect(next.parts.map((p) => p.id)).toEqual(["body", "fin", "b"]);
-    expect(removeCockpits(next, ["body"])).toBe(next);
   });
   it("restores finite off-range positions but rejects legacy ship drafts", () => {
     const model = addCockpit(seed, [], "a");

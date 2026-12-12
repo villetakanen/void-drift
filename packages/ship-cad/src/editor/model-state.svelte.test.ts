@@ -1,9 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
+import { seedModel } from "../lib/body";
 import { captureMeshBaseline } from "../lib/mesh-transform";
+import { resolveFaces } from "../lib/model";
 import { createSelectionState } from "../lib/selection";
+import { hitTestElement } from "../lib/selection-model";
 import { listSplitEdges } from "../lib/split-edge";
+import { toSvgMaster } from "../lib/svg-master";
+import { TINY_PNG } from "../lib/test-png";
 import { ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection } from "./selection-state.svelte";
+import { stageGeometry } from "./stage-geometry";
 
 describe("Colormap commits", () => {
   it("changes selected meshes including empty ones, skips cockpits and no-ops", () => {
@@ -85,12 +91,74 @@ describe("Cockpit model commits", () => {
       x: -2,
       y: 50,
     });
-    state.removeCockpits([id]);
+    state.deleteLayer(id);
     expect(state.model.parts.some((part) => part.id === id)).toBe(false);
-    state.removeCockpits([id]);
+    state.deleteLayer(id);
     expect(changed).toHaveBeenCalledTimes(5);
     expect(saved).toHaveBeenCalledTimes(5);
   });
+});
+
+it("deletes one mesh with its geometry and artwork before saving", () => {
+  function detailedMesh(id: string) {
+    const state = new ShipCadModelState(() => {}, [], seedModel(14, id));
+    expect(state.splitEdge(listSplitEdges(state.model)[0], 0.5).ok).toBe(true);
+    state.addMeshStamp(id, {
+      name: "Insignia",
+      dataUrl: TINY_PNG,
+      x: 0,
+      y: 0,
+      width: 4,
+      height: 4,
+      rotation: 0,
+    });
+    return state;
+  }
+  const kept = detailedMesh("fin");
+  const removed = detailedMesh("hull").model;
+  const cockpit = kept.addCockpit([]);
+  kept.moveCockpit(cockpit, 40, 40);
+  const before = kept.model;
+  const model = {
+    parts: [before.parts[0], ...removed.parts, before.parts[1]],
+    nodes: [...before.nodes, ...removed.nodes],
+    faces: [...before.faces, ...removed.faces],
+    panels: [...before.panels, ...removed.panels],
+  };
+  const saved = vi.fn(() => {
+    expect(selection.current).toEqual([]);
+    expect(selection.hover).toBeNull();
+    expect(selection.of("node")).toEqual([]);
+    expect(selection.of("surface")).toEqual([]);
+  });
+  const state = new ShipCadModelState(
+    () => selection.revalidate(),
+    [],
+    model,
+    saved,
+  );
+  const selection: ShipCadSelection = new ShipCadSelection(
+    () => state.model,
+    createSelectionState("node"),
+  );
+  selection.replace([{ kind: "node", id: removed.nodes[0].id }]);
+  selection.setMode("surface");
+  selection.replace([{ kind: "surface", id: removed.faces[0].id }]);
+  selection.setMode("mesh");
+  selection.replace([{ kind: "mesh", id: "hull" }]);
+  selection.setHover({ kind: "mesh", id: "hull" });
+  const point = { x: 0, y: 0 };
+  expect(hitTestElement(model, point, "mesh", 0)?.id).toBe("hull");
+  state.deleteLayer("hull");
+  expect(saved).toHaveBeenCalledOnce();
+  expect(state.model).toEqual(before);
+  expect(hitTestElement(state.model, point, "mesh", 0)?.id).toBe("fin");
+  expect(
+    stageGeometry(state.model, resolveFaces(state.model)).map(
+      (item) => item.id,
+    ),
+  ).toEqual(["fin", cockpit]);
+  expect(toSvgMaster(state.model)).toBe(toSvgMaster(before));
 });
 
 describe("Split Edge model commit", () => {
