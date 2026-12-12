@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T08:23:30Z"
+  by: "openai-codex/gpt-6"
+  at: "2026-12-12T18:38:32+00:00"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T14:08:23Z"
+    at: "2026-12-12T18:40:03Z"
 ---
 
 # Parts
@@ -61,7 +61,7 @@ The plasma rifle’s white-blue receiver is centred on its slot at the accepted 
 
 Defence weapons draw before guns, then slot order decides. Each weapon debit uses the energy left by earlier loads and must leave at least 10 energy on the firing ship, regardless of capacity, for players and opponents alike. Exactly 10 is allowed. An unfunded shot or launch spends nothing and starts no cooldown or reload. Life support, engines (including Fission ignition) and stabilizers keep their own energy rules.
 
-The player’s energy emergency is active only if at least one functional mount is fitted and none can fund its next debit while keeping the reserve. Check each mount against the same current balance without spending energy. Use the full shot cost for a light ion cannon, ion point defence turret or laser, and the full launch cost for a [Drone Launcher](../drone-launcher/spec.md). For a [plasma rifle](../plasma-rifle/spec.md#automatic-charge-cycle), check the full release cost only while it is in the charging phase at full charge; otherwise any positive energy above the reserve can fund charge. Disabled rail guns do not count. Targets, cooldown and other readiness, Auto/Off and entry lock do not affect the funding check.
+The player’s energy emergency is active only if at least one functional mount is fitted and none can fund its next debit while keeping the reserve. Check each mount against the same current balance without spending energy. Use the full shot cost for a light ion cannon, ion point defence turret or laser, and the full launch cost for a [Drone Launcher](../drone-launcher/spec.md). For a [plasma rifle](../plasma-rifle/spec.md#automatic-charge-cycle), check the full release cost only while it is in the charging phase at full charge; otherwise any positive energy above the reserve can fund charge. Disabled rail guns do not count. Targets, cooldown, other readiness and the Auto/Off choice do not affect the funding check.
 
 ## Scenarios
 
@@ -118,7 +118,6 @@ Feature: Parts
       | no valid target         |
       | the cannon cooling down |
       | weapons Off in Practice |
-      | the arena entry lock    |
 
   Scenario Outline: No functional mounts means no weapon energy emergency
     Given a player ship with <fitting>

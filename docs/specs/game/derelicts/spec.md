@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-25T08:37:38Z"
+  by: "openai-codex/gpt-6"
+  at: "2026-12-12T18:38:32+00:00"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-25T09:16:37+02:00"
+    at: "2026-12-12T18:40:03Z"
 ---
 
 # Derelicts
@@ -46,7 +46,7 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
   - The [derelict contract](../world/derelict/spec.md) owns what a derelict,
     a piece and an energy cell are.
   - [Parts](../parts/spec.md) own weapons; [Controls](../controls/spec.md#automatic-weapons-command)
-    owns the entry lock and player weapons command.
+    owns the player weapons command.
   - [Survival](../survival/spec.md) owns the endings this mode shares.
   - The [Hangar](../hangar/spec.md) owns the launch, and the
     [active ship](../active-ship/spec.md) what is flown.
@@ -74,10 +74,8 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
   are set by the seed and never depend on where the player is or how they
   move. The number present at once is limited; an arrival that finds the limit
   reached is skipped, with no backlog.
-- **Flight.** The player's weapons obey the shared [arrival lock and weapons
-  command](../controls/spec.md#automatic-weapons-command). The lock does not
-  protect the ship from damage or energy loss; the [Survival endings](../survival/spec.md)
-  end the run.
+- **Flight.** The ship takes damage and spends energy on approach under
+  ordinary flight rules. The [Survival endings](../survival/spec.md) end the run.
 - **Results.** The mode shows no score during flight or at game over. Game
   over states the time survived and the number of derelicts the player
   destroyed, as plain facts without points. Nothing from a run is saved,

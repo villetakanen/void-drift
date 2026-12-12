@@ -111,7 +111,7 @@ describe("Gauntlet flight and combat", () => {
     expect(sim.state.deathCause).toBe("STAR");
   });
 
-  it("lets pirates fire during player entry and Off, while Auto permits both player ion weapons", () => {
+  it("lets player and reinforcement fire on approach and keeps player weapons Off across entry", () => {
     const sim = new Simulation({
       ...gameSettings("scout"),
       loadout: ionCombatLoadout(),
@@ -123,15 +123,15 @@ describe("Gauntlet flight and combat", () => {
     sim.planets.splice(0);
     sim.ship.pos.set(2140, 540);
     sim.ship.vel.set(0, 0);
-    sim.ship.rotation = Math.PI;
+    sim.ship.rotation = -Math.PI / 2;
     sim.start();
     sim.ticks = 599;
     sim.step(still);
     const pirate = sim.opponents[1];
     if (pirate.kind !== "scout") throw new Error("Expected Scout");
-    pirate.ship.pos.set(2020, 540);
+    pirate.ship.pos.set(2140, 420);
     pirate.ship.vel.set(0, 0);
-    pirate.ship.rotation = 0;
+    pirate.ship.rotation = Math.PI / 2;
     pirate.lifecycle = "arriving";
     pirate.loadout = ionCombatLoadout();
     pirate.combat = new SalvageSystem(pirate.loadout, 75);
@@ -149,38 +149,31 @@ describe("Gauntlet flight and combat", () => {
       }
     };
     readyWeapons();
-    sim.start();
     expect(sim.weaponsEnergyEmergency).toBe(false);
-    expect(sim.toggleWeapons()).toBe(false);
     expect(sim.weaponsChoice).toBe("auto");
     sim.step(still);
     const playerShots = () => [
       playerWeapons.ionDischarges,
       playerWeapons.pointDefenceDischarges,
     ];
-    expect(playerShots()).toEqual([0, 0]);
-    expect(pirate.combat.ionDischarges).toBeGreaterThan(0);
-    expect(sim.state.resources.hull).toBeLessThan(100);
-
-    const exchange = () => {
-      sim.ship.pos.set(2000, 540);
-      sim.ship.vel.set(0, 0);
-      sim.ship.rotation = Math.PI;
-      pirate.ship.pos.set(1880, 540);
-      pirate.ship.vel.set(0, 0);
-      pirate.ship.rotation = 0;
-      readyWeapons();
-      const enemyShots = pirate.combat.ionDischarges;
-      sim.step(still);
-      expect(pirate.combat.ionDischarges).toBeGreaterThan(enemyShots);
-    };
-    exchange();
+    expect(pirate.lifecycle).toBe("arriving");
     const autoShots = playerShots();
     for (const shots of autoShots) expect(shots).toBeGreaterThan(0);
+    const enemyShots = pirate.combat.ionDischarges;
+    expect(enemyShots).toBeGreaterThan(0);
+    expect(sim.state.resources.hull).toBeLessThan(100);
 
     expect(sim.toggleWeapons()).toBe(true);
     const spent = playerWeapons.energySpent;
-    exchange();
+    sim.ship.pos.set(2000, 540);
+    sim.ship.vel.set(0, 0);
+    sim.ship.rotation = Math.PI;
+    pirate.ship.pos.set(1880, 540);
+    pirate.ship.vel.set(0, 0);
+    pirate.ship.rotation = 0;
+    readyWeapons();
+    sim.step(still);
+    expect(pirate.combat.ionDischarges).toBeGreaterThan(enemyShots);
     expect(playerShots()).toEqual(autoShots);
     expect(playerWeapons.energySpent).toBe(spent);
   });

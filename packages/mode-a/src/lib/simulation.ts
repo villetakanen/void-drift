@@ -239,7 +239,6 @@ export class Simulation {
   private gauntletArrivalsIssued = 0;
   private nextSurvivalPirateTick = Infinity;
   private survivalPiratesIssued = 0;
-  private playerEntryComplete = false;
   private playerWeaponsChoice: "auto" | "off" = "auto";
   readonly droneFlight = new DroneFlight();
   private readonly carrierIds = new WeakMap<GauntletActor, number>();
@@ -272,12 +271,7 @@ export class Simulation {
   }
   /** Simulation availability; the caller also respects UI pause and visibility. */
   get canToggleWeapons(): boolean {
-    return (
-      this.state.status === "PLAYING" &&
-      this.settings.mode !== "survival" &&
-      this.playerEntryComplete &&
-      !this.weaponsEnergyEmergency
-    );
+    return this.state.status === "PLAYING" && !this.weaponsEnergyEmergency;
   }
   toggleWeapons(): boolean {
     if (!this.canToggleWeapons) return false;
@@ -441,7 +435,6 @@ export class Simulation {
     }
     const hasArrival =
       this.settings.arrival && this.settings.mode !== "practice";
-    this.playerEntryComplete = !hasArrival;
     if (hasArrival) {
       const angle = arrivalBearing(this.settings.seed);
       this.ship.pos.set(
@@ -717,11 +710,6 @@ export class Simulation {
       const playerHullAtSubstep =
         this.state.resources.hull - playerCombatDamage;
       if (
-        !this.playerEntryComplete &&
-        Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) < 1150
-      )
-        this.playerEntryComplete = true;
-      if (
         this.settings.mode === "gauntlet" &&
         Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) <
           this.star.radius + this.ship.radius
@@ -734,7 +722,6 @@ export class Simulation {
           isLiveGauntletActor(actor) &&
           actor.resources.hull - pirateCombatDamage[index] > 0,
       );
-      const playerCanFire = playerAliveAtSubstep && this.playerEntryComplete;
       for (const pirate of this.opponents) {
         if (!isLiveGauntletActor(pirate)) continue;
         const airborne =
@@ -957,7 +944,7 @@ export class Simulation {
             this.droneFlight.active ||
             !!this.salvage?.hasActivePlasma ||
             this.opponents.some((actor) => actor.combat.hasActivePlasma) ||
-            ((playerCanFire || !fleetPlayer) &&
+            ((playerAliveAtSubstep || !fleetPlayer) &&
               !!this.salvage?.needsWeaponRoster(SUBSTEP_DT)) ||
             this.opponents.some(
               (actor, index) =>
@@ -1004,7 +991,7 @@ export class Simulation {
               (body) => body.id === this.carrierId(this.opponents[0]),
             );
           const requests = [];
-          if (this.salvage && (playerCanFire || !fleetPlayer))
+          if (this.salvage && (playerAliveAtSubstep || !fleetPlayer))
             requests.push({
               system: this.salvage,
               ship: this.ship,
@@ -1071,7 +1058,7 @@ export class Simulation {
               body.onDamage = (amount) => playerDamagesPirate(index, amount);
               return [{ body, onDamage }];
             });
-            if (playerCanFire)
+            if (playerAliveAtSubstep)
               this.salvage.stepWeapons(
                 SUBSTEP_DT,
                 this.ship,
@@ -1183,8 +1170,7 @@ export class Simulation {
           this.planets,
           previousRotation,
           survivalTarget,
-          this.weaponsChoice === "auto" &&
-            (this.settings.mode !== "derelicts" || this.playerEntryComplete),
+          this.weaponsChoice === "auto",
           {
             extraBodies: droneBodies,
             shooterId: PLAYER_BODY_ID,
