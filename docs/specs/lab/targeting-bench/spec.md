@@ -120,4 +120,4 @@ Scenario: Toggling traces isolates the overlay's frame cost
   And the encounter continues with its existing combat samples and counters
 ```
 
-[Lab conventions](../spec.md) · [Production Gauntlet bench](../gauntlet-bench/spec.md) · [Flight render model](../../game/render/spec.md)
+[Lab conventions](../spec.md) · [Flight render model](../../game/render/spec.md)
