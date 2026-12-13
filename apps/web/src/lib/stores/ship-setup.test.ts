@@ -29,6 +29,23 @@ class MemoryStorage {
 }
 
 describe("shared ship setup persistence", () => {
+  it("migrates a missing Bug and preserves its fitting and Playground across reloads", () => {
+    resetShipSetupForTests();
+    const storage = new MemoryStorage();
+    const { bug: _, ...old } = defaultBuildStore();
+    storage.setItem("void-drift-builds-v3", JSON.stringify(old));
+    initializeShipSetup(storage);
+    expect(shipSetup.get().builds.bug).toEqual(defaultLoadout("bug"));
+    setExperimentalSetting("On");
+    setActiveChassis("bug");
+    saveFitting({ ...defaultLoadout("bug"), hull: ["battery"] });
+    resetShipSetupForTests();
+    initializeShipSetup(storage);
+    expect(shipSetup.get().builds.activeChassis).toBe("bug");
+    expect(shipSetup.get().builds.bug.hull).toEqual(["battery"]);
+    expect(shipSetup.get().experimental).toBe("On");
+  });
+
   it("keeps the parsed fitting independent of the caller's object", () => {
     resetShipSetupForTests();
     initializeShipSetup(new MemoryStorage());

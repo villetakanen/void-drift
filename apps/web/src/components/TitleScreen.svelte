@@ -3,6 +3,7 @@ import {
   COLOR,
   FIGHTER_MK1_DRAWING,
   FIGHTER_MK2_DRAWING,
+  LHI_BUG_DRAWING,
   paintBeam,
 } from "@void-drift/core";
 import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
@@ -47,9 +48,10 @@ let {
 } = $props();
 let startButton: HTMLButtonElement;
 let hangarLink: HTMLAnchorElement;
-let arrivalCanvas: HTMLCanvasElement;
+let arrivalCanvas = $state<HTMLCanvasElement>();
 
 function drawArrival() {
+  if (!arrivalCanvas) return;
   const ctx = arrivalCanvas.getContext("2d");
   if (!ctx) return;
   const hullPoints =
@@ -57,13 +59,15 @@ function drawArrival() {
       ? FIGHTER_MK1_DRAWING.hull
       : (loadout.chassis === "fighter-mk2"
           ? FIGHTER_MK2_DRAWING.facets
-          : loadout.chassis === "fiddler"
-            ? FIDDLER.facets
-            : loadout.chassis === "wasp"
-              ? WASP.facets
-              : loadout.chassis === "scout"
-                ? SCOUT.facets
-                : CRUISER.facets
+          : loadout.chassis === "bug"
+            ? LHI_BUG_DRAWING.facets
+            : loadout.chassis === "fiddler"
+              ? FIDDLER.facets
+              : loadout.chassis === "wasp"
+                ? WASP.facets
+                : loadout.chassis === "scout"
+                  ? SCOUT.facets
+                  : CRUISER.facets
         ).flatMap((facet) => facet.points);
   const points: number[][] = hullPoints.map((point) => [point[0], point[1]]);
   for (const mount of buildMounts(loadout)) {
@@ -81,6 +85,8 @@ function drawArrival() {
       ? WASP.fullLength
       : Math.max(...xCoordinates) - Math.min(...xCoordinates);
   const scale = 156 / span;
+  ctx.resetTransform();
+  ctx.clearRect(0, 0, arrivalCanvas.width, arrivalCanvas.height);
   ctx.scale(2, 2);
   ctx.translate(520, 90);
   ctx.rotate(-Math.PI / 6);
@@ -119,8 +125,11 @@ let hint = $state<LandingHint>(LANDING_HINT_OPENER);
 let hintSlot = 0;
 let narrow = $state(false);
 
+$effect(() => {
+  if (arrivalCanvas) drawArrival();
+});
+
 onMount(() => {
-  drawArrival();
   const resize = () => {
     // The title fills the window (fixed, inset 0), so it gates on the window.
     narrow = isNarrowerThanMinRatio(window.innerWidth, window.innerHeight);

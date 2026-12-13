@@ -401,6 +401,11 @@ export function drawCockpitMaterial(
     ctx.translate(x, y);
     drawAegisMk2Glass(ctx);
     ctx.restore();
+  } else if (ship === "bug") {
+    ctx.save();
+    ctx.translate(-2.75, 0);
+    drawLhiGlass(ctx, true);
+    ctx.restore();
   } else if (ship === "wasp" || ship === "fiddler")
     drawLhiGlass(ctx, true, ship);
 }
