@@ -113,7 +113,9 @@ beam image and leave the look at rest identical.
 
 ## How to check a picture change
 
-The previous session compared the picture before and after a change like this:
+The previous session compared the picture before and after a change like this.
+This is a manual development capture technique, not a verification gate; use the
+[verification runbook](../development.md#required-gates) for supported checks:
 
 - Open `/lab/render-model`, wait until the tick counter moves, then Pause and
   Restart. Advance with Step, one click per tick, waiting for the section's

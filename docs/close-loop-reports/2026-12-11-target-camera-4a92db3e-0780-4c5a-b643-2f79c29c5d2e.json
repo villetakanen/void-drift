@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "4a92db3e-0780-4c5a-b643-2f79c29c5d2e",
+  "recorded_at": "2026-12-11T04:27:03.737Z",
+  "loop": "Task 0015 Target Camera and camera verification in first-mate mode",
+  "worked": [
+    "I separated Core camera framing, Mode A target selection and FlightDeck wiring. The independent review found a zoom-floor recovery bug and a cue alignment error at fractional stage widths, and I corrected both.",
+    "Checking Task 14 at the pushed commit established that the final orbit correction was covered by the saved verification. I isolated that evidence from my Task 15 checks.",
+    "I observed 971 unit tests pass and reran both focused Vitest Browser journeys in Chromium. Each journey compared ranked score submission with a seeded replay at the score-service boundary."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "I initially added a Playwright journey and changed the Firebase competition fixture. Those paths selected both legacy suites on push. A new destination also selects both suites through the empty-base fallback.",
+      "effect": "I ran broader checks than Task 15 needed. I removed the two test edits, checked the camera-only path selection and moved the browser coverage to a focused Vitest project.",
+      "interpretation": "The path selector behaved as written. My initial test choices widened the gate, and the empty-base policy explains why the earlier Task 14 push selected the backend checks."
+    },
+    {
+      "area": "harness",
+      "observation": "The Options iframe did not share the Vitest Browser mock registration, so the first Speed camera journey could not mount Settings in that document.",
+      "effect": "I replaced the iframe fixture with the real Settings component and its pageshow restoration handler. The resulting journey verifies that the saved choice reaches a new flight after restoration within the test document.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "Review reproduced a sub-1× zoom that persisted after returning from an aspect-blocked viewport, and a contact cue that remained visible because the canvas and CSS circle used slightly different centres.",
+      "effect": "I restored the ordinary zoom floor when supported geometry returns and aligned contact projection with the camera centre. Vitest covers the resize recovery.",
+      "interpretation": null
+    }
+  ]
+}

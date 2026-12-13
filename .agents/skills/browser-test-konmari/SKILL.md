@@ -1,7 +1,12 @@
 ---
 name: browser-test-konmari
-description: Keep browser, smoke and e2e tests that guard significant regressions worth their maintenance; remove implementation demonstrations, configuration pins and redundant journeys. Use when pruning, reviewing or adding Playwright tests. Report release smoke, backend journeys and review captures separately.
+description: Keep browser, smoke and e2e tests that guard significant regressions worth their maintenance; remove implementation demonstrations, configuration pins and redundant journeys. Use when pruning or reviewing browser tests or adding supported browser tests. Report release smoke, backend journeys and review captures separately.
 ---
+
+Root Playwright suites under `tests/` are hand-run legacy: never extend them or
+use them as gates. Apply the principles below to supported browser tests, such as
+Vitest Browser. Keep manual review captures separate from correctness checks.
+See the [verification runbook](../../../docs/development.md#required-gates).
 
 A test earns its place by preventing a significant problem that would otherwise
 escape. The main cost is maintaining it: tokens, human attention and agent edits
@@ -74,8 +79,8 @@ one representative smoke journey, not a test for every working surface.
 - Leave other sessions' uncommitted lines alone. Do not remove a required gate or
   retire product behaviour as a side effect. Keep specs honest about verification
   responsibility without deleting acceptance behaviour to justify the prune.
-- Run the affected retained suite; repair failures without weakening the guards.
-  Test authoring is allowed during development; permanence must be earned here.
+- Run the affected supported suite; repair failures without weakening the guards.
+  New supported tests must earn their permanence here.
 
 ## Report
 

@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "0aa004cc-f877-40d2-86fe-766665f8acda",
+  "recorded_at": "2026-12-11T11:25:39Z",
+  "loop": "Deliver the 0.8.0 roster candidate as one increment on dev and make it available in the shared preview.",
+  "worked": [
+    "Reused the committed Mk.2 roster and recovery groundwork and the uncommitted sanctioning patch. Retired both fragment tickets in favor of one roster candidate task without reopening encounters or release activation.",
+    "First-mate delegation separated task writing, implementation, and review. Static review found that the Hangar still called candidate runs ranked; the wording was corrected to match the run result.",
+    "Restarted the managed 4321 preview and checked both launch paths in an isolated Chrome profile. The imported Launcher, Fission and Service ion fitting persisted, and both launches entered Mk.2 Survival with Playground Off and no ranking. I observed verify:quick and git diff --check pass."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "0013 and 0017 described pieces of the player roster rather than one deliverable candidate. The original 0017 patch met its own narrow checks but did not change the preview.",
+      "effect": "I reported a fragment as done and the user had to ask why 4321 had not changed.",
+      "interpretation": "The ticket acceptance criteria measured its implementation step rather than the result that the increment needed to deliver."
+    },
+    {
+      "area": "context",
+      "observation": "I repeatedly expanded the discussion from one roster increment to the whole release and brought in board and backend work. The user corrected that dev is a prerelease build and atomic means a single product commit.",
+      "effect": "Several exchanges were spent correcting the goal before we returned to which tickets belonged in this increment.",
+      "interpretation": "I treated neighboring release concerns as dependencies and confused deployment or player visibility with the definition of a commit-sized increment."
+    },
+    {
+      "area": "harness",
+      "observation": "The first subagent lookup returned no agents with the default scope; the developer resolved with both scopes. The independent reviewer had file inspection only.",
+      "effect": "I retried delegation and performed the live browser check myself; the reviewer still supplied a valid static finding.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The user noted the replacement task still had erroneous tick boxes while calling it the first sane task in a while.",
+      "effect": "The replacement improved the scope, but the ticket format concern remained at closeout.",
+      "interpretation": null
+    }
+  ]
+}

@@ -22,7 +22,8 @@ import {
   releaseFirebaseSchema,
   releaseSentryEnvironmentSchema,
 } from "../packages/core/src/lib/schemas/release.mjs";
-import { smokeArtifact } from "./release-smoke.mjs";
+
+const releaseReportSchema = preparedReleaseSchema.omit({ smoke: true });
 
 const sha = (value) => createHash("sha256").update(value).digest("hex");
 const json = (path, value) =>
@@ -219,7 +220,6 @@ function validatePublicBuild({
 export async function prepareRelease({
   cwd = process.cwd(),
   env = process.env,
-  smoke = smokeArtifact,
 } = {}) {
   const firebase = parseEnvironment(releaseEnvironmentSchema, env);
   const sentry = Object.keys(releaseSentryEnvironmentSchema.shape).some((key) =>
@@ -307,20 +307,14 @@ export async function prepareRelease({
     });
     const manifest = artifactManifest(bundle);
     if (sentryRelease) report.sentry = sentryRelease;
-    report.smoke = await smoke(publicDirectory, directory);
     report.sourceUnchanged =
       sourceFingerprint(cwd) === report.sourceFingerprint;
     assert(
       report.sourceUnchanged,
       "Source changed during release preparation; prepare a stable candidate again",
     );
-    assert.deepEqual(
-      artifactManifest(bundle),
-      manifest,
-      "Artifact changed during smoke checks",
-    );
     Object.assign(report, manifest, { status: "prepared" });
-    preparedReleaseSchema.parse(report);
+    releaseReportSchema.parse(report);
   } catch (error) {
     report.status = "failed";
     report.failure = error.message;
@@ -332,7 +326,7 @@ export async function prepareRelease({
   return directory;
 }
 export function checkRelease(directory) {
-  const report = preparedReleaseSchema.parse(
+  const report = releaseReportSchema.parse(
     JSON.parse(readFileSync(resolve(directory, "report.json"), "utf8")),
   );
   const actual = artifactManifest(resolve(directory, "bundle"));

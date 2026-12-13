@@ -40,11 +40,11 @@ selected or rejected with a retained reason. A motion claim needs a clip or imag
 sequence when a still would lose its meaning. Copy component-rendered prose and
 tables as text rather than screenshots.
 
-Use this repository’s `@playwright/test` and the `pnpm test:capture` command from
-`package.json`. Follow the current capture configuration for server ownership,
-ports and output paths; do not assume it shares the ordinary preview server.
-Run outside the sandbox if local server or browser permissions require it.
-Review captures are optional artifacts, not release smoke or backend checks.
+The existing `pnpm test:capture` command is optional manual development tooling,
+not a verification gate. Follow the [capture runbook](../development.md) for
+server ownership, ports and output paths. If no suitable capture exists, do not
+add to or extend the legacy suite; record any evidence gap instead. Review captures
+are optional artifacts, not release smoke or backend checks.
 
 Capture the example’s own element at a viewport at least 1280px wide. Keep stills
 below roughly 300 kB by framing them more closely or reducing capture size.

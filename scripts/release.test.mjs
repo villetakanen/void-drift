@@ -118,12 +118,6 @@ if (process.env.MUTATE_SOURCE) fs.writeFileSync("firestore.rules", "changed");
       SENTRY_PROJECT: "",
       SENTRY_AUTH_TOKEN: "",
     },
-    smoke: async () => ({
-      passed: true,
-      browser: "fixture",
-      externalNetwork: "blocked",
-      liveBackendVerified: false,
-    }),
   };
 }
 function failedReport(cwd) {
@@ -150,24 +144,35 @@ test("invalid production configuration fails before a build and does not echo va
     readFileSync(join(options.cwd, "artifacts/commands.jsonl")),
   );
 });
-test("preparation saves the tested build, source identity and original deployment inputs", async (t) => {
+test("preparation and check save the build without browser smoke", async (t) => {
   const options = fixture(t);
   const directory = await prepareRelease(options);
   const report = checkRelease(directory);
   assert.equal(report.workingTree, "");
   assert.equal(report.sourceUnchanged, true);
-  assert.equal(report.smoke.liveBackendVerified, false);
+  assert.equal(report.smoke, undefined);
   assert.equal(report.sentry, undefined);
   assert.equal(
     readFileSync(join(directory, "bundle/firestore.rules"), "utf8"),
     "original rules",
   );
   assert(!JSON.stringify(report).includes(options.env.PUBLIC_FIREBASE_API_KEY));
-  assert.equal(
+  assert.deepEqual(
     readFileSync(join(options.cwd, "artifacts/commands.jsonl"), "utf8")
       .trim()
-      .split("\n").length,
-    1,
+      .split("\n")
+      .map(JSON.parse),
+    [
+      [
+        "--filter",
+        "web",
+        "exec",
+        "astro",
+        "build",
+        "--outDir",
+        join(directory, "bundle/public"),
+      ],
+    ],
   );
 });
 test("configured preparation uploads the exact build's source maps and keeps them out of the prepared bundle", async (t) => {
@@ -250,19 +255,6 @@ test("build failure, missing embedded configuration and source changes cannot pr
     );
     assert.equal(failedReport(options.cwd).status, "failed");
   }
-});
-test("failed browser smoke remains failed evidence", async (t) => {
-  const options = fixture(t);
-  await assert.rejects(
-    prepareRelease({
-      ...options,
-      smoke: async () => {
-        throw new Error("hydration failed");
-      },
-    }),
-    /hydration failed/,
-  );
-  assert.equal(failedReport(options.cwd).status, "failed");
 });
 test("changed, added and deleted artifact files prevent publication", async (t) => {
   for (const change of ["changed", "added", "deleted"]) {

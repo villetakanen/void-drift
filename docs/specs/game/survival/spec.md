@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-07T07:52:36Z"
+  at: "2026-12-09T13:45:08Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T07:56:50Z"
+    at: "2026-12-09T13:49:16Z"
 ---
 
 # Survival
@@ -36,12 +36,17 @@ sets arrival windows and occupancy independently of Derelicts mode.
 Ranked runs use `RANKED_SURVIVAL_ENCOUNTER`. Unranked runs use
 `SURVIVAL_ENCOUNTER`, with its longer repeat interval and salvage-group limit.
 
-[Playground hostile encounter configuration](../../../../packages/mode-a/src/lib/hostile-encounter.ts)
-owns its first-arrival and replacement timings and hostile odds independently
-of ranked Survival.
-Ranked Scout timing follows the simulation's
-[first arrival](../../../../packages/mode-a/src/lib/simulation.ts#L445) and
-[seeded replacement interval](../../../../packages/mode-a/src/lib/simulation.ts#L1394).
+The hostile arrival configuration sets the first delay after GO, the
+replacement delay range, the hostile roster and its selection odds. In ranked
+Survival it forms part of the board's fixed ruleset under the
+[Game ruleset contract](../spec.md#constraints). A change to this configuration
+takes effect in ranked play only on a new challenge with a new board, never on
+an existing board. Clients carrying the old ruleset keep its configuration and
+use its board.
+
+Playground can reuse a ranked arrival configuration or use its own. Neither
+choice changes a ranked board or makes a run eligible for ranking under the
+[Game contract](../spec.md#constraints).
 
 The flight screen, run complete and submission use the same simulation score.
 The same seed and inputs reproduce it. Changes to scoring events or awards
@@ -78,28 +83,25 @@ require a decision on the `CHALLENGE` board under the [game contract](../spec.md
   and sample the next interval. Once the wreck leaves or breaks up, the next
   deadline can admit another even while shards, cells or a hostile remain.
   Entry paths are seeded independently of player movement.
+- **Hostile arrivals.** The first hostile arrives after the configured delay
+  from GO. Each admitted arrival uses the run seed and arrival index to select
+  one hostile using the configured roster and odds.
 - **Hostile slot.** An arriving or active hostile occupies one slot independently
-  of derelicts. The first arrival is due after GO. Destroying the occupant frees
-  the slot and starts the replacement delay immediately. The run continues
+  of derelicts. Destruction or permanent departure frees the slot and immediately
+  starts a seeded delay from the configured replacement range. The run continues
   until the player dies.
-- **Ranked hostile.** Every arrival uses the armed [Scout fitting and entry](../../../../packages/mode-a/src/lib/gauntlet.ts#L201)
-  and its [pilot](../enemy-ai/spec.md). The Scout wraps at the system boundary
-  like the player and retains its identity and slot until destruction. The seed
-  determines its replacement delay.
-- **Playground hostile.** With Playground On, the first hostile arrives 45 s
-  after GO. Each admitted arrival uses the run seed and arrival index to
-  select one Scout or one [A/H-K Mk.1](../enemy-ai/ahk-mk-1/spec.md) with equal
-  odds. A Mk.1 that permanently leaves at the warp boundary frees the slot
-  as destruction does. Each time the slot is freed, a seeded 45–60 s
-  replacement delay starts. Playground runs are unscored under the
-  [game contract](../spec.md).
+- **Boundary crossing.** The armed [Scout](../../../../packages/mode-a/src/lib/gauntlet.ts#L218)
+  flies under [Enemy AI](../enemy-ai/spec.md). It wraps at the system boundary
+  like the player and retains its identity and slot. The
+  [A/H-K Mk.1 pilot contract](../enemy-ai/ahk-mk-1/spec.md) defines when the
+  carrier leaves permanently at the warp boundary.
 - **Score.** Ranked Survival awards 1 point per whole gameplay second alive and
-  20 per cell collected. Destroying an intact derelict earns 10, a shard earns
-  2 and a pirate earns 50. Each body scores once when the player's weapon or
-  ram deals the finishing damage. Hits, shard separation and destruction by
-  another actor or the environment each earn zero points. For a ranked
-  run, the running score shows during flight and the final score on run
-  complete, as the
+  20 per cell collected. A finishing blow earns 10 for an intact derelict, 2
+  for a shard and 50 for either pirate (Scout or A/H-K Mk.1). Each body scores
+  once when the player's weapon or ram deals the finishing damage. Hits, shard
+  separation, destruction by another actor or the environment, and permanent
+  departure earn zero points. For a ranked run, the running score shows during
+  flight and the final score on run complete, as the
   [game screen](../game-screen/spec.md) and the [game contract](../spec.md)
   state.
 - **Same run everywhere.** Survival is the same from the title screen and from
@@ -150,17 +152,24 @@ Feature: Survival
     Then the attempted deadlines and entry paths agree
     And each run admits a wreck according to its own occupancy
 
-  Scenario: Recurring ranked Scout
-    Given a ranked Survival run has reached GO
-    When gameplay reaches the configured first hostile deadline
-    Then the first armed Scout arrives
-    And no other Scout arrives while it is present
-    When it is destroyed
-    Then one replacement Scout arrives at the configured seeded deadline
-    And replaying the same seed and inputs reproduces that timing
+  Scenario: Change ranked hostile arrival odds
+    Given a ranked board with a fixed hostile arrival configuration
+    When a client introduces different hostile selection odds for ranked Survival
+    Then ranked runs with the new odds count only on the new challenge's board
+    And clients carrying the old ruleset still use the old odds and board
 
-  Scenario: Ranked Scout wraps and remains in play
-    Given a living Scout in a ranked Survival run
+  Scenario: Replay recurring hostile arrivals
+    Given a Survival run has reached GO
+    When gameplay reaches the configured first hostile deadline
+    Then one hostile selected from the configured roster and odds occupies the slot
+    And no other hostile arrives while it occupies the slot
+    When it is destroyed
+    Then the slot stays empty until the seeded replacement delay has elapsed from destruction
+    And one configured hostile arrives at that deadline
+    And replaying with the same configuration, seed and inputs reproduces each hostile type and arrival time
+
+  Scenario: A wrapping Scout keeps the hostile slot
+    Given a living Scout occupies the hostile slot
     When it crosses the system boundary outward
     Then that same Scout wraps to the opposite side like the player
     And it remains active in the single hostile slot
@@ -168,18 +177,13 @@ Feature: Survival
     When the longest configured replacement delay passes without its destruction
     Then that same Scout still occupies the slot with no replacement
 
-  Scenario: Replay a Playground hostile arrival
-    Given a Playground Survival run reaches GO
-    When 45 seconds of gameplay elapse
-    Then one Scout or Mk.1 arrives in the hostile slot
-    And replaying with the same seed and inputs reproduces the hostile type and timing for each admitted arrival
-
-  Scenario: A departing Playground carrier frees the hostile slot
-    Given a Playground Survival run with an A/H-K Mk.1 in the hostile slot
-    When the Mk.1 permanently leaves at the warp boundary
+  Scenario: A departing carrier frees the hostile slot
+    Given an A/H-K Mk.1 occupies the hostile slot
+    When the carrier permanently leaves at the warp boundary
     Then the hostile slot is immediately empty
-    And it stays empty until the configured replacement delay has elapsed from departure
-    And at that deadline one Scout or Mk.1 arrives
+    And the departure awards no points
+    And the slot stays empty until the seeded replacement delay has elapsed from departure
+    And one configured hostile arrives at that deadline
 
   Scenario: Ranked competition
     Given Playground is Off and my fitting is eligible for ranked play
@@ -201,12 +205,13 @@ Feature: Survival
     Then that destruction adds exactly <points> points
 
     Examples:
-      | cause         | body     | points |
-      | player weapon | derelict | 10     |
-      | player ram    | shard    | 2      |
-      | player weapon | pirate   | 50     |
-      | pirate weapon | derelict | 0      |
-      | solar impact  | pirate   | 0      |
+      | cause         | body        | points |
+      | player weapon | derelict    | 10     |
+      | player ram    | shard       | 2      |
+      | player weapon | Scout       | 50     |
+      | player weapon | A/H-K Mk.1  | 50     |
+      | pirate weapon | derelict    | 0      |
+      | solar impact  | pirate      | 0      |
 
   Scenario: Salvage outcomes add up
     Given I have survived 12 whole seconds in ranked Survival

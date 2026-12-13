@@ -49,10 +49,10 @@ import { GRAVITY_COLLECTION } from "./gravity-collection";
 import { habitableMass } from "./habitable-world";
 import {
   GAUNTLET_ROSTER,
+  HostileArrivalConfigSchema,
   type HostileType,
-  PLAYGROUND_HOSTILE_ARRIVALS,
-  playgroundHostileType,
   RANKED_HOSTILE_ARRIVALS,
+  selectHostileType,
 } from "./hostile-encounter";
 import {
   applyMercurialGravity,
@@ -239,7 +239,6 @@ export class Simulation {
   private gauntletArrivalsIssued = 0;
   private nextSurvivalPirateTick = Infinity;
   private survivalPiratesIssued = 0;
-  private playerEntryComplete = false;
   private playerWeaponsChoice: "auto" | "off" = "auto";
   readonly droneFlight = new DroneFlight();
   private readonly carrierIds = new WeakMap<GauntletActor, number>();
@@ -272,12 +271,7 @@ export class Simulation {
   }
   /** Simulation availability; the caller also respects UI pause and visibility. */
   get canToggleWeapons(): boolean {
-    return (
-      this.state.status === "PLAYING" &&
-      this.settings.mode !== "survival" &&
-      this.playerEntryComplete &&
-      !this.weaponsEnergyEmergency
-    );
+    return this.state.status === "PLAYING" && !this.weaponsEnergyEmergency;
   }
   toggleWeapons(): boolean {
     if (!this.canToggleWeapons) return false;
@@ -341,7 +335,12 @@ export class Simulation {
   ticks = 0;
   wraps = 0;
   private thrust = { left: false, right: false };
-  constructor(settings: unknown = stockSettings()) {
+  private readonly hostileArrivals;
+  constructor(
+    settings: unknown = stockSettings(),
+    hostileArrivals: unknown = RANKED_HOSTILE_ARRIVALS,
+  ) {
+    this.hostileArrivals = HostileArrivalConfigSchema.parse(hostileArrivals);
     this.settings = FlightSettingsSchema.parse(settings);
     if (this.settings.mode === "practice") {
       this.star = createStar("G", 960, 540);
@@ -436,7 +435,6 @@ export class Simulation {
     }
     const hasArrival =
       this.settings.arrival && this.settings.mode !== "practice";
-    this.playerEntryComplete = !hasArrival;
     if (hasArrival) {
       const angle = arrivalBearing(this.settings.seed);
       this.ship.pos.set(
@@ -464,10 +462,7 @@ export class Simulation {
       !!this.settings.loadout;
     if (rankedSurvival || playgroundSurvival)
       this.nextSurvivalPirateTick = Math.round(
-        (playgroundSurvival
-          ? PLAYGROUND_HOSTILE_ARRIVALS
-          : RANKED_HOSTILE_ARRIVALS
-        ).firstArrivalSeconds / STEP,
+        this.hostileArrivals.firstArrivalSeconds / STEP,
       );
     if (this.settings.mode === "gauntlet") {
       const opener = GAUNTLET_ROSTER[0];
@@ -715,11 +710,6 @@ export class Simulation {
       const playerHullAtSubstep =
         this.state.resources.hull - playerCombatDamage;
       if (
-        !this.playerEntryComplete &&
-        Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) < 1150
-      )
-        this.playerEntryComplete = true;
-      if (
         this.settings.mode === "gauntlet" &&
         Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) <
           this.star.radius + this.ship.radius
@@ -732,7 +722,6 @@ export class Simulation {
           isLiveGauntletActor(actor) &&
           actor.resources.hull - pirateCombatDamage[index] > 0,
       );
-      const playerCanFire = playerAliveAtSubstep && this.playerEntryComplete;
       for (const pirate of this.opponents) {
         if (!isLiveGauntletActor(pirate)) continue;
         const airborne =
@@ -955,7 +944,7 @@ export class Simulation {
             this.droneFlight.active ||
             !!this.salvage?.hasActivePlasma ||
             this.opponents.some((actor) => actor.combat.hasActivePlasma) ||
-            ((playerCanFire || !fleetPlayer) &&
+            ((playerAliveAtSubstep || !fleetPlayer) &&
               !!this.salvage?.needsWeaponRoster(SUBSTEP_DT)) ||
             this.opponents.some(
               (actor, index) =>
@@ -1002,7 +991,7 @@ export class Simulation {
               (body) => body.id === this.carrierId(this.opponents[0]),
             );
           const requests = [];
-          if (this.salvage && (playerCanFire || !fleetPlayer))
+          if (this.salvage && (playerAliveAtSubstep || !fleetPlayer))
             requests.push({
               system: this.salvage,
               ship: this.ship,
@@ -1069,7 +1058,7 @@ export class Simulation {
               body.onDamage = (amount) => playerDamagesPirate(index, amount);
               return [{ body, onDamage }];
             });
-            if (playerCanFire)
+            if (playerAliveAtSubstep)
               this.salvage.stepWeapons(
                 SUBSTEP_DT,
                 this.ship,
@@ -1181,8 +1170,7 @@ export class Simulation {
           this.planets,
           previousRotation,
           survivalTarget,
-          this.weaponsChoice === "auto" &&
-            (this.settings.mode !== "derelicts" || this.playerEntryComplete),
+          this.weaponsChoice === "auto",
           {
             extraBodies: droneBodies,
             shooterId: PLAYER_BODY_ID,
@@ -1576,10 +1564,7 @@ export class Simulation {
           this.settings.seed ^
           Math.imul(this.survivalPiratesIssued, 0x85ebca6b);
         const fraction = arrivalBearing(seed) / (2 * Math.PI);
-        const config =
-          this.settings.experimental === "On"
-            ? PLAYGROUND_HOSTILE_ARRIVALS
-            : RANKED_HOSTILE_ARRIVALS;
+        const config = this.hostileArrivals;
         this.nextSurvivalPirateTick =
           this.ticks +
           Math.round(
@@ -1590,10 +1575,11 @@ export class Simulation {
           );
       } else if (this.ticks === this.nextSurvivalPirateTick) {
         const index = this.survivalPiratesIssued++;
-        const type =
-          this.settings.experimental === "On"
-            ? playgroundHostileType(this.settings.seed, index)
-            : "scout";
+        const type = selectHostileType(
+          this.hostileArrivals,
+          this.settings.seed,
+          index,
+        );
         this.spawnHostile(
           type,
           index,

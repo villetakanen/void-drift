@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-27T08:22:58Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-11T04:57:41Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-27T06:17:47Z"
+    at: "2026-12-11T05:00:05Z"
 ---
 
 # Fission engine
@@ -15,14 +15,14 @@ A pilot fitting Fission trades smooth thrust for committed kicks and dangerous e
 
 ## Blueprint
 
-One paid ignition both kicks the carrier and launches exhaust from each firing nozzle. A withheld ignition does neither.
+A ready, funded group ignites when its kick changes the carrier’s velocity or spin. Each firing nozzle spends its full ignition price, starts recovery and launches exhaust.
 
 ### Architecture
 
 | Owner | Responsibility |
 | --- | --- |
-| [Loadout catalogue and fitted stats](../../../../packages/mode-a/src/lib/schemas/loadout.ts) | `fusion` is the saved part ID. The catalogue owns mass, ceiling contribution and ignition settings; [Parts](../parts/spec.md) shows energy per ignition. [`ENGINE_ART.fusion`](../../../../packages/mode-a/src/lib/engine-art.ts#L626) defines the body. Under [Playground rules](../experimental/spec.md), the fitting flies unscored with Playground on and stays fitted but blocks launch with Playground off. |
-| [Build flight](../../../../packages/mode-a/src/lib/build-flight.ts) | Keyboard and landscape touch route through the same [ship controls](../../core/ships/spec.md). Each firing nozzle supplies a fixed impulse: fitted mass determines velocity gain, and mount angle and lever determine side thrust and spin within the turn limit. The structural ceiling limits the combined push, not each nozzle separately. |
+| [Loadout catalogue and fitted stats](../../../../packages/mode-a/src/lib/schemas/loadout.ts) | `fusion` is the saved part ID. The catalogue owns mass, ceiling contribution and ignition settings; [Parts](../parts/spec.md) shows energy per ignition. [`ENGINE_ART.fusion`](../../../../packages/mode-a/src/lib/engine-art.ts#L626) defines the body. The catalogue's `releaseClass` for `fusion` determines whether Fission is sanctioned in a release. [Playground](../experimental/spec.md) defines how sanctioning affects fitting and launch. |
+| [Build flight](../../../../packages/mode-a/src/lib/build-flight.ts) | Keyboard and landscape touch route through the same [ship controls](../../core/ships/spec.md). Each firing nozzle supplies a fixed impulse. Fitted mass and mount angle determine its velocity kick. The ship takes the largest fraction of the group’s combined push that keeps its speed at or below the greater of its structural ceiling and its current speed. Every ignition applies the full combined mount torque up to the turn limit. |
 | [Fixed-tick simulation](../../../../packages/mode-a/src/lib/simulation.ts) | The simulation checks ignition only on the first substep of each tick. All Fission nozzles commanded together by one linked drive wait until every one is ready and the whole group is affordable. Life support and working continuous loads, including stabilizers, take priority over ignition; weapons draw afterward. Each paid nozzle supplies its tick and world pose to contact and rendering. |
 | Simulation contact | Each fired nozzle launches two thin fronts across its exhaust fan at nominal spark-tip speed and reach. Each front sweeps moving bodies, including fast crossings and body extent at fan edges, and hits each eligible body at most once. Destroyed bodies are ineligible. Neither radiation nor painted forks determine damage. |
 | [Fitted outlets](../../../../packages/mode-a/src/lib/build-renderer.ts#L725) and [flight passes](../../../../packages/mode-a/src/lib/flight-frame.ts#L148) | At the ignition pose a white aft flash softens without lighting hull outside its cone. A narrow white lance lengthens and thins; pale tips fork into unequal branches. Fading green tracks stay at emission coordinates on FX; live tips and flash draw on LFX. |
@@ -33,7 +33,7 @@ The [render model](../render/spec.md) processes elapsed emission and ageing once
 
 Available energy for ignition is current funded headroom: the battery after collection and load debits actually applied on the first substep, less the gross reserve for life support and working continuous loads on the remaining substeps. Later solar or gravity collection is not credited toward the purchase: the impulse can change what the ship collects, and battery capacity can limit what it keeps. An exact group price in that headroom pays in full; later collection only affects the battery when it occurs and cannot trigger another ignition check in the same tick.
 
-In [Gauntlet](../gauntlet/spec.md), Fission is for the fitted Playground player against stock enemies. The stock NPC pilot does not support Fission fittings.
+In [Gauntlet](../gauntlet/spec.md), the player can fly a build fitted with Fission against stock enemies when the build meets the launch rules. The stock NPC pilot does not support Fission fittings. Gauntlet stays unranked in either Playground setting under the [Game contract](../spec.md#constraints).
 
 ## Scenarios
 
@@ -72,14 +72,28 @@ Feature: Fission engine
     Given only part of the group's combined push fits below the structural ceiling
     When the group ignites
     Then the push reaches the ceiling without exceeding it
+    And the ship takes the full combined mount torque up to the turn limit
     And each nozzle pays its full price and emits its full blast
 
-  Scenario: Steering at or above the ceiling
-    Given a ready drive at or above its ceiling
-    When its kick cannot contribute without increasing speed
-    Then the kick is withheld without payment or blast
-    When its kick would redirect or brake without increasing resultant speed
-    Then it may ignite without clipping away existing coasting speed
+  Scenario: Steering against existing spin at the ceiling
+    Given a ready, funded side nozzle whose velocity kick cannot fit at the structural ceiling
+    And the ship spins against the nozzle's mount torque
+    When the pilot commands the nozzle
+    Then it ignites and its full torque changes the spin toward the commanded turn, up to the turn limit
+    And the ship keeps its velocity
+    And the nozzle pays its full price, starts recovery and emits exhaust
+
+  Scenario: Both speed and turn limits block a kick
+    Given a ready, funded side nozzle whose velocity kick cannot fit at the structural ceiling
+    And the ship already spins at the turn limit in the direction of the mount torque
+    When the pilot commands the nozzle
+    Then it stays ready without payment or exhaust
+
+  Scenario: Redirecting or braking above the ceiling
+    Given a ready, funded drive on a ship coasting above its structural ceiling
+    And the full kick would redirect or slow the ship without increasing its speed
+    When the pilot commands the drive
+    Then it ignites and adds the full velocity kick to the ship's coasting velocity
 
   Scenario: Release during recovery
     Given a commanded nozzle ignites as soon as it is ready and funded

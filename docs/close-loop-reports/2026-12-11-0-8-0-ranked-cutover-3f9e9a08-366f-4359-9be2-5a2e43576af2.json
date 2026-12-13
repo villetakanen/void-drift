@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "3f9e9a08-366f-4359-9be2-5a2e43576af2",
+  "recorded_at": "2026-12-11T12:27:57Z",
+  "loop": "Prepare the 0.8.0 ranked cutover and deploy only Firestore rules so dev can save on the new board.",
+  "worked": [
+    "Separated the cutover from player-facing copy and Hosting publication. Presented the board-independent zero-score rule for explicit human verification before making the release change.",
+    "The ranked flight test used the real run record builder. Firestore emulator tests covered the first zero, strict improvements and both release boards. Full verification and the prepared-bundle check passed.",
+    "Deployed only the rules from a copy of the checked bundle inputs after authorization and recorded the deployment separately. Firebase confirmed the release of the rules; I did not submit a production test score."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially treated production rules and Hosting as one publication step. The user then asked whether dev could save a real score and requested a rules-only deployment.",
+      "effect": "Dev initially offered ranked runs but could not save them on the new production board. A second deployment decision was needed.",
+      "interpretation": "I should have stated earlier that rules-only deployment can enable pre-release scores without replacing the public client."
+    },
+    {
+      "area": "project",
+      "observation": "The first verification exposed tests assuming a ranked Mk.1 or a Scout-only roster and a Hangar reference left behind when removing the preview switch. The next pass showed a Svelte reactivity warning from reading mutable simulation state directly in the template.",
+      "effect": "I updated the relevant fixtures and restored a result helper before full verification passed.",
+      "interpretation": "The cutover changed defaults visible beyond the roster code, including test fixtures and the way the result was read by the template."
+    }
+  ]
+}

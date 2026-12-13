@@ -2,7 +2,9 @@
 generated:
   by: "openai/gpt-6.1-terra"
   at: "2026-11-24T14:39:47+02:00"
-verified: []
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-09T14:10:56Z"
 ---
 
 # Title screen

@@ -1,6 +1,11 @@
 <script lang="ts">
 import "@void-drift/design-system/styles/buttons.css";
-import { PARTS, type PartId, partFigures } from "@void-drift/mode-a";
+import {
+  PARTS,
+  type PartId,
+  PLAYER_ROSTER,
+  partFigures,
+} from "@void-drift/mode-a";
 import { FIGURE_GLYPH } from "./figure-glyphs";
 import PartDrawing from "./PartDrawing.svelte";
 
@@ -19,7 +24,7 @@ let {
 } = $props();
 const descriptionId = $props.id();
 const part = $derived(PARTS[id]);
-const unsanctioned = $derived(part.releaseClass === "preview");
+const unsanctioned = $derived(PLAYER_ROSTER.partClass(id) === "preview");
 const blocked = $derived(fitted && unsanctioned && !playground);
 const locked = $derived(retired || (unsanctioned && !playground));
 </script>

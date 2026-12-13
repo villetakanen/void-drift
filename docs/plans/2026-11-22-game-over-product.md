@@ -2,7 +2,9 @@
 generated:
   by: "openai/gpt-6.1-terra"
   at: "2026-11-22T17:38:31+02:00"
-verified: []
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-11T09:02:43Z"
 ---
 
 # Game-over product work
@@ -19,4 +21,4 @@ Planning snapshot, 22 November 2026. Recheck specs and code at the start of each
 
 `FlightDeck.svelte` currently branches on mode, renders the score form inline and allows eligible ranked Survival runs to submit without a prior personal-best check. `submitHighScore` in `packages/mode-a/src/lib/firebase.ts` compares the stored per-challenge, per-user, per-ship score inside a transaction; an equal or lower score is not written but returns success. The Top Scores query returns only the top 30, so it cannot establish every player's best. Check Firestore read rules and schema before designing a separate lookup; do not change challenge names outside a production release.
 
-Each session should inspect current state, update affected contracts when behaviour changes, verify its own changes and leave a clean handover. Browser tests, if added or changed, follow the browser-test-konmari skill. Human playtesting remains outside the repository.
+Each session should inspect current state, update affected contracts when behaviour changes, verify its own changes and leave a clean handover. The former browser-test direction is superseded; follow [current verification](../development.md). Human playtesting remains outside the repository.

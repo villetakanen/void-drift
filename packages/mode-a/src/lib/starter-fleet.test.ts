@@ -2,13 +2,12 @@ import { expect, it } from "vitest";
 import {
   BuildStoreSchema,
   buildStats,
-  CHASSIS,
   defaultBuilds,
   defaultLoadout,
   isScoredEligible,
   LoadoutSchema,
-  PARTS,
   PartIdSchema,
+  PLAYER_ROSTER,
   starterLoadout,
 } from "./schemas/loadout";
 import { ShipProfileIdSchema } from "./schemas/ship-profile";
@@ -34,10 +33,10 @@ it("makes a build ineligible for scored play when any unsanctioned hull or part 
   let checked = 0;
   for (const chassis of ShipProfileIdSchema.options) {
     const build = starterLoadout(chassis);
-    if (CHASSIS[chassis].releaseClass !== "scored")
+    if (PLAYER_ROSTER.chassisClass(chassis) !== "scored")
       expect(isScoredEligible(build), chassis).toBe(false);
     for (const part of PartIdSchema.options) {
-      if (PARTS[part].releaseClass === "scored") continue;
+      if (PLAYER_ROSTER.partClass(part) === "scored") continue;
       const fitted = { ...build, hull: [part, ...build.hull.slice(1)] };
       if (!LoadoutSchema.safeParse(fitted).success) continue;
       expect(isScoredEligible(fitted), `${chassis} ${part}`).toBe(false);

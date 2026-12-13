@@ -4,7 +4,7 @@ generated:
   at: "2026-12-03T06:44:00+00:00"
 verified:
   - by: "human:ville.takanen"
-    at: "2026-12-03T06:44:00+00:00"
+    at: "2026-12-11T09:02:43Z"
 ---
 
 # Void Drift
@@ -20,6 +20,7 @@ Voice-led space shooter inspired by Star Control 2: Super Melee and 1990s indie 
 - Promote study code without planning, spec, architectural review and explicit instruction.
 - Change `CHALLENGE` or `firestore.rules` challenge names outside a production release.
 - Gate, record or ask for proof of human playtesting (keep it outside the repo; separate evidence from interpretation).
+- Write, amend, or use raw playwright for gating, testing or assessing a commit, push or release. Playwright, without Vite, is provided only as a development time tooling.
 
 **ASK**
 - Before adding a dependency or build tool.

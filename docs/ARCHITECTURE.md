@@ -1,7 +1,7 @@
 ---
 verified:
   - by: human:ville-takanen
-    at: 2026-11-29
+    at: "2026-12-11T09:02:43Z"
 ---
 
 # Architecture
@@ -33,8 +33,7 @@ Read for changes to structure, simulation, or data flow. Product intent belongs 
   browser's own blending, scaling and filters do the rest. No game code loops over
   pixels per frame.
 - Replay takes validated settings and ordered input/tick chunks. Rendering reads state;
-  simulation time drives orbits and animation. Camera zoom frames the ship and star,
-  with an explicit snap when crossing the circular arena boundary.
+  simulation time drives orbits and animation.
 - `packages/mode-a/src/schemas/highscore.ts` defines the strict score schema.
 
 ## Workspace structure
@@ -64,6 +63,10 @@ boundaries. These directions apply to package manifests and source imports:
   documentation and examples are unreachable from the player entry.
 
 ## Agreed boundaries
+
+The game's rules decide what appears on screen, such as which body the camera
+keeps in view and which contacts get a cue. The application shell passes those
+decisions to the camera, the renderer and the HUD, which draw what they receive.
 
 - Use existing packages rather than a new engine framework.
 - Game artwork is procedural. No external image or audio assets unless there is
@@ -139,7 +142,10 @@ migration documents remain historical; scores are not migrated.
   An attacker can fabricate a plausible score; no server simulation or rate limiting exists.
 - Lab tuning is unranked. Only stock game configuration offers submission.
 - No credentials are needed for local flight/Lab; unavailable scores are explicit.
-- Auth/Firestore emulator competition is a separate gate from live release checks.
+- Firestore rules tests run against the emulator as a verification gate. The root
+  Playwright suites, including competition, are hand-run legacy: never extend them
+  or use them as gates. See [development](development.md#required-gates) for
+  verification and release checks.
 
 ## Change discipline
 

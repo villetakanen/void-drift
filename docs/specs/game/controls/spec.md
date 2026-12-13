@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "claude-code/claude-fable-5-2"
-  at: "2026-12-08T16:17:23Z"
+  by: "openai-codex/gpt-6"
+  at: "2026-12-12T18:38:32+00:00"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-08T18:22:01+02:00"
+    at: "2026-12-12T18:40:03Z"
 ---
 
 # Controls
@@ -66,12 +66,12 @@ scores do not depend on how the player flew.
 
 - The pilot's choice is Auto or Off. Every new run and retry starts in Auto;
   the choice is run-local and survives pause, resume and energy emergency.
-- Ranked and unranked Survival have no player toggle. Practice offers it as
-  soon as flight is active, with no arrival leg. In Derelicts and Gauntlet,
-  arrival starts with the player's weapons locked and their choice fixed at
-  Auto. The lock ends when the centre of the player's ship first crosses
-  inside the circular arena boundary (1,150 world units from the arena centre).
-  The toggle then becomes available subject to the other availability rules.
+- Practice starts in active flight. In modes with an arrival countdown, the
+  simulation holds all gameplay through 3, 2 and 1. On the first active tick
+  at GO or FIGHT, every actor can engage under ordinary combat rules, even on
+  approach. The pilot can toggle weapons from the first active tick in
+  Practice, Derelicts, Gauntlet and both ranked and unranked Survival.
+  Arena crossings and reinforcements leave firing and toggle eligibility unchanged.
 - In active flight, click or tap the operable Weapons flap, or press and
   release either Shift key on its own, to reverse the simulation's choice.
   Shift acts once, on release; holding and repeat do not act. A chord does
@@ -189,29 +189,21 @@ Scenario: Clicking Weapons with Shift held toggles once
   When I click Weapons and then release Shift
   Then the click switches weapons Off and release leaves them Off
 
-Scenario Outline: Entry lock ends at arena crossing
-  Given a <mode> run in its arena entry leg with an otherwise valid shot
-  When I press Shift before the ship centre crosses into the arena
-  Then the choice stays Auto and the entry lock prevents the shot
-  When the ship centre crosses into the arena and I release Shift
-  Then ordinary weapon operation is allowed but the choice stays Auto
-  When I issue a fresh weapons command
-  Then the choice switches to Off
+Scenario Outline: Weapons operate on approach
+  Given a <mode> countdown with a ready player weapon and a valid target in range
+  When the countdown shows 3, 2 and 1
+  Then no actor moves or fires, resources stay fixed and the run clock holds
+  When <cue> starts active flight with the player still outside the arena
+  Then the weapon fires on the first tick
+  When I activate Weapons on approach and cross the boundary
+  Then the choice stays Off until I activate Weapons again
 
   Examples:
-    | mode      |
-    | Derelicts |
-    | Gauntlet  |
-
-Scenario Outline: Survival has no toggle
-  Given active flight in a <run> Survival run
-  When I press Shift or click or tap the weapons status
-  Then automatic weapon operation remains selected
-
-  Examples:
-    | run      |
-    | ranked   |
-    | unranked |
+    | mode              | cue   |
+    | Derelicts         | GO    |
+    | Gauntlet          | FIGHT |
+    | ranked Survival   | GO    |
+    | unranked Survival | GO    |
 
 Scenario: Only a fresh run resets the choice
   Given weapons are Off in active flight

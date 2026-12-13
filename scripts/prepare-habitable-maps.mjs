@@ -2,7 +2,7 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { chromium } from "@playwright/test";
+import { chromium } from "../tests/helpers/manual-chromium.mjs";
 
 const output = "apps/web/public/planets";
 const concepts = `${output}/concepts-2026-11-19`;

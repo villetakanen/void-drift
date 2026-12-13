@@ -1,10 +1,10 @@
 ---
-title: "Spec: Speed Camera"
-status: draft
 generated:
-  by: "codex/gpt-6"
-  at: "2026-11-19T20:46:07+00:00"
-verified: [{ by: "codex/gpt-6", at: "2026-11-19T20:46:07+00:00" }]
+  by: "claude-code/claude-fable-5-2"
+  at: "2026-12-10T12:36:14Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-10T13:02:25Z"
 ---
 
 # Speed Camera
@@ -15,10 +15,11 @@ verified: [{ by: "codex/gpt-6", at: "2026-11-19T20:46:07+00:00" }]
 
 Speed camera is a personal preference for live flight. It frames
 the ship within a view whose scale responds to speed: slow flight brings the
-view closer; fast flight opens it. Velocity changes allow transient off-centre
-travel; following gradually matches actual motion and returns the ship to exact
-screen centre during constant-velocity flight. The experiment asks whether this
-makes flight easier to read while preserving the sensation of speed.
+view closer; fast flight opens it. The ship rests behind the view centre,
+opposite its direction of travel, so more of the view is ahead of it. The camera
+takes a moment to get there, so velocity changes show as travel on screen. The
+experiment asks whether this makes flight easier to read while preserving the
+sensation of speed.
 
 The star, enemies and other objects may leave the view. Only the player's ship
 is a required framing subject, except in the entrance view at the start of a
@@ -32,7 +33,7 @@ the repository and is not an acceptance gate or evidence requirement.
 - `packages/mode-a/src/lib/schemas/settings.ts` defines `speedCamera` as a
   boolean personal setting with default `false`. Changes to this data contract
   are schema-first.
-- `apps/web/src/lib/stores/settings.ts` owns persistence under the existing
+- `apps/web/src/lib/stores/settings.ts` persists the setting under the existing
   `void-drift:settings` key and validates stored input through `SettingsSchema`.
   Older settings without this field retain their other valid choices and use Off.
 - `apps/web/src/components/Settings.svelte` composes the shared Switch for the
@@ -41,17 +42,19 @@ the repository and is not an acceptance gate or evidence requirement.
   live store; it does not expose a settings control.
 - `packages/design-system/src/Switch.svelte` supplies the shared binary
   control in Options. The [design system](../../../design-system/spec.md)
-  owns its appearance and interaction.
-- `packages/core/src/lib/physics/Camera.ts` owns framing and the shared camera
+  defines its appearance and interaction.
+- `packages/core/src/lib/physics/Camera.ts` contains framing and the shared camera
   transform. Speed camera consumes ship position, world velocity, elapsed
-  simulation time, the active-area geometry and the stage's CSS pixels per
+  simulation time, the fitting box, a radius and the CSS pixels per
   logical unit supplied by FlightDeck. On a new run FlightDeck also supplies the
   star's position and radius for the entrance view.
-- [Game screen](../../game-screen/spec.md) owns the active rectangle between
-  gutters. It is not necessarily square. Camera offsets and safe bounds use
-  this rectangle in logical units; rendering still fills the whole stage.
-- [Options](../../options/spec.md) owns device persistence and fallback.
-  [Camera](../spec.md) owns standard framing and shared rendering invariants.
+- The camera is handed a fitting box to fit things into, and a radius.
+  [Game screen](../../game-screen/spec.md) says what they are in the game. The
+  box is not necessarily square. Camera offsets and safe bounds use it in
+  logical units; the view still fills the whole viewport.
+- [Options](../../options/spec.md) defines device persistence and fallback.
+  [Camera](../spec.md) states the
+  invariants that hold for every camera.
   Speed camera changes presentation only, in every playable flight mode,
   independently of [Playground](../../experimental/spec.md).
 - The preference is not a simulation setting, replay input, scoring field or
@@ -61,10 +64,10 @@ the repository and is not an acceptance gate or evidence requirement.
 
 #### Preference and access
 
-- Options shows **Speed camera** with an On/Off
-  Switch and the explanation: “Zooms out with speed and shows more space ahead.”
-- A fresh device starts Off. Off selects standard ship-and-star framing;
-  On selects speed framing. The choice survives reloads and subsequent runs.
+- Options shows **Speed camera** with an On/Off Switch and the explanation:
+  “Zooms by speed alone. Off also widens the view to keep the closest target in sight.”
+- A fresh device starts Off. On selects speed framing. The choice survives
+  reloads and subsequent runs.
 - Options is the only UI location for this preference. The Pause dialog contains
   no settings controls, including Speed camera. Its Settings navigation action
   leads to the separate Options page. Changing the preference requires no save
@@ -78,8 +81,8 @@ the repository and is not an acceptance gate or evidence requirement.
 
 #### Zoom readout
 
-- While Speed camera is On in flight, the left gutter shows ZOOM below its
-  hull and power readouts, using the existing deck instrument treatment.
+- The camera gives a zoom label, which
+  [Game screen](../../game-screen/spec.md) shows as the ZOOM readout.
 - The readout shows only `1×`, `2×`, `4×` or `8×`, naming the four inward
   levels. During continuous outward zoom it holds the upper label:
   `8×` until `4×` is reached, then `4×` until `2×`, then `2×` until `1×`.
@@ -87,14 +90,13 @@ the repository and is not an acceptance gate or evidence requirement.
   nearest-level rounding are never shown. Inward cuts show the reached level.
   The entrance view, which is wider than `1×`, shows `1×`.
 - This is a passive display. It changes neither the camera's actual scale nor
-  its timing, follows the deck's pause visibility, and is absent when Speed
-  camera is Off.
+  its timing.
 
 #### Speed and zoom
 
 - Speed is the magnitude of the ship's world velocity. Heading, thrust input,
   angular velocity and distance from the star do not directly select zoom.
-  Wrapping the arena does not count as a burst of speed.
+  A wrap does not count as a burst of speed.
 - At rest and at low speeds up to 100 world units per second, the desired view
   is the close view. This low-speed band makes the 8× cut eligible while small
   drift or gravity-driven motion remains, rather than requiring exact rest.
@@ -150,42 +152,46 @@ the repository and is not an acceptance gate or evidence requirement.
 
 #### Ship placement and motion
 
-- Speed selects zoom. Pan gradually matches the ship's actual motion while
-  closing the remaining distance to screen centre. Heading does not select a
-  target screen position, and camera motion never feeds back into the ship.
-- Changes of velocity let the ship visibly leave centre. The camera gradually
-  acquires matching velocity, initially at a response rate of 1.5 per simulation
-  second. Pan estimates travel from successive ship positions over active
-  simulation time; reset and wrap establish a fresh position baseline.
+- Speed selects zoom. The ship's own motion alone drives pan. Heading does not
+  select a screen position, and camera motion never feeds back into the ship.
+- The ship rests behind the view centre, opposite its direction of travel, so
+  more of the view is ahead of it.
+- The resting offset is `R / 4 × min(speed, 600) / 600`, where `R` is the radius
+  the camera is given and speed is in world units per second. It is zero at rest, grows linearly and is a quarter
+  of `R` at 600 units per second and above.
+- The resting offset is a screen-space distance. It has the same length in
+  every direction of travel and at every zoom level.
+- The camera takes a moment to reach the resting position. Under thrust the
+  ship first moves forward on screen; the camera then overtakes it and the ship
+  settles behind the centre. Braking brings the ship back toward the centre. A
+  reversal sends it across the view.
+- The response to a change of travel direction is slow, so an orbiting ship
+  reads as the view looking into the turn.
+- Pan estimates travel from successive ship positions over active simulation
+  time. The displacement of a wrap is not ship travel; a reset
+  establishes a fresh position baseline.
 - Once velocity stays constant, including the 200–400 propulsion-speed range
-  and 600-unit-per-second arrival, the camera catches up with that velocity and
-  closes the remaining screen offset.
-  The ship settles at the very centre while continuing to travel; there is no
-  permanent offset proportional to its speed. This applies to diagonal travel too.
-- Residual centring applies everywhere, initially at 0.5 per simulation second.
-  For a stopped ship it halves the distance to centre in roughly 1.4 seconds.
-  Braking and reversal discard camera travel that would outrun the new motion;
-  a stationary target is approached without overshoot.
+  and 600-unit-per-second arrival, the ship settles at the resting position for
+  that velocity while continuing to travel. This applies to diagonal travel too.
+- A stopped ship settles at the exact centre.
 - The follow response uses simulation time and is frame-rate independent.
-  Velocity matching and residual centring are separate, so changing speed can
-  produce visible screen-space travel before the ship returns to centre.
-  A subpixel residual settles exactly at centre once camera motion matches;
-  following does not retain an asymptotic screen offset indefinitely.
-- The active rectangle remains the containment boundary. There is no dead zone
-  or permanently off-centre resting position. Safety corrections can move the
-  view immediately to keep the hull in bounds.
-- A reset or wrap initially centres the ship at its resulting position. A new
-  run starts from the entrance view, centred between the star and the ship.
-  Subsequent changes of velocity can move the ship off-centre in any direction.
+  A subpixel residual settles exactly at the resting position; following does
+  not retain a further screen offset indefinitely.
+- The fitting box remains the containment boundary. There is no dead zone.
+  Hull containment takes precedence over the resting offset: safety corrections
+  can move the view immediately to keep the hull in bounds.
+- After a reset the ship starts at the resting position for its velocity. Across
+  a wrap the ship keeps its screen position. A new run starts from the
+  entrance view, centred between the star and the ship.
 - Outward zoom is smooth and frame-rate independent. Zoom changes anchor the
   ship's current screen position independently of ordinary pan; containment
   corrections take precedence. Inward cuts retain their simulation-time eligibility.
-- At constant velocity, scale and screen placement settle, with the ship at
-  centre even when moving. A stopped ship also settles at centre.
+- At constant velocity, scale and screen placement settle, with a moving ship
+  at its resting position and a stopped ship at the exact centre.
   The camera does not rotate the world.
 - On every rendered flight frame, the ship's body stays wholly within a safe
-  inset of the active area. The inset includes the projected hull bounds and
-  positive clearance from the gutters. Visibility takes precedence over
+  inset of the fitting box. The inset includes the projected hull bounds and
+  positive clearance from the box's edges. Visibility takes precedence over
   easing during acceleration, reversal, resize and preference changes; effects
   such as exhaust are not part of this containment guarantee.
 - If the current zoom leaves insufficient room for the ship and clearance,
@@ -194,24 +200,30 @@ the repository and is not an acceptance gate or evidence requirement.
 
 #### Transitions and lifecycle
 
-- Changing the preference during a run preserves the current camera transform
-  as the start of the transition. On the next active simulation steps, framing
-  moves to the selected policy while maintaining ship visibility. Entering speed
-  framing uses smooth outward zoom or timed inward cuts as appropriate, with a
-  fresh inward timer; it does not introduce a continuous inward transition.
-- Returning to standard framing allows intermediate scales during this
-  transition. Once settled, standard discrete zoom and ship-and-star rules apply.
+- Selecting Speed camera during a run starts from the current view: it
+  preserves the current camera transform, and on the next active simulation
+  steps the rules of this contract apply from there while maintaining ship
+  visibility. It uses smooth outward zoom or timed inward cuts as appropriate,
+  with a fresh inward timer; it does not introduce a continuous inward
+  transition.
+- Deselecting Speed camera during a run leaves the current view in place and
+  clears the inward timer.
 - While paused, hidden or aspect-blocked, camera motion freezes with simulation
   time. A preference change while paused is retained and applied on Resume;
   elapsed wall-clock time advances neither the transition nor inward eligibility.
   Resume continues any retained eligibility time unless the preference changed.
-- A new run, reset or arena wrap reframes immediately at the ship's resulting
-  position and velocity, clearing stale pan history and inward eligibility time.
-  It never sweeps across the arena to catch up with a discontinuous position
-  change. A reset or wrap sets scale directly from continuous speed demand.
+- A new run or reset reframes immediately at the ship's resulting position and
+  velocity, clearing stale pan history and inward eligibility time. A reset
+  starts the ship at the resting position for its velocity and sets scale
+  directly from continuous speed demand.
+- The camera is told when a jump of the ship's position is a wrap. Across a
+  wrap the ship keeps its screen position, the view keeps its scale and pending
+  inward eligibility time carries across. The wrap is neither ship travel nor a
+  burst of speed, and the camera never sweeps across the world to catch up with
+  it.
 - A new run, when the ship enters a star system, starts with the entrance view.
-  Its first view shows the whole star and the whole ship within the safe active
-  bounds, whatever the system's size and the screen's size. Its scale is the
+  Its first view shows the whole star and the whole ship within the safe bounds
+  of the fitting box, whatever the system's size and the box's size. Its scale is the
   wider of the speed demand and the closest scale that contains both bodies.
 - When the entrance view is wider than `1×`, the camera holds it for 1.5
   seconds of active simulation time and then cuts to `1×`. Speed always permits
@@ -220,26 +232,26 @@ the repository and is not an acceptance gate or evidence requirement.
   demand one inward cut at a time, and outward zoom never goes wider than `1×`.
   When the entrance view is already `1×` or closer, there is no entrance cut,
   and the normal speed rules apply from the start.
-- Resizing recomputes placement from the new active bounds and restores safe
-  containment immediately and clears inward eligibility time. Leaving speed
-  framing also clears that timer. The existing aspect gate remains authoritative.
+- A change of the fitting box recomputes placement from the new box and restores safe
+  containment immediately and clears inward eligibility time. The existing
+  aspect gate remains authoritative.
 - All world passes use the same camera transform. World-fixed effects retain
   their positions and ages; the deck remains outside the transform. Background
   stars cover the full stage throughout outward zoom, inward cuts and transitions.
 
 #### Tuning boundaries
 
-Safe clearance, outward easing, velocity-matching and residual-centring rates
-are implementation tuning choices within this contract.
+Safe clearance, outward easing and how quickly the camera reaches the resting
+position are implementation tuning choices within this contract.
 The speed-demand points are 8× through 100 u/s, 4× at 200 u/s, 2× at 300 u/s
 and 1× at 400 u/s, with geometric interpolation between them.
 Four levels of 0.5, 1, 2 and 4 CSS pixels per world unit, the entrance view and
 1.5 seconds of continuous eligibility per inward cut define this experiment;
 changing them requires updating this contract.
-Define tuning together with finite values and meaningful units. The initial
-velocity-matching and residual-centring rates are adjustable within the containment
+Define tuning together with finite values and meaningful units. How quickly the
+camera reaches the resting position is adjustable within the containment
 rule. These choices do not block implementation or add new settings. Changing
-speed-selected zoom, motion matching with eventual exact centring, ship-only framing,
+speed-selected zoom, the size or saturation of the resting offset, ship-only framing,
 fixed world orientation or scoring independence changes the feature contract.
 
 ## Contract
@@ -254,17 +266,21 @@ fixed world orientation or scoring independence changes the feature contract.
   the four specified levels. Each inward cut requires 1.5 continuous
   seconds of eligibility, advances one level and resets its timer. Acceleration
   cancels pending time; outward demand is never blocked by that timer.
-- SC4: Velocity changes let the ship move visibly off-centre. With any constant
-  velocity, including 400 and 600 world units per second and diagonal travel,
-  the camera matches travel and returns the ship to centre without a permanent following
-  offset. A stopped ship also reaches centre. Heading does not select pan.
+- SC4: Velocity changes let the ship move visibly on screen. With any constant
+  velocity, including diagonal travel, the ship settles behind the view centre,
+  opposite its direction of travel, at `R / 4 × min(speed, 600) / 600`: an
+  eighth of `R` at 300 world units per second and a quarter of `R` at 600 and
+  above, in every direction and at every zoom level. A stopped ship reaches the
+  exact centre. Heading does not select pan.
 - SC5: Constant velocity settles without oscillation. Equivalent elapsed
   simulation time gives equivalent camera response at different render rates.
-- SC6: The ship body remains within the active-area safe bounds during ordinary
-  flight, reversals, wraps, resizes and policy transitions at supported aspects.
+- SC6: The ship body remains within the safe bounds of the fitting box during ordinary
+  flight, reversals, wraps, resizes and preference changes at supported aspects.
 - SC7: The camera reads the preference from the store without exposing it in
-  Pause. Off restores standard framing after any policy transition.
-- SC8: Pausing freezes camera motion; reset and wrap reframe without a sweep.
+  Pause. Selecting Speed camera during a run starts from the current view.
+- SC8: Pausing freezes camera motion. A reset starts the ship at the resting
+  position for its velocity. Across a wrap the ship keeps its screen position
+  and the view keeps its scale, without a sweep.
 - SC9: Physics, inputs, replay outcome, scoring eligibility and submitted score
   data are independent of this preference in all flight modes.
 - SC10: World and screen coordinates round-trip through outward zoom and inward cuts;
@@ -272,11 +288,11 @@ fixed world orientation or scoring independence changes the feature contract.
   remains fixed.
 - SC11: Inward cuts preserve the ship's screen position except for required
   containment corrections and introduce no blackout, flash, fade or inward easing.
-- SC12: Pause freezes eligibility; reset, wrap, resize and policy changes clear
-  it. Entering speed framing obeys the same inward hold-and-cut policy.
-- SC13: With Speed camera On, ZOOM appears below Hull and Power in the left
-  gutter and shows only 1×, 2×, 4× or 8×. Outward motion retains each upper label
-  until the next lower level is reached. With Speed camera Off it is absent.
+- SC12: Pause freezes eligibility and a wrap carries it across; reset, resize
+  and preference changes clear it. Selecting Speed camera during a run obeys
+  the same inward hold-and-cut rules.
+- SC13: With Speed camera On, the ZOOM readout shows only 1×, 2×, 4× or 8×. Outward motion retains each upper label
+  until the next lower level is reached.
 - SC14: Speed demand allows 8× through 100 u/s, 4× through 200 u/s and 2×
   through 300 u/s, reaching 1× at 400 u/s. The 600 u/s arrival uses widest demand
   without changing ship physics.
@@ -288,22 +304,21 @@ fixed world orientation or scoring independence changes the feature contract.
 
 ### Regression guardrails
 
-- Default Off retains standard camera behaviour outside explicit transitions.
 - Keyboard and iPad landscape touch controls remain connected to the game loop.
 - Speed camera and Playground remain separate preferences with separate meaning.
 - Camera state never feeds into simulation state or random-number consumption.
-- The active area remains a fitting boundary, not a rendering clip.
+- The fitting box remains a fitting boundary, not a rendering clip.
 
 ### Scenarios
 
 ```gherkin
 Scenario: Accelerate and coast
-  Given Speed camera is On and the ship is at rest
+  Given Speed camera is On and the ship is at rest at the view centre
   When the ship accelerates to the right and then coasts at constant velocity
   Then the view widens continuously within its limits
-  And the ship can move off-centre while velocity changes
-  And the camera gradually matches its travel and pans it back to centre
-  And scale and centred placement settle while velocity stays constant
+  And the ship first moves right of the view centre
+  And the camera overtakes it and the ship settles left of the view centre
+  And scale and placement settle while velocity stays constant
 
 Scenario: Zoom labels hold until the next outward level
   Given Speed camera is On and the scale is the 8× level
@@ -336,11 +351,29 @@ Scenario: Levels are the same on every screen
   Then both show 0.5, 1, 2 and 4 CSS pixels per world unit
   And the larger screen shows more of the world at each level
 
-Scenario: Constant diagonal travel settles at centre
-  Given Speed camera is On and the ship travels at constant diagonal velocity
-  When the camera matches its actual motion and closes the residual offset
-  Then the ship reaches exact screen centre while continuing to travel
-  And no directional offset, dead zone or permanent following lag remains
+Scenario: Constant diagonal travel settles behind the centre
+  Given Speed camera is On and the ship travels diagonally at a constant 600 u/s
+  When the camera reaches the resting position
+  Then the ship rests a quarter of the arrow circle's radius from the view centre
+  And it lies opposite its direction of travel while continuing to travel
+  And the distance equals that for horizontal travel at the same speed
+
+Scenario: The resting offset grows with speed and saturates
+  Given Speed camera is On and the ship coasts at 300 u/s
+  And it rests an eighth of the arrow circle's radius behind the view centre
+  When it accelerates to 900 u/s along the same line and settles
+  Then it rests a quarter of the arrow circle's radius behind the view centre
+
+Scenario: The resting offset is the same at every zoom level
+  Given Speed camera is On and the ship rests behind the view centre at constant velocity
+  When an inward cut changes the zoom level without a change of velocity
+  Then the ship settles at the same screen position
+
+Scenario: Orbit the star
+  Given Speed camera is On and the ship follows a steady circular orbit
+  When its direction of travel turns through a full circle
+  Then its position swings gradually around the view centre
+  And the view shows more space on the side the ship is turning toward
 
 Scenario: Aim while drifting
   Given the ship is drifting right with Speed camera On
@@ -352,8 +385,8 @@ Scenario: Brake to rest
   When its speed falls to zero
   Then the current scale holds for 1.5 seconds before cutting one level closer
   And each subsequent inward cut requires another 1.5 seconds
-  And the stopped ship gradually drifts back to centre
-  And centring continues until it settles at the very centre
+  And the stopped ship gradually returns from behind the view centre
+  And it settles at the exact centre
   And each cut preserves its screen position unless containment requires correction
 
 Scenario: Brief slowdown followed by acceleration
@@ -378,8 +411,8 @@ Scenario: Pause does not qualify an inward cut
 Scenario: Reverse suddenly
   Given the ship is moving quickly with Speed camera On
   When its velocity reverses
-  Then the ship can travel back across the view without an assigned side
-  And the view gradually matches its new travel and returns it to centre
+  Then the ship travels across the view
+  And it settles behind the view centre for its new direction of travel
   And the ship body remains within the safe active bounds on every frame
 
 Scenario: Change the preference in Options
@@ -393,8 +426,19 @@ Scenario: Change the preference in Options
 Scenario: Wrap at high speed
   Given Speed camera is On and the ship crosses the arena edge
   When the simulation wraps the ship
-  Then the camera reframes immediately at the resulting position and velocity
+  Then the ship keeps its screen position and the view keeps its scale
   And the wrap produces neither a pan across the arena nor a false speed spike
+
+Scenario: Inward eligibility carries across a wrap
+  Given Speed camera is On and an inward candidate has been eligible for 1.2 seconds
+  When the simulation wraps the coasting ship and the candidate stays eligible
+  Then the camera cuts 0.3 seconds after the wrap
+
+Scenario: Select Speed camera during a run
+  Given a paused run that does not use Speed camera
+  When I turn Speed camera On in Options and resume
+  Then the view starts from the scale and position it had
+  And a closer level requires 1.5 seconds of fresh eligibility before a cut
 
 Scenario: Load older settings
   Given stored settings contain a valid Invert controls choice and no speedCamera field

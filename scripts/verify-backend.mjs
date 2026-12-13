@@ -10,7 +10,7 @@ import {
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const names = ["test:rules", "test:competition"];
+const names = ["test:rules"];
 const script = fileURLToPath(import.meta.url);
 const output = (result) =>
   `${result.stdout ?? ""}${result.stderr ?? ""}${result.error?.message ?? ""}`;
@@ -80,7 +80,7 @@ export async function runBackend(
       "firebase",
       "emulators:exec",
       "--only",
-      "firestore,auth",
+      "firestore",
       "--project",
       "demo-void-drift",
       `${quote(process.execPath)} ${quote(script)} --inside`,
@@ -93,7 +93,7 @@ export async function runBackend(
   writeFileSync(log, output(result));
   const lifecycle = {
     command:
-      "pnpm exec firebase emulators:exec --only firestore,auth --project demo-void-drift",
+      "pnpm exec firebase emulators:exec --only firestore --project demo-void-drift",
     status: result.status === 0 && !result.error ? "passed" : "failed",
     exitCode: result.status,
     signal: result.signal,
@@ -163,7 +163,6 @@ function inside() {
   const steps = [];
   for (const [index, args] of [
     ["exec", "node", "--test", "packages/mode-a/tests/firestore.test.mjs"],
-    ["exec", "playwright", "test", "-c", "playwright.firebase.config.ts"],
   ].entries()) {
     const started = Date.now();
     const result = spawnSync("pnpm", args, {

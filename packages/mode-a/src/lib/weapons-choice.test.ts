@@ -29,16 +29,18 @@ describe("run-local weapons choice", () => {
     expect(retry.weaponsChoice).toBe("auto");
   });
 
-  it.each([true, false])(
-    "leaves Survival passive with encounters: %s",
-    (encounters) => {
+  it.each(["On", "Off"] as const)(
+    "allows Survival weapons commands on approach with Playground %s",
+    (experimental) => {
       const sim = new Simulation({
         ...gameSettings("wasp"),
-        mode: "survival",
-        encounters,
+        arrival: true,
+        experimental,
       });
       sim.start();
-      expect(sim.toggleWeapons()).toBe(false);
+      expect(sim.toggleWeapons()).toBe(true);
+      expect(sim.weaponsChoice).toBe("off");
+      expect(sim.toggleWeapons()).toBe(true);
       expect(sim.weaponsChoice).toBe("auto");
     },
   );
@@ -94,7 +96,7 @@ describe("run-local weapons choice", () => {
   });
 
   it.each(["ion-point-defence", "laser"] as const)(
-    "locks Derelicts at entry and suppresses %s and cannon fire in Off while keeping the target",
+    "fires on the first Derelicts approach tick and keeps the %s target while crossing in Off",
     (kind) => {
       const loadout = defaultLoadout("wasp");
       loadout.hull = [kind, "light-ion-cannon"];
@@ -121,15 +123,12 @@ describe("run-local weapons choice", () => {
       };
       combat.bodies.push(target);
       sim.start();
-      expect(sim.toggleWeapons()).toBe(false);
-      sim.step(still);
-      expect(combat.energySpent).toBe(0);
-      sim.ship.pos.set(2070, 540);
-      target.x = 2000;
-      target.previousX = 2000;
       sim.step(still);
       expect(combat.ionDischarges).toBeGreaterThan(0);
       expect(sim.toggleWeapons()).toBe(true);
+      sim.ship.pos.set(2070, 540);
+      target.x = 2000;
+      target.previousX = 2000;
       for (const weapon of combat.weapons) weapon.readyAt = 0;
       const spent = combat.energySpent;
       for (let i = 0; i < 40; i++) sim.step(still);

@@ -1,0 +1,57 @@
+{
+  "schema_version": 2,
+  "run_id": "6c3b0f41-98aa-4f74-8b26-8de9fce77c0b",
+  "recorded_at": "2026-12-10T09:20:45Z",
+  "loop": "Target Camera planning: design conversation, camera spec revisions through spec-writer, architecture principle, two implementation tasks",
+  "worked": [
+    "Reading Camera.ts and the speed camera spec before proposing anything exposed that the lag-follow pan put the ship ahead of centre under thrust, which the designer recognised as the source of existing problems.",
+    "Resuming one spec-writer agent across four revisions kept its context, so each later revision was a short message and a short run.",
+    "spec-writer declined to write unconfirmed proposals into the specs and reported them as open decisions; all were later decided by the designer in one or two messages each.",
+    "Stating a recommendation with each open decision let the designer answer most of them in a single numbered reply.",
+    "Reading the designer's max(600, speed) as min, writing min, and flagging it for confirmation avoided a blocked round; the designer confirmed min."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "My first description of Target Camera said the ship was centred, and I proposed target-driven inward cuts with spare room. The designer corrected both: the target only widens the view, and inward cuts follow speed.",
+      "effect": "The first spec-writer brief carried the wrong inward-cut rule and needed two correction messages while the agent was running.",
+      "interpretation": "Suspected: I extended the original one-line request ('keep zooming in on speed, on targets') into a symmetric rule without checking the reading first. Uncertain whether an early clarifying question would have been faster."
+    },
+    {
+      "area": "context",
+      "observation": "The first spec draft defined the camera's target by reference to Mode A weapon targeting and had FlightDeck supply it. The designer pointed to Factory Repair Four; the camera is Core and target choice is a Core rule for later.",
+      "effect": "A second full revision of the camera spec was needed to move to a supplied target and an interim rule.",
+      "interpretation": "Suspected: I had not read docs/epics before briefing spec-writer, and the architecture document did not state who decides what the camera shows. That gap is what the new paragraph in ARCHITECTURE.md addresses."
+    },
+    {
+      "area": "project",
+      "observation": "The Factory Repair Four work package and the epics README both label the epic 'Draft'. The designer said that wording is drift and the epic should be trusted.",
+      "effect": "I described the epic to the designer as a draft and hedged on how far to follow it, until corrected.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "Wording the architecture principle took five rounds. The designer rejected successive drafts as contrast-pattern text, then as bullets, then as clipped slogans, before accepting two full sentences with a concrete example.",
+      "effect": "Several conversation turns spent on three sentences of text.",
+      "interpretation": "Suspected: I treated each objection as a request to cut words, when the request was for ordinary complete sentences. docs/WRITING.md was only read in the third round."
+    },
+    {
+      "area": "project",
+      "observation": "pnpm check:specs exits non-zero repo-wide with 56 findings in specs this loop did not touch, so the exit code cannot confirm a clean change.",
+      "effect": "Each check needed filtering output by path to confirm the changed specs had no findings.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "The asdlc MCP server did not start at session begin; its tools appeared later as deferred.",
+      "effect": "None noticed on this loop; I did not use it.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "I recorded human verification in spec frontmatter and in ARCHITECTURE.md by direct edit on the designer's instruction, after spec-writer had been told not to add verified entries. The Dialogs spec still calls Speed camera experimental and was not changed.",
+      "effect": "Verification timestamps were written by the agent rather than by a dedicated tool; uncertain whether the repository expects a specific procedure for this.",
+      "interpretation": null
+    }
+  ]
+}

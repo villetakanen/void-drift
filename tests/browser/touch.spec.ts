@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "../../../../tests/helpers/local-browser";
+import { expect, test } from "../helpers/local-browser";
 import { fittedStats } from "./fitted-stats";
 
 async function padPoint(page: Page, pad: string) {

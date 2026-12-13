@@ -1,199 +1,111 @@
 ---
 title: "Spec: Playground"
-status: draft
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T08:51:21Z"
+  at: "2026-12-09T13:20:10Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T09:02:03Z"
+    at: "2026-12-09T13:24:10Z"
 ---
 
 # Playground
 
+## Context
+
+Playground lets players try ships, parts and world features outside the rules
+for ranked Survival. Sanctioning is a boundary of ranked play, not a stage of
+development. A complete ship or part can remain playable in Playground
+indefinitely without entering ranked play.
+
 ## Blueprint
-
-### Context
-
-Playground lets the player play around with ships, parts and world features outside the rules
-for the core scored game. A ship or part is sanctioned for ranked play or it is unsanctioned. That is
-a boundary of the rules, not a stage of development. An unsanctioned
-ship or part can be complete and intentionally available for play, and may
-remain outside those rules indefinitely. No eventual promotion is promised.
-
-Playground changes which ships and parts the player can choose. It keeps the
-selected flight mode and can enable experimental or
-upcoming world features. The default seeded solar system, including its
-yellow-family G star, is shared by ranked Survival and the other gameplay
-modes. Playground controls catalog access and score eligibility, not this
-system profile. Public availability does not imply ranked eligibility.
 
 The player makes one choice: Playground **Off** or **On**.
 
-- **Off:** only sanctioned ships and parts can be flown, and every Survival run
-  that starts is scored and ranked.
-- **On:** unsanctioned content can be flown, and no run is scored. The run shows
-  its time, and a scoring-off notice where the score would be.
+- **Off:** Only sanctioned ships and parts can be flown, and every Survival
+  run that starts is scored and ranked.
+- **On:** Unsanctioned content can be flown, and every run is unscored and
+  unranked, including with an entirely sanctioned build.
 
-Playground is not a game mode of its own: it is the same Survival, Practice,
-Derelicts and Gauntlet. What is fitted never changes scoring on its own: with
-Playground On, a ship carrying only sanctioned parts still flies an unscored run.
+Playground does not change the selected flight mode. Practice, Derelicts and
+Gauntlet stay unranked in either setting, as defined by the [game contract](../spec.md#constraints).
 
 ### Architecture
 
-- **Sanctioned and unsanctioned.** Every chassis in `CHASSIS` and every part in
-  `PARTS` (`packages/mode-a/src/lib/schemas/loadout.ts`) is either sanctioned
-  for ranked play or unsanctioned. The words describe the rules of ranked play
-  and no development lifecycle. The catalog holds this as `releaseClass`, where
-  `scored` is sanctioned and `preview` is unsanctioned; its Zod schema validates
-  it, and it is the only source the game reads. Changing it for an item is a
-  data change, not a spec change. Stabilizers are a ship option and follow
-  their ship. Sanctioned says nothing about whether a player has a part:
-  availability to the player is a separate matter this contract does not
-  define.
+- **Catalog.** The [loadout catalog and Zod schema](../../../../packages/mode-a/src/lib/schemas/loadout.ts)
+  require a `releaseClass` for every player chassis in `CHASSIS` and every
+  part in `PARTS`: `scored` means sanctioned and `preview` means unsanctioned
+  (Playground-only for flight). Choosers, launch gates and scoring eligibility
+  use that classification without keeping separate lists. Stabilizers are a
+  ship option and follow their ship. Sanctioning is separate from whether
+  the player has an item.
+- **Release roster.** A release can upgrade or replace a ship in the player
+  roster and designate ships or parts as Playground-only through the catalog.
+  Changes that affect ranked Survival follow the [game's ruleset boundary](../spec.md#constraints).
+  The Playground Switch gates use of the roster the release ships; it does not
+  switch ship revisions. [Active ship](../active-ship/spec.md#constraints) owns
+  recovery when a saved ship or fitting no longer validates against the roster.
 - **Setting.** `ExperimentalSettingSchema` in
   `packages/mode-a/src/lib/schemas/settings.ts` defines the per-device setting.
   `apps/web/src/lib/stores/ship-setup.ts` owns it alongside the active ship,
-  stores it at `void-drift:experimental`, parses it on load, and reads a missing
-  or invalid value as Off.
-- **Control.** The Playground Switch lives in the [Hangar](../hangar/spec.md)
-  opening. A valid Hangar [build link](../hangar/spec.md#build-links) can also
-  enable Playground. The setting cannot change during a run.
+  persists it across visits at `void-drift:experimental`, parses it on load,
+  and reads a missing or invalid value as Off.
+- **Control.** The shared binary Switch is labeled **Playground** and lives in
+  the [Hangar](../hangar/spec.md) opening. Choosing a ship, fitting a part or
+  flying a run leaves the setting unchanged. A valid [Hangar build link](../hangar/spec.md#build-links)
+  can enable Playground as part of an import; Hangar owns link resolution and
+  import behavior. The setting cannot change during a run.
 - **Eligibility.** The [game contract](../spec.md) owns which runs are ranked;
-  this contract supplies the Playground condition it reads. Firestore rules
-  bound submitted data and cannot see the setting; the leaderboard stays casual
-  and client-reported.
-- **Wording.** The setting is named **Playground** and uses the shared binary
-  Switch. “Scoring off” communicates the enabled run's consequence without a
-  confirmation dialog. The two classes are named sanctioned and unsanctioned
-  ([terms](../spec.md#terms)), and an unsanctioned part's marker reads
-  “UNSANCTIONED”. How the marker looks is open.
-
-The Plasma engine and [Plasma rifle](../plasma-rifle/spec.md) are sanctioned fittings. With Playground Off, either or both can be fitted to compatible mounts and flown in ranked Survival on an otherwise sanctioned build.
+  Playground supplies the setting it reads. Firestore rules bound submitted
+  data and cannot see the setting. The [scores contract](../scores/spec.md) keeps
+  the leaderboard casual and client-reported; neither the score schema nor
+  Firestore rules keeps a list of sanctioned ships.
 
 ### Constraints
 
-- **Mode A ship selection.** The Hangar chooser lists one Fighter tab. With
-  Playground Off it offers Fighter Mk.1 (`fighter`); with Playground On it
-  offers Fighter Mk.2 (`fighter-mk2`) in the same position instead. The other
-  Fighter is not listed, even as unavailable. All other catalog ships stay
-  listed in both settings. If a Fighter is active when the player uses the
-  Playground Switch, the Fighter offered for the new setting becomes active
-  immediately, without a second selection. In either direction, the incoming
-  Fighter keeps the outgoing Fighter's currently fitted parts and option
-  settings instead of restoring its own saved fitting. Any other active ship
-  stays active. Build-link imports resolve the offered Fighter without
-  performing this manual swap or copying an outgoing fitting.
-- **Off, catalog.** Listed unsanctioned ships and unsanctioned parts remain
-  visible in the Hangar but are unavailable in the ship and part choosers.
-  Listed unsanctioned ship tabs use the shared unavailable state without a catalog badge; parts
-  retain their catalog marker.
-- **Off, active build.** If the active ship remains listed when Playground
-  turns Off, it stays active. A build link can also make a compatible
-  unsanctioned build active while Playground stays Off. In either case the
-  active ship's tab is selected and is unavailable if the ship is unsanctioned.
-  Unsanctioned fitted parts stay fitted, marked and disabled.
-- **Off, launch.** While the active ship contains an unsanctioned ship or
-  part, every flight launch is unavailable, from the title screen and from the
-  Hangar. The title screen says why and leads to the Hangar. Launch becomes
-  available as soon as the player picks a sanctioned ship whose fitted parts
-  are all sanctioned, or removes the unsanctioned parts.
-- **On, catalog.** Listed ships are selectable, and compatible parts other than
-  the retired rail gun are fittable. A saved rail fitting remains visible,
-  disabled and removable; it is still unsanctioned for launch eligibility.
-  Listed ship tabs use the ordinary available state without a catalog badge;
-  unsanctioned parts retain their marker.
-- **World features.** Survival, Derelicts and Gauntlet use the shared seeded
-  yellow-family solar system defined by the [system contract](../world/systems/spec.md)
-  whether Playground is On or Off. Practice retains its fixed reference system.
-  Playground does not enable other world experiments automatically; each mode's
-  contract defines its selection. The Playground value is captured in validated
-  flight settings at launch and retained for reset and replay.
-- **On, runs.** No run is scored. In a Survival run the flight screen shows the
-  time and, where the running score would be, the scoring-off notice. Run
-  complete shows the time survived and `Unranked` in place of the score,
-  offers no Save Score, and never calls submission.
+- **Toggling.** The Switch changes the setting without a confirmation dialog.
+  In either direction it keeps the active ship and leaves every ship's saved
+  parts and system options unchanged.
+- **Off, catalog.** Listed unsanctioned ships and compatible unsanctioned parts
+  remain visible in the Hangar, but the choosers do not let the player select
+  or fit them by pointer, keyboard or touch. Ship tabs use the shared
+  unavailable state without a catalog badge. Unsanctioned parts keep their
+  “UNSANCTIONED” marker; unfitted cards fade to quarter strength.
+- **Off, active build.** If an unsanctioned build is active, including after a
+  toggle or a valid build-link import, its ship tab stays selected and is
+  unavailable if the ship is unsanctioned. Unsanctioned fitted parts stay
+  fitted, marked and disabled until removed or replaced. The [Hangar](../hangar/spec.md#constraints)
+  defines the part order and card states.
+- **Off, launch.** An unsanctioned ship or any unsanctioned fitted part blocks
+  every launch from the title screen and Hangar. The title screen explains
+  why and leads to the Hangar. With the setting still Off, launch becomes
+  available as soon as the active ship and all its fitted parts are sanctioned.
+- **On, catalog.** Listed ships are selectable and compatible parts are
+  fittable, except for the retired rail gun. Ship tabs use the ordinary
+  available state without a catalog badge; unsanctioned parts keep their marker.
+- **Retired rail gun.** Neither setting permits a new rail fitting. A saved
+  rail fitting stays visible and disabled on its mount, and can be removed or
+  replaced. The launch gate checks it like any other fitted part.
+- **World features.** Playground does not change the default system profile
+  defined by the [system contract](../world/systems/spec.md) or automatically
+  enable world experiments. Each mode's contract defines its world features.
+  Validated flight settings capture the Playground value at launch; reset
+  and replay retain that value and the run's world-feature selection.
+- **Run results.** Every Survival run shows its time. With Playground On,
+  no run shows a score or reaches score submission. In Survival, the flight
+  screen shows “SCORING OFF” in place of the running score. Run complete shows
+  the time survived and `Unranked` in place of the score and offers no Save Score.
 - **Run status.** The title screen uses the red status slot below the menu
-  panel, above the decorative ship. With Playground On it reads “PLAYGROUND
-  ACTIVE” and “UNRANKED PLAY” on separate lines. With Playground Off and an
-  unsanctioned active build, it reads “PLAYGROUND OFF” and “UNSANCTIONED
-  BUILD” on separate lines. The blocked warning does not replace the title
-  hints; their normal rotation behavior continues. These indications are absent
-  with Off and a sanctioned build. The shared `PlaygroundStatus.svelte` owns
-  the copy and red text treatment. In the Hangar, its Playground On status
-  appears to the left of the launch actions without changing the header.
-  The same shared status shows the blocked copy there with Off and an
-  unsanctioned build; Off with an eligible build shows no notice.
-  Individual catalog-item markers are a separate concern.
-- **Persistence.** The Playground setting is kept on this device across
-  visits; a fresh device starts Off. The [active ship](../active-ship/spec.md)
-  owns how the ship and its fitting are kept.
-- **Leaderboard.** The setting alone keeps unsanctioned content off the board:
-  with it Off only sanctioned ships and parts fly, and with it On nothing is
-  submitted. The [scores contract](../scores/spec.md) accepts any ship and
-  keeps no list of sanctioned ones.
+  panel, above the decorative ship and separate from the PRESS START control
+  group. With Playground On it reads “PLAYGROUND ACTIVE” and “UNRANKED PLAY”
+  on separate lines. With Playground Off and an unsanctioned active build, it
+  reads “PLAYGROUND OFF” and “UNSANCTIONED BUILD” on separate lines without
+  interrupting normal title hint rotation. These indications are absent with
+  Off and a sanctioned build. The shared `PlaygroundStatus.svelte` owns the
+  copy and red text treatment. In the Hangar the same status appears to the
+  left of the launch actions without changing the header. Catalog markers are
+  separate from run status.
 
-## Contract
-
-### Definition of Done
-
-- E1: Every `CHASSIS` and `PARTS` entry is either sanctioned or unsanctioned, the
-  catalog schema rejects an entry without one, and no consumer keeps its own
-  list of sanctioned or unsanctioned items.
-- E2: The Playground setting is defined by a Zod schema, survives a page
-  reload, and reads as Off when the stored value is missing or invalid.
-- E3: With Playground Off, listed unsanctioned ships have unavailable tabs and
-  unsanctioned parts have catalog markers. Neither can be selected or fitted by
-  pointer or keyboard.
-- E4: Turning Playground Off with an unsanctioned active build whose ship
-  remains listed keeps the build active. Unsanctioned content retains the
-  unavailable or disabled states above, and every flight launch is unavailable
-  from the title screen and the Hangar.
-- E5: In that state the title screen explains why launch is unavailable and
-  offers the Hangar; choosing a sanctioned ship with only sanctioned parts, or
-  removing the unsanctioned parts, makes launch available again.
-- E6: With Playground On, listed ships are selectable and compatible parts
-  other than the retired rail gun are fittable, with ordinary ship tabs and
-  marked unsanctioned parts.
-- E7: With Playground On, a Survival run shows the time and the
-  scoring-off notice in place of the score in flight, and the time and `Unranked` on run complete,
-  shows no Save Score, and never calls score submission, even when every fitted
-  item is sanctioned.
-- E8: Before starting a new game, the title status slot shows “PLAYGROUND
-  ACTIVE” and “UNRANKED PLAY” when Playground is On, or “PLAYGROUND OFF”
-  and “UNSANCTIONED BUILD” when Playground is Off and the active build is
-  unsanctioned. It is separate from the PRESS START control group. The blocked
-  warning does not replace or interrupt the title hints' normal rotation. In
-  the Hangar, the On or blocked status appears left of the launch actions without changing
-  the header.
-- E9: The Hangar Switch changes the setting manually. A valid build link can
-  enable it as defined by Hangar; choosing ships in the chooser, fitting parts
-  in the part chooser and flying runs leave it unchanged.
-- E10: No saved score carries an unsanctioned ship or part, and neither
-  the score schema nor `firestore.rules` keeps a list of sanctioned ships.
-- E11: Item-marker presentation is settled on a live
-  prototype. Playground is the setting name, and title run status distinguishes
-  Playground play from ranked play.
-- E12: Survival uses the deterministic yellow-family star for its seed whether
-  Playground is On or Off. Playground changes ranking eligibility, not solar
-  system generation. Reset and replay retain the captured world-feature
-  selection.
-
-### Regression guardrails
-
-- The catalog data is the only source of sanctioned versus
-  unsanctioned; screens, launch gates and submission all read it.
-- With Playground Off, no run that starts carries an unsanctioned ship or
-  part.
-- With Playground On, no run shows a score or reaches score submission.
-- Outside the active Fighter exchange, turning Playground Off never deletes
-  or changes a chassis's saved fitting.
-- Every Survival run shows its time, whatever the setting.
-- The setting never changes during a run, and changing it never alters a run
-  already in progress or the simulation's replay.
-- Practice and Derelicts runs stay unranked whatever the setting.
-
-### Scenarios
+## Scenarios
 
 ```gherkin
 Feature: Playground
@@ -205,34 +117,13 @@ Feature: Playground
     Then I can see my score
     And I can save it to the leaderboard
 
-  Scenario: Ranked plasma fitting
-    Given Playground is Off and my active Wasp has a sanctioned fitting
-    When I fit a Plasma rear engine and a Plasma rifle in a wing equipment slot
-    And launch Survival
-    Then the run is ranked and the saved fitting includes both plasma parts
-
-  Scenario: The Fighter tab offers one chassis at a time
-    Given I am in the Hangar with the Wasp active and Playground Off
-    When I view the ship chooser
-    Then the Fighter tab offers Mk.1 and Mk.2 has no tab
-    When I turn Playground On
-    Then that tab offers Mk.2 instead and Mk.1 has no tab
-    And the Wasp stays active
-    When I turn Playground Off
-    Then the Fighter tab offers Mk.1 again and Mk.2 has no tab
-    And the Wasp stays active
-
-  Scenario: The active Fighter follows the Playground setting
-    Given I am in the Hangar with Fighter Mk.1 active and Playground Off
-    And Mk.1 has a plasma rifle fitted and ion stabilizers on
-    And Mk.2's saved fitting differs from Mk.1's current fitting
-    When I turn Playground On
-    Then Fighter Mk.2 becomes active immediately without another selection
-    And the Hangar shows the plasma rifle still fitted and ion stabilizers still on
-    When I replace the plasma rifle with a light ion cannon and turn ion stabilizers off
-    And I turn Playground Off
-    Then Fighter Mk.1 becomes active immediately without another selection
-    And the Hangar shows the light ion cannon fitted instead of the plasma rifle and ion stabilizers still off
+  Scenario: Toggling preserves an unsanctioned active ship
+    Given Playground is On and a listed unsanctioned ship is active
+    When I turn Playground Off in the Hangar
+    Then the same ship stays selected with its fitted parts and system options unchanged
+    And its tab is unavailable and I cannot launch it
+    When I turn Playground On again
+    Then the same ship and build stay active and I can launch it
 
   Scenario: Unsanctioned content is locked while Off
     Given Playground is Off
@@ -242,7 +133,7 @@ Feature: Playground
 
   Scenario: Turning Off blocks launch until the build is sanctioned
     Given Playground is On
-    And the active ship is not a Fighter and has an unsanctioned part fitted
+    And the active ship is sanctioned and has one unsanctioned part in an optional slot
     When I turn Playground Off
     Then the part stays fitted, marked and disabled
     And I cannot start a flight from the Hangar
@@ -288,13 +179,3 @@ Feature: Playground
     Then Playground is On
     And the title screen shows that ship with that fitting
 ```
-
-**Open decisions**
-
-- **Marker:** how an unsanctioned part is marked in the Hangar, explored in
-  the [part-rows study](../../../../apps/web/src/content/lab/studies/part-rows-2026-11-11.mdx).
-
-The Hangar keeps unsanctioned parts after sanctioned parts. Unfitted parts
-with Playground Off fade to quarter strength; a forbidden fitted part instead
-keeps a red frame, a faint red fill and the sanction band until removed or
-replaced. The [Hangar contract](../hangar/spec.md) defines the card states.

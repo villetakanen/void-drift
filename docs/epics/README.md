@@ -2,7 +2,9 @@
 generated:
   by: anthropic/claude-fable-5-2
   at: "2026-11-29T03:17:51Z"
-verified: []
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-11T09:02:43Z"
 ---
 
 # Epics
@@ -38,6 +40,8 @@ This arrangement is a proposal by the generating agent and has not been
 verified by a human. It has not been tried: no worktree or branch was created in
 writing it. The repository facts it rests on were read at `91e532e4` on
 2026-11-29.
+
+> The browser verification proposal below is superseded; follow [development](../development.md) and [AGENTS.md](../../AGENTS.md) for current checks.
 
 ### Repository baseline on 2026-11-29
 

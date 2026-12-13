@@ -3,7 +3,6 @@ import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 
-import { verificationUrls } from "../packages/core/src/lib/schemas/verification-ports.mjs";
 import { fingerprint } from "./verification-source.mjs";
 import { runBackend } from "./verify-backend.mjs";
 import { selectSteps, studyOnly } from "./verify-selection.mjs";
@@ -27,7 +26,6 @@ if (
 if (base !== undefined && !/^(?:empty|[0-9a-f]{40}|[0-9a-f]{64})$/.test(base))
   throw new Error("--base requires a full commit OID or 'empty'.");
 const mode = values.changed ? "changed" : values.quick ? "quick" : "full";
-const browserUrls = verificationUrls();
 const allSteps = [
   "check:repo",
   "check:commits",
@@ -35,9 +33,8 @@ const allSteps = [
   "check:types",
   "test",
   "build",
-  "test:browser",
+  "test:browser:vitest",
   "test:rules",
-  "test:competition",
 ];
 
 function git(...args) {
@@ -98,7 +95,6 @@ const report = {
   mode,
   partial: mode !== "full",
   changedPaths,
-  browserUrls,
   skippedSteps: allSteps.filter((name) => !selectedSteps.includes(name)),
   startedAt: new Date().toISOString(),
   revision,
@@ -121,7 +117,6 @@ if (mode === "changed")
       : `${changedPaths.length} changed path(s) select: ${selectedSteps.join(", ")}`,
   );
 for (const name of selectedSteps) {
-  if (name === "test:competition") continue;
   if (name === "test:rules") {
     const backend = await runBackend(directory);
     report.backendLifecycle = backend.lifecycle;
@@ -148,7 +143,7 @@ for (const name of selectedSteps) {
       : ["run", name];
   const result = spawnSync("pnpm", args, {
     encoding: "utf8",
-    timeout: name === "test:browser" ? 600_000 : 180_000,
+    timeout: name === "test:browser:vitest" ? 600_000 : 180_000,
     maxBuffer: 20 * 1024 * 1024,
   });
   const log = `${directory}/${name.replaceAll(":", "-")}.log`;

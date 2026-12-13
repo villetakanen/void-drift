@@ -29,6 +29,8 @@ function fixture(t) {
     GIT_CONFIG_GLOBAL: "/dev/null",
     LEFTHOOK: "1",
     LEFTHOOK_BIN: lefthook,
+    PLAYWRIGHT_PORT: "invalid-browser-port",
+    PLAYWRIGHT_FIREBASE_PORT: "invalid-firebase-port",
   };
   const run = (command, ...args) =>
     spawnSync(command, args, { cwd, env, encoding: "utf8" });
@@ -60,6 +62,8 @@ const evidence = process.env.VOID_DRIFT_PUSH_EVIDENCE;
 if (command === 'install') {
   assert.deepEqual([name, ...args], ['--frozen-lockfile', '--prefer-offline', '--ignore-scripts']);
 } else if (command === 'run' && name === 'verify:changed') {
+  assert.equal(process.env.PLAYWRIGHT_PORT, 'invalid-browser-port');
+  assert.equal(process.env.PLAYWRIGHT_FIREBASE_PORT, 'invalid-firebase-port');
   const result = spawnSync(process.execPath, [${JSON.stringify(verifier)}, '--changed', ...args], {stdio:'inherit'});
   process.exit(result.status ?? 1);
 } else {

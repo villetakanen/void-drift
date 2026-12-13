@@ -41,7 +41,7 @@ Acceptance:
 - After a fitting, ship or Playground change in the Hangar, the address encodes the current build. Opening that address in a fresh browser context shows the same ship and parts, with Fighter shown in the revision offered by the resulting Playground setting. Editing adds no browser history entries.
 - An unparseable query opens the Hangar on the local active ship without changing storage beyond ordinary startup migration or recovery.
 - `/settings?from=hangar` and Return to Hangar behave as before.
-- Each Phase 1 scenario has an end-to-end test in [`packages/mode-a/tests/e2e`](../../packages/mode-a/tests/e2e/hangar.spec.ts) named after it.
+- Verify each Phase 1 scenario using the appropriate checks in the [verification runbook](../../docs/development.md).
 - No dependency is added. `pnpm lint` and `pnpm verify:changed` pass.
 
 ## Out of scope

@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "fa2131ca-fc49-41de-8199-ede82ee6b815",
+  "recorded_at": "2026-12-11T04:38:52Z",
+  "loop": "0.8.0 readiness review and camera integration on dev",
+  "worked": [
+    "I used the agreed release plan and current code to identify the remaining release work. The roadmap alone did not capture the ranked cutover.",
+    "I checked commit ancestry before moving dev. The fast-forward preserved both camera commits and their IDs. I then switched the local checkout to track origin/dev.",
+    "After the push hook skipped verification, I ran the changed-mode checks against the previous dev tip. Repository checks, lint, type checks, and unit tests passed when the hook tests had access to localhost."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The release plan named dev as the pre-production branch, but both camera commits were on a separate feature branch. My first readiness report treated integration as an ordinary remaining step without pointing out the mismatch.",
+      "effect": "The user had to restate that camera polish belonged on dev. I checked the branch topology and fast-forwarded dev.",
+      "interpretation": "The branch choice was inconsistent with the agreed flow. This loop did not establish why the earlier work used that branch."
+    },
+    {
+      "area": "harness",
+      "observation": "Lefthook reported no matching push files when I pushed the commit ID directly to dev. The first manual verification then failed because the sandbox denied localhost listeners for the hook tests.",
+      "effect": "The push completed before the changed-mode checks ran. I reran them with localhost access and they passed.",
+      "interpretation": "The sandbox denial explains the first manual check failure. I did not establish why Lefthook skipped the push."
+    }
+  ]
+}

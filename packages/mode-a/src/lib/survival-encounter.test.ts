@@ -197,11 +197,14 @@ describe("ranked pirate encounters", () => {
       (value) => playgroundHostileType(value, 0) === "ahk-mk1",
     );
     if (seed === undefined) throw new Error("Expected a carrier seed");
-    const sim = new Simulation({
-      ...gameSettings("wasp"),
-      experimental: "On",
-      seed,
-    });
+    const sim = new Simulation(
+      {
+        ...gameSettings("wasp"),
+        experimental: "On",
+        seed,
+      },
+      PLAYGROUND_HOSTILE_ARRIVALS,
+    );
     sim.planets.length = 0;
     sim.star.pos.set(10000, 10000);
     if (!sim.salvage) throw new Error("Expected Survival salvage");
@@ -275,11 +278,14 @@ describe("ranked pirate encounters", () => {
 
   it("replays the seeded Playground hostile arrival", () => {
     const make = () =>
-      new Simulation({
-        ...gameSettings("wasp"),
-        experimental: "On",
-        seed: 2026,
-      });
+      new Simulation(
+        {
+          ...gameSettings("wasp"),
+          experimental: "On",
+          seed: 2026,
+        },
+        PLAYGROUND_HOSTILE_ARRIVALS,
+      );
     const a = make();
     const b = make();
     for (const sim of [a, b]) {

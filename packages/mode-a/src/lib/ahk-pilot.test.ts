@@ -227,11 +227,14 @@ describe("A/H-K planner", () => {
       (i) => playgroundHostileType(i, 0) === "ahk-mk1",
     );
     if (seed === undefined) throw new Error("Expected carrier seed");
-    const sim = new Simulation({
-      ...gameSettings("wasp"),
-      experimental: "On",
-      seed,
-    });
+    const sim = new Simulation(
+      {
+        ...gameSettings("wasp"),
+        experimental: "On",
+        seed,
+      },
+      PLAYGROUND_HOSTILE_ARRIVALS,
+    );
     sim.planets.length = 0;
     sim.star.pos.set(10000, 10000);
     if (!sim.salvage) throw new Error("Expected salvage");

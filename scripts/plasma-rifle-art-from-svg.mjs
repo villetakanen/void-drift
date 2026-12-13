@@ -2,7 +2,7 @@
 // Run: node scripts/plasma-rifle-art-from-svg.mjs [--check]
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { chromium } from "@playwright/test";
+import { chromium } from "../tests/helpers/manual-chromium.mjs";
 
 const source = "packages/mode-a/src/lib/art/weapons/plasma-rifle.svg";
 const target = "packages/mode-a/src/lib/plasma-rifle-paths.ts";

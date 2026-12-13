@@ -135,6 +135,8 @@ Rules that have mattered:
   records, except to mark a slice delivered in the study's part 04.
 - Mark each delivered slice in part 04 of the study page, as slice 1 is.
 
+Historical checks below are superseded; follow [current verification](../development.md).
+
 Checks:
 
 - `pnpm exec vitest run`
@@ -142,7 +144,6 @@ Checks:
 - `pnpm --filter web exec astro check`
 - `pnpm --filter web exec svelte-check --tsconfig ./tsconfig.json --fail-on-warnings`
 - `pnpm exec biome check <touched files> --error-on-warnings`
-- `pnpm exec playwright test tests/browser/flight-scene-instrument.spec.ts tests/browser/builder.spec.ts tests/browser/ion-flight.spec.ts tests/browser/render-model.spec.ts`
 
 Known noise on 11 November, not from this work: lint fails on
 `docs/plans/2026-11-10-part-01-question-rubric.md`; `svelte-check` warns twice in

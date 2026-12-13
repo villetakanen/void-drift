@@ -25,7 +25,7 @@ describe("paid Fission catalogue foundation", () => {
 
   it.each([
     { response: "pulse" },
-    { releaseClass: "scored" },
+    { releaseClass: "unknown" },
     { category: "U" },
     { impulse: Infinity },
     { recoveryTicks: 0 },
