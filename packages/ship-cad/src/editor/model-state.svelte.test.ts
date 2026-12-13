@@ -84,7 +84,7 @@ describe("Cockpit model commits", () => {
     expect(id).toMatch(/^cockpit-/);
     state.setCockpitType([id], "lhi");
     state.setCockpitAxis([id], "x", 1.1);
-    state.moveCockpit(id, -2.1, 50);
+    state.movePlacedLayer(id, -2.1, 50);
     expect(state.model.parts.find((part) => part.id === id)).toMatchObject({
       cockpit: "lhi",
       name: "LHI cockpit",
@@ -117,7 +117,7 @@ it("deletes one mesh with its geometry and artwork before saving", () => {
   const kept = detailedMesh("fin");
   const removed = detailedMesh("hull").model;
   const cockpit = kept.addCockpit([]);
-  kept.moveCockpit(cockpit, 40, 40);
+  kept.movePlacedLayer(cockpit, 40, 40);
   const before = kept.model;
   const model = {
     ...before,
@@ -258,4 +258,58 @@ describe("Add Face model commit", () => {
     expect(state.model.faces.length).toBe(before.faces.length + 2);
     expect(changed).toHaveBeenCalledOnce();
   });
+});
+
+it("commits independent circle edits and shares color with mesh layers", () => {
+  const saved = vi.fn();
+  const state = new ShipCadModelState(
+    () => {},
+    [],
+    { ...seedModel(), version: "1.0.0" },
+    saved,
+  );
+  const a = state.addCircle([]);
+  const b = state.addCircle(["body"]);
+  const both = [a, b];
+  expect(state.model.parts.slice(1)).toMatchObject([
+    {
+      id: b,
+      name: "Circle 2",
+      x: 0,
+      y: 0,
+      radius: 4,
+      colormap: "weapon",
+      appearance: "raised",
+    },
+    { id: a, name: "Circle 1" },
+  ]);
+  state.movePlacedLayer(a, 2.01, -100);
+  state.setCircleAxis([a], "radius", 0);
+  state.setCircleAppearance([a], "recessed");
+  state.setCircleAxis(both, "x", -4.23);
+  expect(state.model.parts.slice(1)).toMatchObject([
+    { x: -4.25, y: 0, radius: 4, appearance: "raised" },
+    { x: -4.25, y: -64, radius: 0.25, appearance: "recessed" },
+  ]);
+  state.setCircleAxis(both, "y", 3);
+  state.setCircleAxis(both, "radius", 100);
+  state.setCircleAppearance(both, "recessed");
+  state.setColormap(["body", ...both], "chrome");
+  expect(state.model.parts[0]).toMatchObject({ colormap: "chrome" });
+  for (const part of state.model.parts.slice(1)) {
+    expect(part).toMatchObject({
+      x: -4.25,
+      y: 3,
+      radius: 64,
+      appearance: "recessed",
+      colormap: "chrome",
+    });
+  }
+  saved.mockClear();
+  state.setCircleAxis(both, "radius", 64);
+  state.setCircleAppearance(both, "recessed");
+  expect(saved).not.toHaveBeenCalled();
+  state.deleteLayer(a);
+  state.deleteLayer(b);
+  expect(state.model.version).toBe("1.1.0");
 });

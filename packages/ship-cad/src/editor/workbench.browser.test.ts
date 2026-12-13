@@ -1,5 +1,6 @@
 import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
+import { SLOT_STYLE } from "@void-drift/mode-a";
 import { flushSync, mount, unmount } from "svelte";
 import { assert, expect, type TestContext, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -375,7 +376,14 @@ test("Move a stage selection together and delete relative to the removed layer",
       .getByRole("button")
       .elements()
       .map((el) => el.getAttribute("aria-label")),
-  ).toEqual(["Add mesh", "Add cockpit", "Raise", "Lower", "Delete layer"]);
+  ).toEqual([
+    "Add mesh",
+    "Add cockpit",
+    "Add circle",
+    "Raise",
+    "Lower",
+    "Delete layer",
+  ]);
   for (const name of ["Raise", "Lower", "Delete layer"])
     await expect.element(command(name)).toBeDisabled();
   await command("Add cockpit").click();
@@ -483,9 +491,10 @@ test("Color shares mesh hover, toggles selection and skips cockpits while browsi
     .toHaveAttribute("aria-selected", "true");
 });
 
-test("Restore edited layers and hand the visible ship to SVG export", async ({
-  onTestFinished,
-}) => {
+function mountSavedPage(
+  { onTestFinished }: TestContext,
+  initial?: ReturnType<typeof seedModel>,
+) {
   const host = document.createElement("div");
   host.style.height = "100vh";
   document.body.append(host);
@@ -494,6 +503,16 @@ test("Restore edited layers and hand the visible ship to SVG export", async ({
     value: localStorage.getItem(key),
   }));
   for (const { key } of saved) localStorage.removeItem(key);
+  if (initial) {
+    localStorage.setItem(
+      LIBRARY_KEY,
+      JSON.stringify({
+        version: 1,
+        active: 1,
+        designs: [{ id: 1, model: serializeModel(initial) }],
+      }),
+    );
+  }
   const open = () =>
     mount(ShipCadPage, {
       target: host,
@@ -532,10 +551,184 @@ test("Restore edited layers and hand the visible ship to SVG export", async ({
     assert(decoded.kind === "valid");
     return { svg, parts: decoded.model.parts };
   }
-  await selectLayer.click();
   const preview = page.getByRole("img", { name: "2× flight preview" });
   const previewImage = () =>
     preview.element().querySelectorAll("canvas")[1].toDataURL();
+  return { host, reopen, exported, previewImage };
+}
+
+test("Inspect a module that extends beyond its slot", async (context) => {
+  const { width, height, gap, referenceScale } = SLOT_STYLE;
+  const side = (width / 2 + gap) / referenceScale;
+  const end = (height / 2 + gap) / referenceScale;
+  // Put the nose on the outline, shoulders beyond it and stern inside it.
+  const module = seedModel(6);
+  for (const node of module.nodes) {
+    if (node.y < 0) node.y = -end;
+    if (node.y > 0) {
+      node.x /= 2;
+      node.y /= 5;
+    }
+  }
+  const { host, reopen, exported } = mountSavedPage(context, module);
+  const { placement } = await openReferenceControls();
+  await page.getByRole("radio", { name: "Select Node" }).click();
+  const slot = page.getByRole("checkbox", { name: "Slot", exact: true });
+  await expect.element(slot).not.toBeChecked();
+  await page
+    .getByRole("radiogroup", { name: "Guides" })
+    .getByText("Over")
+    .click();
+  await workbenchButton("Fit to model").click();
+  const model = modelStage();
+  const { stage, position } = model;
+  const framing = () => [position(0, 0), position(1, 1)];
+  const fitted = framing();
+  // Leave room for the aft edge below the short module. Sample the port
+  // side so the flight previews cannot cover the shoulder.
+  await workbenchButton("Zoom out").click();
+  const canvas = host.querySelector<HTMLCanvasElement>(".editor > canvas");
+  const ctx = canvas?.getContext("2d");
+  assert(canvas && ctx);
+  const alpha = (x: number, y: number) => {
+    const point = position(x, y);
+    return ctx.getImageData(
+      (point.x * canvas.width) / model.bounds.width,
+      (point.y * canvas.height) / model.bounds.height,
+      1,
+      1,
+    ).data[3];
+  };
+  const outputs = async () => ({
+    svg: (await exported()).svg.documentElement.outerHTML,
+    previews: page
+      .getByRole("img", { name: /flight preview/ })
+      .elements()
+      .map((preview) => preview.querySelectorAll("canvas")[1].toDataURL()),
+    saved: localStorage.getItem(LIBRARY_KEY),
+  });
+  const before = await outputs();
+  expect(before.previews).toHaveLength(4);
+  const off = await sampleStage(model);
+  expect(alpha(3, -4)).toBe(0);
+  expect(alpha(5, -0.5)).toBe(255);
+  await slot.click();
+  await expect.element(slot).toBeChecked();
+  const on = await sampleStage(model);
+  expect(alpha(3, -4)).toBeCloseTo(255 * 0.35, 0);
+  expect(on(2, -1)).toBe(off(2, -1));
+  expect(on(-5, -0.5)).toBe(off(-5, -0.5));
+  expect(on(-side, -0.5)).not.toBe(off(-side, -0.5));
+  expect(on(0, end)).toBe(off(0, end));
+  expect(on(0, end)).not.toBe(on(1, end));
+  expect(on(0, -end)).toBe(off(0, -end));
+  await stage.click({ position: position(0, -end) });
+  await expect
+    .element(stage.getByRole("option", { name: "body/nose" }))
+    .toHaveAttribute("aria-selected", "true");
+  const selected = await sampleStage(model);
+  expect(selected(0, -end)).not.toBe(on(0, -end));
+  const beforePan = position(0, 0);
+  stage
+    .element()
+    .dispatchEvent(
+      new WheelEvent("wheel", { bubbles: true, deltaX: 36, deltaY: 24 }),
+    );
+  await expect.poll(() => position(0, 0)).not.toEqual(beforePan);
+  expect(alpha(-side, -3)).toBe(255);
+  await workbenchButton("Zoom out").click();
+  expect(alpha(-side, -3)).toBe(255);
+  expect(alpha(3, -4)).toBeCloseTo(255 * 0.35, 0);
+  await placement.getByText("Under", { exact: true }).click();
+  const zoom = page.getByRole("slider", { name: "Reference zoom" });
+  (zoom.element() as HTMLInputElement).focus();
+  await userEvent.keyboard("{End}");
+  await expect.element(zoom).toHaveValue("400");
+  expect(alpha(-side, -3)).toBe(255);
+  await workbenchButton("Fit to model").click();
+  expect(framing()).toEqual(fitted);
+  expect(await outputs()).toEqual(before);
+  await workbenchButton("Collapse Stage").click();
+  await selectLayer.click();
+  await workbenchButton("Restore Stage").click();
+  await expect.element(slot).toBeChecked();
+  await reopen();
+  await workbenchButton("Restore Stage").click();
+  await expect.element(slot).not.toBeChecked();
+});
+
+test("Edit mixed circles independently and restore their SVG metadata", async (context) => {
+  const { reopen, exported } = mountSavedPage(context);
+  const circle = page.getByRole("group", { name: "Circle", exact: true });
+  const sliders = ["X", "Y", "Radius"].map((name) =>
+    circle.getByRole("slider", { name, exact: true }),
+  );
+  const values = () =>
+    sliders.map((slider) => slider.element().getAttribute("aria-valuetext"));
+  const recessed = circle.getByRole("radio", { name: "Recessed" });
+  const raised = circle.getByRole("radio", { name: "Raised" });
+  await selectLayer.click();
+  await command("Add circle").click();
+  await command("Add circle").click();
+  await userEvent.keyboard("{Escape}");
+  await layerRow("Circle 2").click();
+  await renameFocused("Rim");
+  await command("Lower").click();
+  expect(rowNames()).toEqual(["Circle 1", "Rim", "Hull"]);
+  await circle.getByText("Recessed").click();
+  for (const slider of sliders) {
+    (slider.element() as HTMLInputElement).focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+  }
+  const { stage, position } = modelStage("Layers on stage");
+  await stage.click({ position: position(0, 0), modifiers: ["Shift"] });
+  expect(values()).toEqual(["Mixed", "Mixed", "Mixed"]);
+  await expect.element(raised).not.toBeChecked();
+  await expect.element(recessed).not.toBeChecked();
+  expect(document.getSelection()?.isCollapsed).toBe(true);
+  const expected = ["Mixed", "Mixed", "Mixed"];
+  for (const [index, slider] of sliders.entries()) {
+    (slider.element() as HTMLInputElement).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expected[index] = index === 2 ? "4.50 u" : "0.50 u";
+    expect(values()).toEqual(expected);
+    await expect.element(raised).not.toBeChecked();
+    await expect.element(recessed).not.toBeChecked();
+  }
+  await circle.getByText("Recessed").click();
+  await expect.element(recessed).toBeChecked();
+  expect(values()).toEqual(expected);
+  await page.getByRole("radio", { name: "Color", exact: true }).click();
+  await layerRow("Rim").click();
+  await page.getByText("Chrome", { exact: true }).click();
+  await reopen();
+  expect(rowNames()).toEqual(["Circle 1", "Rim", "Hull"]);
+  const { parts, svg } = await exported();
+  const saved = localStorage.getItem(LIBRARY_KEY);
+  assert(saved);
+  expect(svg.querySelector("metadata")?.textContent).toBe(
+    JSON.parse(saved).designs[0].model,
+  );
+  const shared = {
+    kind: "circle",
+    x: 0.5,
+    y: 0.5,
+    radius: 4.5,
+    appearance: "recessed",
+  };
+  expect(parts).toMatchObject([
+    { name: "Hull" },
+    { ...shared, name: "Rim", colormap: "chrome" },
+    { ...shared, name: "Circle 1", colormap: "weapon" },
+  ]);
+  await layerRow("Rim").click();
+  await command("Delete layer").click();
+  expect(rowNames()).toEqual(["Circle 1", "Hull"]);
+});
+
+test("Restore edited layers and hand the visible ship to SVG export", async (context) => {
+  const { reopen, exported, previewImage } = mountSavedPage(context);
+  await selectLayer.click();
   const hullPreview = previewImage();
   await command("Add cockpit").click();
   await expect.poll(previewImage).not.toBe(hullPreview);

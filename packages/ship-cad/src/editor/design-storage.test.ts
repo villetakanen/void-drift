@@ -5,6 +5,7 @@ import {
   DesignStorage,
   LIBRARY_KEY,
   NUMERIC_LIBRARY_KEY,
+  SEMVER_LIBRARY_KEY,
 } from "./design-storage";
 import { DRAFT_KEY } from "./draft-storage";
 
@@ -45,11 +46,21 @@ describe("design library", () => {
   const source = JSON.stringify({
     version: 1,
     active: 9,
+    legacy: hull,
     designs: [
       { id: 2, model: unsupported },
       { id: 5, model: "{" },
       { id: 9, model: numeric },
     ],
+  });
+  const unrestorableDesigns = [
+    { id: 2, model: unsupported },
+    { id: 4, model: "{}" },
+  ];
+  const allUnrestorable = JSON.stringify({
+    version: 1,
+    active: 4,
+    designs: unrestorableDesigns,
   });
 
   it("copies the numeric library in one write and keeps both editors independent", () => {
@@ -61,20 +72,24 @@ describe("design library", () => {
     expect(copied.active).toBe(9);
     expect(copied.entries.map(({ id, status }) => [id, status])).toEqual([
       [2, "unsupported"],
+      [5, "invalid"],
       [9, "valid"],
     ]);
     expect(storage.getItem.mock.calls.flat()).toEqual([
       LIBRARY_KEY,
+      SEMVER_LIBRARY_KEY,
       NUMERIC_LIBRARY_KEY,
     ]);
     expect(storage.setItem).toHaveBeenCalledTimes(1);
     const library = JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null");
+    expect(library.legacy).toBe(hull);
     expect(library.designs[0]).toEqual({ id: 2, model: unsupported });
-    expect(JSON.parse(library.designs[1].model)).toMatchObject({
+    expect(library.designs[1]).toEqual({ id: 5, model: "{" });
+    expect(JSON.parse(library.designs[2].model)).toMatchObject({
       version: "1.0.0",
       ...JSON.parse(hull),
     });
-    const model = copied.entries[1].model;
+    const model = copied.entries[2].model;
     if (!model) throw Error("Missing copied model");
     model.light = { direction: 10, elevation: 90 };
     expect(copied.save(9, model)).toBe(true);
@@ -82,10 +97,70 @@ describe("design library", () => {
     expect(storage.data.get(DRAFT_KEY)).toBe(hull);
     storage.data.set(NUMERIC_LIBRARY_KEY, "{");
     storage.getItem.mockClear();
-    expect(DesignStorage.open(() => storage).entries[1].model?.light).toEqual(
-      model.light,
-    );
+    const reopened = DesignStorage.open(() => storage);
+    expect(reopened.active).toBe(9);
+    expect(reopened.entries[2].model?.light).toEqual(model.light);
+    expect(reopened.entries.map(({ status }) => status)).toEqual([
+      "unsupported",
+      "invalid",
+      "valid",
+    ]);
+    const saved = JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null");
+    expect(saved.legacy).toBe(hull);
+    expect(saved.designs.slice(0, 2)).toEqual(library.designs.slice(0, 2));
     expect(storage.getItem.mock.calls.flat()).toEqual([LIBRARY_KEY]);
+  });
+
+  it("copies semantic-version models verbatim despite later changes by earlier editors", () => {
+    const model = seedModel();
+    const opaque = { kind: "future", id: "future-layer", data: [1, null] };
+    const raw = JSON.stringify(
+      { ...model, version: "1.7.3", parts: [...model.parts, opaque] },
+      null,
+      2,
+    );
+    const previous = JSON.stringify({
+      version: 1,
+      active: 3,
+      designs: [
+        { id: 1, model: unsupported },
+        { id: 3, model: raw },
+      ],
+    });
+    const storage = memory({
+      [SEMVER_LIBRARY_KEY]: previous,
+      [NUMERIC_LIBRARY_KEY]: source,
+      [DRAFT_KEY]: hull,
+    });
+    expect(DesignStorage.open(() => storage).active).toBe(3);
+    expect(storage.getItem.mock.calls.flat()).toEqual([
+      LIBRARY_KEY,
+      SEMVER_LIBRARY_KEY,
+    ]);
+    expect(storage.setItem).toHaveBeenCalledExactlyOnceWith(
+      LIBRARY_KEY,
+      previous,
+    );
+    expect(storage.data.get(SEMVER_LIBRARY_KEY)).toBe(previous);
+    const olderEdit = JSON.stringify({
+      version: 1,
+      active: 1,
+      designs: [{ id: 1, model: unsupported }],
+    });
+    storage.data.set(SEMVER_LIBRARY_KEY, olderEdit);
+    const reopened = DesignStorage.open(() => storage);
+    const restored = reopened.entries[1].model;
+    if (!restored) throw Error("Missing protected design");
+    const light = { direction: 10, elevation: 90 };
+    expect(reopened.save(3, { ...restored, light })).toBe(true);
+    const saved = JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null");
+    expect(JSON.parse(saved.designs[1].model)).toEqual({
+      ...JSON.parse(raw),
+      light,
+    });
+    expect(storage.data.get(SEMVER_LIBRARY_KEY)).toBe(olderEdit);
+    expect(storage.data.get(NUMERIC_LIBRARY_KEY)).toBe(source);
+    expect(storage.data.get(DRAFT_KEY)).toBe(hull);
   });
 
   it("migrates only the lone autosave to slot one", () => {
@@ -101,7 +176,7 @@ describe("design library", () => {
     expect(storage.data.get(DRAFT_KEY)).toBe(hull);
   });
 
-  it.each([LIBRARY_KEY, NUMERIC_LIBRARY_KEY, DRAFT_KEY])(
+  it.each([LIBRARY_KEY, SEMVER_LIBRARY_KEY, NUMERIC_LIBRARY_KEY, DRAFT_KEY])(
     "blocks all writes after a failed read of %s until reopening",
     (key) => {
       const storage = memory(
@@ -123,6 +198,7 @@ describe("design library", () => {
       expect(session.save(1, model)).toBe(false);
       expect(session.add(seedModel(), model)).toEqual({ id: 2, saved: false });
       expect(session.select(1)).toBe(false);
+      expect(session.active).toBe(1);
       expect(session.entries[0].model).toEqual(model);
       expect(storage.setItem).not.toHaveBeenCalled();
       const recovered = DesignStorage.open(() => storage);
@@ -132,104 +208,123 @@ describe("design library", () => {
     },
   );
 
-  it("keeps a failed migration in memory and retries the complete copy on reopen", () => {
-    const storage = memory({ [NUMERIC_LIBRARY_KEY]: source });
-    storage.setItem.mockImplementationOnce(() => {
-      throw Error("Quota exceeded");
+  it.each([
+    { format: "mixed", raw: source, active: 9, ids: [2, 5, 9] },
+    {
+      format: "unrestorable",
+      raw: allUnrestorable,
+      active: 5,
+      ids: [2, 4, 5],
+    },
+  ])(
+    "keeps a failed $format migration in memory and retries the complete copy on reopen",
+    ({ raw, active, ids }) => {
+      const storage = memory({ [NUMERIC_LIBRARY_KEY]: raw });
+      storage.setItem.mockImplementationOnce(() => {
+        throw Error("Quota exceeded");
+      });
+      const session = DesignStorage.open(() => storage);
+      expect(session.failed).toBe(true);
+      expect(session.active).toBe(active);
+      const edited = seedModel();
+      edited.nodes[0].z = 0.25;
+      expect(session.save(active, edited)).toBe(false);
+      expect(session.add(seedModel(), seedModel())).toEqual({
+        id: active + 1,
+        saved: false,
+      });
+      expect(session.select(active)).toBe(false);
+      expect(session.entries.find(({ id }) => id === active)?.model).toBe(
+        edited,
+      );
+      expect(storage.data.has(LIBRARY_KEY)).toBe(false);
+      expect(storage.data.get(NUMERIC_LIBRARY_KEY)).toBe(raw);
+      expect(storage.setItem).toHaveBeenCalledTimes(1);
+      const reopened = DesignStorage.open(() => storage);
+      expect(reopened.active).toBe(active);
+      expect(reopened.entries.map(({ id }) => id)).toEqual(ids);
+      expect(storage.setItem).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("records completed migration from an empty higher-priority library", () => {
+    const empty = '{"version":1,"active":null,"designs":[]}';
+    const storage = memory({
+      [SEMVER_LIBRARY_KEY]: empty,
+      [NUMERIC_LIBRARY_KEY]: source,
     });
-    const session = DesignStorage.open(() => storage);
-    expect(session.failed).toBe(true);
-    expect(session.active).toBe(9);
-    expect(session.save(9, seedModel())).toBe(false);
-    expect(session.add(seedModel(), seedModel())).toEqual({
-      id: 10,
-      saved: false,
-    });
-    expect(session.select(9)).toBe(false);
-    expect(storage.data.has(LIBRARY_KEY)).toBe(false);
+    expect(DesignStorage.open(() => storage).entries).toEqual([]);
+    expect(storage.setItem).toHaveBeenCalledExactlyOnceWith(LIBRARY_KEY, empty);
+    storage.getItem.mockClear();
+    expect(DesignStorage.open(() => storage).entries).toEqual([]);
+    expect(storage.getItem.mock.calls.flat()).toEqual([LIBRARY_KEY]);
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
     expect(storage.data.get(NUMERIC_LIBRARY_KEY)).toBe(source);
-    const reopened = DesignStorage.open(() => storage);
-    expect(reopened.active).toBe(9);
-    expect(reopened.entries.map(({ id }) => id)).toEqual([2, 9]);
-    expect(storage.setItem).toHaveBeenCalledTimes(2);
   });
 
-  it.each([NUMERIC_LIBRARY_KEY, LIBRARY_KEY])(
-    "records completed cleanup of the last invalid entry at %s",
+  it.each([NUMERIC_LIBRARY_KEY, SEMVER_LIBRARY_KEY, LIBRARY_KEY])(
+    "keeps unrestorable entries at %s and saves the fallback edit under a fresh id",
     (key) => {
       const storage = memory({
         [NUMERIC_LIBRARY_KEY]: source,
-        [key]: JSON.stringify({
-          version: 1,
-          active: 4,
-          designs: [{ id: 4, model: "{}" }],
-        }),
-      });
-      expect(DesignStorage.open(() => storage).entries).toEqual([]);
-      expect(JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null")).toEqual({
-        version: 1,
-        active: null,
-        designs: [],
-      });
-      storage.getItem.mockClear();
-      const reopened = DesignStorage.open(() => storage);
-      expect(reopened.entries).toEqual([]);
-      expect(storage.getItem.mock.calls.flat()).toEqual([LIBRARY_KEY]);
-      expect(reopened.save(1, seedModel())).toBe(true);
-      expect(DesignStorage.open(() => storage).entries[0].model).toEqual(
-        seedModel(),
-      );
-    },
-  );
-
-  it.each([LIBRARY_KEY, NUMERIC_LIBRARY_KEY])(
-    "preserves unsupported-only libraries at %s when saving a fallback and peers",
-    (key) => {
-      const future = '{"version":42,"arbitrary":true}';
-      const storage = memory({
-        [key]: JSON.stringify({
-          version: 1,
-          active: 1,
-          designs: [{ id: 1, model: future }],
-        }),
+        [key]: allUnrestorable,
       });
       const session = DesignStorage.open(() => storage);
-      expect(session.unsupported).toBe(true);
-      expect(session.active).toBe(2);
-      expect(session.save(2, seedModel())).toBe(true);
-      expect(session.add(seedModel(), seedModel()).saved).toBe(true);
+      expect(session.active).toBe(5);
+      expect(session.entries).toEqual([
+        { id: 2, model: null, status: "unsupported" },
+        { id: 4, model: null, status: "invalid" },
+        { id: 5, model: null, status: "valid" },
+      ]);
+      expect(storage.setItem).toHaveBeenCalledTimes(
+        key === LIBRARY_KEY ? 0 : 1,
+      );
+      expect(storage.data.get(LIBRARY_KEY)).toBe(allUnrestorable);
+      storage.getItem.mockClear();
+      const reopened = DesignStorage.open(() => storage);
+      expect(reopened.active).toBe(5);
+      expect(storage.getItem.mock.calls.flat()).toEqual([LIBRARY_KEY]);
+      const model = seedModel();
+      model.nodes[0].z = 0.25;
+      expect(reopened.save(5, model)).toBe(true);
+      const afterEdit = DesignStorage.open(() => storage);
+      expect(afterEdit.active).toBe(5);
+      expect(afterEdit.entries[2].model).toEqual(model);
       expect(
-        JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null").designs[0].model,
-      ).toBe(future);
+        JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null").designs.slice(0, 2),
+      ).toEqual(unrestorableDesigns);
     },
   );
 
-  it("blocks destructive writes on malformed library, read errors and unexpected validation errors", () => {
-    const malformed = memory({ [LIBRARY_KEY]: "{" });
-    expect(DesignStorage.open(() => malformed).save(1, seedModel())).toBe(
-      false,
-    );
-    expect(malformed.data.get(LIBRARY_KEY)).toBe("{");
-    const unreadable = memory();
-    unreadable.getItem.mockImplementation(() => {
-      throw Error();
-    });
-    expect(DesignStorage.open(() => unreadable).save(1, seedModel())).toBe(
-      false,
-    );
-    expect(unreadable.setItem).not.toHaveBeenCalled();
-    const legacy = memory({ [DRAFT_KEY]: JSON.stringify(seedModel()) });
-    const spy = vi.spyOn(validity, "validateModel").mockImplementation(() => {
-      throw Error();
-    });
-    try {
-      const session = DesignStorage.open(() => legacy);
+  it.each([
+    [LIBRARY_KEY, "{"],
+    [SEMVER_LIBRARY_KEY, '{"version":2,"active":null,"designs":[]}'],
+  ])(
+    "blocks writes for a malformed or unsupported envelope at %s",
+    (key, raw) => {
+      const initial = { [key]: raw, [NUMERIC_LIBRARY_KEY]: source };
+      const storage = memory(initial);
+      const session = DesignStorage.open(() => storage);
       expect(session.failed).toBe(true);
-      expect(legacy.removeItem).not.toHaveBeenCalled();
-    } finally {
-      spy.mockRestore();
-    }
-  });
+      expect(storage.getItem.mock.calls.flat()).toEqual(
+        key === LIBRARY_KEY ? [LIBRARY_KEY] : [LIBRARY_KEY, SEMVER_LIBRARY_KEY],
+      );
+      const first = seedModel();
+      first.nodes[0].z = 0.25;
+      expect(session.save(1, first)).toBe(false);
+      expect(session.add(seedModel(), first)).toEqual({ id: 2, saved: false });
+      expect(session.select(1)).toBe(false);
+      expect(session.active).toBe(1);
+      expect(session.entries[0].model).toEqual(first);
+      expect(storage.setItem).not.toHaveBeenCalled();
+      expect(Object.fromEntries(storage.data)).toEqual(initial);
+      storage.data.set(key, source);
+      const recovered = DesignStorage.open(() => storage);
+      expect(recovered.failed).toBe(false);
+      expect(recovered.active).toBe(9);
+      expect(recovered.entries.map(({ id }) => id)).toEqual([2, 5, 9]);
+    },
+  );
 
   it("retains failed serialization across selection and retries pending additions", () => {
     const storage = memory();
@@ -266,7 +361,8 @@ describe("design library", () => {
     try {
       const session = DesignStorage.open(() => initial);
       expect(session.entries.map((e) => e.status)).toEqual(["error", "valid"]);
-      session.save(2, seedModel());
+      expect(session.save(2, seedModel())).toBe(true);
+      expect(session.failed).toBe(false);
       expect(
         JSON.parse(initial.data.get(LIBRARY_KEY) ?? "null").designs[0].model,
       ).toBe(JSON.parse(raw).designs[0].model);

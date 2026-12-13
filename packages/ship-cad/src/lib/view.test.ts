@@ -104,6 +104,32 @@ describe("fit", () => {
       fitView({ ...empty, nodes: [node(-x, minY), node(x, maxY)] }, stage),
     ).toEqual({ level, centre: { x: 0, y } });
   });
+  it("fits exact disc edges together with loose nodes", () => {
+    const model: Model = {
+      ...empty,
+      nodes: [node(-10, -15)],
+      parts: [
+        ...empty.parts,
+        {
+          kind: "circle",
+          id: "base",
+          name: "Base",
+          x: 7,
+          y: 4,
+          radius: 4,
+          colormap: "weapon",
+          appearance: "raised",
+        },
+      ],
+    };
+    expect(fitView(model, stage)).toEqual({
+      level: 32,
+      centre: { x: 0.5, y: -3.5 },
+    });
+    expect(fitView(model, { ...stage, height: stage.height - 1 }).level).toBe(
+      16,
+    );
+  });
   it("handles empty, single-point and too-small stages", () => {
     expect(fitView(empty, stage)).toEqual(view);
     expect(fitView({ ...empty, nodes: [node(3, 4)] }, stage)).toEqual({

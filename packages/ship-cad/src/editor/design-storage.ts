@@ -1,14 +1,15 @@
 import { z } from "zod";
 import type { Model } from "../lib/model-schema";
 import {
-  convertUnversionedModel,
   decodeModel,
+  migrateLegacyModel,
   serializeModel,
 } from "../lib/saved-model";
 import { DRAFT_KEY } from "./draft-storage";
 
 export const NUMERIC_LIBRARY_KEY = "void-drift.ship-cad.designs";
-export const LIBRARY_KEY = "void-drift.ship-cad.designs.semver";
+export const SEMVER_LIBRARY_KEY = "void-drift.ship-cad.designs.semver";
+export const LIBRARY_KEY = "void-drift.ship-cad.designs.preserved";
 type StorageAccess = () => Pick<Storage, "getItem" | "setItem">;
 
 // Model documents remain opaque strings so newer formats survive peer writes.
@@ -40,7 +41,7 @@ type Library = z.infer<typeof librarySchema>;
 export type DesignEntry = {
   id: number;
   model: Model | null;
-  status: "valid" | "unsupported" | "error";
+  status: "valid" | "invalid" | "unsupported" | "error";
 };
 
 /** A page-session library. Keep live/unsaved models in the editor, keyed by id. */
@@ -51,7 +52,6 @@ export class DesignStorage {
   entries: DesignEntry[] = [];
   active = 1;
   failed = false;
-  unsupported = false;
 
   private constructor(private storage: StorageAccess) {}
 
@@ -66,7 +66,10 @@ export class DesignStorage {
       const storage = this.storage();
       const destination = storage.getItem(LIBRARY_KEY);
       const migrating = destination === null;
-      const raw = destination ?? storage.getItem(NUMERIC_LIBRARY_KEY);
+      const raw =
+        destination ??
+        storage.getItem(SEMVER_LIBRARY_KEY) ??
+        storage.getItem(NUMERIC_LIBRARY_KEY);
       let source: Library;
       if (raw !== null) {
         source = librarySchema.parse(JSON.parse(raw));
@@ -78,10 +81,7 @@ export class DesignStorage {
       this.restore(source, migrating);
       if (migrating) {
         // Only a complete copy establishes the destination. Retry on reopening.
-        if (this.failed) this.blocked = true;
-        else storage.setItem(LIBRARY_KEY, JSON.stringify(this.library));
-      } else if (this.library.designs.length !== source.designs.length) {
-        this.flush();
+        storage.setItem(LIBRARY_KEY, JSON.stringify(this.library));
       }
     } catch {
       this.blocked = true;
@@ -90,37 +90,19 @@ export class DesignStorage {
   }
 
   private restore(source: Library, migrating: boolean): void {
+    this.library = { ...source, designs: [] };
     for (const design of source.designs) {
       let raw = design.model;
       try {
-        let decoded = decodeModel(raw);
-        if (decoded.kind === "invalid" && migrating) {
-          const converted = convertUnversionedModel(raw);
-          if (converted !== null) decoded = decodeModel(converted);
-        }
-        if (decoded.kind === "invalid") continue;
-        if (decoded.kind === "unsupported") {
-          this.unsupported = true;
-          this.entries.push({
-            id: design.id,
-            model: null,
-            status: "unsupported",
-          });
-        } else {
-          if (migrating) {
-            const canonical = serializeModel(decoded.model);
-            if (canonical === null)
-              throw Error("Could not serialize migrated design");
-            raw = canonical;
-          }
-          this.entries.push({
-            id: design.id,
-            model: decoded.model,
-            status: "valid",
-          });
-        }
+        const candidate = migrating ? (migrateLegacyModel(raw) ?? raw) : raw;
+        const decoded = decodeModel(candidate);
+        if (decoded.kind === "valid") raw = candidate;
+        this.entries.push({
+          id: design.id,
+          model: decoded.kind === "valid" ? decoded.model : null,
+          status: decoded.kind,
+        });
       } catch {
-        this.failed = true;
         this.entries.push({ id: design.id, model: null, status: "error" });
       }
       this.library.designs.push({ id: design.id, model: raw });
@@ -130,8 +112,7 @@ export class DesignStorage {
       selected?.status === "valid"
         ? selected
         : this.entries.find((entry) => entry.status === "valid");
-    this.library.active =
-      restorable?.id ?? selected?.id ?? this.entries[0]?.id ?? null;
+    this.library.active = restorable?.id ?? source.active;
     if (restorable) this.active = restorable.id;
     else if (this.entries.length) {
       this.active = this.nextId();
@@ -156,7 +137,7 @@ export class DesignStorage {
         designs.set(id, raw);
       }
       const library: Library = {
-        version: 1,
+        ...this.library,
         active: designs.has(this.active) ? this.active : this.library.active,
         designs: [...designs]
           .sort(([a], [b]) => a - b)
@@ -165,8 +146,8 @@ export class DesignStorage {
       this.storage().setItem(LIBRARY_KEY, JSON.stringify(library));
       this.library = library;
       this.dirty.clear();
-      this.failed = this.entries.some((entry) => entry.status === "error");
-      return !this.failed;
+      this.failed = false;
+      return true;
     } catch {
       this.failed = true;
       return false;

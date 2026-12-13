@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-astra
-  at: "2026-12-12T16:59:40Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-13T06:46:18Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-12T17:29:43Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # SVG export
@@ -21,9 +21,13 @@ Clicking the button or activating it with Enter or Space starts one browser down
 
 ### File contract
 
-The self-contained SVG master shows the whole live model bow-up in a standalone SVG viewer, following [model draw order](../model/spec.md#constraints) and the [mesh-stamp drawing rules](../model/mesh-stamps/spec.md#blueprint). The artwork and metadata both come from the active design's live model at activation, even if autosave fails; export does not depend on browser storage.
+The self-contained SVG master shows all recognised live artwork bow-up in a standalone SVG viewer, following [model draw order](../model/spec.md#constraints) and the [mesh-stamp drawing rules](../model/mesh-stamps/spec.md#blueprint). The artwork and metadata both come from the active design's live model at activation, even if autosave fails; export does not depend on browser storage.
 
 Mesh artwork carries the exact authored CSS values of the [colormap's mapped shade tokens](../editor/color/spec.md#mesh-colormaps) as literal `fill` values, without color-space conversion. Mesh fills use no `var(...)` references and require no stylesheet. SVG grouping and attributes outside model metadata need not encode colormap IDs.
+
+Export each [circle](../model/circles/spec.md) as an SVG `<circle>` at its authored centre and radius in layer order. Its fill references an embedded `<linearGradient>` with the prescribed endpoints and literal colormap stop colors. Include the whole disc in the artwork bounds even when it extends beyond every mesh.
+
+When the live document contains opaque layers, warn the designer at download that the SVG artwork is incomplete and its metadata preserves every layer. Draw and bound only recognised artwork.
 
 The root `<svg>` has exactly one direct SVG `<metadata>` child with `id="shipcad-model"`. Its XML-decoded text parses directly as JSON to the complete [canonical model JSON](../model/file-format/spec.md), including its model-format version, light and every mesh's colormap ID, with no wrapper, design-library metadata or loss. The SVG is a handoff artifact, not a ShipCAD import format.
 

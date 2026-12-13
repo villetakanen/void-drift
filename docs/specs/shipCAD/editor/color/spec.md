@@ -1,33 +1,33 @@
 ---
 generated:
   by: openai-codex/gpt-6
-  at: "2026-12-12T15:35:10Z"
+  at: "2026-12-13T06:39:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-12T16:33:53Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # Color
 
 ## Context
 
-A designer can distinguish a hull, a gunmetal spine and yellow equipment on the same ship without painting individual triangles. Color assigns one fixed colormap to a whole mesh and leaves shading automatic. It has its own tool so the chooser does not add to the layer-management controls in Layers.
+A designer can distinguish a hull, a gunmetal spine and yellow equipment on the same ship without painting individual triangles. Color assigns one fixed colormap to a mesh or circle and leaves shading automatic. It has its own tool so the chooser does not add to the layer-management controls in Layers.
 
 ## Blueprint
 
-[Color](../../selection/tools/spec.md) shows a mesh layer list and a `Colormap` chooser in the [Tool options pane](../tool-options/spec.md). The [Editor](../spec.md) keeps the same stage and dock. Select Layer keeps its separate [Layers pane](../mesh-selection/tool-options/spec.md) and its existing commands and controls.
+[Color](../../selection/tools/spec.md) shows a layer list and a `Colormap` chooser in the [Tool options pane](../tool-options/spec.md). The [Editor](../spec.md) keeps the same stage and dock. Select Layer keeps its separate [Layers pane](../mesh-selection/tool-options/spec.md) and its existing commands and controls.
 
-### Select meshes
+### Select colorable layers
 
-Color uses the shared whole-layer [selection](../../selection/spec.md). On entry, keep selected meshes in selection order, remove any selected cockpits and clear any cockpit hover. This does not select a replacement or change the [active editing layer](../spec.md#active-editing-layer). Subsequent selections follow [Layer selection](../mesh-selection/spec.md): replacing the selection or Shift-adding a mesh makes it active for editing; deselecting, clearing and hovering do not. Existing tool-switch and focus rules apply.
+Color uses the shared whole-layer [selection](../../selection/spec.md). On entry, keep selected meshes and circles in selection order, remove any selected cockpits and clear any cockpit hover. This does not select a replacement or change the [active editing layer](../spec.md#active-editing-layer). Subsequent selections follow [Layer selection](../mesh-selection/spec.md): replacing the selection or Shift-adding a mesh or circle makes it active for editing; deselecting, clearing and hovering do not. Existing tool-switch and focus rules apply.
 
-- **List:** Show layers topmost first with the [Layers naming rule](../mesh-selection/tool-options/spec.md#layer-list), shared selection and hover marks, and the active layer marked `Editing`. Clicking a mesh row selects it exclusively. Shift-click toggles it. Hovering a mesh row sets the shared hover candidate and leaving clears it. ArrowUp and ArrowDown select the previous or next available mesh in displayed order, stopping at either end. Home and End select the first or last available mesh. Include empty meshes. Show cockpit rows grayed out and exposed as unavailable: they cannot be selected, hovered as selection candidates or reached by selection keys. Color offers no layer commands, renaming, transforms, stamp editing or cockpit editing.
-- **Stage:** Use the [stage selection inputs](../spec.md#stage-selection-input) and [Layer selection](../mesh-selection/spec.md)'s selection marks, keyboard traversal and drawn-body hit test, restricted to meshes across the whole model. Pick the topmost mesh body at the pointer even if a cockpit is drawn above it; a cockpit alone is a miss. Cockpit artwork stays visible in its layer and does not receive selection marks or cockpit drags. Clicking selects; it does not apply color.
-- **Keyboard position:** The list and stage share the layer keyboard position. Skip cockpits on both surfaces. If the position is on a cockpit on entry, use the first mesh in source model order as the Color navigation position without changing the remembered position or selecting it. With no meshes there is no selectable position.
+- **List:** Show layers topmost first with the [Layers naming rule](../mesh-selection/tool-options/spec.md#layer-list), shared selection and hover marks, and the active layer marked `Editing`. Clicking a colorable row selects it exclusively. Shift-click toggles it. Hovering a colorable row sets the shared hover candidate and leaving clears it. ArrowUp and ArrowDown select the previous or next available colorable layer in displayed order, stopping at either end. Home and End select the first or last available colorable layer. Include empty meshes. Show cockpit rows grayed out and exposed as unavailable: they cannot be selected, hovered as selection candidates or reached by selection keys. Color offers no layer commands, renaming, transforms, stamp editing or cockpit editing.
+- **Stage:** Use the [stage selection inputs](../spec.md#stage-selection-input) and [Layer selection](../mesh-selection/spec.md)'s selection marks, keyboard traversal and drawn-body hit test, restricted to meshes and circles across the whole model. Pick the topmost mesh body or circle disc at the pointer even if a cockpit is drawn above it; a cockpit alone is a miss. Cockpit artwork stays visible in its layer and does not receive selection marks or cockpit drags. Clicking selects; it does not apply color.
+- **Keyboard position:** The list and stage share the layer keyboard position. Skip cockpits on both surfaces. If the position is on a cockpit on entry, use the first mesh or circle in source model order as the Color navigation position without changing the remembered position or selecting it. With no meshes or circles there is no selectable position.
 
 ### Mesh colormaps
 
-Each mesh has one ShipCAD colormap ID; faces and panels have no overrides. Colormaps affect mesh face fills, not cockpit or stamp artwork. The [Model](../../model/spec.md) stores only the ID, not token names or resolved values.
+Each mesh or circle has one ShipCAD colormap ID; faces and panels have no overrides. Colormaps supply mesh face fills and [circle gradients](../../model/circles/spec.md). Cockpits and stamps retain their own artwork. The [Model](../../model/spec.md) stores only the ID, not token names or resolved values.
 
 The table lists the colormap IDs, chooser labels and shade-token prefixes in chooser order. For each mesh face, ShipCAD reads the shade value from the [Design System facet shade ramp](../../../design-system/facet-shade-ramps/spec.md) using the prefix and stop label. The CSS values are defined in the [token declarations](../../../../../packages/design-system/src/styles/facet-shade-ramps.css).
 
@@ -47,13 +47,13 @@ The seeded Hull and each new mesh start with `ship`, regardless of the active or
 
 Use the Design System [SegmentedControl](../../../design-system/choices/spec.md), labelled `Colormap`, with the [colormap names](#mesh-colormaps) in catalog order. Each named segment has a swatch from its ramp. Follow native radio keyboard behavior.
 
-| Selected meshes | Chooser state |
+| Selected meshes and circles | Chooser state |
 | --- | --- |
 | None | All choices visible, disabled and unchecked; no `Mixed`. |
 | One or more sharing an ID | Choices enabled; the shared colormap is checked. |
 | Two or more with different IDs | Choices enabled; show `Mixed` with no segment checked. |
 
-Choosing a segment sets only the colormap ID of every selected mesh, including meshes with no faces. Keep the selection, active layer, geometry and shade steps. The stage and all four [flight previews](../../previews/spec.md) use the resolved fills live; the next [SVG download](../../export/spec.md#file-contract) uses the same fills.
+Choosing a segment sets only the colormap ID of every selected mesh and circle, including meshes with no faces. Keep the selection, active layer, geometry and shade steps. The stage and all four [flight previews](../../previews/spec.md) use the resolved fills live; the next [SVG download](../../export/spec.md#file-contract) uses the same fills.
 
 ## Scenarios
 
@@ -94,6 +94,11 @@ Feature: Color
     And the stage and the 1×, 2×, 4× and 8× previews show the hull's new fills at once
     When I switch to Add Face and build faces on the still-active empty mesh
     Then its new faces shade with the equipment colormap
+
+  Scenario: Recolor a mesh and a circle together
+    Given Color is active with a Ship mesh and a recessed Weapon circle selected
+    When I choose Chrome
+    Then the mesh and circle use Chrome and the circle retains its recessed gradient
 
   Scenario: Choose Chrome for a mesh
     Given Color is active with a Ship mesh selected and a flat face on that mesh

@@ -20,7 +20,7 @@ import {
 function idsOfKind(model: Model, kind: ElementKind): readonly { id: string }[] {
   if (kind === "node") return model.nodes;
   if (kind === "surface") return model.faces;
-  // Meshes and cockpits are both selected under the mesh kind.
+  // All whole layers share the mesh selection kind.
   return model.parts;
 }
 
@@ -62,22 +62,25 @@ export function hitTestElement(
   mode: ElementKind,
   nodeTolerance: number,
   faces?: readonly ResolvedFace[],
-  meshesOnly = false,
+  colorableOnly = false,
 ): ElementRef | null {
   if (mode === "mesh") {
     const resolved = faces ?? resolveFaces(model);
     for (let i = model.parts.length - 1; i >= 0; i--) {
       const part = model.parts[i];
-      if (meshesOnly && part.kind !== "mesh") continue;
-      if (
-        part.kind === "cockpit"
-          ? hitCockpit(part, point)
-          : hitTestFace(
-              resolved.filter((face) => face.mesh === part.id),
-              point,
-            ) !== null
+      if (part.kind === "cockpit") {
+        if (colorableOnly || !hitCockpit(part, point)) continue;
+      } else if (part.kind === "circle") {
+        if (Math.hypot(point.x - part.x, point.y - part.y) > part.radius)
+          continue;
+      } else if (
+        hitTestFace(
+          resolved.filter((face) => face.mesh === part.id),
+          point,
+        ) === null
       )
-        return { kind: "mesh", id: part.id };
+        continue;
+      return { kind: "mesh", id: part.id };
     }
     return null;
   }

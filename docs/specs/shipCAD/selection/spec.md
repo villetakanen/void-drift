@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-04T08:40:17Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-13T06:39:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-30T11:18:08Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # Selection
@@ -23,13 +23,13 @@ This spec defines the selection: its rules, the library that implements them and
 | --- | --- | --- |
 | Select Node | Node | Vertices of the active mesh, including its shoulders and spine vertex if present. |
 | Select Surface | Surface | Triangular faces of the active mesh. A face linked into a [panel](../editor/body-shaping/panels/spec.md) stays its own element; a panel is not an element or a kind. [Surface selection](../editor/surface-selection/spec.md) selects a panel by passing all its faces to an operation. |
-| Select Layer | Mesh | Whole [layers](../editor/mesh-selection/spec.md): meshes and placed production cockpits. |
-| [Color](../editor/color/spec.md#select-meshes) | Mesh | Mesh layers only, using the same whole-layer selection as Select Layer. |
+| Select Layer | Mesh | Whole [layers](../editor/mesh-selection/spec.md): meshes, placed production cockpits and circles. |
+| [Color](../editor/color/spec.md#select-colorable-layers) | Mesh | Mesh and circle layers, using the same whole-layer selection as Select Layer. |
 
 | Term | Rule |
 | --- | --- |
 | Selection | For each kind, a set of references to elements of that kind. It may be empty or hold any number of elements, each at most once, in the order they joined it. |
-| Current selection | The selection of the active mode's kind. Only it is shown and reported. Selection gestures operate on that kind. Returning to a mode restores what it remembers, subject to Validity, the layer-change reset and Color's mesh-only entry rule. |
+| Current selection | The selection of the active mode's kind. Only it is shown and reported. Selection gestures operate on that kind. Returning to a mode restores what it remembers, subject to Validity, the layer-change reset and Color's entry rule. |
 | Hover candidate | At most one element of the active kind that a tool has marked as its candidate. It is separate from the selection: setting or clearing it never changes what is selected, and no operation requires it. |
 
 | Operation | Effect on the current selection |

@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-astra
-  at: "2026-12-12T16:55:44Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-13T06:39:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-12T17:30:19Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # Selection tools
@@ -22,7 +22,7 @@ Select Node, Select Surface and Select Layer call Set mode on the [Selection](..
 | Selection mode | 1 | Select Node | Select Node, active in the [opening selection](../../spec.md#constraints) | `N` |
 | Selection mode | 2 | Select Surface | Select Surface | `S` |
 | Selection mode | 3 | Select Layer | Whole-layer selection | `M` |
-| Selection mode | 4 | [Color](../../editor/color/spec.md) | Whole-layer selection, scoped to meshes | None |
+| Selection mode | 4 | [Color](../../editor/color/spec.md) | Whole-layer selection, scoped to meshes and circles | None |
 | Selection mode | 5 | [Light](../../editor/light/spec.md) | Keep the current mode | None |
 | Build | 1 | [Add Face](../../editor/add-face/spec.md) | Select Node | `F` |
 | Build | 2 | [Remove Face](../../editor/remove-face/spec.md) | Select Surface | `R` |
@@ -48,7 +48,7 @@ Each icon is crisp inline geometric SVG drawn in the editor; ShipCAD loads no ic
 
 | Boundary | Rule |
 | --- | --- |
-| Selection on activation | Activation from a rail or a shortcut makes the tool active. Every tool except Light calls Set mode. An empty remembered selection stays empty. Color also applies its [mesh-only entry rule](../../editor/color/spec.md#select-meshes). |
+| Selection on activation | Activation from a rail or a shortcut makes the tool active. Every tool except Light calls Set mode. An empty remembered selection stays empty. Color also applies its [colorable layer entry rule](../../editor/color/spec.md#select-colorable-layers). |
 | One active tool | Activating a different tool leaves the old one, including when both use the same selection mode. A mode set from another workbench surface makes that mode's Select tool active. Leaving a Build tool changes no kind's remembered selection; the Build tool owns what else it drops. |
 | Re-activation | Activating the tool that is already active changes neither the mode nor any selection. |
 | Shortcuts | `N`, `S`, `M`, `F`, `R` and `E` activate their tool from anywhere in the window, in either letter case. They are always on. |

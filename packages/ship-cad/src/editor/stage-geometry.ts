@@ -1,4 +1,5 @@
 import { bodyBounds } from "../lib/body";
+import { circleCorners } from "../lib/circle-art";
 import { cockpitShapes } from "../lib/cockpit";
 import { meshOutlines, type ResolvedFace } from "../lib/model";
 import type { Model } from "../lib/model-schema";
@@ -6,6 +7,15 @@ import type { Model } from "../lib/model-schema";
 // Model-only facts: never rebuild these when the view changes.
 export function stageGeometry(model: Model, faces: ResolvedFace[]) {
   return model.parts.map((part) => {
+    if (part.kind === "circle") {
+      return {
+        id: part.id,
+        part,
+        shapes: [],
+        bounds: bodyBounds(circleCorners(part)),
+        faces: [],
+      };
+    }
     const shapes =
       part.kind === "cockpit"
         ? cockpitShapes(part)

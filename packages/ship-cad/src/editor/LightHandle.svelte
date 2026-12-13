@@ -66,6 +66,10 @@ function end(event: PointerEvent) {
 }
 </script>
 
+<svg class="light-guide" aria-hidden="true" width="100%" height="100%">
+  <circle cx="50%" cy="50%" r={radius} />
+</svg>
+
 <div
   class="light-handle"
   bind:this={handle}
@@ -99,20 +103,45 @@ function end(event: PointerEvent) {
 >
   <svg
     aria-hidden="true"
-    width="22"
-    height="22"
-    viewBox="0 0 16 16"
+    width={diameter}
+    height={diameter}
+    viewBox="0 0 44 44"
     stroke="currentColor"
     fill="none"
   >
-    <circle cx="8" cy="8" r="3" />
-    <path
-      d="M8 1v2m0 10v2M1 8h2m10 0h2M3 3l1.5 1.5m7 7L13 13M3 13l1.5-1.5m7-7L13 3"
+    <polygon
+      points="22,1 40.2,32.5 3.8,32.5"
+      fill="var(--color-void)"
+      stroke-linejoin="round"
+      transform={`rotate(${direction} 22 22)`}
     />
+    <svg
+      aria-hidden="true"
+      x="11"
+      y="11"
+      width="22"
+      height="22"
+      viewBox="0 0 16 16"
+    >
+      <circle cx="8" cy="8" r="3" />
+      <path
+        d="M8 1v2m0 10v2M1 8h2m10 0h2M3 3l1.5 1.5m7 7L13 13M3 13l1.5-1.5m7-7L13 3"
+      />
+    </svg>
   </svg>
 </div>
 
 <style>
+.light-guide {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-dasharray: 4 4;
+}
+
 .light-handle {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -121,7 +150,6 @@ function end(event: PointerEvent) {
   place-items: center;
   border-radius: 50%;
   color: var(--color-action);
-  background: var(--color-void);
   cursor: grab;
   touch-action: none;
   user-select: none;

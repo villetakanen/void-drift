@@ -1,3 +1,4 @@
+import { circleCorners, circleGradient } from "./circle-art";
 import { getCockpit } from "./cockpit-catalog";
 import {
   groupMeshStampPieces,
@@ -27,7 +28,7 @@ export function toSvgMaster(model: Model): string {
   // separately so opposite finite extremes cannot overflow during subtraction.
   const centers: Point[] = [
     ...faces.flatMap((face) => face.vertices),
-    ...model.parts.filter((part) => part.kind === "cockpit"),
+    ...model.parts.filter((part) => part.kind !== "mesh"),
   ];
   const rebase = centers.some(
     ({ x, y }) => Math.max(Math.abs(x), Math.abs(y)) > 1e6,
@@ -44,7 +45,12 @@ export function toSvgMaster(model: Model): string {
         0,
       )
     : 0;
-  const scale = halfSpan > 5e99 ? 0.5 / halfSpan : 1;
+  const maxRadius = model.parts.reduce(
+    (max, part) => (part.kind === "circle" ? Math.max(max, part.radius) : max),
+    0,
+  );
+  const extent = Math.max(halfSpan, maxRadius);
+  const scale = extent > 5e99 ? 0.5 / extent : 1;
   const coordinate = (value: number, base: number) =>
     scale === 1 ? value - base : value * scale - base * scale;
   const scaled = ({ x, y }: Point): Point => ({
@@ -55,21 +61,28 @@ export function toSvgMaster(model: Model): string {
   const defs: string[] = [];
   const body: string[] = [];
   let stampIndex = 0;
+  let circleIndex = 0;
   for (const part of model.parts) {
+    if (part.kind === "circle") {
+      const circle = { ...part, ...scaled(part), radius: part.radius * scale };
+      bounds.push(...circleCorners(circle));
+      const id = `circle-${circleIndex++}`;
+      const { x1, y1, x2, y2, start, end } = circleGradient(circle);
+      defs.push(
+        `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0%" stop-color="${escapeXml(start)}"/><stop offset="100%" stop-color="${escapeXml(end)}"/></linearGradient>`,
+      );
+      body.push(
+        `<circle cx="${circle.x}" cy="${circle.y}" r="${circle.radius}" fill="url(#${id})"/>`,
+      );
+      continue;
+    }
     if (part.kind === "cockpit") {
       const cockpit = getCockpit(part.cockpit);
       const footprint = cockpit.footprint;
       const center = scaled(part);
       if (footprint.kind === "circle") {
         bounds.push(
-          {
-            x: center.x - footprint.radius * scale,
-            y: center.y - footprint.radius * scale,
-          },
-          {
-            x: center.x + footprint.radius * scale,
-            y: center.y + footprint.radius * scale,
-          },
+          ...circleCorners({ ...center, radius: footprint.radius * scale }),
         );
       } else {
         bounds.push(

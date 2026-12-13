@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { circleCorners } from "./circle-art";
 import { cockpitShapes } from "./cockpit";
 import { type CadPoint2D, cadPoint2DSchema } from "./model";
 import { type Model, X_MAX, Y_MAX, Y_MIN } from "./model-schema";
@@ -111,8 +112,10 @@ export function wheelZoomStep(
 
 export function fitView(model: Model, stage: StageSize): View {
   const points: CadPoint2D[] = [...model.nodes];
-  for (const part of model.parts)
+  for (const part of model.parts) {
     if (part.kind === "cockpit") points.push(...cockpitShapes(part).flat());
+    if (part.kind === "circle") points.push(...circleCorners(part));
+  }
   if (!points.length) return { level: 8, centre: { x: 0, y: 0 } };
   let minX = Infinity,
     maxX = -Infinity,

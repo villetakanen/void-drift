@@ -84,16 +84,26 @@ describe("mesh stamps", () => {
       ),
     };
     expect(modelSchema.safeParse(invalid).success).toBe(false);
+    const raw = JSON.stringify(invalid);
     const storage = {
-      getItem: (key: string) =>
-        key === DRAFT_KEY ? JSON.stringify(invalid) : null,
+      getItem: (key: string) => (key === DRAFT_KEY ? raw : null),
       setItem: vi.fn(),
       removeItem: vi.fn(),
     };
-    expect(DesignStorage.open(() => storage).entries).toEqual([]);
+    const session = DesignStorage.open(() => storage);
+    expect(session.active).toBe(2);
+    expect(session.entries[0]).toEqual({
+      id: 1,
+      model: null,
+      status: "invalid",
+    });
     expect(storage.setItem).toHaveBeenCalledWith(
       LIBRARY_KEY,
-      JSON.stringify({ version: 1, active: null, designs: [] }),
+      JSON.stringify({
+        version: 1,
+        active: 1,
+        designs: [{ id: 1, model: raw }],
+      }),
     );
   });
 

@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-astra
-  at: "2026-12-12T16:55:44Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-13T06:39:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-12T17:35:09Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # Editor
@@ -22,7 +22,7 @@ Draw the model on an edge-to-edge bow-up stage over a one-CAD-unit grid aligned 
 | CAD | `x` crosses the ship with negative port, positive starboard and `x = 0` at the centreline. Negative `y` is forward (bow, up on screen) and positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
 | Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit equals one game ship unit. |
 
-The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and sets their colormaps. [Light](light/spec.md) sets the model’s directional light. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the pane of options for the active tool. [Stage](backdrop/spec.md) owns the separate sheet for guides, grid, reference and Practice sky.
+The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and circles and sets their colormaps. [Light](light/spec.md) sets the model’s directional light. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the pane of options for the active tool. [Stage](backdrop/spec.md) owns the separate sheet for guides, grid, reference and Practice sky.
 
 ### Changing designs
 
@@ -30,13 +30,13 @@ When [Designs](../designs/spec.md) activates a new or existing design, the edito
 
 ### Active editing layer
 
-The active editing layer is one mesh or placed cockpit, identified by its stable [part ID](../model/spec.md#constraints), or none if the model has no parts. On open, reload or deletion of the active layer, activate the first mesh in model order (`Hull` in the seed), even if it is empty; if there is no mesh, activate the first cockpit. The active layer is workspace state, not part of the autosaved model or the [SVG master](../export/spec.md).
+The active editing layer is one mesh, placed cockpit or circle, identified by its stable [part ID](../model/spec.md#constraints), or none if the model has no parts. On open, reload or deletion of the active layer, activate the first mesh in model order (`Hull` in the seed), even if it is empty; if there is no mesh, activate the first remaining layer in model order. The active layer is workspace state, not part of the autosaved model or the [SVG master](../export/spec.md).
 
-[Layer selection](mesh-selection/spec.md#blueprint) sets the editing target in Select Layer and [Color](color/spec.md#select-meshes). Renaming, reordering and switching or reactivating tools do not change the active layer.
+[Layer selection](mesh-selection/spec.md#blueprint) sets the editing target in Select Layer and [Color](color/spec.md#select-colorable-layers). Renaming, reordering and switching or reactivating tools do not change the active layer.
 
 The editor shows the active layer's editable name as a visible, noninteractive status on the stage, accessible to assistive technology. For duplicate names, use the same distinguishing label as the [layer options](mesh-selection/tool-options/spec.md#layer-list). With no active layer, show `No active layer`. The status stays visible across tools, including when Options is collapsed. There is no separate editing-target picker or dropdown.
 
-For Select Node, Select Surface and the Build tools, only the active mesh supplies geometry editing marks, pointer hits and hover targets, keyboard stops, accessible geometry options and mutation targets. This includes the shoulder handle and markers, node and lock edits, panels, and Add Face, Remove Face and Split Edge. If a cockpit is active or there is no active part, there are no mesh geometry targets and no Build tool is available. The Layers pane's [cockpit options](mesh-selection/tool-options/spec.md#cockpit-options) and [mesh transforms](mesh-selection/tool-options/spec.md#mesh-transform) follow the current layer selection, not the active editing layer.
+For Select Node, Select Surface and the Build tools, only the active mesh supplies geometry editing marks, pointer hits and hover targets, keyboard stops, accessible geometry options and mutation targets. This includes the shoulder handle and markers, node and lock edits, panels, and Add Face, Remove Face and Split Edge. If a cockpit or circle is active or there is no active part, there are no mesh geometry targets and no Build tool is available. The Layers pane's [cockpit options](mesh-selection/tool-options/spec.md#cockpit-options), [circle options](mesh-selection/tool-options/spec.md#circle-options) and [mesh transforms](mesh-selection/tool-options/spec.md#mesh-transform) follow the current layer selection, not the active editing layer.
 
 Changing to a different layer clears both remembered geometry selections (nodes and faces), geometry hover, geometry keyboard positions, unfinished geometry gestures, tool-local aim and pending confirmations. Completed edits stay; switching back does not restore the old geometry selection or tool-local state. The change itself leaves whole-layer selection, hover and keyboard position to their normal rules.
 

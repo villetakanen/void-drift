@@ -7,8 +7,9 @@ import {
   type FlightPass,
 } from "@void-drift/mode-a";
 import { devicePixelRatio } from "svelte/reactivity/window";
+import { drawCircle } from "../lib/circle-art";
 import type { ResolvedFace } from "../lib/model";
-import type { PlacedCockpit } from "../lib/model-schema";
+import type { CirclePart, PlacedCockpit } from "../lib/model-schema";
 import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 import type { ProjectedStamp, StampImages } from "./stamp-images";
@@ -28,6 +29,7 @@ let {
         groups: ResolvedFace[][];
         stamps: readonly ProjectedStamp[];
       }
+    | { kind: "circle"; part: CirclePart }
     | { kind: "cockpit"; part: PlacedCockpit }
   )[];
   zoom: number;
@@ -98,6 +100,10 @@ $effect(() => {
       for (const item of currentItems) {
         if (item.kind === "cockpit") {
           drawCockpit(ctx, item.part);
+          continue;
+        }
+        if (item.kind === "circle") {
+          drawCircle(ctx, item.part);
           continue;
         }
         for (const group of item.groups) {

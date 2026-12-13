@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-astra
-  at: "2026-12-12T17:24:21Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-13T06:39:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-12T17:25:06Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # Light
@@ -31,7 +31,7 @@ Light Options provides keyboard-adjustable **Direction** and **Elevation** contr
 
 For an outward unit surface normal `N` and unit vector `L` toward the source, the shade step is `5 - 5 × (dot(N, L) - L.z)`, rounded to the nearest integer (ties toward the larger integer) and clamped to 0 through 10. Steps index the mesh’s eleven [colormap stops](../color/spec.md#mesh-colormaps) from brightest to darkest. A level deck uses step 5 at every height and light angle. Face height and per-face overrides do not affect the step.
 
-[Panel faces](../body-shaping/panels/spec.md) share their plane’s normal and shade. Cockpits and [stamps](../../model/mesh-stamps/spec.md) keep their own colors. Face readouts, stage fills and all visible [previews](../../previews/spec.md) update together. The [exported SVG](../../export/spec.md) shows the same shading and carries the light in its model so reopening the model reproduces the fills.
+[Panel faces](../body-shaping/panels/spec.md) share their plane’s normal and shade. [Circles](../../model/circles/spec.md) retain their fixed gradients at every light angle. Cockpits and [stamps](../../model/mesh-stamps/spec.md) keep their own colors. Face readouts, stage fills and all visible [previews](../../previews/spec.md) update together. The [exported SVG](../../export/spec.md) shows the same shading and carries the light in its model so reopening the model reproduces the fills.
 
 ## Scenarios
 

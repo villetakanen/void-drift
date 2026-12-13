@@ -64,3 +64,19 @@ it("selects only the active mesh even under overlapping artwork", () => {
   });
   expect(activeGeometry(model, null).faces).toEqual([]);
 });
+
+it("offers no mesh editing targets while a circle is active", () => {
+  const hull = seedModel();
+  const circle = {
+    kind: "circle",
+    id: "disc",
+    name: "Disc",
+    x: 0,
+    y: 0,
+    radius: 4,
+    appearance: "raised",
+    colormap: "weapon",
+  } as const;
+  const model = { ...hull, parts: [...hull.parts, circle] };
+  expect(activeGeometry(model, circle.id)).toEqual(activeGeometry(model, null));
+});
