@@ -5,7 +5,7 @@ import {
 } from "../lib/reference-image";
 import { svgRegistration } from "./reference-svg";
 
-// What shows behind the model on the stage. Display only: nothing here touches
+// What shows around the model on the stage. Display only: nothing here touches
 // the model, the mode or the selection. Lasts for the page session.
 
 export type DecodedImage = {
@@ -51,6 +51,7 @@ export async function decodeImageFile(file: File): Promise<DecodedImage> {
 export class BackdropState {
   grid = $state<LayerPlacement>("under");
   guides = $state<LayerPlacement>("under");
+  slot = $state(false);
   sky = $state(false);
   reference = $state<LayerPlacement>("off");
   referenceZoom = $state(100);

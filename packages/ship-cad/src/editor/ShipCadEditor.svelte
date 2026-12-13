@@ -1,4 +1,5 @@
 <script lang="ts">
+import { COLOR } from "@void-drift/core";
 import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
 import CommandBar from "@void-drift/design-system/CommandBar.svelte";
 import type { CockpitId } from "@void-drift/design-system/cockpits";
@@ -12,6 +13,7 @@ import Toolbar from "@void-drift/design-system/Toolbar.svelte";
 import ToolRail from "@void-drift/design-system/ToolRail.svelte";
 import ToolToggleRail from "@void-drift/design-system/ToolToggleRail.svelte";
 import type { ToolRailItem } from "@void-drift/design-system/tool-rail";
+import { SLOT_STYLE } from "@void-drift/mode-a";
 import { tick } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
 import { activeGeometry } from "../lib/active-geometry";
@@ -49,6 +51,7 @@ import {
 import { AXIS_LIMITS, axisValue, readout } from "../lib/node-position";
 import { canUnlink, linkState } from "../lib/panels";
 import { removeFootprint as footprintOf } from "../lib/remove-face";
+import { hasOpaqueLayers } from "../lib/saved-model";
 import {
   hitTestElement,
   listElements,
@@ -284,13 +287,12 @@ const storage = () => window.localStorage;
 const library = draftEnabled ? DesignStorage.open(storage) : null;
 let activeDesign = $state(library?.active ?? 1);
 let designGeneration = 0;
-let designEntries = $state(
-  library?.entries.map((entry) => ({ ...entry })) ?? [],
+let designEntries = $state.raw(
+  library?.entries.map(({ id, status }) => ({ id, status })) ?? [],
 );
 let storageFailed = $state(library?.failed ?? false);
-const unsupported = library?.unsupported ?? false;
 const sessionModels = new Map<number, Model>();
-for (const entry of designEntries)
+for (const entry of library?.entries ?? [])
   if (entry.model) sessionModels.set(entry.id, entry.model);
 function createModelState(designId: number, restored: Model | null) {
   return new ShipCadModelState(
@@ -311,11 +313,10 @@ let modelState = $state.raw(
 );
 sessionModels.set(activeDesign, modelState.model);
 if (!designEntries.some((entry) => entry.id === activeDesign))
-  designEntries = [
-    ...designEntries,
-    { id: activeDesign, model: modelState.model, status: "valid" },
-  ];
+  designEntries = [...designEntries, { id: activeDesign, status: "valid" }];
 const model = $derived(modelState.model);
+const incompleteArtwork = $derived(hasOpaqueLayers(model));
+let incompleteDownloads = $state(0);
 const openingLayer = () =>
   model.parts.find((part) => part.kind === "mesh")?.id ??
   model.parts[0]?.id ??
@@ -502,6 +503,7 @@ export function downloadMaster() {
   const link = document.createElement("a");
   link.href = url;
   link.download = "ship.svg";
+  if (incompleteArtwork) incompleteDownloads++;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -1197,6 +1199,7 @@ function openDesign(id: number, incoming: Model) {
   selection.setMode("node");
   selection.clearHover();
   activeDesign = id;
+  incompleteDownloads = 0;
   modelState = createModelState(id, incoming);
   selection.revalidate();
   activeLayerId = openingLayer();
@@ -1229,7 +1232,7 @@ function addDesign() {
     result?.id ?? Math.max(...designEntries.map((entry) => entry.id), 0) + 1;
   if (library) storageFailed = library.failed;
   sessionModels.set(id, incoming);
-  designEntries = [...designEntries, { id, model: incoming, status: "valid" }];
+  designEntries = [...designEntries, { id, status: "valid" }];
   openDesign(id, incoming);
 }
 function pointPosition(point: AddFacePoint) {
@@ -1851,6 +1854,10 @@ function stageKey(event: KeyboardEvent) {
 }
 
 const outlinePaths = new WeakMap<object, Path2D>();
+const slotHalfWidth = SLOT_STYLE.width / (2 * SLOT_STYLE.referenceScale);
+const slotHalfHeight = SLOT_STYLE.height / (2 * SLOT_STYLE.referenceScale);
+const slotGap = SLOT_STYLE.gap / SLOT_STYLE.referenceScale;
+const slotBorder = SLOT_STYLE.border / SLOT_STYLE.referenceScale;
 function outlinePath(geometry: (typeof meshGeometry)[number]) {
   let path = outlinePaths.get(geometry);
   if (!path) {
@@ -1892,6 +1899,18 @@ function draw(
     minY: view.centre.y - height / (2 * scale) - margin,
     maxY: view.centre.y + height / (2 * scale) + margin,
   };
+  if (backdrop.slot) {
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = COLOR.void;
+    ctx.fillRect(
+      -slotHalfWidth,
+      -slotHalfHeight,
+      2 * slotHalfWidth,
+      2 * slotHalfHeight,
+    );
+    ctx.restore();
+  }
   // Parts draw in model order: later parts over earlier ones.
   for (const geometry of meshGeometry) {
     const { part, bounds } = geometry;
@@ -1925,6 +1944,13 @@ function draw(
     }
     ctx.restore();
     stampImages.draw(ctx, projectedStamps.get(part.id) ?? []);
+  }
+  if (backdrop.slot) {
+    const halfWidth = slotHalfWidth + slotGap;
+    const halfHeight = slotHalfHeight + slotGap;
+    ctx.strokeStyle = COLOR.selected;
+    ctx.lineWidth = slotBorder;
+    ctx.strokeRect(-halfWidth, -halfHeight, 2 * halfWidth, 2 * halfHeight);
   }
   ctx.restore();
 }
@@ -2179,16 +2205,30 @@ $effect(() => {
     </Toolbar>
   {/snippet}
   {#snippet stage()}
-    <div role="status" class="storage-status">
-      {#if storageFailed || unsupported}
-        <p class="storage-warning">
-          {#if storageFailed}
-            Changes are not being saved in this browser.
-          {/if}
-          {#if unsupported}
-            A saved design's format version is unsupported.
-          {/if}
-        </p>
+    <div role="status" class="design-status">
+      {#if storageFailed}
+        <p>Changes are not being saved in this browser.</p>
+      {/if}
+      {#each designEntries as entry (entry.id)}
+        {#if entry.status === "unsupported"}
+          <p>Design {entry.id} uses an unsupported format version.</p>
+        {:else if entry.status === "invalid"}
+          <p>Design {entry.id} contains invalid model data.</p>
+        {:else if entry.status === "error"}
+          <p>Design {entry.id} could not be read.</p>
+        {/if}
+      {/each}
+      {#if incompleteArtwork}
+        {#if incompleteDownloads}
+          {#key incompleteDownloads}
+            <p>
+              Downloaded SVG artwork is incomplete. Its metadata preserves every
+              layer.
+            </p>
+          {/key}
+        {:else}
+          <p>Some artwork cannot be displayed.</p>
+        {/if}
       {/if}
     </div>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -3400,12 +3440,12 @@ $effect(() => {
 .stamp-picker input {
   max-width: 100%;
 }
-.storage-status {
+.design-status {
   position: absolute;
   z-index: 10;
   pointer-events: none;
 }
-.storage-warning {
+.design-status p {
   margin: var(--spacing-sm);
   padding: var(--spacing-sm);
   background: var(--color-elev-1);

@@ -1,17 +1,17 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-11T19:49:55Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-13T06:38:45Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-11T19:50:28Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # Stage
 
 ## Context
 
-Designers use the grid to measure a ship, a schematic or uploaded sketch to trace its shape, and the Practice sky to judge it in flight colours. Placing a guide over the hull keeps it visible while working on an opaque surface.
+Designers use the grid to measure a ship, a schematic or uploaded sketch to trace its shape, and the Practice sky to judge it in flight colours. Designers compare a module with its occupied Hangar slot to see how far its artwork extends beyond the mount. Placing a guide over the hull keeps it visible while working on an opaque surface.
 
 ## Blueprint
 
@@ -21,11 +21,14 @@ The [editor](../spec.md) provides a dedicated Stage sheet in the [workbench dock
 | --- | --- | --- |
 | Guides | Guides positions the existing centreline at `x = 0` and horizontal datum at `y = 0`. | Under |
 | Guides | Grid positions the [view-dependent measurement grid](../view/spec.md). | Under |
+| Guides | Slot switches the occupied Hangar slot footprint on or off independently. | Off |
 | Reference | Reference positions the selected source. | Off |
 | Reference | Source selects one fleet schematic or one uploaded image. | Wasp |
 | Reference | Reference zoom scales the source around the CAD origin from 5% to 400%, inclusive. | 100% |
 
-Guides, Grid and Reference each take **Off**, **Under** or **Over** independently. Off hides the layer. The stage draws the Under layers, the ship drawing, then the Over layers. On either side of the drawing, the order from bottom to top is Reference, Grid, Guides. Interaction marks, including hover and selection, stay above all three.
+Guides, Grid and Reference each take **Off**, **Under** or **Over** independently. Off hides the layer. The stage draws the Under layers, the ship drawing, then the Over layers. On either side of the drawing, the order from bottom to top is Reference, Grid, Guides. With Slot on, the stage draws the slot’s translucent occupied fill immediately below the artwork and its outline immediately above the artwork, between the Under and Over layers. Interaction marks, including hover and selection, stay above every layer.
+
+Slot places the mount at the CAD origin with the bow up. Its dimensions in CAD units equal the production Hangar [`SLOT_STYLE` dimensions](../../../../../packages/mode-a/src/lib/build-renderer.ts) divided by `referenceScale`. Stage pan and zoom move and scale the footprint with the artwork. Reference zoom affects only the selected reference source. Slot shows only the fill and outline, omitting the number, symbol, brackets and links. Artwork remains visible beyond the outline. The footprint is excluded from Fit to model, flight previews, saved designs and SVG exports.
 
 Practice sky has its own switch, initially off. When enabled, the [Practice flight sky](../../../game/render/flight-sky/spec.md) fills the stage behind every layer at a stationary camera pose. The stage surface shows while the sky is unavailable.
 
@@ -63,6 +66,14 @@ Feature: Stage
     Then the guides cross the hull and the hull covers the grid
     When I click a selectable node on the centreline with Select Node active
     Then the node is selected and its selection mark shows above the centreline
+
+  Scenario: Inspect a module that extends beyond its slot
+    Given an opaque module extends past the slot boundary and Guides are Over
+    When I switch Slot on
+    Then the module covers the slot fill and its overhang remains visible
+    And the slot outline crosses the module beneath the guides
+    When I click a selectable node on the outline with Select Node active
+    Then the node is selected and its selection mark shows above the outline
 
   Scenario: Trace above an opaque hull
     Given Reference is Off, Grid is Under and Guides is Over

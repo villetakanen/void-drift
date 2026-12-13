@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-astra
-  at: "2026-12-12T16:55:44Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-13T06:39:25Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-12T17:36:29Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # ShipCAD
@@ -56,7 +56,7 @@ as a cockpit stamp.
 
 | Boundary | Rule |
 | --- | --- |
-| Opening selection | Select Node opens active with nothing selected: no node, surface, mesh or cockpit, whether the model is seeded or restored. This is independent of the Editor's [opening layer](editor/spec.md#active-editing-layer). [Selection](selection/spec.md) defines the modes and the selection kept for each kind. |
+| Opening selection | Select Node opens active with nothing selected: no node, surface, mesh, cockpit or circle, whether the model is seeded or restored. This is independent of the Editor's [opening layer](editor/spec.md#active-editing-layer). [Selection](selection/spec.md) defines the modes and the selection kept for each kind. |
 | Portability | ShipCAD's only handoff export is the self-contained [SVG master](export/spec.md), which embeds the complete canonical model. |
 | Runtime isolation | Game routes and packages do not import ShipCAD code or colormap tables, and player-facing bundles do not ship either. Game integration is a reviewed source change, not a runtime import. |
 | Shell boundary | `apps/web` holds no ShipCAD source file; removing the integration entry and the dependency removes ShipCAD from the site. |

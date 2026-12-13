@@ -78,35 +78,39 @@ it("reloads the edited layer stack and keeps an empty design after its last dele
   );
 });
 
-it("saves the first accepted edit after dropping the last invalid model", () => {
-  const values = new Map([
-    [
-      LIBRARY_KEY,
-      JSON.stringify({
-        version: 1,
-        active: 3,
-        designs: [{ id: 3, model: "{}" }],
-      }),
-    ],
-  ]);
+it("saves the first accepted edit alongside unrestorable models under a fresh ID", () => {
+  const originals = [
+    { id: 3, model: "{}" },
+    { id: 8, model: '{ "version": "2.0.0" }' },
+  ];
+  const original = JSON.stringify({
+    version: 1,
+    active: 3,
+    designs: originals,
+  });
+  const values = new Map([[LIBRARY_KEY, original]]);
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
+    setItem: vi.fn((key: string, value: string) => values.set(key, value)),
   };
   const library = DesignStorage.open(() => storage);
+  expect(library.active).toBe(9);
   const state = new ShipCadModelState(
     () => {},
     [],
     null,
     (model) => library.save(library.active, model),
   );
-  expect(JSON.parse(values.get(LIBRARY_KEY) ?? "null")).toEqual({
-    version: 1,
-    active: null,
-    designs: [],
-  });
+  state.renamePart("missing", "Refused");
+  expect(storage.setItem).not.toHaveBeenCalled();
+  expect(values.get(LIBRARY_KEY)).toBe(original);
   state.renamePart("body", "Restored hull");
-  expect(DesignStorage.open(() => storage).entries[0].model).toEqual(
+  const reopened = DesignStorage.open(() => storage);
+  expect(reopened.active).toBe(9);
+  expect(reopened.entries.find((entry) => entry.id === 9)?.model).toEqual(
     state.model,
   );
+  expect(
+    JSON.parse(values.get(LIBRARY_KEY) ?? "null").designs.slice(0, 2),
+  ).toEqual(originals);
 });

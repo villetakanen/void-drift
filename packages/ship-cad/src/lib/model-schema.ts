@@ -204,6 +204,18 @@ export const modelPartSchema = z.discriminatedUnion("kind", [
 ]);
 export type ModelPart = z.infer<typeof modelPartSchema>;
 
+// Inspect the envelope before validating known layers. An invalid known
+// payload must never fall back to an opaque record.
+export const layerHeadersSchema = z.array(
+  z.object({ kind: z.string().min(1), id: elementIdSchema }),
+);
+type LayerHeader = z.infer<typeof layerHeadersSchema>[number];
+
+// Symbol keys survive immutable edits without competing with JSON fields.
+// Each slot counts the visible parts preceding its record.
+export const opaqueLayers = Symbol("opaqueLayers");
+export type OpaqueLayer = { before: number; record: LayerHeader };
+
 // A vertex of one mesh.
 export const modelNodeSchema = z.object({
   id: elementIdSchema,
@@ -334,11 +346,14 @@ export const version0ModelSchema = z.preprocess(
     .extend({ version: z.literal(0) })
     .refine(withinStampBudget, "Stamp assets exceed the draft budget"),
 );
-export type Model = z.infer<typeof storedModelSchema>;
+export type Model = z.infer<typeof storedModelSchema> & {
+  [opaqueLayers]?: OpaqueLayer[];
+};
 
 export function modelElements(model: Model): { id: string }[] {
   return [
     ...model.parts,
+    ...(model[opaqueLayers] ?? []).map(({ record }) => record),
     ...model.nodes,
     ...model.faces,
     ...model.parts.flatMap((part) =>

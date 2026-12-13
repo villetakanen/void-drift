@@ -71,6 +71,10 @@ function choose(event: Event & { currentTarget: HTMLInputElement }) {
       />
     </div>
   {/each}
+  <label class="row" for={`${id}-slot`}>
+    <span>Slot</span>
+    <Switch id={`${id}-slot`} bind:checked={backdrop.slot} />
+  </label>
 </SideSheetSection>
 
 <SideSheetSection title="Reference">

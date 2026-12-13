@@ -2,8 +2,11 @@ import {
   CURRENT_MODEL_VERSION,
   DEFAULT_LIGHT,
   formatVersionSchema,
+  layerHeadersSchema,
   type Model,
   modelSchema,
+  type OpaqueLayer,
+  opaqueLayers,
   version0ModelSchema,
 } from "./model-schema";
 import { validateModel } from "./model-validity";
@@ -36,12 +39,29 @@ function upgradeLegacy(value: Record<string, unknown>): Model | null {
   return validateModel(model).valid ? model : null;
 }
 
+function readCurrent(value: Record<string, unknown>): Model | null {
+  const headers = layerHeadersSchema.safeParse(value.parts);
+  if (!headers.success || !Array.isArray(value.parts)) return null;
+  const known: unknown[] = [];
+  const opaque: OpaqueLayer[] = [];
+  for (const [i, { kind }] of headers.data.entries()) {
+    const record = value.parts[i];
+    if (kind === "mesh" || kind === "cockpit") known.push(record);
+    else opaque.push({ before: known.length, record });
+  }
+  return normalizeKnown({
+    ...value,
+    parts: known,
+    ...(opaque.length && { [opaqueLayers]: opaque }),
+  });
+}
+
 // Zod validates all known fields. Keep the original JSON objects so every
 // extension, even a field named "__proto__", stays attached to its owner.
 // Only part names and mesh colormaps can be filled during normalization.
-function readCurrent(value: Record<string, unknown>): Model | null {
+function normalizeKnown(value: Record<string, unknown>): Model | null {
   const parsed = modelSchema.safeParse(value);
-  if (!parsed.success || !validateModel(parsed.data).valid) return null;
+  if (!parsed.success) return null;
   const model = value as Model;
   const parts = model.parts.map((part, i) => {
     const normalized = parsed.data.parts[i];
@@ -49,7 +69,24 @@ function readCurrent(value: Record<string, unknown>): Model | null {
       ? { ...part, name: normalized.name, colormap: normalized.colormap }
       : { ...part, name: normalized.name };
   });
-  return { ...model, parts };
+  const normalized = { ...model, parts };
+  return validateModel(normalized).valid ? normalized : null;
+}
+
+export function hasOpaqueLayers(model: Model): boolean {
+  return !!model[opaqueLayers]?.length;
+}
+
+function storedParts(model: Model) {
+  const hidden = model[opaqueLayers];
+  if (!hidden) return model.parts;
+  const parts: unknown[] = [];
+  let index = 0;
+  for (const { before, record } of hidden) {
+    while (index < before) parts.push(model.parts[index++]);
+    parts.push(record);
+  }
+  return parts.concat(model.parts.slice(index));
 }
 
 /** Classify canonical JSON before interpreting any version-specific fields. */
@@ -72,7 +109,8 @@ export function decodeModel(json: string): ModelDecodeResult {
 }
 
 function writeLegacy(value: Record<string, unknown> | null): string | null {
-  if (!value) return null;
+  if (!value || (Object.hasOwn(value, "version") && value.version !== 0))
+    return null;
   const model = upgradeLegacy({ version: 0, ...value });
   return model ? JSON.stringify(model) : null;
 }
@@ -107,6 +145,7 @@ export function serializeModel(
   const difference = left.findIndex((component, i) => component !== right[i]);
   const version =
     difference >= 0 && right[difference] > left[difference] ? required : source;
-  const parsed = readCurrent({ ...model, version });
-  return parsed ? JSON.stringify(parsed) : null;
+  const parsed = normalizeKnown({ ...model, version });
+  if (!parsed) return null;
+  return JSON.stringify({ ...parsed, parts: storedParts(parsed) });
 }

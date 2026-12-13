@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
-import { moveCockpit, setCockpitType } from "./cockpit";
+import { addCockpit, moveCockpit, setCockpitType } from "./cockpit";
 import { addMesh, deleteLayer, moveMeshes, renamePart } from "./mesh-order";
 import { updateMeshStamp } from "./mesh-stamps";
 import { lightVector } from "./model";
@@ -9,6 +9,7 @@ import { setNodeSlide } from "./node-position";
 import {
   convertUnversionedModel,
   decodeModel,
+  hasOpaqueLayers,
   migrateLegacyModel,
   serializeModel,
 } from "./saved-model";
@@ -47,6 +48,82 @@ describe("model file codec", () => {
         }),
       ),
     ).toEqual({ kind: "invalid" });
+  });
+
+  it("reserves opaque identities and keeps their slots across known layer edits", () => {
+    const seed = addCockpit(seedModel(), [], "visor");
+    const [hull, visor] = seed.parts;
+    const future = {
+      kind: "future",
+      id: "hidden",
+      cockpit: "aegis",
+      data: [null, { values: [false, 42] }],
+    };
+    const last = { ...future, id: "last" };
+    const result = decodeModel(
+      JSON.stringify({
+        ...seed,
+        version: "1.5.2",
+        parts: [hull, future, visor, last],
+      }),
+    );
+    if (result.kind !== "valid") throw Error(result.kind);
+    const { model } = result;
+    expect(hasOpaqueLayers(seed)).toBe(false);
+    expect(hasOpaqueLayers(model)).toBe(true);
+    expect(model.parts).toEqual(seed.parts);
+    expect(() => addMesh(model, [], future.id)).toThrow(RangeError);
+    expect(() => addCockpit(model, [], last.id)).toThrow(RangeError);
+    const raised = moveMeshes(model, [hull.id], "raise");
+    const saved = serializeModel(raised) ?? "";
+    expect(JSON.parse(saved)).toMatchObject({
+      version: "1.5.2",
+      parts: [visor, future, hull, last],
+    });
+    expect(decodeModel(saved)).toEqual({ kind: "valid", model: raised });
+    const removed = deleteLayer(raised, visor.id);
+    const added = addMesh(removed, [hull.id], "new");
+    expect(JSON.parse(serializeModel(added) ?? "").parts).toEqual([
+      future,
+      hull,
+      added.parts[1],
+      last,
+    ]);
+    const empty = deleteLayer(removed, hull.id);
+    expect(empty.parts).toEqual([]);
+    expect(JSON.parse(serializeModel(empty) ?? "").parts).toEqual([
+      future,
+      last,
+    ]);
+  });
+
+  it("rejects malformed layers and collisions alongside opaque records", () => {
+    const seed = seedModel();
+    const future = { kind: "future", id: "hidden" };
+    for (const layer of [
+      null,
+      { id: "missing" },
+      { kind: "", id: "empty" },
+      { kind: 1, id: "number" },
+      { kind: "future" },
+      { kind: "future", id: "" },
+      { kind: "future", id: 1 },
+      future,
+      { ...future, id: seed.parts[0].id },
+      { ...future, id: seed.nodes[0].id },
+      { ...future, id: seed.faces[0].id },
+      { kind: "cockpit", id: "bad" },
+      { kind: "mesh", id: "bad", colormap: false },
+    ]) {
+      const parts = [...seed.parts, future, layer];
+      expect(decodeModel(JSON.stringify({ ...seed, parts })).kind).toBe(
+        "invalid",
+      );
+    }
+    const parts = [future];
+    expect(decodeModel(JSON.stringify({ ...seed, parts })).kind).toBe(
+      "invalid",
+    );
   });
 
   it("normalizes defaults in canonical and legacy inputs without moving coordinates", () => {

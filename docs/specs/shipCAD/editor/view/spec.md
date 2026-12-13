@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-astra
-  at: "2026-12-12T16:55:44Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-13T06:39:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-12T17:32:12Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # View
@@ -52,7 +52,7 @@ A zoom step at `2` or `64` that would leave the range changes nothing.
 | Ending | The pan drag ends when the button is released or the pointer is cancelled, and the view stays where it is. Releasing Space during the drag does not end it. |
 | Cursor | Over the stage the cursor is `grab` while pan is armed and `grabbing` during a pan drag. Otherwise View leaves the cursor to the active tool. |
 
-A [light handle drag](../light/spec.md#controls), [shoulder drag](../body-shaping/spec.md) or [cockpit drag](../mesh-selection/spec.md#cockpit-drag) in progress holds the view: Space does not arm pan, and wheel and pinch change nothing until the drag ends. Wheel and pinch also change nothing during a pan drag.
+A [light handle drag](../light/spec.md#controls), [shoulder drag](../body-shaping/spec.md) or [cockpit or circle drag](../mesh-selection/spec.md#cockpit-and-circle-drag) in progress holds the view: Space does not arm pan, and wheel and pinch change nothing until the drag ends. Wheel and pinch also change nothing during a pan drag.
 
 ### View controls
 
@@ -71,9 +71,9 @@ The readout shows the level as `<level> px/u` whichever input changed it. It ann
 
 ### Fit to model
 
-Fit to model takes the bounding box, in plan, of every node and every placed cockpit's drawn shape. It clamps the box midpoint to the view centre bounds below, independently on each axis. With that clamped centre, Fit chooses the largest listed level at which the box fits inside the stage with at least 32 CSS px to spare on every side, or `2` if no level meets that padding. Fit ignores what overlays the stage.
+Fit to model takes the bounding box, in plan, of every node, placed cockpit footprint and complete circle disc. It clamps the box midpoint to the view centre bounds below, independently on each axis. With that clamped centre, Fit chooses the largest listed level at which the box fits inside the stage with at least 32 CSS px to spare on every side, or `2` if no level meets that padding. Fit ignores what overlays the stage.
 
-A model with no nodes and no cockpits fits to level `8` with the view centre at the CAD origin.
+A model with no nodes, cockpits or circles fits to level `8` with the view centre at the CAD origin.
 
 ### Constraints
 
@@ -85,7 +85,7 @@ A model with no nodes and no cockpits fits to level `8` with the view centre at 
 | No following | While working on the same design, only View input, the View controls, a stage resize and opening the editor change the view. Selecting, keyboard traversal and model edits never move it, including when their target is outside the stage. |
 | View centre bounds | The view centre stays inside [Body shaping](../body-shaping/spec.md#blueprint)'s signed node bounds (`-64` to `64` CAD units on each axis), so part of the space a node can occupy is always on the stage. A pan stops at the bound on each axis independently. A zoom whose anchor would carry the view centre past a bound stops the centre at the bound. |
 | Stage resize | A change in the stage's size, including from collapsing or restoring the [Options](../../workbench/side-sheets/spec.md) sheet, keeps the level and the view centre. It does not fit again. |
-| Constant screen size | Node marks, selection and hover marks, pending-point marks, Add Face's preview lines, grid and centreline line widths, node hit areas and the shoulder handle with its offset from the node are sized in CSS px and are the same at every level. Faces, meshes and cockpits are hit by their drawn shape in the current view. |
+| Constant screen size | Node marks, selection and hover marks, pending-point marks, Add Face's preview lines, grid and centreline line widths, node hit areas and the shoulder handle with its offset from the node are sized in CSS px and are the same at every level. Faces, meshes, cockpits and circles are hit by their drawn shape in the current view. |
 | Pointer state | After a view change, whatever follows the pointer matches the CAD point now under it: the hover candidate, Add Face's preview and Remove Face's pointer aim. Keyboard positions and keyboard aim are CAD positions and stay where they are. |
 | Adaptive grid | With `Grid` Under or Over, the one-unit lines show only while they are at least 8 CSS px apart, which is at levels `8` and above. The 10-unit major lines show at every level. The guides show at every level when Guides is Under or Over. |
 | Practice sky | The Stage sheet's Practice sky keeps its stationary camera pose and covers the whole stage under every view. It neither scales nor moves with the view. |
@@ -212,7 +212,7 @@ Feature: View
     Then the level is 8 and the view centre is x = 64, y = -64
 
   Scenario: Fit an empty model
-    Given the model has one empty mesh, no nodes and no cockpits
+    Given the model has one empty mesh, no nodes, cockpits or circles
     And the level is 32 and the view centre is x = 12, y = 12
     When I activate Fit to model
     Then the level is 8 and the view centre is the CAD origin

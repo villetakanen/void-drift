@@ -1,17 +1,17 @@
 ---
 generated:
   by: openai-codex/gpt-6
-  at: "2026-12-12T16:23:22Z"
+  at: "2026-12-13T06:39:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-12T16:28:55Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # Layers pane
 
 ## Context
 
-The Layers pane shows every mesh and cockpit in drawing order, including covered layers and empty meshes. Seeing the whole stack makes it possible to choose a layer by name, see what draws above it, and change its position relative to the others.
+The Layers pane shows every layer in drawing order, including covered layers and empty meshes. Seeing the whole stack makes it possible to choose a layer by name, see what draws above it, and change its position relative to the others.
 
 ## Blueprint
 
@@ -21,13 +21,14 @@ Select Layer shows one [Command bar](../../../../design-system/toolbar/command-b
 | --- | --- | --- |
 | `Add mesh` | Always. | Adds a mesh with no nodes and no faces, a fresh identity under Model's [identity rules](../../../model/spec.md#constraints) and the default name Model's Name rule gives a new mesh. |
 | `Add cockpit` | Always. | Adds an `aegis` cockpit with a fresh identity, the master's [default name](../../../model/spec.md#constraints) and centre `x = 0`, `y = 0`. |
-| `Raise` | At least one selected mesh or cockpit has an unselected one after it in the order. | Moves selected meshes and cockpits one step later in the order, so they draw over one more. |
-| `Lower` | At least one selected mesh or cockpit has an unselected one before it in the order. | Moves selected meshes and cockpits one step earlier in the order, so they draw under one more. |
-| `Delete layer` | Exactly one mesh or cockpit is selected. | Removes the selected layer, even the last one. Deleting a mesh removes its nodes, faces, panels, locks and stamps. All other layers retain their data and relative order. |
+| `Add circle` | Always. | Adds a [circle](../../../model/circles/spec.md) with a fresh identity, centred at the origin with radius 4 u, Weapon colormap and Raised shading. |
+| `Raise` | At least one selected layer has an unselected one after it in the order. | Moves selected layers one step later in the order, so they draw over one more. |
+| `Lower` | At least one selected layer has an unselected one before it in the order. | Moves selected layers one step earlier in the order, so they draw under one more. |
+| `Delete layer` | Exactly one layer is selected. | Removes the selected layer, even the last one. Deleting a mesh removes its nodes, faces, panels, locks and stamps. All other layers retain their data and relative order. |
 
 ### Layer list
 
-The section heading `Layers` names the list. Supply one row per mesh or cockpit, including empty meshes, keyed by stable part ID in reverse model order (topmost first). Supply the active layer's row with visible and accessible trailing text `Editing`, even when it is unselected or another row has focus. With no active layer, omit the marker.
+The section heading `Layers` names the list. Supply one row per layer, including empty meshes, keyed by stable part ID in reverse model order (topmost first). Supply the active layer's row with visible and accessible trailing text `Editing`, even when it is unselected or another row has focus. With no active layer, omit the marker.
 
 Assign display labels in model order. Collapse each run of whitespace in a stored name to one space and reserve all resulting names. The first occurrence uses that name. For each duplicate, append a space and a number in parentheses, starting at `(2)` and skipping labels already reserved or assigned. Use the same label as the visible row text, accessible row name and stage option name. Generating labels preserves stored names.
 
@@ -35,13 +36,13 @@ Supply the shared selected IDs, including every layer in a stage multi-selection
 
 ### Renaming
 
-In Select Layer, enable [inline rename](../../../../design-system/side-sheet/list/spec.md#inline-rename) on every mesh and cockpit row regardless of selection. The row’s pencil and F2 on the focused row edit the stored name, including its original spacing and without a generated suffix. The shared list handles focus, submission and cancellation. Renaming never activates the row or changes the selection, stage keyboard position or active editing layer.
+In Select Layer, enable [inline rename](../../../../design-system/side-sheet/list/spec.md#inline-rename) on every layer row regardless of selection. The row’s pencil and F2 on the focused row edit the stored name, including its original spacing and without a generated suffix. The shared list handles focus, submission and cancellation. Renaming never activates the row or changes the selection, stage keyboard position or active editing layer.
 
 Limit input to the 32 characters allowed by the [model](../../../model/spec.md#constraints). On submission, trim the proposed text and update only the name of the layer identified by the submitted row ID. A blank result keeps the previous name. Duplicate stored names are valid. Recompute the list and stage labels using the layer list’s display rules. [Selection tools](../../../selection/tools/spec.md) skip mode shortcuts during text entry.
 
 ### Cockpit options
 
-Cockpit options sits below the layer list and scrolls with the Layers pane. Enable it only for a non-empty selection of cockpits with no mesh selected. Otherwise keep its controls visible, disabled and without values.
+Cockpit options sits below the layer list and scrolls with the Layers pane. Enable it only for a non-empty selection containing only cockpits. Otherwise keep its controls visible, disabled and without values.
 
 Use the Design System [Choices](../../../../design-system/choices/spec.md) `SegmentedControl`, labelled `Cockpit`, to choose a [catalog master](../../../../design-system/cockpits/spec.md#manufacturer-cockpits). Use the catalog display names as segment labels, in this order by master ID: `aegis`, `aegis-advance-mk2`, `daehan`, `lhi`.
 
@@ -54,9 +55,13 @@ When enabled, check the segment for the shared master ID if all selected cockpit
 | `X` | Signed offset from the centreline (`0` on the centreline, positive to starboard). | `-64` to `64` | `0.25` | `u` |
 | `Y` | Negative forward, positive aft. | `-64` to `64` | `0.25` | `u` |
 
+### Circle options
+
+Enable the Circle controls for a non-empty selection containing only circles. Otherwise keep them visible and disabled. X and Y use the same centre coordinates, ranges and steps as [Cockpit options](#cockpit-options). Radius ranges from 0.25 to 64 u in 0.25 u steps. Each range edit sets that property on every selected circle. For differing values, show Mixed with the knob at their arithmetic mean. The shading control offers Raised and Recessed. It shows the common setting or Mixed with neither checked. Changing it updates only shading. [Color](../../color/spec.md) owns the colormap chooser.
+
 ### Mesh transform
 
-The `Mesh` section sits alongside Cockpit below the layer list and scrolls with the Layers pane. Enable its controls only when the selection is non-empty, contains only meshes and holds at least one node across those meshes. Otherwise keep both controls visible and disabled. They never affect a cockpit.
+The `Mesh` section sits alongside Cockpit below the layer list and scrolls with the Layers pane. Enable its controls only when the selection is non-empty, contains only meshes and holds at least one node across those meshes. Otherwise keep both controls visible and disabled. They affect mesh nodes only.
 
 | [`RingSlider`](../../../../design-system/inputs/spec.md#ring-slider) | Range (inclusive) | Step | Unit | Rest | Effect on every node in the selected meshes |
 | --- | --- | --- | --- | --- | --- |
@@ -69,17 +74,17 @@ Clamp to one factor or offset for the whole selection, not per node. For Scale, 
 
 ### Constraints
 
-The order is the one order Model keeps for meshes and cockpits together.
+The order is the one order Model keeps for all layers.
 
 | Rule | Behaviour |
 | --- | --- |
-| Where a new layer goes | With no mesh or cockpit selected, the new layer goes last in the order, which is topmost. Otherwise it goes directly after the selected layer that is latest in the order. |
-| After Add mesh or Add cockpit | Replace the selection with the new layer and move the layer keyboard position to it. [Layer selection](../spec.md#blueprint) makes it the active editing layer. A new mesh has no hit area and no frame; the stage shows the [empty mesh marker](../spec.md#blueprint) for it. It is valid under Model's Empty mesh rule. |
+| Where a new layer goes | With no layer selected, the new layer goes last in the order, which is topmost. Otherwise it goes directly after the selected layer that is latest in the order. |
+| After adding a layer | Replace the selection with the new layer and move the layer keyboard position to it. [Layer selection](../spec.md#blueprint) makes it the active editing layer. A new mesh has no hit area and no frame; the stage shows the [empty mesh marker](../spec.md#blueprint) for it. It is valid under Model's Empty mesh rule. |
 | After Delete layer | Clear selection. Move the stage keyboard position to the deleted layer's next neighbour in model order, or the previous neighbour at the end. Clear the position if the model is empty. Keep a surviving active editing layer. If the active layer was deleted, use the [opening-layer rule](../../spec.md#active-editing-layer) and leave its replacement unselected. Focus stays on the control that invoked deletion. |
-| Raise | Each selected mesh or cockpit moves to directly after the nearest unselected one after it. One with no unselected mesh or cockpit after it stays where it is, so a selected block at the end of the order stays. The selected ones keep their order among themselves, and so do the unselected ones. |
-| Lower | The mirror of Raise: each selected mesh or cockpit moves to directly before the nearest unselected one before it, and a selected block at the start of the order stays. |
-| What a move keeps | Raise and Lower change only the order. The selection, the keyboard position's mesh or cockpit, every identity, every name, every node position, every face and every panel stay as they were. A moved mesh's nodes and faces follow it under Model's [Mesh order](../../../model/spec.md#constraints) rule. |
-| Result | Layer commands, cockpit option edits, mesh transforms and each committed rename change the model at once. Stage drawing, layer selection's topmost hit and keyboard traversal, and the layer list follow it. The [Previews](../../../previews/spec.md), workspace autosave and the [SVG master](../../../export/spec.md) read the same model. |
+| Raise | Each selected layer moves to directly after the nearest unselected one after it. One with no unselected layer after it stays where it is, so a selected block at the end of the order stays. The selected ones keep their order among themselves, and so do the unselected ones. |
+| Lower | The mirror of Raise: each selected layer moves to directly before the nearest unselected one before it, and a selected block at the start of the order stays. |
+| What a move keeps | Raise and Lower change only the order. The selection, the keyboard position's layer, every identity, every name, every node position, every face and every panel stay as they were. A moved mesh's nodes and faces follow it under Model's [Mesh order](../../../model/spec.md#constraints) rule. |
+| Result | Layer commands, cockpit and circle option edits, mesh transforms and each committed rename change the model at once. Stage drawing, layer selection's topmost hit and keyboard traversal, and the layer list follow it. The [Previews](../../../previews/spec.md), workspace autosave and the [SVG master](../../../export/spec.md) read the same model. |
 
 ## Scenarios
 
@@ -88,8 +93,8 @@ Feature: Layers pane
 
   Scenario: Add a mesh with nothing selected
     Given Select Layer is active with nothing selected and the order is hull, cockpit
-    Then Add mesh, Add cockpit, Raise, Lower and Delete layer are the only commands, in that order above the list
-    And only Add mesh and Add cockpit are available
+    Then Add mesh, Add cockpit, Add circle, Raise, Lower and Delete layer are the only commands, in that order above the list
+    And only Add mesh, Add cockpit and Add circle are available
     When I choose Add mesh
     Then the order is hull, cockpit, new mesh and the new mesh is the first row of the layer list
     And the new mesh has no nodes and no faces and an identity no other element has
@@ -111,6 +116,14 @@ Feature: Layers pane
     And the hull and the fin are both selected
     When I choose Add mesh
     Then the order is hull, fin, new mesh, cockpit
+
+  Scenario: Resize a circle from the keyboard
+    Given I have just chosen Add circle above a selected mesh
+    Then only the circle is selected and its row shows Editing
+    When I press Home on Radius
+    Then the radius is 0.25 u
+    When I press End on Radius and choose Recessed
+    Then the circle has radius 64 u and recessed shading at the same centre
 
   Scenario: Add a cockpit above the latest selected layer
     Given Select Layer is active and the model order is hull, fin, plate, cockpit
@@ -160,7 +173,7 @@ Feature: Layers pane
     Given only Hull remains and it is selected
     When I choose Delete layer
     Then the model and list are empty, the stage shows No active layer and the list has no Tab stop
-    And only Add mesh and Add cockpit are available
+    And only Add mesh, Add cockpit and Add circle are available
 
   Scenario: Enable transforms for a mesh selection with nodes
     Given Select Layer is active with nothing selected
