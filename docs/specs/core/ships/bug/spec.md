@@ -18,8 +18,8 @@ The Bug is a two-slot integration craft for comparing engines on the same hull o
 ### Architecture
 
 - [Ships](../spec.md) defines the shared rules.
-- [Bug chassis](../../../../../packages/core/src/ships/lhi-bug.ts)
-- [Bug artwork](../../../../../packages/core/assets/ships/lhi-bug.svg)
+- [Bug chassis](../../../../../packages/core/src/ships/): `lhi-bug.ts`
+- [Bug artwork](../../../../../packages/core/assets/ships/): `lhi-bug.svg`
 
 ### Constraints
 
