@@ -620,7 +620,7 @@ describe("hit-testing edge cases", () => {
   });
 });
 
-describe("placed cockpit mesh selection", () => {
+describe("placed layer selection", () => {
   const cockpit = {
     kind: "cockpit" as const,
     id: "cockpit",
@@ -630,6 +630,42 @@ describe("placed cockpit mesh selection", () => {
     y: 18,
   };
   const withCockpit = { ...model, parts: [...model.parts, cockpit] };
+  const circle = {
+    kind: "circle",
+    id: "disc",
+    name: "Disc",
+    x: 0,
+    y: 18,
+    radius: 5,
+    appearance: "raised",
+    colormap: "weapon",
+  } as const;
+  it("includes the exact disc edge and misses its bounding-box corners", () => {
+    const disc = { ...model, parts: [circle] };
+    expect(hitTestElement(disc, { x: 3, y: 22 }, "mesh", 1)).toEqual(
+      ref("mesh", circle.id),
+    );
+    expect(hitTestElement(disc, { x: 3, y: 22.01 }, "mesh", 1)).toBeNull();
+    expect(hitTestElement(disc, { x: -5, y: 13 }, "mesh", 1)).toBeNull();
+  });
+  it("picks the topmost selectable layer and skips only cockpits in Color", () => {
+    const stack = { ...model, parts: [...model.parts, circle, cockpit] };
+    expect(hitTestElement(stack, circle, "mesh", 1)).toEqual(
+      ref("mesh", cockpit.id),
+    );
+    expect(hitTestElement(stack, circle, "mesh", 1, undefined, true)).toEqual(
+      ref("mesh", circle.id),
+    );
+    expect(listElements(stack, "mesh")).toEqual([
+      ref("mesh", PRIMARY_BODY_ID),
+      ref("mesh", circle.id),
+      ref("mesh", cockpit.id),
+    ]);
+    const covered = { ...model, parts: [circle, ...model.parts] };
+    expect(hitTestElement(covered, circle, "mesh", 1)).toEqual(
+      ref("mesh", PRIMARY_BODY_ID),
+    );
+  });
   it("can pick only mesh bodies underneath a cockpit", () => {
     expect(
       hitTestElement(withCockpit, { x: 0, y: 18 }, "mesh", 1, undefined, true),

@@ -4,15 +4,11 @@ import { insertLayer } from "./mesh-order";
 import type { CadPoint2D } from "./model";
 import {
   COCKPIT_NAMES,
-  COCKPIT_STEP,
-  COCKPIT_X_MAX,
-  COCKPIT_X_MIN,
-  COCKPIT_Y_MAX,
-  COCKPIT_Y_MIN,
   cockpitIdSchema,
   type Model,
   type PlacedCockpit,
 } from "./model-schema";
+import { setPlacedAxis } from "./placed-layer";
 
 export function cockpitShapes(cockpit: PlacedCockpit): CadPoint2D[][] {
   const footprint = getCockpit(cockpit.cockpit).footprint;
@@ -111,46 +107,11 @@ export function setCockpitType(
   return changed ? { ...model, parts } : model;
 }
 
-function snap(value: number, min: number, max: number): number {
-  if (!Number.isFinite(value))
-    throw new RangeError("Cockpit position must be finite");
-  return (
-    Math.round(Math.max(min, Math.min(max, value)) / COCKPIT_STEP) *
-      COCKPIT_STEP +
-    0
-  );
-}
-
 export function setCockpitAxis(
   model: Model,
   ids: readonly string[],
   axis: "x" | "y",
   value: number,
 ): Model {
-  const position =
-    axis === "x"
-      ? snap(value, COCKPIT_X_MIN, COCKPIT_X_MAX)
-      : snap(value, COCKPIT_Y_MIN, COCKPIT_Y_MAX);
-  const chosen = new Set(ids);
-  let changed = false;
-  const parts = model.parts.map((part) => {
-    if (
-      part.kind !== "cockpit" ||
-      !chosen.has(part.id) ||
-      part[axis] === position
-    )
-      return part;
-    changed = true;
-    return { ...part, [axis]: position };
-  });
-  return changed ? { ...model, parts } : model;
-}
-
-export function moveCockpit(
-  model: Model,
-  id: string,
-  x: number,
-  y: number,
-): Model {
-  return setCockpitAxis(setCockpitAxis(model, [id], "x", x), [id], "y", y);
+  return setPlacedAxis(model, ids, "cockpit", axis, value);
 }

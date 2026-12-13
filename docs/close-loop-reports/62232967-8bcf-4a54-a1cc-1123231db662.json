@@ -1,0 +1,44 @@
+{
+  "schema_version": 2,
+  "run_id": "62232967-8bcf-4a54-a1cc-1123231db662",
+  "recorded_at": "2026-12-13T14:52:37Z",
+  "loop": "ShipCAD tasks 34–36, lossless saves, occupied slot reference and circle layers",
+  "worked": [
+    "Updating the schema first gave the editor and rendering workers a common model to build against.",
+    "I loaded the reader from 8254345b and confirmed it preserved a circle through a layer reorder and light edit. The new reader restored the exact circle and extension data.",
+    "Comparing stage, preview and exported SVG pixels caught differences that model assertions alone could miss. Inspecting the mixed-selection screenshot also revealed unwanted page text selection, which I fixed.",
+    "The migration script preserved the model facts in JSON extracted from a 1.0.0 SVG. The final unit and Vitest Browser runs passed 1,011 and 48 tests respectively."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The Circles spec had an empty verification list. The user confirmed verification when asked.",
+      "effect": "I paused the snapshot and circle implementation until I could record that confirmation.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The repository spec check reported 55 findings outside ShipCAD.",
+      "effect": "I could not report a clean repository-wide spec check. The selected pre-push checks for tasks 34 and 35 passed.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "The first browser run failed to bind the Vite server to localhost in the sandbox.",
+      "effect": "I reran Vitest Browser with permission to start the local server and Chromium.",
+      "interpretation": "The successful retry suggests the sandbox restricted local listening."
+    },
+    {
+      "area": "harness",
+      "observation": "The first Slot test sampled the starboard outline where a flight preview covered the stage.",
+      "effect": "I moved the sample to the port side and zoomed out to show the aft edge before checking layer order.",
+      "interpretation": "The screenshot indicated the initial assertion measured the preview instead of the slot."
+    },
+    {
+      "area": "harness",
+      "observation": "I batched Git status and history commands with reading the close-loop skill before seeing its tool boundary.",
+      "effect": "Those read-only commands ran during closeout. I relied on the earlier work context for the assessment.",
+      "interpretation": "Reading the skill separately first would have avoided the extra calls."
+    }
+  ]
+}

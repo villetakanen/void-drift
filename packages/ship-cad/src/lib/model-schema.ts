@@ -65,7 +65,7 @@ export type NodeAxis = z.infer<typeof nodeAxisSchema>;
 // and bounds) is derived in `model.ts`.
 
 export const NAME_MAX = 32;
-// A display label for a mesh or cockpit: 1 to 32 characters without leading or
+// A display label for a layer: 1 to 32 characters without leading or
 // trailing whitespace. It is never an identity and need not be unique.
 export const partNameSchema = z
   .string()
@@ -197,10 +197,29 @@ export type CockpitPart = z.infer<typeof cockpitPartSchema>;
 // What drawing and hit-testing need of a placed cockpit.
 export type PlacedCockpit = Pick<CockpitPart, "cockpit" | "x" | "y">;
 
-// Meshes and cockpits share one draw order, so they are one list of parts.
+export const CIRCLE_RADIUS_MIN = 0.25;
+export const CIRCLE_RADIUS_MAX = 64;
+export const CIRCLE_RADIUS_STEP = 0.25;
+export const circleAppearanceSchema = z.enum(["raised", "recessed"]);
+export type CircleAppearance = z.infer<typeof circleAppearanceSchema>;
+export type CircleAxis = "x" | "y" | "radius";
+
+export const circlePartSchema = z.object({
+  kind: z.literal("circle"),
+  id: elementIdSchema,
+  name: partNameSchema,
+  x: z.number().finite(),
+  y: z.number().finite(),
+  radius: z.number().finite().positive(),
+  colormap: colormapIdSchema,
+  appearance: circleAppearanceSchema,
+});
+export type CirclePart = z.infer<typeof circlePartSchema>;
+
 export const modelPartSchema = z.discriminatedUnion("kind", [
   meshPartSchema,
   cockpitPartSchema,
+  circlePartSchema,
 ]);
 export type ModelPart = z.infer<typeof modelPartSchema>;
 
@@ -269,6 +288,13 @@ export function newMeshName(held: Iterable<string>): string {
   return `Mesh ${n}`;
 }
 
+export function newCircleName(held: Iterable<string>): string {
+  const names = new Set(held);
+  let n = 1;
+  while (names.has(`Circle ${n}`)) n++;
+  return `Circle ${n}`;
+}
+
 // Drafts saved before names existed hold none. Names such parts in the model's
 // order: the first mesh `Hull`, other meshes a new mesh's default and cockpits
 // the name of their production cockpit. Anything else passes through untouched
@@ -280,9 +306,12 @@ function nameUnnamedParts(value: unknown): unknown {
   const named = (part: unknown): part is { kind: string; name?: unknown } =>
     typeof part === "object" && part !== null;
   const held = new Set<string>();
-  for (const part of parts)
-    if (named(part) && part.kind === "mesh" && typeof part.name === "string")
-      held.add(part.name);
+  const circles = new Set<string>();
+  for (const part of parts) {
+    if (!named(part) || typeof part.name !== "string") continue;
+    if (part.kind === "mesh") held.add(part.name);
+    if (part.kind === "circle") circles.add(part.name);
+  }
   let firstMesh = true;
   const next = parts.map((part) => {
     if (!named(part)) return part;
@@ -292,6 +321,11 @@ function nameUnnamedParts(value: unknown): unknown {
     if (part.kind === "mesh") {
       const name = first ? FIRST_MESH_NAME : newMeshName(held);
       held.add(name);
+      return { ...part, name };
+    }
+    if (part.kind === "circle") {
+      const name = newCircleName(circles);
+      circles.add(name);
       return { ...part, name };
     }
     const cockpit = cockpitIdSchema.safeParse(
@@ -306,10 +340,22 @@ function nameUnnamedParts(value: unknown): unknown {
 
 // The model: ShipCAD's editable document, as stored. Each list is in its
 // stable order; later parts draw over earlier ones.
-export const CURRENT_MODEL_VERSION = "1.0.0";
+export const LIGHT_MODEL_VERSION = "1.0.0";
+export const CIRCLE_MODEL_VERSION = "1.1.0";
+export const CURRENT_MODEL_VERSION = CIRCLE_MODEL_VERSION;
 export const formatVersionSchema = z
   .string()
   .regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+// Compare validated release versions without losing precision on long components.
+export function laterVersion(source: string, required: string): string {
+  const left = source.split(".").map(BigInt);
+  const right = required.split(".").map(BigInt);
+  const difference = left.findIndex((component, i) => component !== right[i]);
+  return difference >= 0 && right[difference] > left[difference]
+    ? required
+    : source;
+}
+
 export const lightSchema = z.object({
   direction: z.number().finite().min(0).lt(360),
   elevation: z.number().finite().min(0).max(90),
@@ -321,12 +367,15 @@ export const DEFAULT_LIGHT: Readonly<Light> = Object.freeze({
 });
 
 const legacyPayloadSchema = z.object({
-  parts: z.array(modelPartSchema),
+  parts: z.array(
+    z.discriminatedUnion("kind", [meshPartSchema, cockpitPartSchema]),
+  ),
   nodes: z.array(modelNodeSchema),
   faces: z.array(modelFaceSchema),
   panels: z.array(panelSchema),
 });
 const storedModelSchema = legacyPayloadSchema.extend({
+  parts: z.array(modelPartSchema),
   version: formatVersionSchema.optional(),
   light: lightSchema,
 });

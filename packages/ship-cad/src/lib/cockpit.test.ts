@@ -11,13 +11,13 @@ import {
   addCockpit,
   cockpitShapes,
   hitCockpit,
-  moveCockpit,
   setCockpitAxis,
   setCockpitType,
 } from "./cockpit";
 import { getCockpit, toCockpitSvgStamp } from "./cockpit-catalog";
 import { addMesh } from "./mesh-order";
 import { modelSchema } from "./model-schema";
+import { movePlacedLayer } from "./placed-layer";
 
 it.each(["aegis", "aegis-advance-mk2"] as const)(
   "scopes all %s visor references independently across two stamps",
@@ -176,11 +176,11 @@ describe("cockpit model edits", () => {
     expect(x.parts.at(-1)).toMatchObject({ x: -64, y: 0 });
     const y = setCockpitAxis(x, ["a"], "y", 1.13);
     expect(y.parts.at(-1)).toMatchObject({ x: -64, y: 1.25 });
-    const moved = moveCockpit(y, "a", 100, -100);
+    const moved = movePlacedLayer(y, "a", 100, -100);
     expect(moved.parts.at(-1)).toMatchObject({ x: 64, y: -64 });
-    expect(moveCockpit(moved, "unknown", 0, 0)).toBe(moved);
+    expect(movePlacedLayer(moved, "unknown", 0, 0)).toBe(moved);
     expect(() => setCockpitAxis(model, ["a"], "x", NaN)).toThrow();
-    expect(() => moveCockpit(model, "a", 0, Infinity)).toThrow();
+    expect(() => movePlacedLayer(model, "a", 0, Infinity)).toThrow();
     expect(modelSchema.safeParse(moved).success).toBe(true);
   });
   it("restores finite off-range positions but rejects legacy ship drafts", () => {

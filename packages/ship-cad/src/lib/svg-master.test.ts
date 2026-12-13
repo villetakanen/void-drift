@@ -6,7 +6,7 @@ import {
   projectMeshStamp,
 } from "./mesh-stamp-projection";
 import { resolveFaces } from "./model";
-import type { Model } from "./model-schema";
+import type { CirclePart, Model } from "./model-schema";
 import { setNodeAxis } from "./node-position";
 import { decodeModel, serializeModel } from "./saved-model";
 import { toSvgMaster } from "./svg-master";
@@ -25,6 +25,74 @@ function metadataText(svg: string): string {
 }
 
 describe("SVG master", () => {
+  const rim: CirclePart = {
+    kind: "circle",
+    id: "rim",
+    name: "Rim",
+    x: 7,
+    y: -3,
+    radius: 4,
+    appearance: "raised",
+    colormap: "weapon",
+  };
+
+  it("draws concentric discs with fixed opposing Weapon gradients in layer order", () => {
+    const seed = seedModel();
+    const recess: CirclePart = {
+      ...rim,
+      id: "recess",
+      name: "Recess",
+      radius: Math.sqrt(5),
+      appearance: "recessed",
+    };
+    const model = { ...seed, parts: [rim, recess, ...seed.parts] };
+    const svg = toSvgMaster(model);
+    expect(metadataText(svg)).toBe(serializeModel(model));
+    const gradients = (source: string) =>
+      source.match(/<linearGradient .*?<\/linearGradient>/g);
+    const fills = gradients(svg);
+    expect(fills).toHaveLength(2);
+    const bright = 'stop-color="lch(36.7% 5.2 260.4)"';
+    const dark = 'stop-color="lch(14.8% 4.3 258.6)"';
+    expect(fills?.[0]).toContain(
+      `<stop offset="0%" ${bright}/><stop offset="100%" ${dark}/>`,
+    );
+    expect(fills?.[1]).toContain(
+      'gradientUnits="userSpaceOnUse" x1="5" y1="-4" x2="9" y2="-2"',
+    );
+    expect(fills?.[1]).toContain(
+      `<stop offset="0%" ${dark}/><stop offset="100%" ${bright}/>`,
+    );
+    expect(svg).toContain(
+      '<circle cx="7" cy="-3" r="4" fill="url(#circle-0)"/>',
+    );
+    expect(svg).toMatch(/<circle .*#circle-0.*<circle .*#circle-1.*<path /s);
+    expect(
+      gradients(
+        toSvgMaster({ ...model, light: { direction: 90, elevation: 0 } }),
+      ),
+    ).toEqual(fills);
+  });
+
+  it("frames the full disc even at extreme finite centres and radii", () => {
+    const model = {
+      ...seedModel(),
+      nodes: [],
+      faces: [],
+      panels: [],
+      parts: [rim],
+    };
+    expect(toSvgMaster(model)).toContain('viewBox="3 -7 8 8"');
+    const remote = { ...rim, x: Number.MAX_VALUE };
+    expect(toSvgMaster({ ...model, parts: [remote] })).toContain(
+      'viewBox="-4 -4 8 8"',
+    );
+    const huge = { ...model, parts: [{ ...remote, radius: Number.MAX_VALUE }] };
+    const svg = toSvgMaster(huge);
+    expect(svg).not.toMatch(/Infinity|NaN/);
+    expect(metadataText(svg)).toBe(serializeModel(huge));
+  });
+
   it("exports an empty document and ignores loose nodes", () => {
     const seed = seedModel();
     const model = { ...seed, faces: [], panels: [] };

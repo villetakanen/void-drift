@@ -1,7 +1,10 @@
 import {
+  CIRCLE_MODEL_VERSION,
   CURRENT_MODEL_VERSION,
   DEFAULT_LIGHT,
   formatVersionSchema,
+  LIGHT_MODEL_VERSION,
+  laterVersion,
   layerHeadersSchema,
   type Model,
   modelSchema,
@@ -33,7 +36,7 @@ function upgradeLegacy(value: Record<string, unknown>): Model | null {
   if (!parsed.success) return null;
   const model = {
     ...parsed.data,
-    version: CURRENT_MODEL_VERSION,
+    version: LIGHT_MODEL_VERSION,
     light: { ...DEFAULT_LIGHT },
   };
   return validateModel(model).valid ? model : null;
@@ -46,7 +49,8 @@ function readCurrent(value: Record<string, unknown>): Model | null {
   const opaque: OpaqueLayer[] = [];
   for (const [i, { kind }] of headers.data.entries()) {
     const record = value.parts[i];
-    if (kind === "mesh" || kind === "cockpit") known.push(record);
+    if (kind === "mesh" || kind === "cockpit" || kind === "circle")
+      known.push(record);
     else opaque.push({ before: known.length, record });
   }
   return normalizeKnown({
@@ -127,6 +131,14 @@ export function migrateLegacyModel(json: string): string | null {
   return writeLegacy(parseObject(json));
 }
 
+/** Upgrade only standalone 1.0.0 JSON, including JSON extracted from SVG. */
+export function migrateModelV1_0(json: string): string | null {
+  const input = parseObject(json);
+  if (input?.version !== LIGHT_MODEL_VERSION) return null;
+  const model = readCurrent(input);
+  return model ? serializeModel(model, CIRCLE_MODEL_VERSION) : null;
+}
+
 /** Serialize the same validated, canonical model for autosave and export. */
 export function serializeModel(
   model: Model,
@@ -140,12 +152,11 @@ export function serializeModel(
     )
   )
     return null;
-  const left = source.split(".").map(BigInt);
-  const right = required.split(".").map(BigInt);
-  const difference = left.findIndex((component, i) => component !== right[i]);
-  const version =
-    difference >= 0 && right[difference] > left[difference] ? required : source;
-  const parsed = normalizeKnown({ ...model, version });
+  const minimum = laterVersion(source, required);
+  const parsed = normalizeKnown({ ...model, version: minimum });
   if (!parsed) return null;
-  return JSON.stringify({ ...parsed, parts: storedParts(parsed) });
+  const version = parsed.parts.some((part) => part.kind === "circle")
+    ? laterVersion(minimum, CIRCLE_MODEL_VERSION)
+    : minimum;
+  return JSON.stringify({ ...parsed, version, parts: storedParts(parsed) });
 }

@@ -7,6 +7,34 @@ import { hitTestElement } from "../lib/selection-model";
 import { intersects, stageGeometry } from "./stage-geometry";
 
 describe("stage geometry", () => {
+  it("bounds a circle by its exact diameter without polygon outlines", () => {
+    const model = seedModel();
+    const [disc] = stageGeometry(
+      {
+        ...model,
+        parts: [
+          {
+            kind: "circle",
+            id: "base",
+            name: "Base",
+            x: 7,
+            y: -3,
+            radius: 2,
+            colormap: "weapon",
+            appearance: "raised",
+          },
+          ...model.parts,
+        ],
+      },
+      resolveFaces(model),
+    );
+    expect(disc).toMatchObject({
+      bounds: { minX: 5, maxX: 9, minY: -5, maxY: -1 },
+      shapes: [],
+      faces: [],
+    });
+  });
+
   it("excludes opaque artwork from bounds and hit testing", () => {
     const known = addCockpit(seedModel(), [], "visor");
     const [mesh, visor] = known.parts;

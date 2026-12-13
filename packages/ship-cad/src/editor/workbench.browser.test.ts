@@ -376,7 +376,14 @@ test("Move a stage selection together and delete relative to the removed layer",
       .getByRole("button")
       .elements()
       .map((el) => el.getAttribute("aria-label")),
-  ).toEqual(["Add mesh", "Add cockpit", "Raise", "Lower", "Delete layer"]);
+  ).toEqual([
+    "Add mesh",
+    "Add cockpit",
+    "Add circle",
+    "Raise",
+    "Lower",
+    "Delete layer",
+  ]);
   for (const name of ["Raise", "Lower", "Delete layer"])
     await expect.element(command(name)).toBeDisabled();
   await command("Add cockpit").click();
@@ -648,6 +655,75 @@ test("Inspect a module that extends beyond its slot", async (context) => {
   await reopen();
   await workbenchButton("Restore Stage").click();
   await expect.element(slot).not.toBeChecked();
+});
+
+test("Edit mixed circles independently and restore their SVG metadata", async (context) => {
+  const { reopen, exported } = mountSavedPage(context);
+  const circle = page.getByRole("group", { name: "Circle", exact: true });
+  const sliders = ["X", "Y", "Radius"].map((name) =>
+    circle.getByRole("slider", { name, exact: true }),
+  );
+  const values = () =>
+    sliders.map((slider) => slider.element().getAttribute("aria-valuetext"));
+  const recessed = circle.getByRole("radio", { name: "Recessed" });
+  const raised = circle.getByRole("radio", { name: "Raised" });
+  await selectLayer.click();
+  await command("Add circle").click();
+  await command("Add circle").click();
+  await userEvent.keyboard("{Escape}");
+  await layerRow("Circle 2").click();
+  await renameFocused("Rim");
+  await command("Lower").click();
+  expect(rowNames()).toEqual(["Circle 1", "Rim", "Hull"]);
+  await circle.getByText("Recessed").click();
+  for (const slider of sliders) {
+    (slider.element() as HTMLInputElement).focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+  }
+  const { stage, position } = modelStage("Layers on stage");
+  await stage.click({ position: position(0, 0), modifiers: ["Shift"] });
+  expect(values()).toEqual(["Mixed", "Mixed", "Mixed"]);
+  await expect.element(raised).not.toBeChecked();
+  await expect.element(recessed).not.toBeChecked();
+  expect(document.getSelection()?.isCollapsed).toBe(true);
+  const expected = ["Mixed", "Mixed", "Mixed"];
+  for (const [index, slider] of sliders.entries()) {
+    (slider.element() as HTMLInputElement).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expected[index] = index === 2 ? "4.50 u" : "0.50 u";
+    expect(values()).toEqual(expected);
+    await expect.element(raised).not.toBeChecked();
+    await expect.element(recessed).not.toBeChecked();
+  }
+  await circle.getByText("Recessed").click();
+  await expect.element(recessed).toBeChecked();
+  expect(values()).toEqual(expected);
+  await page.getByRole("radio", { name: "Color", exact: true }).click();
+  await layerRow("Rim").click();
+  await page.getByText("Chrome", { exact: true }).click();
+  await reopen();
+  expect(rowNames()).toEqual(["Circle 1", "Rim", "Hull"]);
+  const { parts, svg } = await exported();
+  const saved = localStorage.getItem(LIBRARY_KEY);
+  assert(saved);
+  expect(svg.querySelector("metadata")?.textContent).toBe(
+    JSON.parse(saved).designs[0].model,
+  );
+  const shared = {
+    kind: "circle",
+    x: 0.5,
+    y: 0.5,
+    radius: 4.5,
+    appearance: "recessed",
+  };
+  expect(parts).toMatchObject([
+    { name: "Hull" },
+    { ...shared, name: "Rim", colormap: "chrome" },
+    { ...shared, name: "Circle 1", colormap: "weapon" },
+  ]);
+  await layerRow("Rim").click();
+  await command("Delete layer").click();
+  expect(rowNames()).toEqual(["Circle 1", "Hull"]);
 });
 
 test("Restore edited layers and hand the visible ship to SVG export", async (context) => {

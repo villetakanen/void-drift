@@ -20,7 +20,7 @@ function storageWithDraft(raw: string | null) {
 
 describe("legacy model draft", () => {
   it("restores exact valid models including empty meshes and fractional heights", () => {
-    const model = seedModel();
+    const model = { ...seedModel(), version: "1.0.0" };
     model.nodes.forEach((node) => {
       node.z = 0.25;
     });

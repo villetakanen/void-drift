@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
-import { addCockpit, moveCockpit, setCockpitType } from "./cockpit";
+import { addCircle, setCircleAxis } from "./circle";
+import { addCockpit, setCockpitType } from "./cockpit";
 import { addMesh, deleteLayer, moveMeshes, renamePart } from "./mesh-order";
 import { updateMeshStamp } from "./mesh-stamps";
 import { lightVector } from "./model";
 import { DEFAULT_LIGHT, type Model } from "./model-schema";
 import { setNodeSlide } from "./node-position";
+import { movePlacedLayer } from "./placed-layer";
 import {
   convertUnversionedModel,
   decodeModel,
   hasOpaqueLayers,
   migrateLegacyModel,
+  migrateModelV1_0,
   serializeModel,
 } from "./saved-model";
 import { splitEdge } from "./split-edge";
@@ -21,7 +24,7 @@ describe("model file codec", () => {
     const model = seedModel();
     const json = serializeModel(model);
     expect(json).not.toBeNull();
-    expect(JSON.parse(json ?? "").version).toBe("1.0.0");
+    expect(JSON.parse(json ?? "").version).toBe("1.1.0");
     expect(decodeModel(json ?? "")).toEqual({ kind: "valid", model });
   });
 
@@ -326,7 +329,12 @@ describe("model file codec", () => {
     if (decoded.kind !== "valid") throw Error(decoded.kind);
     let model: Model = setNodeSlide(decoded.model, [locked.id], 0.3);
     model = updateMeshStamp(model, "body", "mark", { rotation: 12 });
-    model = moveCockpit(setCockpitType(model, ["visor"], "lhi"), "visor", 2, 4);
+    model = movePlacedLayer(
+      setCockpitType(model, ["visor"], "lhi"),
+      "visor",
+      2,
+      4,
+    );
     model = renamePart(moveMeshes(model, ["body"], "raise"), "body", "Rebuilt");
     model = addMesh(deleteLayer(model, "old"), [], "new");
     const again = splitEdge(model, ["body/nose", locked.id], 0.5, "second");
@@ -366,5 +374,100 @@ describe("model file codec", () => {
       kind: "valid",
       model: saved,
     });
+  });
+});
+
+describe("circle format", () => {
+  const disc = {
+    kind: "circle",
+    id: "rim",
+    x: 102.13,
+    y: -93.14,
+    radius: 100.002,
+    colormap: "weapon",
+    appearance: "raised",
+    extra: { values: [null, 1, { enabled: false }] },
+  };
+
+  it("counts explicit names first and retains exact values and extensions through edits", () => {
+    const seed = seedModel();
+    const parts = [
+      ...seed.parts,
+      disc,
+      { ...disc, id: "base", name: "Circle 1" },
+      { ...disc, id: "inner" },
+    ];
+    const decoded = decodeModel(JSON.stringify({ ...seed, parts }));
+    if (decoded.kind !== "valid") throw Error(decoded.kind);
+    const edited = setCircleAxis(decoded.model, ["rim"], "x", 3);
+    const saved = serializeModel(edited) ?? "";
+    expect(JSON.parse(saved).parts).toEqual([
+      seed.parts[0],
+      { ...disc, name: "Circle 2", x: 3 },
+      parts[2],
+      { ...parts[3], name: "Circle 3" },
+    ]);
+    expect(decodeModel(saved)).toEqual({ kind: "valid", model: edited });
+  });
+
+  it("rejects malformed circles and legacy circles", () => {
+    const seed = seedModel();
+    for (const defect of [
+      { radius: 0 },
+      { radius: -1 },
+      { radius: undefined },
+      { x: undefined },
+      { y: null },
+      { colormap: undefined },
+      { appearance: "flat" },
+      { appearance: undefined },
+      { name: "" },
+      { id: "body" },
+    ]) {
+      const parts = [...seed.parts, { ...disc, ...defect }];
+      expect(decodeModel(JSON.stringify({ ...seed, parts })).kind).toBe(
+        "invalid",
+      );
+    }
+    expect(
+      decodeModel(
+        JSON.stringify({ ...seed, version: 0, parts: [...seed.parts, disc] }),
+      ).kind,
+    ).toBe("invalid");
+    expect(
+      serializeModel({ ...seed, parts: [null] } as unknown as Model),
+    ).toBeNull();
+  });
+
+  it("upgrades only 1.0.0 on migration and retains higher versions on first use", () => {
+    const seed = addCockpit(seedModel(), [], "visor");
+    const input = {
+      ...seed,
+      version: "1.0.0",
+      extra: [1, { a: false }],
+      parts: [
+        seed.parts[0],
+        { kind: "future", id: "hidden", data: [1, 2] },
+        seed.parts[1],
+      ],
+    };
+    const json = JSON.stringify(input);
+    expect(JSON.parse(migrateModelV1_0(json) ?? "")).toEqual({
+      ...input,
+      version: "1.1.0",
+    });
+    for (const version of ["1.0.0", "1.0.10", "1.10.3"]) {
+      const source = { ...input, version };
+      const decoded = decodeModel(JSON.stringify(source));
+      if (decoded.kind !== "valid") throw Error(decoded.kind);
+      expect(JSON.parse(serializeModel(decoded.model) ?? "")).toEqual(source);
+      const added = addCircle(decoded.model, ["body"], "disc");
+      expect(added.version).toBe(version === "1.10.3" ? version : "1.1.0");
+      expect(
+        JSON.parse(serializeModel(deleteLayer(added, "disc")) ?? ""),
+      ).toEqual({ ...source, version: added.version });
+    }
+    for (const version of [0, undefined, "1.1.0", "2.0.0"])
+      expect(migrateModelV1_0(JSON.stringify({ ...seed, version }))).toBeNull();
   });
 });

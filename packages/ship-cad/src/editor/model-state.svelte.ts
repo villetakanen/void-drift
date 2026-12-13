@@ -1,12 +1,8 @@
 import type { CockpitId } from "@void-drift/design-system/cockpits";
 import { type AddFacePoint, assessAddFace } from "../lib/add-face";
 import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
-import {
-  addCockpit,
-  moveCockpit,
-  setCockpitAxis,
-  setCockpitType,
-} from "../lib/cockpit";
+import { addCircle, setCircleAppearance, setCircleAxis } from "../lib/circle";
+import { addCockpit, setCockpitAxis, setCockpitType } from "../lib/cockpit";
 import {
   addMesh,
   deleteLayer,
@@ -26,6 +22,8 @@ import {
   scaleMeshesXY,
 } from "../lib/mesh-transform";
 import type {
+  CircleAppearance,
+  CircleAxis,
   CockpitPart,
   ColormapId,
   Light,
@@ -37,6 +35,7 @@ import { validateModel } from "../lib/model-validity";
 import { editNodeAxis, setNodeSlide, unlockNodes } from "../lib/node-position";
 import type { FlatnessChoice } from "../lib/panel-flatness";
 import { link, unlink } from "../lib/panels";
+import { movePlacedLayer } from "../lib/placed-layer";
 import { removeFace } from "../lib/remove-face";
 import { previewSplitEdge, type SplitEdge } from "../lib/split-edge";
 
@@ -170,7 +169,7 @@ export class ShipCadModelState {
     if (
       !this.#model.parts.some(
         (part) =>
-          part.kind === "mesh" &&
+          part.kind !== "cockpit" &&
           selected.has(part.id) &&
           part.colormap !== colormap,
       )
@@ -179,7 +178,7 @@ export class ShipCadModelState {
     this.#commit({
       ...this.#model,
       parts: this.#model.parts.map((part) =>
-        part.kind === "mesh" &&
+        part.kind !== "cockpit" &&
         selected.has(part.id) &&
         part.colormap !== colormap
           ? { ...part, colormap }
@@ -204,6 +203,20 @@ export class ShipCadModelState {
     this.#commit(removeMeshStamp(this.#model, meshId, id));
   }
 
+  addCircle(selected: readonly string[]): string {
+    const id = `circle-${crypto.randomUUID()}`;
+    this.#commit(addCircle(this.#model, selected, id));
+    return id;
+  }
+
+  setCircleAxis(ids: readonly string[], axis: CircleAxis, value: number) {
+    this.#commit(setCircleAxis(this.#model, ids, axis, value));
+  }
+
+  setCircleAppearance(ids: readonly string[], appearance: CircleAppearance) {
+    this.#commit(setCircleAppearance(this.#model, ids, appearance));
+  }
+
   addCockpit(selected: readonly string[], cockpit?: CockpitId): string {
     const id = `cockpit-${crypto.randomUUID()}`;
     this.#commit(addCockpit(this.#model, selected, id, cockpit));
@@ -218,8 +231,8 @@ export class ShipCadModelState {
     this.#commit(setCockpitAxis(this.#model, ids, axis, value));
   }
 
-  moveCockpit(id: string, x: number, y: number) {
-    this.#commit(moveCockpit(this.#model, id, x, y));
+  movePlacedLayer(id: string, x: number, y: number) {
+    this.#commit(movePlacedLayer(this.#model, id, x, y));
   }
 
   deleteLayer(id: string) {
@@ -242,12 +255,12 @@ export class ShipCadModelState {
     this.#commit(moveMeshesY(this.#model, ids, delta, base));
   }
 
-  // Raise or Lower: moves the selected meshes and cockpits one step.
+  // Raise or Lower: moves the selected layers one step.
   moveMeshes(selected: readonly string[], move: MeshMove) {
     this.#commit(moveMeshes(this.#model, selected, move));
   }
 
-  // Renames a mesh or cockpit; blank text keeps the old name.
+  // Renames a layer; blank text keeps the old name.
   renamePart(id: string, text: string) {
     this.#commit(renamePart(this.#model, id, text));
   }

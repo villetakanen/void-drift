@@ -1,5 +1,8 @@
 import {
+  CIRCLE_MODEL_VERSION,
+  CURRENT_MODEL_VERSION,
   elementIdSchema,
+  laterVersion,
   type Model,
   type ModelPart,
   modelElements,
@@ -8,7 +11,7 @@ import {
   opaqueLayers,
 } from "./model-schema";
 
-// Pure order logic for Mesh options. Meshes and cockpits share one order; a
+// Pure order logic for Layers. All parts share one order; a
 // mesh's nodes and faces follow their mesh in the node and face orders.
 
 export type MeshMove = "raise" | "lower";
@@ -25,7 +28,7 @@ export function deleteLayer(model: Model, id: string): Model {
       before: before > index ? before - 1 : before,
       record,
     }));
-  if (layer.kind === "cockpit") return next;
+  if (layer.kind !== "mesh") return next;
 
   const faces = model.faces.filter((face) => face.mesh !== id);
   const survivingFaces = new Set(faces.map((face) => face.id));
@@ -82,6 +85,11 @@ export function insertLayer(
   parts.splice(last < 0 ? parts.length : last + 1, 0, part);
   const next = { ...model, parts };
   const hidden = model[opaqueLayers];
+  if (part.kind === "circle")
+    next.version = laterVersion(
+      model.version ?? CURRENT_MODEL_VERSION,
+      CIRCLE_MODEL_VERSION,
+    );
   if (hidden && last >= 0)
     next[opaqueLayers] = hidden.map(({ before, record }) => ({
       before: before > last ? before + 1 : before,
@@ -142,7 +150,7 @@ export function moveMeshes(
   return withParts(model, parts);
 }
 
-// Renames a mesh or cockpit to the typed text, trimmed and cut to the longest
+// Renames a layer to the typed text, trimmed and cut to the longest
 // name. Text that is blank keeps the old name; so does an unknown identity.
 export function renamePart(model: Model, id: string, text: string): Model {
   const name = text.trim().slice(0, NAME_MAX).trimEnd();

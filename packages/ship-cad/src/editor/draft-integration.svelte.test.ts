@@ -5,7 +5,7 @@ import { DRAFT_KEY } from "./draft-storage";
 import { ShipCadModelState } from "./model-state.svelte";
 
 it("restores before selection and saves only accepted commits after revalidation", () => {
-  const saved = seedModel();
+  const saved = { ...seedModel(), version: "1.0.0" };
   const { version: _version, light: _light, ...legacy } = saved;
   const values = new Map([[DRAFT_KEY, JSON.stringify(legacy)]]);
   const storage = {

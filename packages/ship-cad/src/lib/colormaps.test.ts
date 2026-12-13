@@ -14,6 +14,7 @@ describe("mesh colormaps", () => {
     const seed = seedModel();
     const legacy = {
       ...seed,
+      version: "1.0.0",
       parts: [
         { ...seed.parts[0], colormap: "weapon" },
         { kind: "mesh", id: "empty", name: "Empty" },
