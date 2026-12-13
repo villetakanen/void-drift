@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, beforeEach, test } from "node:test";
 import {
@@ -69,26 +70,39 @@ test("the Nuclear Family board accepts a Mk.2 first zero and only higher updates
     setDoc(ref("pilot", "fires-in-the-sky_pilot_fighter-mk2"), first),
   );
 });
-test("0.7.7 clients can create and improve a score on their board alongside 0.8.0", async () => {
-  await assertSucceeds(setDoc(ref(), score));
-  await assertSucceeds(setDoc(ref(), { ...score, seconds: 50, score: 80 }));
-  const challenge = "the-nuclear-family";
-  const shipId = "fighter-mk2";
-  const rankedId = `${challenge}_pilot_${shipId}`;
-  await assertSucceeds(
-    setDoc(ref("pilot", rankedId), { ...score, challenge, shipId }),
-  );
+test("the same pilot and Wasp keep independent bests on 0.7.7 and 0.8.0", async () => {
+  const wasp = {
+    ...score,
+    shipId: "wasp",
+    fitting: ["ion", "ion-point-defence", "light-ion-cannon"],
+  };
+  const previous = ref("pilot", "fires-in-the-sky_pilot_wasp");
+  const previousBest = { ...wasp, seconds: 50, score: 80 };
+  await assertSucceeds(setDoc(previous, wasp));
+  await assertSucceeds(setDoc(previous, previousBest));
+
+  const first = { ...wasp, challenge: "the-nuclear-family" };
+  const current = ref("pilot", "the-nuclear-family_pilot_wasp");
+  await assertSucceeds(setDoc(current, first));
+  deepStrictEqual((await assertSucceeds(getDoc(current))).data(), first);
+  const improved = { ...first, seconds: 46, score: 70 };
+  await assertSucceeds(setDoc(current, improved));
+
   const db = environment.authenticatedContext("viewer").firestore();
   const scores = collection(db, "artifacts", "void-drift", "scores");
-  for (const [board, id] of [
-    [score.challenge, ref().id],
-    [challenge, rankedId],
+  for (const [target, expected] of [
+    [previous, previousBest],
+    [current, improved],
   ]) {
     const rows = await assertSucceeds(
-      getDocs(query(scores, where("challenge", "==", board), limit(30))),
+      getDocs(
+        query(scores, where("challenge", "==", expected.challenge), limit(30)),
+      ),
     );
-    if (rows.size !== 1 || rows.docs[0].id !== id)
-      throw new Error(`Expected only ${id} on ${board}`);
+    deepStrictEqual(
+      rows.docs.map((row) => [row.id, row.data()]),
+      [[target.id, expected]],
+    );
   }
 });
 test("earlier ion-storm clients can still improve their own board", async () => {
