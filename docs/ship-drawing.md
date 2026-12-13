@@ -34,7 +34,7 @@ chassis is drawn or studied.
    the body has height. A bulky result means body has leaked into the wings.
 5. **Canopy and fittings are their own objects.** The canopy is compact and marks
    the front and the scale. Approved manufacturer glass uses the
-   [cockpit material language](specs/factory/cockpit-materials/spec.md); other
+   [cockpit material language](specs/design-system/cockpits/spec.md#manufacturer-cockpits); other
    canopies remain black. Slots, engines and weapons sit on the chassis; keep
    the areas under them calm.
 6. **Check at both scales.** Enlarged in the builder and at the 0.65 flight

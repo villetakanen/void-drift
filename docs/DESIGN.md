@@ -162,7 +162,7 @@ curiosity; instructions help the player act. Both use concise, concrete language
 - Tokens, type, colour roles, elevation, inputs, buttons, identity:
   [design system core](specs/design-system/spec.md).
 - Ship construction and materials: [ship drawing](ship-drawing.md) and
-  [cockpit materials](specs/factory/cockpit-materials/spec.md).
+  [cockpit materials](specs/design-system/cockpits/spec.md#manufacturer-cockpits).
 - Game behaviour, modes, controls and camera: [game](specs/game/spec.md).
 - Choosing, fitting and trying ships: [Hangar](specs/game/hangar/spec.md).
 - Light and motion: [effects](specs/game/render/effects/spec.md).

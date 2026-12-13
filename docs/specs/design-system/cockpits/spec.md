@@ -59,7 +59,7 @@ The [executable cockpit catalog](../../../../packages/design-system/src/cockpits
 defines membership and the display name for each master ID. Catalog dimensions
 are length × width in ship-body units, before the perimeter stroke.
 
-Use the [approved cockpit material language](../../factory/cockpit-materials/spec.md):
+Use the [approved cockpit material language](../../../../packages/design-system-docs/src/content/cockpits.mdx):
 green–space–gold glass with crisp reflections that follow the surface
 construction. A continuous surface does not gain a ridge from corners in its
 outline. The bow-up masters preserve the material's appearance relative to the
