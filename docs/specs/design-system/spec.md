@@ -66,7 +66,6 @@ Docs do not depend on `apps/web`: the shell passes owner examples to the [docs i
 | [Facet shade ramps](facet-shade-ramps/spec.md) | Shared game art shade tokens and their live reference |
 | [Color Token](color-token/spec.md) | Reusable colour swatch for documentation |
 | [TokenTable](token-table/spec.md) | Reusable token table for documentation |
-| [Ship part artwork](artwork/spec.md) | Shared artwork marks |
 | [Ship cockpits](cockpits/spec.md) | Manufacturer SVG masters, catalog and stamp API |
 | [Identity](identity/spec.md) | Identity definitions and behavior |
 | [Actions](actions/spec.md) | Shared actions |
