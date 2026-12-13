@@ -6,7 +6,7 @@ export interface LandingHint {
 /** The release lead recurs between draws from the three authored groups. */
 export const LANDING_HINT_OPENER = {
   kind: "news",
-  text: "0.8.0 — Ranked Challenge: The Nuclear Family. That next Scout on a ranked run could be a carrier.",
+  text: "0.8.1 — Ranked Challenge: The Nuclear Family. That next Scout on a ranked run could be a carrier.",
 } as const satisfies LandingHint;
 
 export const LANDING_HINT_GROUPS = [
