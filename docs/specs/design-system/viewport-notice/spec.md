@@ -18,6 +18,10 @@ interrupted needs a way back to what they were doing, without being sent away.
 
 ## Blueprint
 
+**Contract:** `packages/design-system/src/ViewportNotice.svelte`
+
+**Usage:** [/lab/ds/viewport-notice](../../../../packages/design-system-docs/src/content/viewport-notice.mdx)
+
 | Presentation | What the notice communicates and offers |
 | --- | --- |
 | Welcome | Give a warm, recognisably Void Drift welcome rather than an error. Explain how to experience flight as intended and show the discovery links supplied by the caller. |

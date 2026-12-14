@@ -7,6 +7,7 @@
     "./RingSlider.svelte": "./src/RingSlider.svelte",
     "./PageHeader.svelte": "./src/PageHeader.svelte",
     "./Logo.svelte": "./src/Logo.svelte",
+    "./ViewportNotice.svelte": "./src/ViewportNotice.svelte",
     "./development-sites": "./src/development-sites.ts",
     "./facet-shade-ramps": "./src/facet-shade-ramps.ts",
     "./canvas": "./src/canvas/index.ts",
