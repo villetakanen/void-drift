@@ -25,6 +25,36 @@ function metadataText(svg: string): string {
 }
 
 describe("SVG master", () => {
+  it("frames the painted slits alone and beyond other artwork", () => {
+    const model: Model = {
+      ...seedModel(),
+      nodes: [],
+      faces: [],
+      panels: [],
+      parts: [],
+      stabilizers: [{ x: 8, y: 10, aim: 0, side: 1 }],
+    };
+    const svg = toSvgMaster(model);
+    expect(svg).toContain('viewBox="-10.5 9.5 21 1"');
+    expect(svg.match(/stroke-linecap="round"/g)).toHaveLength(2);
+    expect(
+      toSvgMaster({ ...model, parts: [{ ...rim, x: 0, y: 0 }] }),
+    ).toContain('viewBox="-10.5 -4 21 14.5"');
+  });
+
+  it("round-trips stabilizers in model metadata after an artwork edit", () => {
+    const model: Model = {
+      ...seedModel(),
+      stabilizers: [
+        { x: 8, y: -10, aim: 90, side: 1 },
+        { x: 8, y: 10, aim: 90, side: -1 },
+      ],
+    };
+    const edited = renamePart(model, model.parts[0].id, "Edited hull");
+    const decoded = decodeModel(metadataText(toSvgMaster(edited)));
+    expect(decoded).toEqual({ kind: "valid", model: edited });
+  });
+
   const rim: CirclePart = {
     kind: "circle",
     id: "rim",

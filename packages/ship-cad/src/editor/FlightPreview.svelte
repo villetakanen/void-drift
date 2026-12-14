@@ -9,7 +9,12 @@ import {
 import { devicePixelRatio } from "svelte/reactivity/window";
 import { drawCircle } from "../lib/circle-art";
 import type { ResolvedFace } from "../lib/model";
-import type { CirclePart, PlacedCockpit } from "../lib/model-schema";
+import type {
+  CirclePart,
+  PlacedCockpit,
+  StabilizerPair,
+} from "../lib/model-schema";
+import { stabilizerSlit } from "../lib/stabilizer-art";
 import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 import type { ProjectedStamp, StampImages } from "./stamp-images";
@@ -22,6 +27,7 @@ let {
   height,
   stampImages,
   stampVersion,
+  stabilizers = [],
 }: {
   items: (
     | {
@@ -36,6 +42,7 @@ let {
   height: number;
   stampImages: StampImages;
   stampVersion: number;
+  stabilizers?: StabilizerPair[];
 } = $props();
 let imageVersion = $state(0);
 $effect(() => subscribeCockpitImages(() => imageVersion++));
@@ -118,6 +125,17 @@ $effect(() => {
           ctx.fill();
         }
         stampImages.draw(ctx, item.stamps);
+      }
+      ctx.strokeStyle = "#d8e2e8";
+      ctx.lineWidth = 1;
+      for (const pair of stabilizers) {
+        for (const side of [-1, 1] as const) {
+          const slit = stabilizerSlit(pair, side);
+          ctx.beginPath();
+          ctx.moveTo(slit.x1, slit.y1);
+          ctx.lineTo(slit.x2, slit.y2);
+          ctx.stroke();
+        }
       }
     },
   };

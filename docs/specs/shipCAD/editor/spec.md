@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6
-  at: "2026-12-13T06:39:32Z"
+  at: "2026-12-14T17:36:55Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-13T07:16:39Z"
+    at: "2026-12-14T18:30:02Z"
 ---
 
 # Editor
@@ -23,6 +23,8 @@ Draw the model on an edge-to-edge bow-up stage over a one-CAD-unit grid aligned 
 | Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit equals one game ship unit. |
 
 The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and circles and sets their colormaps. [Light](light/spec.md) sets the model’s directional light. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the pane of options for the active tool. [Stage](backdrop/spec.md) owns the separate sheet for guides, grid, reference and Practice sky.
+
+[Stabilizers](stabilizers/spec.md) owns stage input for placing and aiming mirrored outlet pairs and inspecting their combined effect.
 
 ### Changing designs
 
