@@ -1,0 +1,64 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 800 352"
+  role="img"
+  aria-labelledby="title desc"
+>
+  <title id="title">The two missing edges beside the Wasp cockpit</title>
+  <desc id="desc">
+    Both views show the same detail of the ShipCAD tracing. On the right, amber
+    lines connect the shoulders to the rear corners of the cockpit panels,
+    following the Wasp master.
+  </desc>
+  <defs>
+    <!-- SCHEMATIC_PATHS.wasp in reference-schematics.ts, in upright CAD units. -->
+    <g
+      id="tracing"
+      stroke="#abd3de"
+      stroke-width=".2"
+      stroke-linejoin="round"
+      fill="none"
+    >
+      <path
+        fill="#101d2a"
+        d="M -3 -25 H 3 L 6 -10 18 6.5 13.5 12.5 9.5 11 7.3 18.8
+        4.07521 17.43191 3.3 24.5 H -3.3 L -4.07521 17.43191
+        -7.3 18.8 -9.5 11 -13.5 12.5 -18 6.5 -6 -10 Z"
+      />
+      <path fill="#264d6b" d="M 0 -16 L 3 -10 3 -1 0 3.5 -3 -1 -3 -10 Z" />
+      <path
+        d="M -13.5 12.5 L -6 -10 H -3 M 3 -10 H 6 L 13.5 12.5
+        M -9.5 11 L -7.4 10.1 -5 9 -3 -1 M 3 -1 L 5 9 7.4 10.1 9.5 11
+        M 0 3.5 V 24.5"
+      />
+    </g>
+    <linearGradient id="crop" x2="0" y2="1">
+      <stop stop-color="#070b13" />
+      <stop offset=".14" stop-color="#070b13" stop-opacity="0" />
+      <stop offset=".85" stop-color="#070b13" stop-opacity="0" />
+      <stop offset="1" stop-color="#070b13" />
+    </linearGradient>
+    <g id="panel" fill="#ffcc78">
+      <path fill-opacity=".16" d="M 6 -10 L 3 -10 3 -1 5 9 7.4 10.1 Z" />
+      <path stroke="#ffcc78" stroke-width=".46" d="M 6 -10 L 7.4 10.1" />
+      <circle cx="6" cy="-10" r=".55" />
+      <circle cx="7.4" cy="10.1" r=".55" />
+    </g>
+  </defs>
+  <rect width="800" height="352" fill="#070b13" />
+  <g transform="translate(200 195) scale(9)">
+    <use href="#tracing" />
+  </g>
+  <g transform="translate(600 195) scale(9)">
+    <use href="#tracing" />
+    <use href="#panel" />
+    <use href="#panel" transform="scale(-1 1)" />
+  </g>
+  <rect y="40" width="800" height="312" fill="url(#crop)" />
+  <rect width="800" height="40" fill="#070b13" />
+  <path d="M400 16 V336" stroke="#303d4c" />
+  <g font-family="ui-monospace, monospace" font-size="18" text-anchor="middle">
+    <text x="200" y="30" fill="#c8f4f0">ShipCAD tracing</text>
+    <text x="600" y="30" fill="#ffcc78">Panel edges from the master</text>
+  </g>
+</svg>

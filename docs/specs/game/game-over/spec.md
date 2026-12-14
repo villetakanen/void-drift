@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-07T07:54:47Z"
+  at: "2026-12-14T07:01:47Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T07:56:50Z"
+    at: "2026-12-14T07:29:36Z"
 ---
 
 # Game over
@@ -19,7 +19,7 @@ The game-over screen presents the results and statistics of a completed run. An 
 
 The screen accepts a completed run's outcome and statistics from its caller; it does not determine which results a game mode supplies. The outcome has a tag with a tone, a hero value, an optional label above the value and an optional caption below it. The caller chooses all of them. It provides a slot for an optional result-related action. The [ranked result action](ranked-result/spec.md) supplies the ranked Survival score interface and handles its personal-best check and submission through the [Scores contract](../scores/spec.md). The screen does not own score validation or Firestore access.
 
-`FlightDeck.svelte` also supplies Retry and the launch-source action. It retains the mode, full validated loadout, Playground setting and launch source captured for the completed run. The [game contract](../spec.md) and [landing page](../landing-page/spec.md) govern launch and return.
+`FlightDeck.svelte` also supplies Retry and the launch-source action. It retains the mode, full validated loadout, Playground setting and launch source captured for the completed run. The [game contract](../spec.md) governs launch and return; the [Game Screen](../game-screen/spec.md) governs viewport coverage and recovery, including completed runs.
 
 ### Constraints
 
@@ -32,16 +32,16 @@ The screen accepts a completed run's outcome and statistics from its caller; it 
 - In a short viewport the tag, the hero value and `Unranked` stay visible; the caption and other statistics may give way.
 - The panel carries no tagline or other copy beyond the supplied results, statistics and actions.
 - The optional action slot is independent of Retry and the launch-source action. Top Scores opens from Run complete only after a successful save.
-- Retry starts a fresh run with the captured setup and a random seed distinct from the completed run's. It uses the mode's normal arrival, countdown, pause and focus-loss rules, with fresh resources, time, score and input state. It does not replay a held key or touch from the previous run. New presses during the countdown work as on a normal launch.
+- Retry launches flight, not a score operation. It starts only in suitable flight space, with the captured setup and a random seed distinct from the completed run's. It uses the mode's normal arrival, countdown, pause and focus-loss rules, with fresh resources, time, score and input state. It does not replay a held key or touch from the previous run. New presses during the countdown work as on a normal launch.
 - Invert controls, Speed camera and Combat HUD follow the current [Options](../options/spec.md); they are not captured.
-- The launch-source action is labeled `Return` for a title launch and `Hangar` for a Hangar launch. It and Pause → Abort go to the original launch source, including after Retry.
-- A pending score save does not block Retry. Its submission may finish, but its completion only affects the UI while that result is current.
+- The launch-source action is labeled `Return` for a title launch and `Hangar` for a Hangar launch. It stays usable even when flight cannot start. It and Pause → Abort go to the original launch source, including after Retry, using the [Game Screen's entry behavior](../game-screen/spec.md).
+- A pending score save does not block an otherwise permitted Retry. Its submission may finish, but its completion only affects the UI while that result is current.
 
 ## Contract
 
 ### Definition of Done
 
-- The player can read the supplied tag, hero value and statistics and choose Retry or the launch-source action.
+- The player can read the supplied tag, hero value and statistics and use the launch-source action. Flight Retry requires suitable flight space.
 - An eligible ranked result can provide a save-score interface without the screen owning its behaviour.
 
 ### Regression guardrails
@@ -111,10 +111,11 @@ Scenario: A win is not an alert
 Scenario: Present an optional result action
   Given the caller supplies a result-related action
   When the game-over screen opens
-  Then the action is available alongside Retry and the launch-source action
+  Then the action is usable independently of flight Retry and the launch-source action
 
 Scenario: No result action is supplied
-  Given the caller supplies no result-related action
+  Given suitable flight space
+  And the caller supplies no result-related action
   When the game-over screen opens
   Then Retry and the launch-source action remain available
 
@@ -124,7 +125,7 @@ Scenario: No standalone Top Scores action
   Then it offers no Top Scores button or link
 
 Scenario: Retry a run
-  Given a run has ended
+  Given a run has ended and the flight space is suitable
   When the player chooses Retry
   Then a fresh run starts in the same mode, with the full loadout and Playground setting that were flown
   And its random seed differs from the completed run's
@@ -132,12 +133,13 @@ Scenario: Retry a run
   And flight receives focus and needs new key or pad presses
 
 Scenario: Options stay live on Retry
-  Given Options have changed since the run was launched
+  Given the flight space is suitable
+  And Options have changed since the run was launched
   When the player chooses Retry
   Then Invert controls, Speed camera and Combat HUD use the current preferences
 
 Scenario: Retry while saving a score
-  Given a score save is pending on the result
+  Given a score save is pending on the result and the flight space is suitable
   When the player chooses Retry and the save completes
   Then it neither changes the new run or its result nor redirects the player
 
@@ -148,7 +150,7 @@ Scenario: Stay on the result while saving a score
 
 Scenario Outline: Return to the original source after Retry
   Given a run was launched from <source> and the player chose Retry
-  When the player uses <action> on the retried run
+  When the player uses <action> on the retried run in suitable flight space
   Then the player returns to <source>
 
   Examples:

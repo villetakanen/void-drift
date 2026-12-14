@@ -40,7 +40,7 @@ Zoom out and Zoom in request commands independently; each becomes unavailable at
 - **ToolRail** stacks 28 × 28 CSS px icon targets. A standalone rail supplies its own elevation-1 surface and edge hairline; a grouped rail uses the Toolbar surface. With 4px padding on each side, the rail is 36px wide. Give the hints room to open on the inline-end side. Each icon needs a tool name; the icon is not its accessible name.
 - **ToolToggleRail** has the same 28 × 28 CSS px targets, 36px width and hint room as a ToolRail, and sits in a Toolbar beside mode rails. Each item is its own on/off tool, so any number can be on. Each icon needs a tool name, as in a ToolRail.
 - **ToolToggle** is a standalone button at least 24 × 24 CSS px. Place it near the work it affects; it does not go inside the mode rail. Keep its label stable while the pressed state changes.
-- **ToolButton** is a standalone command at least 24 × 24 CSS px. It belongs outside both rail kinds. A host may put commands in a named group without shared navigation.
+- **ToolButton** is a standalone command at least 24 × 24 CSS px. It belongs outside both rail kinds. For a horizontal row of icon commands on one continuous surface, use a [Command bar](/lab/ds/command-bar).
 
 Choose a ToolRail when the items are alternatives and one is always current; a ToolToggleRail when they are related options that stack; a ToolToggle when one option stands alone. Keep the single selected mode the only lime mark in a toolbar.
 

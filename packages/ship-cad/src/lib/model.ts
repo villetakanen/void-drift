@@ -9,6 +9,7 @@ import type {
   Panel,
   Vertex,
 } from "./model-schema";
+import { DEFAULT_LIGHT, type Light } from "./model-schema";
 
 // Facts derived from the stored model. Nothing here is stored or saved; each is
 // recomputed from the model's nodes, faces, panels and parts.
@@ -41,13 +42,29 @@ export type ResolvedFace = {
   normal: Vertex;
   // The side of the centreline the face's centroid is on.
   side: "port" | "starboard" | "centre";
-  // The facet class under ShipCAD's fixed light: 0 brightest to 10 darkest.
+  // The facet class under the design's light: 0 brightest to 10 darkest.
   shade: number;
   color: string;
 };
 
-// Unit vector pointing port, forward and above (normalized from -2, -1, 2).
-const light = { x: -2 / 3, y: -1 / 3, z: 2 / 3 };
+// CAD bearings run clockwise from -y. Preserve the exact historic vector on
+// migration/reset, and make overhead independent of the stored bearing.
+export function lightVector({ direction, elevation }: Light): Vertex {
+  if (
+    direction === DEFAULT_LIGHT.direction &&
+    elevation === DEFAULT_LIGHT.elevation
+  )
+    return { x: -2 / 3, y: -1 / 3, z: 2 / 3 };
+  if (elevation === 90) return { x: 0, y: 0, z: 1 };
+  const bearing = (direction * Math.PI) / 180;
+  const pitch = (elevation * Math.PI) / 180;
+  const horizontal = Math.cos(pitch);
+  return {
+    x: horizontal * Math.sin(bearing),
+    y: -horizontal * Math.cos(bearing),
+    z: Math.sin(pitch),
+  };
+}
 
 export function meshesOf(model: Model): MeshPart[] {
   return model.parts.filter((part) => part.kind === "mesh");
@@ -61,9 +78,11 @@ export function nodeIndex(model: Model): Map<string, ModelNode> {
   return new Map(model.nodes.map((node) => [node.id, node]));
 }
 
-// The unit normal of a triangle and its shade step and colour under the fixed
-// light. A flat face at any height gets the middle step.
-export function shadeOf(vertices: readonly [Vertex, Vertex, Vertex]): {
+// A flat face at any height gets the middle step.
+export function shadeOf(
+  vertices: readonly [Vertex, Vertex, Vertex],
+  light: Vertex,
+): {
   normal: Vertex;
   shade: number;
   color: (typeof shipColors)[number];
@@ -71,15 +90,21 @@ export function shadeOf(vertices: readonly [Vertex, Vertex, Vertex]): {
   const [a, b, c] = vertices;
   const ab = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
   const ac = { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z };
-  return shadeOfNormal({
-    x: ab.y * ac.z - ab.z * ac.y,
-    y: ab.z * ac.x - ab.x * ac.z,
-    z: ab.x * ac.y - ab.y * ac.x,
-  });
+  return shadeOfNormal(
+    {
+      x: ab.y * ac.z - ab.z * ac.y,
+      y: ab.z * ac.x - ab.x * ac.z,
+      z: ab.x * ac.y - ab.y * ac.x,
+    },
+    light,
+  );
 }
 
 // The shade step and colour of a surface facing along a normal of any length.
-function shadeOfNormal(n: Vertex): {
+function shadeOfNormal(
+  n: Vertex,
+  light: Vertex,
+): {
   normal: Vertex;
   shade: number;
   color: (typeof shipColors)[number];
@@ -109,6 +134,7 @@ function shadeOfNormal(n: Vertex): {
 export function resolveFace(
   face: ModelFace,
   nodes: ReadonlyMap<string, ModelNode>,
+  light: Vertex,
   plane: { a: number; b: number } | null = null,
 ): ResolvedFace {
   const vertices = face.nodes.map((id) => {
@@ -125,14 +151,15 @@ export function resolveFace(
     side: centroidX < 0 ? "port" : centroidX > 0 ? "starboard" : "centre",
     // The plane `z = ax + by + c` faces up along (-a, -b, 1).
     ...(plane
-      ? shadeOfNormal({ x: -plane.a, y: -plane.b, z: 1 })
-      : shadeOf(vertices)),
+      ? shadeOfNormal({ x: -plane.a, y: -plane.b, z: 1 }, light)
+      : shadeOf(vertices, light)),
   };
 }
 
 // Every face of the model, or of one mesh, resolved, in the model's order. The
 // faces of a flat panel share its plane's normal and shade step.
 export function resolveFaces(model: Model, mesh?: string): ResolvedFace[] {
+  const light = lightVector(model.light);
   const nodes = nodeIndex(model);
   const planes = new Map<string, { a: number; b: number }>();
   for (const panel of model.panels) {
@@ -145,7 +172,12 @@ export function resolveFaces(model: Model, mesh?: string): ResolvedFace[] {
   return model.faces
     .filter((face) => mesh === undefined || face.mesh === mesh)
     .map((face) => {
-      const resolved = resolveFace(face, nodes, planes.get(face.id) ?? null);
+      const resolved = resolveFace(
+        face,
+        nodes,
+        light,
+        planes.get(face.id) ?? null,
+      );
       const ramp = ramps.get(face.mesh);
       return ramp ? { ...resolved, color: ramp[resolved.shade] } : resolved;
     });

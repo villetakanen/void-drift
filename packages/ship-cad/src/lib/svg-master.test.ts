@@ -1,16 +1,98 @@
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
+import { addMesh, moveMeshes, renamePart } from "./mesh-order";
 import {
   groupMeshStampPieces,
   projectMeshStamp,
 } from "./mesh-stamp-projection";
 import { resolveFaces } from "./model";
-import type { Model } from "./model-schema";
-import { serializeModel } from "./saved-model";
+import type { CirclePart, Model } from "./model-schema";
+import { setNodeAxis } from "./node-position";
+import { decodeModel, serializeModel } from "./saved-model";
 import { toSvgMaster } from "./svg-master";
 import { TINY_PNG } from "./test-png";
 
+function metadataText(svg: string): string {
+  const elements = [
+    ...svg.matchAll(/<metadata id="shipcad-model">(.*?)<\/metadata>/gs),
+  ];
+  expect(elements).toHaveLength(1);
+  return elements[0][1]
+    .replaceAll("&quot;", '"')
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
+
 describe("SVG master", () => {
+  const rim: CirclePart = {
+    kind: "circle",
+    id: "rim",
+    name: "Rim",
+    x: 7,
+    y: -3,
+    radius: 4,
+    appearance: "raised",
+    colormap: "weapon",
+  };
+
+  it("draws concentric discs with fixed opposing Weapon gradients in layer order", () => {
+    const seed = seedModel();
+    const recess: CirclePart = {
+      ...rim,
+      id: "recess",
+      name: "Recess",
+      radius: Math.sqrt(5),
+      appearance: "recessed",
+    };
+    const model = { ...seed, parts: [rim, recess, ...seed.parts] };
+    const svg = toSvgMaster(model);
+    expect(metadataText(svg)).toBe(serializeModel(model));
+    const gradients = (source: string) =>
+      source.match(/<linearGradient .*?<\/linearGradient>/g);
+    const fills = gradients(svg);
+    expect(fills).toHaveLength(2);
+    const bright = 'stop-color="lch(36.7% 5.2 260.4)"';
+    const dark = 'stop-color="lch(14.8% 4.3 258.6)"';
+    expect(fills?.[0]).toContain(
+      `<stop offset="0%" ${bright}/><stop offset="100%" ${dark}/>`,
+    );
+    expect(fills?.[1]).toContain(
+      'gradientUnits="userSpaceOnUse" x1="5" y1="-4" x2="9" y2="-2"',
+    );
+    expect(fills?.[1]).toContain(
+      `<stop offset="0%" ${dark}/><stop offset="100%" ${bright}/>`,
+    );
+    expect(svg).toContain(
+      '<circle cx="7" cy="-3" r="4" fill="url(#circle-0)"/>',
+    );
+    expect(svg).toMatch(/<circle .*#circle-0.*<circle .*#circle-1.*<path /s);
+    expect(
+      gradients(
+        toSvgMaster({ ...model, light: { direction: 90, elevation: 0 } }),
+      ),
+    ).toEqual(fills);
+  });
+
+  it("frames the full disc even at extreme finite centres and radii", () => {
+    const model = {
+      ...seedModel(),
+      nodes: [],
+      faces: [],
+      panels: [],
+      parts: [rim],
+    };
+    expect(toSvgMaster(model)).toContain('viewBox="3 -7 8 8"');
+    const remote = { ...rim, x: Number.MAX_VALUE };
+    expect(toSvgMaster({ ...model, parts: [remote] })).toContain(
+      'viewBox="-4 -4 8 8"',
+    );
+    const huge = { ...model, parts: [{ ...remote, radius: Number.MAX_VALUE }] };
+    const svg = toSvgMaster(huge);
+    expect(svg).not.toMatch(/Infinity|NaN/);
+    expect(metadataText(svg)).toBe(serializeModel(huge));
+  });
+
   it("exports an empty document and ignores loose nodes", () => {
     const seed = seedModel();
     const model = { ...seed, faces: [], panels: [] };
@@ -58,7 +140,12 @@ describe("SVG master", () => {
     expect(svg.indexOf("<use ")).toBeLessThan(svg.lastIndexOf("<image x="));
     expect(svg).toContain("secret");
     expect(svg).not.toContain(' onload="bad');
-    expect(svg).toBe(toSvgMaster(model));
+    const relit = toSvgMaster({
+      ...model,
+      light: { direction: 90, elevation: 0 },
+    });
+    expect(relit.match(/<image [^>]+>/g)).toEqual(svg.match(/<image [^>]+>/g));
+    expect(relit.match(/<use [^>]+>/g)).toEqual(svg.match(/<use [^>]+>/g));
   });
 
   it("preserves canonical invisible data and XML-sensitive text", () => {
@@ -88,22 +175,59 @@ describe("SVG master", () => {
       ],
     };
     const svg = toSvgMaster(model);
-    const metadata = svg.match(
-      /<metadata id="shipcad-model">(.*?)<\/metadata>/g,
-    );
-    expect(metadata).toHaveLength(1);
-    const text = metadata?.[0]
-      .replace(/^<metadata id="shipcad-model">|<\/metadata>$/g, "")
-      .replaceAll("&quot;", '"')
-      .replaceAll("&lt;", "<")
-      .replaceAll("&gt;", ">")
-      .replaceAll("&amp;", "&");
-    expect(JSON.parse(text ?? "")).toEqual(
-      JSON.parse(serializeModel(model) ?? ""),
-    );
+    const text = metadataText(svg);
+    expect(JSON.parse(text)).toEqual(JSON.parse(serializeModel(model) ?? ""));
     expect(svg).not.toContain("\u0001");
     expect(svg).not.toMatch(/[\uFFFE\uFFFF]/);
     expect(text).toContain("\\ufffe\\uffff");
+  });
+
+  it("reopens the same fills and future fields after reorder, rename and relighting", () => {
+    const seed = addMesh(seedModel(), [], "empty");
+    const extension = {
+      ramps: [
+        ["warm", "cool"],
+        [5, 0],
+      ],
+      caption: "A & B",
+    };
+    const source = {
+      ...seed,
+      version: "1.12.3",
+      extension,
+      parts: seed.parts.map((part) => ({ ...part, owner: part.id })),
+      light: { ...seed.light, extension },
+    };
+    const opening = decodeModel(JSON.stringify(source));
+    if (opening.kind !== "valid") throw new Error("Cannot open future model");
+    const ridge = setNodeAxis(opening.model, ["body/spine"], "z", 12);
+    const reordered = moveMeshes(ridge, ["body"], "raise");
+    const renamed = renamePart(reordered, "body", "Ridge & deck");
+    const edited = {
+      ...renamed,
+      light: { ...renamed.light, direction: 90, elevation: 0 },
+    };
+    const exported = toSvgMaster(edited);
+    const json = metadataText(exported);
+    expect(JSON.parse(json)).toEqual(JSON.parse(serializeModel(edited) ?? ""));
+    expect(JSON.parse(json)).toMatchObject({
+      version: source.version,
+      extension,
+      parts: [
+        { id: "empty", owner: "empty" },
+        { id: "body", owner: "body", name: "Ridge & deck" },
+      ],
+      light: { direction: 90, elevation: 0, extension },
+    });
+    const reopened = decodeModel(json);
+    if (reopened.kind !== "valid") throw new Error("Cannot reopen SVG artwork");
+    const fills = (svg: string) =>
+      [...svg.matchAll(/<path [^>]*fill="([^"]+)"/g)].map((match) => match[1]);
+    expect(fills(exported)).toEqual(
+      resolveFaces(edited).map((face) => face.color),
+    );
+    expect(fills(exported)).not.toEqual(fills(toSvgMaster(renamed)));
+    expect(fills(toSvgMaster(reopened.model))).toEqual(fills(exported));
   });
 
   it.each([1e7, 1e15, 1e30, 1e99, 1e101])(

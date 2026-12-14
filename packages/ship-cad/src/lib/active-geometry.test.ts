@@ -9,6 +9,7 @@ it("selects only the active mesh even under overlapping artwork", () => {
   const fin = seedModel(undefined, "fin");
   const renamed = (id: string) => `fin-${id}`;
   const model = {
+    ...hull,
     parts: [
       ...fin.parts,
       ...hull.parts,
@@ -55,10 +56,27 @@ it("selects only the active mesh even under overlapping artwork", () => {
   );
   expect(listElements(geometry, "node")).toHaveLength(fin.nodes.length);
   expect(activeGeometry(model, "cockpit")).toEqual({
+    ...model,
     parts: [],
     nodes: [],
     faces: [],
     panels: [],
   });
   expect(activeGeometry(model, null).faces).toEqual([]);
+});
+
+it("offers no mesh editing targets while a circle is active", () => {
+  const hull = seedModel();
+  const circle = {
+    kind: "circle",
+    id: "disc",
+    name: "Disc",
+    x: 0,
+    y: 0,
+    radius: 4,
+    appearance: "raised",
+    colormap: "weapon",
+  } as const;
+  const model = { ...hull, parts: [...hull.parts, circle] };
+  expect(activeGeometry(model, circle.id)).toEqual(activeGeometry(model, null));
 });

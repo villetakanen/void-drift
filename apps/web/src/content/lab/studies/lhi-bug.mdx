@@ -1,0 +1,435 @@
+---
+title: "LHI Bug"
+phase: scope
+status: accepted
+question: How should we design a minimal ship for integration testing that players can also fly?
+---
+
+<section>
+
+## 01 / Starting point
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 3rem; align-items: center;">
+<div style="display: grid; gap: 1rem;">
+
+### The idea
+
+We want a minimal ship for integration tests. We’re calling it **Bug** for
+now. With just two slots we can change one thing at a time. Fit an engine,
+fly the ship, then add a single piece of equipment and repeat the flight.
+
+We’d also like players to fly it in Playground. The appeal is in seeing
+what a tiny, nimble craft can do, even if taking something so deliberately
+under-equipped into combat is a little ridiculous.
+
+We chose **Luna Heavy Industries** for the way its ships turn. Opposing
+stabilizers can spin the hull in place with the main engine idle. That gives
+us the same way to steer whichever engine we’re testing. We also wanted
+to bring out the distinctive LHI style in a much smaller ship.
+
+</div>
+<figure style="text-align: center; margin: 0;">
+  <img src="/studies/lhi-bug/01-shipcad-draft.svg" alt="Bow-up ShipCAD draft of a narrow, faceted ship with a grey octagonal body and a central cockpit." style="display: block; margin: 0 auto 1rem; width: 10rem; max-width: 100%; height: auto;" />
+  <figcaption>First draft over the Wasp tracing.<br />[Original ShipCAD model](/studies/lhi-bug/01-shipcad-draft.svg).</figcaption>
+</figure>
+</div>
+
+### Scale and machinery
+
+The Wasp’s cockpit sets the scale. Keeping it full size leaves very little
+room for hull on either side. The first draft measures **20 × 44.5 units**
+against the Wasp’s **36 × 49.5**. The Bug is 16 units narrower and only 5 units shorter.
+
+<figure>
+  <img src="/studies/lhi-bug/01-lineup.svg" alt="The narrow Bug draft beside the Wasp, Scout and Fighter Mk.2, all bow up at the same scale." />
+  <figcaption>All four hulls at the same scale. The Wasp shows the two pairs of stabilizers we plan to use on the Bug.</figcaption>
+</figure>
+
+The initial layout puts one engine on the centreline aft and the middle
+fitting beneath the grey octagon. With the two opposed pairs of stabilizers
+built into the hull, steering takes up neither slot.
+
+### What the ship needs
+
+<table style="border-spacing: 0 0.65rem; margin-bottom: 1.5rem; text-align: left;">
+  <thead>
+    <tr><th style="width: 34%; text-align: left;">Requirement</th><th style="text-align: left;">Why it matters</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>One required aft engine</td><td>Any engine fits, so we can compare them on the same hull.</td></tr>
+    <tr><td>One optional middle slot</td><td>We can fly with the engine alone, then add any one weapon or piece of equipment.</td></tr>
+    <tr><td>Independent steering</td><td>We can turn without firing the engine under test.</td></tr>
+    <tr><td>Full-size LHI cockpit</td><td>The pilot needs the same space as in the Wasp.</td></tr>
+    <tr><td>Player control in Playground</td><td>Players can try their own combinations and fly the Bug for fun.</td></tr>
+  </tbody>
+</table>
+
+The drawing leaves us with a narrow strip of hull around a familiar cockpit.
+We still need to see how the machinery fits, how clearly the ship reads at
+flight scale and what it feels like to fly.
+
+</section>
+
+<section>
+
+## 02 / Exploration
+
+### 02.1 / Finding the LHI family resemblance
+
+The pale and dark surfaces of the Bug looked convincing in ShipCAD.
+Beside the Wasp, they looked surprisingly different. We wanted the two
+ships to share the same distinctive line from the bow down either side
+of the cockpit. How much closer could we get with colour alone?
+
+<figure>
+  <img src="/studies/lhi-bug/02-1-colour-pivot.svg" alt="The Bug draft, Wasp, colour trial and corrected Bug at the same scale. The panels beside the glass flare out on the first and third hulls." />
+  <figcaption style="margin-block: 0.5rem 1.5rem; font-style: italic;">Compare the first and third hulls for colour, then follow the edges beside the cockpit on the third and fourth. Only the Wasp has its stabilizers fitted.</figcaption>
+</figure>
+
+We kept the draft’s shape for the third drawing and borrowed the Wasp’s
+pale cyan highlights and blue shadows. With the colours closer, the flare
+of the Bug’s panels stood out. At the rear corner each panel reached
+9.5 units from the centreline. On the Wasp it reached only 7.4.
+
+We’d drawn the Bug over the Wasp tracing in ShipCAD. At first we thought
+the outline might be broken at the stern. Looking back at the Wasp itself,
+we found that the stern closed. The lines missing from the tracing were
+the long outer edges of the two cockpit panels.
+
+<figure>
+  <img src="/studies/lhi-bug/02-1-panel-detail.svg" alt="The Wasp tracing beside the same drawing with both outer panel edges restored from the Wasp master." style="width: 100%; max-width: 46rem; height: auto;" />
+  <figcaption style="margin-block: 0.5rem 1.5rem; font-style: italic;">Reconstruction from the Wasp drawing. The two edges missing from the ShipCAD tracing appear in amber.</figcaption>
+</figure>
+
+For the fourth drawing we took the bow, glass and both panels directly
+from the Wasp. We kept the Bug’s dark octagon and short stern.
+
+**13 December 2026.** We settled on the fourth drawing. We could see the
+Wasp’s distinctive bow line again, even on a hull only 20 units wide.
+
+The cross on the colour trial marks our first idea for the pivot. We put it
+halfway between bow and stern, 2.75 units forward of the drawing origin. We’d see how that worked once we fitted the stabilizers and tried a turn.
+
+### 02.2 / Fitting the Wasp’s stabilizers to the Bug
+
+We lined up the bows and put both pairs of stabilizers exactly where they
+sit on the Wasp, angles and all. The interesting bit was at the other end.
+With so little hull left on either side of the engine, where would the
+rear pair land?
+
+<figure style="margin-block: 1.5rem;">
+  <img src="/studies/lhi-bug/02-2-placement.png" alt="Bug with four stabilizers, the pivot and both slots marked beside the placement controls and flight-scale preview." style="width: 100%; height: auto;" />
+  <figcaption>The first placement, bow up. The cross marks the pivot. Arrows show the exhaust direction. We used the Service Ion to check clearance at the stern.</figcaption>
+</figure>
+
+The forward outlets sit 4.4 units either side of the centreline and
+18.5 units forward of the drawing origin. The rear outlets sit 4.9 units
+either side and 13.5 units aft. Each rear outlet centre lands just
+0.44 units outside the hull.
+
+The Potential Well and Light Ion Cannon were our clearance examples for
+the middle slot beneath the grey octagon.
+
+**13 December 2026.** The first placement looked right straight away.
+We kept both pairs exactly as they were on the Wasp. The middle fitting
+stayed at the drawing origin, the engine 13 units aft and the pivot
+2.75 units forward.
+
+That settled where the machinery went. We still had to find out how the
+Wasp’s stabilizers would turn a much smaller ship.
+
+### 02.3 / How the Bug turns
+
+We’d given the Bug the Wasp’s stabilizers. What would it take to get the
+smaller ship turning? We put a Light Ion on each hull and added a second
+Bug with a Service Ion so we could see what difference the engine made.
+For an outlier we brought in the Fighter Mk.2 with just its two side
+Light Ions.
+
+We left every other slot empty. All four started from rest, with gravity
+off and unlimited power.
+
+<figure style="margin-block: 1.5rem;">
+  <video controls playsinline preload="none" aria-label="B3 weave with two Bugs, the Wasp and Fighter Mk.2" poster="/studies/lhi-bug/02-3-weave.jpg" src="/studies/lhi-bug/02-3-weave.webm" style="display: block; width: 100%; aspect-ratio: 8 / 5; height: auto;">
+    <a href="/studies/lhi-bug/02-3-weave.webm">B3 weave with two Bugs, the Wasp and Fighter Mk.2</a>
+  </video>
+  <figcaption>B3 / Weave at the settings we took into flight. Both Bugs have a bare mass of 54 and a base speed of 427 u/s. The four ships follow the same 14 seconds of inputs. At seven seconds the Bug with the Light Ion (orange) is travelling at 394 u/s, the Bug with the Service Ion (cyan) at 236 u/s.</figcaption>
+</figure>
+
+#### A small drift on the straight
+
+Something about **B1 / Course** puzzled us. Both Bugs and the Wasp held
+the centreline until the first turn, three seconds in. Then their paths
+began to creep away from the line. If opposite stabilizers fire together,
+shouldn’t their pushes cancel?
+
+They nearly do. A left turn and a right turn use mirror images of the same
+arrangement. Within each turn, though, the forward outlet tilts 8.5° aft
+and the rear outlet tilts 10° forward. That small difference leaves a push
+that moves the ship as it turns.
+
+In that first trial the Bug’s bare mass was 30 and its base speed was
+420 u/s. After 14 seconds the Service Ion Bug was 25.8 units off the line,
+the Light Ion Bug 16.5 and the Wasp 11.7. In a separate run we changed
+just the Bug’s rear angle from −10° to −8.5°. Both Bugs finished on the
+centreline. That explained the drift. We kept the Wasp’s original angles.
+
+#### One hull, two engines
+
+We wanted to vary the Bug’s mass without changing its shape. We treated
+the hull as a uniform rectangle, 20 × 44.5 units, which gave us a fixed
+inertia per unit mass of 198.35 u². A heavier engine still increases the
+total rotational inertia. The same stabilizers then take longer to start
+and stop a turn.
+
+We adjusted both Bugs together, using the Wasp’s bare mass of 60 and
+base speed of 420 u/s as our reference.
+
+**13 December 2026.** We settled on a bare mass of **54** and a hull base
+speed of **427 u/s**. The two Bugs gave us a useful pair of comparisons.
+
+- With the **Service Ion**, the Bug and the Wasp share a cruise ceiling of
+  428 u/s. The Bug accelerates from rest at just 137 u/s² against the
+  Wasp’s 361 u/s².
+- With the **Light Ion**, the Bug accelerates at 395 u/s², almost exactly
+  what the Fighter Mk.2 manages with two.
+
+We took **B3 / Weave** into the flight scene. Its alternating burns and
+turns gave us a way to see how quickly the Bug could change course once
+its nose was pointing the right way.
+
+### 02.4 / Flying the Bug
+
+We repeated the weave in the Practice system, this time with gravity,
+contacts and the game camera. We kept the middle slot empty and power
+unlimited. After comparing the Service Ion and Light Ion, we tried the
+same flight with the Heavy Ion, Plasma and Fission drives.
+
+<figure style="margin-block: 1.5rem;">
+  <video controls playsinline preload="none" aria-label="The Bug flying B3 with a Service Ion" poster="/studies/lhi-bug/02-4-service-ion.jpg" src="/studies/lhi-bug/02-4-service-ion.webm" style="display: block; width: 100%; aspect-ratio: 8 / 5; height: auto;">
+    <a href="/studies/lhi-bug/02-4-service-ion.webm">The Bug flying B3 with a Service Ion</a>
+  </video>
+  <figcaption>B3 / Weave in Practice at 2× view. The Service Ion was our comparison engine. Each recording uses the same 14 seconds of inputs, with gravity on, unlimited power and the middle slot empty.</figcaption>
+</figure>
+
+<details>
+  <summary style="cursor: pointer; padding-block: 0.5rem;">Light Ion · B3 / Weave</summary>
+  <figure style="margin-block: 1.5rem;">
+  <video controls playsinline preload="none" aria-label="The Bug flying B3 with Light Ion" poster="/studies/lhi-bug/02-4-light-ion.jpg" src="/studies/lhi-bug/02-4-light-ion.webm" style="display: block; width: 100%; aspect-ratio: 8 / 5; height: auto;">
+    <a href="/studies/lhi-bug/02-4-light-ion.webm">The Bug flying B3 with Light Ion</a>
+  </video>
+  <figcaption>Light Ion · Fitted mass 64 · Cruise ceiling 435 u/s</figcaption>
+</figure>
+</details>
+
+<details>
+  <summary style="cursor: pointer; padding-block: 0.5rem;">Heavy Ion · B3 / Weave</summary>
+  <figure style="margin-block: 1.5rem;">
+  <video controls playsinline preload="none" aria-label="The Bug flying B3 with Heavy Ion" poster="/studies/lhi-bug/02-4-heavy-ion.jpg" src="/studies/lhi-bug/02-4-heavy-ion.webm" style="display: block; width: 100%; aspect-ratio: 8 / 5; height: auto;">
+    <a href="/studies/lhi-bug/02-4-heavy-ion.webm">The Bug flying B3 with Heavy Ion</a>
+  </video>
+  <figcaption>Heavy Ion · Fitted mass 74 · Cruise ceiling 438 u/s</figcaption>
+</figure>
+</details>
+
+<details>
+  <summary style="cursor: pointer; padding-block: 0.5rem;">Plasma · B3 / Weave</summary>
+  <figure style="margin-block: 1.5rem;">
+  <video controls playsinline preload="none" aria-label="The Bug flying B3 with Plasma" poster="/studies/lhi-bug/02-4-plasma.jpg" src="/studies/lhi-bug/02-4-plasma.webm" style="display: block; width: 100%; aspect-ratio: 8 / 5; height: auto;">
+    <a href="/studies/lhi-bug/02-4-plasma.webm">The Bug flying B3 with Plasma</a>
+  </video>
+  <figcaption>Plasma · Fitted mass 78 · Cruise ceiling 436 u/s</figcaption>
+</figure>
+</details>
+
+<details>
+  <summary style="cursor: pointer; padding-block: 0.5rem;">Fission · B3 / Weave</summary>
+  <figure style="margin-block: 1.5rem;">
+  <video controls playsinline preload="none" aria-label="The Bug flying B3 with Fission" poster="/studies/lhi-bug/02-4-fission.jpg" src="/studies/lhi-bug/02-4-fission.webm" style="display: block; width: 100%; aspect-ratio: 8 / 5; height: auto;">
+    <a href="/studies/lhi-bug/02-4-fission.webm">The Bug flying B3 with Fission</a>
+  </video>
+  <figcaption>Fission · Fitted mass 71 · Cruise ceiling 469 u/s</figcaption>
+</figure>
+</details>
+
+The first burn lasts just **0.3 seconds**. Plasma spends 0.2 seconds
+charging. Fission kicks immediately and can fire again after 16 ticks
+at 60 ticks per second.
+
+The replay also gave us a clear look at a fault we’d seen in the game.
+The Fission exhaust effect had gone wrong again after at least two fixes.
+We could now isolate it on a single engine and watch the same instant
+over and over. The exhaust in this study has no effect on nearby objects.
+
+<figure style="margin-block: 1.5rem;">
+  <img src="/studies/lhi-bug/02-4-fission-ignition.jpg" alt="The Bug during Fission ignition in the flight scene." style="width: 100%; height: auto;" />
+  <figcaption>Fission ignition at 0.05 seconds, three ticks into the weave. The single nozzle isolates the exhaust against the dark sky.</figcaption>
+</figure>
+
+**13 December 2026.** The Bug flew as we’d expected. We kept the hull
+settings and stabilizer placement unchanged.
+
+### 02.5 / How the working name stuck
+
+We’d been calling the ship Bug since the first drawing. With the Wasp
+and the Fiddler already in the LHI family, we looked for other small
+creatures whose names might suit a nimble little test craft.
+
+**Midge** and **Gnat** suggested tiny, quick fliers. **Flea** brought to
+mind a sudden leap from a standing start, while **Mite** was all about
+size. **Minnow** caught the quick changes of direction, though it took us
+outside the family of insects and crustaceans.
+
+**13 December 2026.** We kept **LHI Bug**. It sounds at home beside the
+Wasp and the Fiddler. And we’d just used a Bug to find a bug.
+
+</section>
+
+<section>
+
+## 03 / In the game
+
+The Bug was a Playground ship from the first sketch. Players would find
+it alongside the rest of the fleet in the Hangar. With Playground off,
+the Bug stays visible but unavailable.
+
+### One more tab in the Hangar
+
+We put the Bug at the end of the row to see how much room that left for
+the other ships. Its tab shows two slots and a hull mass of 54.
+
+<figure style="margin-block: 1.5rem;">
+  <img src="/studies/lhi-bug/03-hangar.png" alt="Two Hangar rows with five and six ship tabs. Bug appears last in the second row, with two slots and mass 54." style="width: 100%; height: auto;" />
+  <figcaption>Hangar comparison at 1280 pixels with Playground on. The first row shows the existing roster. The second shows the proposed Bug selected.</figcaption>
+</figure>
+
+At both 1280 and 1440 pixels wide, all six ships fit on one row.
+Every name, slot count and mass stays visible without scrolling.
+
+As with every required engine slot, the Bug’s aft slot starts with a
+Light Ion. Players can swap in any engine and use the middle slot for
+one weapon or piece of equipment, or leave it empty.
+
+**13 December 2026.** We settled on a two-slot Playground test craft.
+One required engine and one optional fitting let us change a single part
+between flights. The built-in stabilizers keep steering independent of
+that choice.
+
+</section>
+
+<section>
+
+## 04 / Implementation map
+
+The Bug would be the second player ship with a single centreline engine.
+The closest reference is the Wasp. The catch is that several parts of the
+game recognise a single engine by asking whether the ship **is the Wasp**.
+
+### Design references
+
+- **Hull.** The [fourth drawing in 02.1](#021--finding-the-lhi-family-resemblance)
+  is the [corrected hull used in flight](/studies/lhi-bug/02-2-hull.svg).
+  The [original ShipCAD model](/studies/lhi-bug/01-shipcad-draft.svg)
+  and its source, `public/lhi-bug.svg`, still have the wider cockpit panels.
+- **Mounts.** [02.2](#022--fitting-the-wasps-stabilizers-to-the-bug) shows
+  both pairs at the Wasp’s positions with the bows aligned. In the bow-up
+  drawing, the middle slot sits at the origin, the engine 13 units aft and
+  the pivot 2.75 units forward. The flight drawing turns about that pivot.
+- **Handling.** [02.3](#023--how-the-bug-turns) records the chosen bare mass
+  of 54 and base speed of 427 u/s. [02.4](#024--flying-the-bug) replays the
+  same manoeuvre with each of the five engines.
+- **Place in the fleet.** [02.5](#025--how-the-working-name-stuck) records
+  the name LHI Bug. [03](#03--in-the-game) shows the Playground-only ship
+  alongside the five existing Hangar choices.
+
+### Where the game makes assumptions
+
+**One engine, several counts.** The [Wasp’s rear mount][mounts] stores
+its engine in `side` and leaves `aft` empty. For other ships,
+[`fittedParts`][parts] counts `side` twice, once for each side engine.
+That count feeds fitted mass, power draw and cruise speed.
+[The Hangar][chooser] makes its own one-or-two decision for the slot count.
+The comparison in 03 supplied the Bug’s two slots directly.
+
+**Thrust and steering.** [Flight controls][flight] treat both inputs
+together as the Wasp’s main thrust command, including for Fission.
+[Steering][steering] recognises the Wasp and Fiddler as the two LHI
+layouts. The [ships specification][ships] describes how their opposing
+outlets fire and how both pairs share one pair’s energy draw.
+
+**Hull and exhaust.** [Core owns ship geometry and artwork][ships].
+The [Wasp drawing][wasp] lives in Mode A. The [build renderer][renderer]
+ties the mounts to the visible fittings, nozzle positions and contact
+radius. [Game exhaust][outputs] and [Lab flight lighting][lights] both
+expect the Wasp’s single main output before the stabilizer outputs.
+The [cockpit catalogue](/lab/ds/cockpits) and [flight materials][glass]
+show the LHI glass at different stages of rendering.
+
+**Roster and saved fittings.** The [profile schema][profiles] fixes the
+catalogue at six profiles, including both Fighters. The [player roster][roster]
+leaves the retired Fighter out of the chooser. [Playground][playground]
+governs availability, [Active ship][active] covers saved fittings and the
+[Hangar][hangar] covers selection and shared build links.
+The Lab’s [Movement comparison][movement] includes Playground ships too.
+
+### Where the study stops
+
+The [flight instrument][scene] carried the Bug on a Wasp loadout. The
+study supplied its own drawing, pivot and steering. That let us fly the Bug
+without adding it to the game catalogue.
+
+The inertia factor of 198.35 u² comes from a uniform rectangle. The
+flight scene used a contact radius of 16. Both are modelling assumptions.
+We flew with unlimited power and an empty middle slot. We still don’t
+know how much energy the Bug will need or how it will handle with the
+middle slot occupied. Fission exhaust in the replay has no contact effects.
+
+### Findings beyond the Bug
+
+These three observations stand even if the Bug stays in the Lab.
+
+**Wasp tracing.** What first looked like a break at the stern turned out
+to be two missing panel edges. The [comparison in 02.1](#021--finding-the-lhi-family-resemblance)
+shows where the [ShipCAD tracing][tracing] differs from the [Wasp master][wasp].
+The stern closes. The [backdrop specification][backdrop] allows selected
+interior lines, so whether those edges were left out deliberately is open.
+
+**ShipCAD colour.** The original pale and dark surfaces looked convincing
+in ShipCAD and surprisingly different beside the Wasp. The colour trial
+brought the ships closer together. It didn’t isolate the cause.
+[Lighting][light], [mesh colours][colour] and [SVG export][export] all
+contribute to the result.
+
+**Fission exhaust.** The [single-engine replay in 02.4](#024--flying-the-bug)
+isolated a visual fault also seen in the game. It has returned after at
+least two fixes. The [effects specification][effects] describes the flash,
+lance, forks and lingering tracks drawn by [FissionExhaust][fx].
+Which part fails and why it recurs remain open.
+
+</section>
+
+[mounts]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/mode-a/src/lib/build-renderer.ts#L212-L251
+[parts]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/mode-a/src/lib/schemas/loadout.ts#L637-L642
+[flight]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/mode-a/src/lib/build-flight.ts
+[steering]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/mode-a/src/lib/stabilizers.ts
+[wasp]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/mode-a/src/lib/wasp.ts
+[renderer]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/mode-a/src/lib/build-renderer.ts
+[outputs]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/mode-a/src/lib/simulation.ts#L1340-L1372
+[glass]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/mode-a/src/lib/cockpit-material.ts
+[profiles]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/mode-a/src/lib/schemas/ship-profile.ts
+[roster]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/mode-a/src/lib/schemas/loadout.ts#L644-L693
+[chooser]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/apps/web/src/components/ShipBuilder.svelte#L64-L74
+[lights]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/apps/web/src/lib/flight-scene/light.ts#L105-L124
+[tracing]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/ship-cad/src/lib/reference-schematics.ts#L25-L37
+[fx]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/packages/core/src/lib/effects/fission-exhaust.ts
+[ships]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/core/ships/spec.md
+[playground]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/game/experimental/spec.md
+[active]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/game/active-ship/spec.md
+[hangar]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/game/hangar/spec.md
+[movement]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/lab/movement-comparison/spec.md
+[scene]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/lab/flight-scene-instrument/spec.md
+[backdrop]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/shipCAD/editor/backdrop/spec.md
+[light]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/shipCAD/editor/light/spec.md
+[colour]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/shipCAD/editor/color/spec.md
+[export]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/shipCAD/export/spec.md
+[effects]: https://github.com/villetakanen/void-drift/blob/da4244297d59fdfffe60773e2fe17534be9a8f27/docs/specs/game/render/effects/spec.md

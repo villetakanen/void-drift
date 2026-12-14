@@ -1,132 +1,129 @@
 ---
 generated:
   by: openai-codex/gpt-6
-  at: "2026-12-06T12:27:52Z"
+  at: "2026-12-13T06:38:45Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T12:50:42Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
-# Backdrop
+# Stage
 
 ## Context
 
-Ship designers choose what shows behind the model on the [Editor](../spec.md) stage: the grid for measuring, a reference image for tracing and the Practice sky for judging the model against the game's background.
+Designers use the grid to measure a ship, a schematic or uploaded sketch to trace its shape, and the Practice sky to judge it in flight colours. Designers compare a module with its occupied Hangar slot to see how far its artwork extends beyond the mount. Placing a guide over the hull keeps it visible while working on an opaque surface.
 
 ## Blueprint
 
-Backdrop offers the same controls whichever selection tool is active.
+The [editor](../spec.md) provides a dedicated Stage sheet in the [workbench dock](../../workbench/side-sheets/spec.md). Its controls are available with every tool.
 
-The section holds these controls in this order. Each setting is an independent [`Switch`](../../../design-system/choices/spec.md) named by its label, and every combination of the three is valid.
-
-| Control | In a new workspace | Stage layer |
+| Section | Control | New workspace |
 | --- | --- | --- |
-| `Grid` switch | On | The grid and centreline the [Editor](../spec.md) defines. |
-| `Reference image` switch | Off, and disabled until an image is chosen | The chosen image, which is ShipCAD's [reference sketch](../../spec.md). |
-| `Choose image` file input, directly below the `Reference image` switch | No image | None. |
-| `Practice sky` switch | Off | The [Practice flight sky](../../../game/render/flight-sky/spec.md) at a stationary camera pose, covering the whole stage. |
+| Guides | Guides positions the existing centreline at `x = 0` and horizontal datum at `y = 0`. | Under |
+| Guides | Grid positions the [view-dependent measurement grid](../view/spec.md). | Under |
+| Guides | Slot switches the occupied Hangar slot footprint on or off independently. | Off |
+| Reference | Reference positions the selected source. | Off |
+| Reference | Source selects one fleet schematic or one uploaded image. | Wasp |
+| Reference | Reference zoom scales the source around the CAD origin from 5% to 400%, inclusive. | 100% |
 
-`Choose image` is a native file input; the Design system has no file picker.
+Guides, Grid and Reference each take **Off**, **Under** or **Over** independently. Off hides the layer. The stage draws the Under layers, the ship drawing, then the Over layers. On either side of the drawing, the order from bottom to top is Reference, Grid, Guides. With Slot on, the stage draws the slot’s translucent occupied fill immediately below the artwork and its outline immediately above the artwork, between the Under and Over layers. Interaction marks, including hover and selection, stay above every layer.
 
-The stage draws its layers in this order:
+Slot places the mount at the CAD origin with the bow up. Its dimensions in CAD units equal the production Hangar [`SLOT_STYLE` dimensions](../../../../../packages/mode-a/src/lib/build-renderer.ts) divided by `referenceScale`. Stage pan and zoom move and scale the footprint with the artwork. Reference zoom affects only the selected reference source. Slot shows only the fill and outline, omitting the number, symbol, brackets and links. Artwork remains visible beyond the outline. The footprint is excluded from Fit to model, flight previews, saved designs and SVG exports.
 
-| Bottom to top | Shown when |
-| --- | --- |
-| Stage surface | Always |
-| Practice sky | `Practice sky` is on |
-| Reference image | `Reference image` is on |
-| Grid and centreline | `Grid` is on |
-| Model, selection marks and hover marks | Always |
+Practice sky has its own switch, initially off. When enabled, the [Practice flight sky](../../../game/render/flight-sky/spec.md) fills the stage behind every layer at a stationary camera pose. The stage surface shows while the sky is unavailable.
+
+### Reference sources
+
+Stage traces the Mode A [Wasp](../../../../../packages/mode-a/src/lib/wasp.ts) and [Scout](../../../../../packages/mode-a/src/lib/scout.ts) masters and the current post-0.8 Core [Fighter Mk.2](../../../../../packages/core/src/ships/fighter-mk2.ts) master, including its [visor outline](../../../../../packages/core/src/ships/aegis-visor.ts). Each schematic shows a dashed silhouette and selected interior lines. At 100%, it preserves the master's bow position, beam and origin at one design pixel per CAD unit. When traced master geometry changes, the schematic updates automatically or branch verification fails and names the stale preset.
+
+Fighter Mk.2 keeps its lime dashed silhouette and detail lines, including the visor, above two distinguishable translucent fills: one for gunmetal (`weapon`) and one for Advance (`adv-mk2`). Match the visible mesh regions in the current Core CAD master's paint order: Advance covers gunmetal where they overlap, without the hidden gunmetal tint showing through. Use one flat tint per material, not the flight palette or facet shading. The same stale-preset rule applies to changes in the master's material assignments or paint order that affect the fills. Wasp and Scout remain line-only. The fills are exclusive to the Stage reference and do not affect flight previews or in-game rendering.
+
+An uploaded image retains its aspect ratio, shows at reduced opacity and shares the drawing's view transform, including after a stage resize. Reference zoom changes only the reference.
+
+- A raster sketch is centred on the CAD origin and uses one source pixel per CAD unit at 100%. Generic SVG artwork is also centred on the CAD origin.
+- A [ShipCAD SVG master](../../export/spec.md#file-contract) whose artwork uses original CAD coordinates keeps those coordinates at 100%: the root `viewBox` gives the image's top-left CAD position and its width and height in CAD units. The stage does not centre the export's bounds. This registration does not cover exports whose artwork the [exporter](../../../../../packages/ship-cad/src/lib/svg-master.ts) rebases or rescales.
+
+Choosing a source while Reference is Off sets it to Under. Otherwise a source change keeps its position. The native **Choose image** file input accepts one PNG, JPEG, WebP or SVG. A successful upload becomes the active source and replaces any retained image. Choosing a source while an upload decodes supersedes the pending upload. An unsupported, invalid or unreadable file preserves the current source, previous upload and all settings. Show a short error below the file input and announce it to assistive technology. The next successful upload clears the error.
+
+The editor releases each upload’s object URL exactly once when it discards the upload, replaces the retained image or closes.
 
 ### Constraints
 
-| Rule | Behaviour |
-| --- | --- |
-| Display only | Backdrop settings change neither the model, the active mode, the [Selection](../../selection/spec.md) nor stage hit-testing. Stage input passes through every backdrop layer. |
-| Previews | The [Previews](../../previews/spec.md) ignore all three settings and keep their own Practice sky. |
-| Accepted files | `Choose image` accepts one PNG, JPEG or WebP file. |
-| Choosing | A readable image becomes the reference image and turns `Reference image` on. Choosing again replaces the image. |
-| Rejected file | A file of another type, or one the browser cannot decode, leaves the reference image and every switch as they were. The section shows a short error below `Choose image` and announces it to assistive technology. The next successful choice clears the error. |
-| Placement | A newly chosen image is centred on the CAD origin, keeps its aspect ratio and is sized to fit inside the stage as the stage would show it at 8 CSS px per CAD unit, at the stage's size at that moment and whatever the current [View](../view/spec.md). That size is then fixed in CAD units: the image scales and moves with the grid and the model, so traced outlines stay aligned. Backdrop has no calibration controls. The image shows at reduced opacity, so the grid and the model stay legible over it. |
-| Privacy | The image stays in the browser. ShipCAD sends it to no server and keeps it out of the model and the [SVG master](../../export/spec.md). |
-| Page session | The reference image, its placement and the three switch states last for the page session. A reload returns the backdrop to the new-workspace values, even when [ShipCAD](../../designs/spec.md#constraints) restores a saved model. |
-| Drawing | The stage follows the [render model](../../../game/render/spec.md): it reuses the prepared Practice sky image and the decoded reference image, and the browser scales and blends them. Nothing loops over pixels per frame. |
-| Missing sky | While the Practice sky image is unavailable, the stage surface shows in its place. |
-| Hidden controls | Hiding the backdrop controls keeps every backdrop setting, the reference image and the stage layers as they are. |
-| Keyboard | Every control is reachable and operable from the keyboard with its native keys. Operating one changes neither the mode nor the selection. |
+- Stage settings, the uploaded image and its placement last for the page session. Closing the sheet or switching tools preserves them. Reloading restores the new-workspace settings, including when ShipCAD restores a design.
+- All layers pass stage input through. Operating the keyboard-accessible controls preserves the model, active tool, selection and hit-testing. The [flight previews](../../previews/spec.md) retain their own framing and sky.
+- Uploaded artwork stays in the browser and outside the model and [SVG master](../../export/spec.md). The browser displays SVG uploads as inert images: no scripts run and no external resources load from them. The editor does not import editable geometry or restore a model from SVG metadata. The stage reuses the prepared Practice sky and decoded image, and the browser scales and blends them under the [render model](../../../game/render/spec.md).
 
 ## Scenarios
 
 ```gherkin
-Feature: Backdrop
+Feature: Stage
 
-  Scenario: Open a new workspace
-    Given a new ShipCAD workspace
-    When I open the editor
-    Then Grid is on, Practice sky is off and Reference image is off and disabled
-    And the stage shows the grid and centreline behind the model, without a sky or an image
+  Scenario: Place Grid and Guides independently
+    Given an opaque hull crosses the centreline and Grid and Guides are Under
+    When I set Grid to Over
+    Then grid lines cross the hull and the hull covers the guides
+    When I set Grid to Under and Guides to Over
+    Then the guides cross the hull and the hull covers the grid
+    When I click a selectable node on the centreline with Select Node active
+    Then the node is selected and its selection mark shows above the centreline
 
-  Scenario: Show the sky, the reference image and the grid together
-    Given a reference image is chosen and Grid and Reference image are on
-    When I turn Practice sky on
-    Then all three switches are on and the Practice sky covers the stage
-    And the reference image shows over the sky at reduced opacity
-    And the grid and centreline show over the image
-    And the model with its selection and hover marks shows over the grid
-    And each zoom preview still shows only the ship against its own Practice sky
+  Scenario: Inspect a module that extends beyond its slot
+    Given an opaque module extends past the slot boundary and Guides are Over
+    When I switch Slot on
+    Then the module covers the slot fill and its overhang remains visible
+    And the slot outline crosses the module beneath the guides
+    When I click a selectable node on the outline with Select Node active
+    Then the node is selected and its selection mark shows above the outline
 
-  Scenario: Turn the grid off
-    Given Grid is on and Select Node is active with the nose selected
-    When I focus Grid and press Space
-    Then the grid lines and the centreline disappear from the stage
-    And the model and the nose's selection mark stay where they were
-    And Select Node remains active with the nose selected and the model unchanged
-    When I click another node on the stage
-    Then that node is selected as it would be with the grid showing
+  Scenario: Trace above an opaque hull
+    Given Reference is Off, Grid is Under and Guides is Over
+    When I select Scout and set Reference to Over
+    Then the grid shows behind the hull and the Scout schematic shows across it
+    And the centrelines cross the schematic beneath the interaction marks
 
-  Scenario: Choose a reference image
-    Given no reference image is chosen and Reference image is off and disabled
-    When I choose a PNG with Choose image
-    Then Reference image is enabled and on
-    And the image shows centred on the CAD origin, in its own aspect ratio, beneath the grid, as large as fits the stage's size at 8 CSS px per CAD unit
-    When I resize the browser window
-    Then the image covers the same CAD units as before, centred on the origin, and lines up with the same grid lines
-    When I turn Reference image off
-    Then the image disappears from the stage and Reference image stays enabled
-    When I choose a JPEG with Choose image
-    Then the JPEG replaces the PNG and Reference image is on
+  Scenario: Trace the Fighter Mk.2 material boundary
+    Given Reference is Over an opaque hull
+    When I select Fighter Mk.2 as the source
+    Then the hull remains visible through two distinct tints beneath the lime silhouette and detail lines
+    And where the Core master's Advance mesh covers gunmetal, only the Advance tint shows
+    When I switch the source to Wasp
+    Then the reference shows only the Wasp tracing lines
 
-  Scenario: Reject a file that is not a readable image
-    Given a reference image is showing and Practice sky is on
-    When I choose a text file, or a PNG the browser cannot decode, with Choose image
-    Then the earlier image still shows and every switch keeps its state
-    And a short error appears below Choose image
-    When I choose a readable WebP
-    Then the WebP replaces the earlier image and the error is gone
+  Scenario: Size an uploaded sketch
+    Given Reference is Off and reference zoom is 100%
+    When I choose a readable 200 by 100 pixel PNG
+    Then the image appears Under and spans 200 by 100 CAD units
+    When I set reference zoom to 5%
+    Then the image spans 10 by 5 CAD units about the same origin
+    When I set reference zoom to 400%
+    Then the image spans 800 by 400 CAD units and the drawing retains its scale
 
-  Scenario: Reject a file before any image is chosen
-    Given no reference image is chosen
-    When I choose a file the browser cannot decode with Choose image
-    Then Reference image stays off and disabled and a short error appears
+  Scenario: Trace an exported hull at its original CAD position
+    Given I have a ShipCAD SVG master of the live hull with viewBox `-8 -20 20 30` in original CAD coordinates
+    And Reference is Over at 100%
+    When I choose that SVG
+    Then the reference spans x = -8 to 12 and y = -20 to 10 in CAD units
+    And its hull aligns with the live hull without adding editable geometry
 
-  Scenario: Change the backdrop while a tool's options are shown
-    Given Select Node is active with two nodes selected and Z height showing their height
-    When I turn Practice sky on
-    Then the sky appears behind the grid
-    And the same two nodes are selected and Z height shows the same value
-    When I choose Select Surface on the rail
-    Then Practice sky stays on
+  Scenario: Centre generic SVG artwork
+    Given Reference is Off and reference zoom is 100%
+    When I choose a readable generic SVG with a 2:1 image aspect ratio
+    Then the image appears Under with its bounds centred on the CAD origin and its 2:1 aspect ratio intact
 
-  Scenario: Hide and show backdrop controls
-    Given Grid is off, Practice sky is on and a reference image is showing
-    When I hide the backdrop controls
-    Then the stage still shows the sky and the image without the grid
-    When I show the controls again
-    Then Grid is off, Practice sky is on and Reference image is on
+  Scenario: Return to a sketch after choosing Scout during a replacement upload
+    Given my uploaded sketch is Over at 200% and another image is decoding
+    When I choose Scout and the pending image finishes decoding
+    Then Scout stays active
+    When I select Uploaded image
+    Then the earlier sketch appears Over at 200% without reopening the file picker
 
-  Scenario: Reload with a saved model draft
-    Given the model has autosaved, Grid is off, Practice sky is on and a reference image is showing
-    When I reload ShipCAD
-    Then Grid is on, Practice sky is off and Reference image is off and disabled
-    And the stage shows no reference image
+  Scenario Outline: Reject an invalid or unreadable replacement
+    Given an uploaded image is Over and Practice sky is on
+    When I choose <replacement>
+    Then the earlier image stays Over, the sky stays on and Choose image reports an error
+
+    Examples:
+      | replacement                          |
+      | a PNG that the browser cannot decode |
+      | a malformed SVG                      |
 ```

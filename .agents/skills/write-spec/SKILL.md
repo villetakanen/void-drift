@@ -2,8 +2,8 @@
 name: write-spec
 description: Create or amend a living feature spec, resolve questions about expected behaviour, or propose how to organise a repository’s specs.
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-11-30T18:53:15Z"
+  by: openai-codex/gpt-6.1-terra
+  at: "2026-12-14T07:59:57Z"
 verified: []
 ---
 
@@ -28,7 +28,9 @@ Use the feature name as the title. Take the required headings, their order and t
 - State the agreed behaviour. In a Blueprint, state general rules directly. Use `### Architecture` to explain responsibilities or interfaces and `### Constraints` for limits or rules that hold across cases. Either is optional. Link to a source file or schema when it answers a reader’s question.
 - Give each scenario a name, a starting condition, an action or event and an observable outcome. When the template uses fenced Gherkin, keep the scenarios in one block and repeat the spec title after `Feature:`. Keep boundary examples that show what happens at or beyond a limit.
 
-Use the brief, governing spec and explicit decisions to establish expected behaviour. Put undecided outcomes in the handover. Carry a regression guardrail forward as a general rule or as the outcome of a particular action. For example, keeping a details panel open after switching projects belongs in the switching scenario. Preserve distinct promises from older checklists. Keep acceptance criteria, checkboxes, task lists and test instructions out of specs.
+Before adding or strengthening a rule, identify its owning feature and ground it in the brief, a governing spec or an explicit decision. Current behaviour alone does not establish intent. Give each durable guarantee one canonical home in its owning feature spec. Link to authoritative configuration or definitions when readers need them. Keep incidental implementation choices and work-item details in their respective sources. Leave undecided new rules unwritten or retain existing wording, and present a concrete case for a human decision in the handover.
+
+Carry a regression guardrail forward as a general rule or as the outcome of a particular action. For example, keeping a details panel open after switching projects belongs in the switching scenario. Preserve distinct promises from older checklists. Keep acceptance criteria, checkboxes, task lists and test instructions out of specs.
 
 Choose the form that makes meaning and gaps easiest for humans and agents to inspect with the least repetition. Prefer short prose for rationale, tables for comparisons and mappings, Mermaid for relationships and flows, Gherkin for behaviour under conditions, and links for authoritative definitions. Use sentences or lists when sufficient; no spec needs every format. Each representation must contribute distinct information. Keep a general rule when examples alone cannot establish its scope. Read [writing examples](references/writing.md) when choosing forms or developing a rationale.
 

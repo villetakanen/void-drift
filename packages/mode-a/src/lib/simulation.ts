@@ -25,7 +25,11 @@ import {
 import { ahkAllowsLaunch } from "./ahk-objective";
 import { planAhk } from "./ahk-pilot";
 import { type FissionIgnitionEvent, solarCharge } from "./build-flight";
-import { buildCollisionRadius, buildPlumeEmitters } from "./build-renderer";
+import {
+  buildCollisionRadius,
+  buildMounts,
+  buildPlumeEmitters,
+} from "./build-renderer";
 import { SHIP_PROFILE_BY_ID } from "./config";
 import { DroneFlight } from "./drone-flight";
 import { type FissionContact, FissionFlight } from "./fission-contact";
@@ -98,6 +102,7 @@ import {
   AHK_LOADOUT,
   buildStats,
   defaultLoadout,
+  type FlightLoadout,
   type FlightParts,
   isScoredEligible,
   PARTS,
@@ -331,6 +336,20 @@ export class Simulation {
     return this.tickIgnitions;
   }
   private readonly buildEmitters;
+  private readonly engineMountCache = new WeakMap<
+    FlightLoadout,
+    ReturnType<typeof buildMounts>
+  >();
+  private engineMounts(loadout: FlightLoadout) {
+    let mounts = this.engineMountCache.get(loadout);
+    if (!mounts) {
+      mounts = buildMounts(loadout).filter(
+        (mount) => mount.part && PARTS[mount.part].category === "E",
+      );
+      this.engineMountCache.set(loadout, mounts);
+    }
+    return mounts;
+  }
   private readonly engineTimers: Record<string, number> = {};
   ticks = 0;
   wraps = 0;
@@ -1315,12 +1334,13 @@ export class Simulation {
         continue;
       }
       const outputs = [
-        pirate.engineOutput.left,
-        pirate.engineOutput.right,
-        ...pirate.engineOutput.aft.filter((_, index) => {
-          const id = pirate.loadout.aft[index];
-          return !!id && PARTS[id].category === "E";
-        }),
+        ...this.engineMounts(pirate.loadout).map((mount) =>
+          mount.group === "aft"
+            ? pirate.engineOutput.aft[mount.index]
+            : mount.index === 0
+              ? pirate.engineOutput.left
+              : pirate.engineOutput.right,
+        ),
         ...pirate.engineOutput.stabilizers,
       ];
       for (const [index, emitter] of pirate.emitters.entries())
@@ -1338,36 +1358,21 @@ export class Simulation {
       this.plume.clear();
     }
     if (this.settings.loadout) {
-      const outputs =
-        this.settings.loadout.chassis === "wasp"
-          ? [this.engineOutput.left, ...this.engineOutput.stabilizers]
-          : [
-              this.engineOutput.left,
-              this.engineOutput.right,
-              ...this.engineOutput.aft.filter((_, index) => {
-                const id = this.settings.loadout?.aft[index];
-                return !!id && PARTS[id].category === "E";
-              }),
-              ...this.engineOutput.stabilizers,
-            ];
-      const loadout = this.settings.loadout;
-      const engines = [
-        { key: "left", part: loadout.side },
-        ...(loadout.chassis === "wasp"
-          ? []
-          : [
-              { key: "right", part: loadout.side },
-              ...loadout.aft.flatMap((part, index) =>
-                part && PARTS[part].category === "E"
-                  ? [{ key: `aft-${index}`, part }]
-                  : [],
-              ),
-            ]),
+      const engines = this.engineMounts(this.settings.loadout);
+      const outputs = [
+        ...engines.map((mount) =>
+          mount.group === "aft"
+            ? this.engineOutput.aft[mount.index]
+            : mount.index === 0
+              ? this.engineOutput.left
+              : this.engineOutput.right,
+        ),
+        ...this.engineOutput.stabilizers,
       ];
       for (const [index, emitter] of this.buildEmitters.entries()) {
         emitter.output = outputs[index];
         const engine = engines[index];
-        const part = engine && this.parts[engine.part];
+        const part = engine?.part && this.parts[engine.part];
         const held = engine ? (this.engineTimers[engine.key] ?? 0) : 0;
         const delayed = part?.response === "delayed" && part.chargeSeconds > 0;
         emitter.charge =

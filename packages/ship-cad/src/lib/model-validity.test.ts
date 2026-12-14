@@ -187,6 +187,7 @@ describe("validateModel", () => {
     const other = seedModel(14, "other");
     expect(
       issues({
+        ...seed,
         parts: [...seed.parts, ...other.parts],
         nodes: [...seed.nodes, ...other.nodes],
         faces: [...seed.faces, ...other.faces],
@@ -248,6 +249,7 @@ describe("validateModel", () => {
     ]);
     const other = seedModel(14, "other");
     const foreign: Model = {
+      ...seed,
       parts: [...seed.parts, ...other.parts],
       nodes: [...seed.nodes, ...other.nodes],
       faces: [

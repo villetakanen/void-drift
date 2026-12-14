@@ -3,6 +3,7 @@ import {
   COLOR,
   FIGHTER_MK1_DRAWING,
   FIGHTER_MK2_DRAWING,
+  LHI_BUG_DRAWING,
 } from "@void-drift/core";
 import { loadCanvasFonts } from "@void-drift/design-system/canvas/load-fonts";
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
@@ -15,6 +16,7 @@ import {
   buildStats,
   CHASSIS,
   CRUISER,
+  defaultLoadout,
   drawBuild,
   EngineIdSchema,
   encodeBuildLink,
@@ -24,6 +26,7 @@ import {
   PARTS,
   type PartId,
   PLAYER_ROSTER,
+  type PlayEnvironment,
   SCOUT,
   SHIP_IDENTITY,
   type ShipProfileId,
@@ -46,7 +49,9 @@ import {
 } from "../lib/stores/ship-setup";
 import FlightDeck from "./FlightDeck.svelte";
 import PartCard from "./hangar/PartCard.svelte";
+import PlayEntry from "./PlayEntry.svelte";
 import PlaygroundStatus from "./PlaygroundStatus.svelte";
+import PlayInterruption from "./PlayInterruption.svelte";
 
 // Explicit Astro hydration attributes avoid the empty-props integration mismatch.
 let _props: { "client:only"?: string } = $props();
@@ -66,7 +71,7 @@ const shipTabs = $derived(
     id,
     label: SHIP_IDENTITY[id].shortName,
     facts: [
-      `${(id === "wasp" ? 1 : 2) + CHASSIS[id].hull + CHASSIS[id].aft} slots`,
+      `${buildMounts(defaultLoadout(id)).length} slots`,
       `${CHASSIS[id].mass} mass`,
     ],
     unavailable:
@@ -86,6 +91,15 @@ const ignitionCosts = $derived(
   }),
 );
 const mounts = $derived(buildMounts(build));
+const centrelineDrive = $derived(CHASSIS[chosen].commands?.engine === "both");
+const physicalEngineCount = $derived(
+  mounts.filter((item) => item.group === "side" && item.type === "engine")
+    .length,
+);
+const linkableAftCount = $derived(
+  mounts.filter((item) => item.group === "aft" && slotAccepts(item.type, "E"))
+    .length,
+);
 let previewWidth = $state(600);
 let previewHeight = $state(540);
 let titleHeight = $state(48);
@@ -95,13 +109,15 @@ const framing = $derived.by(() => {
       ? FIGHTER_MK1_DRAWING.hull
       : chosen === "fighter-mk2"
         ? FIGHTER_MK2_DRAWING.facets.flatMap((f) => f.points)
-        : (chosen === "fiddler"
-            ? FIDDLER.facets
-            : chosen === "wasp"
-              ? WASP.facets
-              : chosen === "scout"
-                ? SCOUT.facets
-                : CRUISER.facets
+        : (chosen === "bug"
+            ? LHI_BUG_DRAWING.facets
+            : chosen === "fiddler"
+              ? FIDDLER.facets
+              : chosen === "wasp"
+                ? WASP.facets
+                : chosen === "scout"
+                  ? SCOUT.facets
+                  : CRUISER.facets
           ).flatMap((f) => f.points);
   const points: number[][] = hull.map((p) => [p[0], p[1]]);
   for (const m of mounts) {
@@ -223,21 +239,17 @@ function choose(id: ShipProfileId) {
   setActiveChassis(id);
   selected = "left";
 }
-function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
-  if (!canLaunch) return;
+function launch(
+  mode: "test" | "derelicts" | "gauntlet" | "survival",
+  environment: PlayEnvironment,
+) {
+  if (document.hidden || !canLaunch || !environment.refresh()) return;
   flying = mode;
 }
 </script>
 
-{#if flying}
-  <FlightDeck
-    loadout={build}
-    launchSource="hangar"
-    mode={flying === "test" ? "practice" : flying}
-    onReturn={() => (flying = null)}
-  />
-{:else}
-  <main class="builder">
+{#snippet workbench(environment: PlayEnvironment)}
+  <main class="builder" data-stage>
     <div class="header-host">
       <PageHeader
         title="Hangar"
@@ -367,33 +379,35 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
                 <p class="assembly-note">
                   {chosen === "fiddler"
                     ? "Four engines in two required matching pairs. Five independent weapon/support fittings. Four turning stabilizers are forced on."
-                    : chosen === "wasp"
-                      ? "One rear center engine (fires on A+D) and two independent under-wing equipment slots. Four turning stabilizers are forced on."
+                    : centrelineDrive
+                      ? `${physicalEngineCount} center engine${physicalEngineCount === 1 ? "" : "s"} (fires on A+D). Other fittings are independent. Four turning stabilizers are forced on.`
                       : "Side engines are a mirrored pair. Hull and aft fittings are independent."}
                   <br>Every installed part adds mass. Weapons are static
                   fittings in this alpha.
                 </p>
               </section>
-              <section
-                class="ship-systems cut-surface"
-                aria-label="Linked engines"
-              >
-                <label class="system-setting" for="hangar-linked-engines">
-                  <span>Linked engines</span>
-                  <Switch
-                    id="hangar-linked-engines"
-                    bind:checked={
-                      () => build.linkedEngines ?? false,
-                      (value) => saveFitting(LoadoutSchema.parse({ ...build, linkedEngines: value }))
-                    }
-                  />
-                </label>
-                <p class="assembly-note">
-                  {chosen === "fiddler"
-                    ? "Turning or braking spin also fires the two main engines on the corresponding side. This adds forward thrust, without changing the turn. When off, mains require both controls."
-                    : "Left or right input also fires all fitted aft engines. When off, aft engines require both inputs."}
-                </p>
-              </section>
+              {#if !centrelineDrive && linkableAftCount > 0}
+                <section
+                  class="ship-systems cut-surface"
+                  aria-label="Linked engines"
+                >
+                  <label class="system-setting" for="hangar-linked-engines">
+                    <span>Linked engines</span>
+                    <Switch
+                      id="hangar-linked-engines"
+                      bind:checked={
+                        () => build.linkedEngines ?? false,
+                        (value) => saveFitting(LoadoutSchema.parse({ ...build, linkedEngines: value }))
+                      }
+                    />
+                  </label>
+                  <p class="assembly-note">
+                    {chosen === "fiddler"
+                      ? "Turning or braking spin also fires the two main engines on the corresponding side. This adds forward thrust, without changing the turn. When off, mains require both controls."
+                      : "Left or right input also fires all fitted aft engines. When off, aft engines require both inputs."}
+                  </p>
+                </section>
+              {/if}
             </div>
             <section class="parts cut-surface" aria-label="Compatible parts">
               <p class="eyebrow">SELECTED MOUNT</p>
@@ -435,6 +449,12 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
                     + {stats.installedEngineContribution} u/s
                   </dd>
                 </div>
+                {#each stats.engineBreakdown as engine (engine.id)}
+                  <div>
+                    <dt>{PARTS[engine.id].name} ({engine.count} fitted)</dt>
+                    <dd>+{engine.contribution} u/s</dd>
+                  </div>
+                {/each}
                 <div>
                   <dt>Total mass</dt>
                   <dd>{stats.mass}</dd>
@@ -493,12 +513,15 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
                     </dd>
                   </div>
                 {/if}
-                <div>
-                  <dt>Side mount angle / arm</dt>
-                  <dd>
-                    {CHASSIS[chosen].angle.toFixed(1)}° / {CHASSIS[chosen].arm}
-                  </dd>
-                </div>
+                {#if !centrelineDrive}
+                  <div>
+                    <dt>Side mount angle / arm</dt>
+                    <dd>
+                      {CHASSIS[chosen].angle.toFixed(1)}° /
+                      {CHASSIS[chosen].arm}
+                    </dd>
+                  </div>
+                {/if}
               </dl>
               <p class="footnote">
                 ¹ Energy/s, near → far, G-class sun.<br>² Full batteries, no
@@ -517,7 +540,9 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
                 acceleration and turning.
                 {chosen === "fiddler"
                   ? "Stabilizers provide turning; linked mains add forward speed only."
-                  : "The side mounts turn left-engine input clockwise and right-engine input counterclockwise."}
+                  : centrelineDrive
+                    ? "Stabilizers provide turning; the main engine fires with both controls."
+                    : "The side mounts turn left-engine input clockwise and right-engine input counterclockwise."}
               </p>
             </aside>
           </div>
@@ -544,7 +569,7 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
             aria-describedby={!canLaunch
               ? "hangar-playground-status"
               : undefined}
-            onclick={() => launch("test")}
+            onclick={() => launch("test", environment)}
           >
             Practice
           </button>
@@ -555,7 +580,7 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
             aria-describedby={!canLaunch
               ? "hangar-playground-status"
               : undefined}
-            onclick={() => launch("derelicts")}
+            onclick={() => launch("derelicts", environment)}
           >
             Derelicts
           </button>
@@ -566,7 +591,7 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
             aria-describedby={!canLaunch
               ? "hangar-playground-status"
               : undefined}
-            onclick={() => launch("gauntlet")}
+            onclick={() => launch("gauntlet", environment)}
           >
             Gauntlet
           </button>
@@ -577,7 +602,7 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
             aria-describedby={!canLaunch
               ? "hangar-playground-status"
               : undefined}
-            onclick={() => launch("survival")}
+            onclick={() => launch("survival", environment)}
           >
             Survival
           </button>
@@ -593,8 +618,36 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
       </p>
     </div>
   </main>
-{/if}
+{/snippet}
+
+<PlayEntry>
+  {#snippet children(environment)}
+    {#if flying}
+      <FlightDeck
+        {environment}
+        loadout={build}
+        launchSource="hangar"
+        mode={flying === "test" ? "practice" : flying}
+        onReturn={() => (flying = null)}
+      />
+    {:else}
+      <div class="workbench-host">
+        {@render workbench(environment)}
+        {#if !environment.current.suitable}
+          <PlayInterruption
+            guidance={environment.current.guidance}
+            paused={false}
+          />
+        {/if}
+      </div>
+    {/if}
+  {/snippet}
+</PlayEntry>
 <style>
+.workbench-host {
+  position: relative;
+  height: 100dvh;
+}
 .builder {
   padding: 24px 36px;
   height: 100dvh;

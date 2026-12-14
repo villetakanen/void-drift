@@ -14,8 +14,8 @@ import {
   fittedParts,
   ION_REFERENCE_MASS,
   PARTS,
+  PLAYER_ROSTER,
   SHIP_IDENTITY,
-  SHIP_PROFILES,
   STEP,
   SUBSTEP_COUNT,
   SUBSTEP_DT,
@@ -204,7 +204,7 @@ function measureDrone(): MovementComparisonRow {
 }
 
 export const movementComparisonRows: readonly MovementComparisonRow[] = [
-  ...SHIP_PROFILES.map(({ id }) => measure(defaultLoadout(id))),
+  ...PLAYER_ROSTER.ids.map((id) => measure(defaultLoadout(id))),
   measure(AHK_LOADOUT),
   measureDrone(),
   {

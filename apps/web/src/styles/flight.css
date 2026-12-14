@@ -170,6 +170,9 @@
 	   including the letterbox around the canvas. */
   background: var(--color-void);
 }
+.flight-page .dialog-layer {
+  align-items: safe center;
+}
 .flight-card {
   box-sizing: border-box;
   width: min(100%, var(--flight-card-width));
@@ -280,9 +283,6 @@
   .flight-card {
     padding: var(--spacing-sm);
     gap: var(--spacing-sm);
-  }
-  .flight-card p:not(.eyebrow, .tag, .unranked) {
-    display: none;
   }
 }
 @media (max-width: 700px) {

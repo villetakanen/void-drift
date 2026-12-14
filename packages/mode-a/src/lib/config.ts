@@ -15,6 +15,11 @@ export const SHIP_IDENTITY: Record<ShipProfileId, ShipIdentity> =
       trait:
         "One rear Light ion + 4 turning stabilizers. Standard energy capacity.",
     },
+    bug: {
+      shortName: "Bug",
+      longName: "LHI Bug",
+      trait: "One engine and a middle equipment mount. Flight trial.",
+    },
     scout: {
       shortName: "Scout",
       longName: "Daehan Scout No.7",
@@ -98,6 +103,15 @@ const RAW_SHIP_PROFILES = [
     zoomDefault: 0.92,
     tint: "#83C7D0",
   },
+  {
+    id: "bug",
+    thrustMultiplier: 1,
+    turnMultiplier: 1,
+    hullMultiplier: 1,
+    powerDrainMultiplier: 1,
+    zoomDefault: 1.15,
+    tint: "#83C7D0",
+  },
 ] as const;
 
 export const SHIP_PROFILES = ShipProfilesSchema.parse(RAW_SHIP_PROFILES);
@@ -109,6 +123,7 @@ export const SHIP_PROFILE_BY_ID: Record<ShipProfileId, ShipProfile> = {
   "fighter-mk2": SHIP_PROFILES[3],
   corvette: SHIP_PROFILES[4],
   fiddler: SHIP_PROFILES[5],
+  bug: SHIP_PROFILES[6],
 };
 
 export const DEFAULT_SHIP_PROFILE_ID: ShipProfileId = "fighter";

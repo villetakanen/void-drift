@@ -199,6 +199,7 @@ export function previewSplitEdge(
       });
     }
     const panels = model.panels.map((panel) => ({
+      ...panel,
       faces: panel.faces.flatMap(
         (face) => replacements.get(face)?.map((f) => f.id) ?? [face],
       ),

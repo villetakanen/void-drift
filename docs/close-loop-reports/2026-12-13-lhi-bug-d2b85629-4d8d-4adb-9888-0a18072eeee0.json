@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "run_id": "d2b85629-4d8d-4adb-9888-0a18072eeee0",
+  "recorded_at": "2026-12-13T13:39:15+00:00",
+  "loop": "LHI Bug design study, editorial review and archival capture",
+  "worked": [
+    "Comparing the colour trial with the Wasp exposed two missing cockpit panel edges in the tracing.",
+    "Replaying the original motion settings and changing only the rear angle isolated the small drift.",
+    "The shared flight scene isolated the recurring Fission exhaust fault. The shared Hangar chooser made the effect of a sixth tab measurable.",
+    "Reviewing the study chapter by chapter recovered the original design question and separated design decisions from implementation assumptions."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I treated the handoff’s Service Ion example as a ship identity and first-load rule.",
+      "effect": "We spent several exchanges undoing invented design decisions before settling the identity.",
+      "interpretation": "I gave the handoff more weight than the designer’s intent and the existing fitting convention."
+    },
+    {
+      "area": "project",
+      "observation": "The design-study skill instructs authors to leave the process off the page.",
+      "effect": "The initial record obscured how comparisons changed the design. We rewrote it as a diary.",
+      "interpretation": "I read the instruction more broadly than intended. Conversational filler and design reasoning need separate treatment."
+    },
+    {
+      "area": "context",
+      "observation": "I initially proposed a manual flight panel when a shared flight comparison instrument existed.",
+      "effect": "The designer stopped the work and we replaced the panel.",
+      "interpretation": "I had not checked the supported comparison workflow early enough."
+    }
+  ]
+}
