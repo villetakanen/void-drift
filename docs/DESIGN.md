@@ -36,6 +36,8 @@ should reward the player with satisfying movement and expressive light. An
 ordinary manoeuvre can be a small graphic performance. Give motion weight,
 rhythm and a visible trace while keeping the ship and the situation readable.
 
+**Void Drift requires sufficient screen estate because flying should be enjoyable, not merely technically possible.** Visitors without that space should still feel welcome, understand how to experience the game as intended, and have an opportunity to discover its world.
+
 **Ships are characters and choices.** A player should recognise a ship and feel
 something about it before flying it. Silhouette, stance and machinery carry
 that character; handling and capabilities make the choice consequential. A

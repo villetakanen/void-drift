@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-24T08:39:11+02:00"
+  at: "2026-12-14T07:01:47Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T14:05:34Z"
+    at: "2026-12-14T07:31:49Z"
 ---
 
 # Ranked result
@@ -67,15 +67,21 @@ the authority for the best; browser-local initials are a convenience only.
   reply was lost. Otherwise, report the equal or higher best as standing.
   Show “Score upload failed.” when the upload is known not to have written
   and “Score upload not confirmed.” when the write is uncertain, including on
-  timeout. Retain the entered initials and allow retry. Status messages do not
-  include technical diagnostics.
-- A successful save of this run opens the existing Top Scores page. That page
-  owns loading and displaying the board, including its failure and retry state;
-  saving a personal best does not guarantee a place in its top 30.
-- Lookup and save progress never block Retry or the launch-source action.
-  An asynchronous result affects the interface or navigates only while its
-  completed run is still current. Status changes are announced without taking
-  focus away from the player's current control.
+  timeout. Retain the entered initials and allow another Save Score attempt
+  for the same result. Status messages do not include technical diagnostics.
+- A confirmed new save opens Top Scores (`/leaderboard`) while this result is
+  current, even without suitable flight space. Top Scores owns board loading,
+  display and retry; saving a personal best does not guarantee a place in its
+  top 30.
+- Under [Game Screen coverage](../../game-screen/spec.md), a change in flight
+  suitability leaves this result current and preserves entered initials, the
+  best lookup and submission state. It neither restarts these operations nor
+  disables score entry, Check Again or a submission retry that is otherwise
+  available. Flight Retry is a separate action governed by [Game over](../spec.md).
+- Lookup and save progress never block an otherwise permitted flight Retry or
+  the launch-source action. An asynchronous result affects the interface or
+  navigates only while its completed run is still current. Status changes are
+  announced without taking focus away from the player's current control.
 
 ## Contract
 
@@ -149,7 +155,7 @@ Scenario: Focus waits for the check
   Then focus is on the dialog's default control
 
 Scenario: Focus I placed stays
-  Given a ranked run whose best check is pending
+  Given a ranked run whose best check is pending and the flight space is suitable
   When I move focus to Retry and the check then resolves
   Then focus is still on Retry
 
@@ -211,8 +217,9 @@ Scenario Outline: A matching best is already stored
 Scenario Outline: A save is rejected or unconfirmed
   Given I have entered valid initials on a qualifying result
   When <result>
-  Then the status shows "<message>" and keeps my initials for retry
-  And retry resolves the stored score without lowering it or falsely reporting a save
+  Then the status shows "<message>" and keeps my initials
+  When I choose Save Score again, even if the flight space is unsuitable
+  Then that attempt resolves the stored score without lowering it or falsely reporting a save
   Examples:
     | result                     | message                     |
     | the upload is rejected     | Score upload failed.        |
@@ -220,7 +227,7 @@ Scenario Outline: A save is rejected or unconfirmed
 
 Scenario: Leave during an operation
   Given a best check or save is pending on a completed run
-  When I choose Retry or the launch-source action
+  When I choose flight Retry in suitable space or use the launch-source action
   Then I can leave without waiting
   And a later completion does not change the new screen or navigate to Top Scores
 
