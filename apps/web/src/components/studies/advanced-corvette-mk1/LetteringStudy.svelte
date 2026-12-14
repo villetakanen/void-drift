@@ -38,12 +38,13 @@ const initial = (): Record<Side, Label> => ({
     uppercase: true,
   },
 });
-let labels = $state(initial());
+const defaults = initial();
+let labels = $state(defaults);
 let selected = $state<Side>("port");
 let guides = $state(false);
 let fitted = $state(false);
 let zoom = $state(false);
-let anchor = $state({ x: labels.port.x, y: labels.port.y });
+let anchor = $state({ x: defaults.port.x, y: defaults.port.y });
 let size = $state({ width: 0, height: 0, dpr: 1 });
 let canvas: HTMLCanvasElement;
 let drag: { id: number; dx: number; dy: number } | null = null;
