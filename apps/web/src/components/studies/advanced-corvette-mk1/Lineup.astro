@@ -1,0 +1,43 @@
+<figure class="lineup">
+  <img
+    src="/studies/advanced-corvette-mk1/01-lineup.svg"
+    alt="Bow-up bare hulls: the Advanced Corvette draft, Fighter Mk.2, Fighter Mk.1 and Mark II Escort Frigate."
+    width="320"
+    height="115"
+  >
+  <div class="labels" aria-hidden="true">
+    <span>Advanced Corvette Mk.1<br>ShipCAD draft</span>
+    <span>Fighter Mk.2</span>
+    <span>Fighter Mk.1</span>
+    <span>Cruiser<br>Mark II Escort Frigate</span>
+  </div>
+  <figcaption>
+    Bow-aligned bare hulls. One ShipCAD unit is treated as one game hull unit;
+    the Mk.2 uses its game-scaled artwork. The draft's intended in-game scale
+    and pivot are not established. The Fighter Mk.1 cockpit is shown in its
+    underlying black geometry rather than its game glass material; fittings are
+    omitted.
+  </figcaption>
+</figure>
+
+<style>
+.lineup {
+  margin: var(--spacing-lg) 0;
+  max-width: 64rem;
+}
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--flight-border);
+}
+.labels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-xs);
+  margin-block: var(--spacing-xs) var(--spacing-md);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+</style>

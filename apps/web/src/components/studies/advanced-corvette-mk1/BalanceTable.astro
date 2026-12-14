@@ -1,0 +1,249 @@
+---
+import {
+  buildMounts,
+  defaultLoadout,
+  PARTS,
+  slotAccepts,
+} from "@void-drift/mode-a";
+import {
+  movementBurnTimes,
+  movementComparisonRows,
+} from "../../../lib/movement-comparison";
+
+import { CORVETTE_BASE_SPEED, corvetteIonReference } from "./balance";
+import { CORVETTE_DEFAULT } from "./propulsion";
+
+const ids = ["bug", "wasp", "scout", "fighter-mk2"] as const;
+const rows = ids.map((id) => {
+  const row = movementComparisonRows.find((entry) => entry.id === id);
+  if (!row) throw new Error(`Missing movement comparison row: ${id}`);
+  const mounts = buildMounts(defaultLoadout(id));
+  const engines = mounts.filter((mount) => slotAccepts(mount.type, "E")).length;
+  return { ...row, slots: mounts.length, engines };
+});
+const study = {
+  id: "x-d",
+  name: "X-D study",
+  slots: 10,
+  mass: CORVETTE_DEFAULT.bareMass,
+  baseSpeed: CORVETTE_BASE_SPEED,
+  turn: 180,
+  engines: 6,
+  ...corvetteIonReference(),
+  boundary: "—",
+};
+const reading = (value: number | string) =>
+  typeof value === "number" ? Number(value.toFixed(1)).toString() : value;
+---
+
+<figure class="balance">
+  <table>
+    <caption>
+      Movement and maximum engine ceilings
+    </caption>
+    <colgroup>
+      <col class="ship-col">
+      <col span="5">
+      <col span="2">
+      <col span="5">
+      <col class="warp-col">
+    </colgroup>
+    <thead>
+      <tr>
+        <th scope="col" rowspan="2">Ship</th>
+        <th scope="col" rowspan="2">Slots</th>
+        <th scope="col" rowspan="2">Bare mass<br><span>units</span></th>
+        <th scope="col" rowspan="2">Base<br><span>u/s</span></th>
+        <th scope="col" rowspan="2">Turn<br><span>°/s</span></th>
+        <th scope="col" rowspan="2">Max<br>engines</th>
+        <th scope="colgroup" colspan="2">Max ceiling <span>u/s</span></th>
+        <th scope="colgroup" colspan="5">IonC reference</th>
+        <th scope="col" rowspan="2">Warp</th>
+      </tr>
+      <tr>
+        <th scope="col">Light ion</th>
+        <th scope="col">Fission</th>
+        <th scope="col">Acc.<br><span>u/s²</span></th>
+        {movementBurnTimes.map((time) => (
+          <th scope="col">
+            {time} s<br>
+            <span>u/s</span>
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {[...rows, study].map((row) => (
+        <tr>
+          <th scope="row">
+            <div class="ship">
+              <span aria-hidden="true">
+                <canvas
+                  width="120"
+                  height="88"
+                  data-balance-body={row.id}
+                ></canvas>
+              </span>
+              <span>
+                {row.id === "fighter-mk2" ? "Fighter Mk.2" : row.name}
+              </span>
+            </div>
+          </th>
+          <td>{row.slots}</td>
+          <td>{reading(row.mass)}</td>
+          <td>{reading(row.baseSpeed)}</td>
+          <td>{reading(row.turn)}</td>
+          <td>{row.engines}</td>
+          <td>
+            {reading(
+              Number(row.baseSpeed) + row.engines * PARTS.ion.speedContribution,
+            )}
+          </td>
+          <td>
+            {reading(
+              Number(row.baseSpeed) +
+                row.engines * PARTS.fusion.speedContribution,
+            )}
+          </td>
+          <td>{reading(row.initialAcceleration)}</td>
+          {typeof row.burnSpeeds === "string" ? (
+            <td colspan="4">{row.burnSpeeds}</td>
+          ) : (
+            row.burnSpeeds.map((speed) => <td>{reading(speed)}</td>)
+          )}
+          <td>{row.boundary}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <figcaption>
+    IonC: one centered Light ion burning continuously from rest; Scout, Fighter
+    Mk.2 and X-D are synthetic single-nozzle references. Ceilings fit the named
+    engine in every engine-capable slot. X-D has provisional mass, speed and
+    turn; its six engines include two universal slots. Bug is a preview.
+  </figcaption>
+</figure>
+
+<script>
+import {
+  defaultLoadout,
+  drawBuild,
+  ShipProfileIdSchema,
+} from "@void-drift/mode-a";
+import { drawHull } from "./corvette-art";
+
+// Draw once and fit the painted bounds, as in the movement comparison.
+for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
+  "canvas[data-balance-body]",
+)) {
+  const scratch = document.createElement("canvas");
+  scratch.width = scratch.height = 1024;
+  const ctx = scratch.getContext("2d", { willReadFrequently: true });
+  const target = canvas.getContext("2d");
+  if (!ctx || !target) continue;
+  ctx.translate(512, 512);
+  ctx.scale(3, 3);
+  if (canvas.dataset.balanceBody === "x-d") {
+    ctx.rotate(-Math.PI / 2);
+    drawHull(ctx);
+  } else {
+    const id = ShipProfileIdSchema.safeParse(canvas.dataset.balanceBody);
+    if (!id.success) continue;
+    drawBuild(
+      ctx,
+      defaultLoadout(id.data),
+      0,
+      0,
+      -Math.PI / 2,
+      1,
+      "",
+      undefined,
+      [],
+    );
+  }
+  const pixels = ctx.getImageData(0, 0, 1024, 1024).data;
+  let left = 1024,
+    top = 1024,
+    right = -1,
+    bottom = -1;
+  for (let y = 0; y < 1024; y++)
+    for (let x = 0; x < 1024; x++) {
+      if (!pixels[(y * 1024 + x) * 4 + 3]) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  if (right < left || bottom < top) continue;
+  const width = right - left + 1,
+    height = bottom - top + 1;
+  const scale = Math.min(110 / width, 80 / height);
+  target.drawImage(
+    scratch,
+    left,
+    top,
+    width,
+    height,
+    (120 - width * scale) / 2,
+    (88 - height * scale) / 2,
+    width * scale,
+    height * scale,
+  );
+}
+</script>
+
+<style>
+.balance {
+  margin: var(--spacing-lg) 0;
+  width: 100%;
+}
+table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+.ship-col {
+  width: 17%;
+}
+.warp-col {
+  width: 5%;
+}
+caption {
+  text-align: left;
+  font-weight: bold;
+  margin-bottom: var(--spacing-sm);
+}
+th,
+td {
+  padding: 0.4rem 0.15rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: center;
+  vertical-align: middle;
+}
+thead th {
+  vertical-align: bottom;
+}
+thead span {
+  color: var(--color-text-muted);
+  font-weight: normal;
+}
+.ship {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.2rem;
+}
+canvas {
+  display: block;
+  width: 60px;
+  height: 44px;
+  flex: none;
+}
+figcaption {
+  margin-top: var(--spacing-sm);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+</style>

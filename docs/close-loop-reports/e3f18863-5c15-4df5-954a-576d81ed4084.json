@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "e3f18863-5c15-4df5-954a-576d81ed4084",
+  "recorded_at": "2026-12-14T10:53:16Z",
+  "loop": "Assess, integrate, tag, publish and verify Void Drift 0.8.2, then review the missed Credits update.",
+  "worked": [
+    "Integrated the feature history with remote main without losing the 0.8.1 score fixes. The delegated cross-version check found no ranked flight or scoring divergence in its 24 scripted runs.",
+    "Observed all eight full verification checks pass. Confirmed the production bundle matched the verified source fingerprint, published that checked bundle, and confirmed the pushed tag and deployed main commit matched.",
+    "Observed the live screen-size helper interrupt and resume the same flight, the Lab load, and anonymous sign-in and leaderboard reads succeed without submitting a score."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "The shared checkout held an uncommitted Credits rewrite. I noticed it, proposed leaving it out, and cut the release worktree from committed refs instead of first committing the shared checkout. The user later clarified Credits was one of two player-facing deliverables, alongside the screen-size helper.",
+      "effect": "0.8.2 went live without the rewritten Credits. The user reported that another agent had to hotfix it; I did not verify the hotfix outcome.",
+      "interpretation": "I treated the dirty checkout as a reason to exclude work rather than a reason to commit first. I read the go-ahead as assent to my suggested exclusion, but the stated release goal and the shared-checkout workflow called for resolving that before cutting the candidate."
+    },
+    {
+      "area": "harness",
+      "observation": "I initially proposed extra release-scope checks and gave too much attention to Playground and developer-tool changes. The user pointed out the simpler existing save-point model: commit the shared checkout before moving forward.",
+      "effect": "The initial advice added process around the same failure instead of preventing the release from starting at an older snapshot. Verification passed on the incomplete candidate and did not reveal the omission.",
+      "interpretation": "Make the existing workflow explicit at release start: if the shared checkout is dirty, commit the whole checkout normally before cutting the release candidate, or stop if the commit is not authorized or its hooks fail. This was proposed, not implemented."
+    }
+  ]
+}
