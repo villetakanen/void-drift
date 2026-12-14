@@ -7,6 +7,8 @@ import {
   FIGHTER_MK2_DRAWING,
   type GameObject,
   LEGACY_SHIP_SHADES,
+  LHI_BUG_CHASSIS,
+  LHI_BUG_DRAWING,
   type PlumeEmitter,
 } from "@void-drift/core";
 import { drawCockpitMaterial } from "./cockpit-material";
@@ -209,48 +211,34 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
       ),
     ];
   }
-  if (build.chassis === "wasp") {
-    return [
-      {
-        key: "hull-0",
-        type: "equipment",
-        label: "Left wing · Equipment",
-        x: WASP.hullMounts[0][0],
-        y: WASP.hullMounts[0][1],
-        angle: 0,
-        part: build.hull[0] ?? null,
-        group: "hull",
-        index: 0,
+  if (c.mounts) {
+    let hullIndex = 0;
+    let engineIndex = 0;
+    return c.mounts.map((physical): BuildMount => {
+      const engine = physical.accepts.includes("engine");
+      const index = engine ? engineIndex++ : hullIndex++;
+      return {
+        key: engine ? (index === 0 ? "left" : "right") : `hull-${index}`,
+        type: engine ? "engine" : "equipment",
+        label: engine
+          ? "Rear center · Engine"
+          : physical.id === "middle"
+            ? "Middle · Equipment"
+            : physical.id === "hull-left"
+              ? "Left wing · Equipment"
+              : "Right wing · Equipment",
+        x: physical.position[0],
+        y: physical.position[1],
+        angle: physical.angle,
+        part: engine ? build.side : (build.hull[index] ?? null),
+        group: engine ? "side" : "hull",
+        index,
         width: 11,
         height: 9,
-      },
-      {
-        key: "hull-1",
-        type: "equipment",
-        label: "Right wing · Equipment",
-        x: WASP.hullMounts[1][0],
-        y: WASP.hullMounts[1][1],
-        angle: 0,
-        part: build.hull[1] ?? null,
-        group: "hull",
-        index: 1,
-        width: 11,
-        height: 9,
-      },
-      {
-        key: "left",
-        type: "engine",
-        label: "Rear center · Engine",
-        x: WASP.engineMount[0],
-        y: WASP.engineMount[1],
-        angle: 0,
-        part: build.side,
-        group: "side",
-        index: 0,
-        width: 11,
-        height: 9,
-      },
-    ];
+        required: physical.required,
+        underHull: physical.layer === "beneath",
+      };
+    });
   }
   const fighter =
     build.chassis === "fighter" || build.chassis === "fighter-mk2";
@@ -374,7 +362,7 @@ function drawEngine(
   if (!mount.part) return;
   const id = engineArtId(mount.part);
   const pose =
-    build.chassis === "wasp" || build.chassis === "fiddler"
+    mount.y === 0 || build.chassis === "fiddler"
       ? 3
       : mount.key === "left"
         ? 1
@@ -480,6 +468,9 @@ export function drawBuild(
   if (slots) ctx.globalAlpha = 0.7;
   if (build.chassis === "ahk-mk1") {
     for (const facet of AHK_MK1_DRAWING.facets)
+      polygon(ctx, facet.points, facet.color);
+  } else if (build.chassis === "bug") {
+    for (const facet of LHI_BUG_DRAWING.facets)
       polygon(ctx, facet.points, facet.color);
   } else if (isWasp) {
     for (const facet of WASP.facets) polygon(ctx, facet.points, facet.color);
@@ -917,6 +908,7 @@ export function plasmaVentOutlets(
 
 /** Conservative circular collision envelope, including the accepted forward tip. */
 function baseBuildCollisionRadius(build: FlightLoadout) {
+  if (build.chassis === "bug") return LHI_BUG_CHASSIS.contactRadiusFlight;
   if (
     build.chassis === "ahk-mk1" ||
     build.chassis === "wasp" ||

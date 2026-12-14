@@ -1,7 +1,9 @@
 import { z } from "zod";
 import type { BodyBounds, CadPoint2D, ResolvedFace } from "./model";
 import {
+  CURRENT_MODEL_VERSION,
   DEFAULT_HEIGHT,
+  DEFAULT_LIGHT,
   FIRST_MESH_NAME,
   MIRROR_X_MIN,
   type Model,
@@ -184,6 +186,8 @@ export function seedModel(
     nodes: nodes.map((node) => scoped(mesh, node)) as ModelFace["nodes"],
   }));
   return {
+    version: CURRENT_MODEL_VERSION,
+    light: { ...DEFAULT_LIGHT },
     parts: [
       { kind: "mesh", id: mesh, name: FIRST_MESH_NAME, colormap: "ship" },
     ],

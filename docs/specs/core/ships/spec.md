@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T04:57:24Z"
+  at: "2026-12-13T18:53:31Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T05:15:47Z"
+    at: "2026-12-13T18:55:29Z"
 ---
 
 # Ships
@@ -23,15 +23,15 @@ The Core chassis defines the ship’s dimensions, mount layout, base contact rad
 
 The chassis explicitly authors each stabilizer outlet’s position and direction relative to the ship-local origin. Wing, canopy, cockpit and slot edits do not implicitly move or reorient an outlet. Flight forces, visible slits and exhaust plumes use the same mount data.
 
-The fitting records which part occupies each slot. The [fitting rules](../../../../packages/mode-a/src/lib/schemas/loadout.ts) reject incompatible parts. Linked slots take the same part. Required main-engine slots always carry an engine. Other slots may be empty.
+The fitting records which part occupies each slot. The [fitting rules](../../../../packages/mode-a/src/lib/schemas/loadout.ts) reject incompatible parts. Linked slots take the same part but remain separate physical mounts. Fitting linkage sets what is installed; command grouping sets which engines receive a command together. Required main-engine slots always carry an engine. Other slots may be empty. Mode A supplies the fitting and roster rules, flight simulation, and save schemas. The web shell persists the [active ship and per-chassis fittings](../../game/active-ship/spec.md) in the browser. Core supplies the physical definitions, not mode state or save formats.
 
-The assembled ship derives its performance from the chassis and fitted parts. Each slotted part uses the position and orientation of its chassis mount. Performance estimates, drawing, exhaust and collision use that same geometry. Internal equipment occupies no slot and adds no mass. Ship views omit it from the drawing.
+The assembled ship derives its performance from the chassis and fitted parts. Slot counts reflect physical slots; mass, energy and performance estimates count each installed part once per occupied mount, even when two mounts share a fitting choice or a command. Each part uses its mount’s position and orientation in both the Hangar and flight, including whether it draws over or beneath the hull. Performance estimates, drawing, exhaust and collision use the same fitted geometry. Built-in stabilizers are not fitting slots. Internal equipment occupies no slot and adds no mass. Ship views omit it from the drawing.
 
 For the [Hangar schematic](../../game/hangar/spec.md#constraints) alone, production chassis authors record each linked pair in `slotLinkLines`. The secondary mount identifies the pair. Its entry gives the finite crossbar position along ship-local +x. Chassis without linked pairs supply an empty map.
 
 Ship definitions live in [`packages/core/src/ships/`](../../../../packages/core/src/ships/). Game packages such as Mode A use rosters that reference existing Core ship definitions.
 
-Ship artwork masters live in [`packages/core/assets/ships/`](../../../../packages/core/assets/ships/). Mode A and future game packages consume ship artwork from Core, which chooses its internal representation. Artwork alone does not define a playable build.
+Ship artwork masters live in [`packages/core/assets/ships/`](../../../../packages/core/assets/ships/). Mode A and future game packages consume ship artwork from Core, which chooses its internal representation. Artwork alone does not define a playable build. Core contains both the physical definitions and artwork for the Wasp and [LHI Bug](bug/spec.md). Production ships do not load study code or assets.
 
 In production Core and its game consumers, a playable ship’s drawing, mounts, contact geometry and turning response must describe the same physical chassis. Do not use one chassis’s drawing with another chassis’s physics. The chassis can supply its own contact and turning parameters independently of the drawing; physics need not read rendered pixels or drawing polygons at runtime. A collision bound can differ from the shape used to determine physical contact. Cosmetic-only edits leave contact geometry and handling unchanged.
 
@@ -44,7 +44,9 @@ In production Core and its game consumers, a playable ship’s drawing, mounts, 
 | Off (default) | Both inputs together |
 | On | Either input, or both |
 
-A commanded engine fires only when ready and powered.
+[Controls](../../game/controls/spec.md) resolves pilot input, including inversion, before flight maps it to engine and stabilizer commands. Consumers derive mount count and command mapping from chassis configuration and fitting options, not ship identity. Mount geometry does not determine command grouping. Continuous, delayed and [Fission](../../game/fission-engine/spec.md) engines follow the same command mapping.
+
+Each actual burn pushes along its mount’s thrust axis and contributes torque according to that axis’s leverage about the flight pivot. A line of thrust through the pivot contributes no torque. A commanded engine fires only when ready and powered. A Fission group ignites only when the whole commanded group is ready and funded and its kick can change velocity or spin. Each firing nozzle incurs one ignition charge, contributes its own impulse, starts recovery and emits one ignition event. Flight output follows the physical outlet that delivered it; exhaust and lighting use that outlet’s pose, keeping main-engine and stabilizer output distinct.
 
 **Energy.** A ship starts at full capacity. Installed collectors determine which energy sources it can use. Additional collectors increase collection from their source, up to the ship’s storage capacity. Life support draws energy at a constant rate. While the pilot holds thrust, the engines can use incoming charge as it arrives, up to the energy available.
 
@@ -72,6 +74,21 @@ Feature: Ships
     When its figures are derived
     Then the ceiling includes the chassis base speed and both engine contributions
     And the ceiling and contributions shown in the Hangar match the build flown
+
+  Scenario: A linked fitting still occupies two mounts
+    Given a ship with two main-engine mounts linked for fitting
+    When the pilot fits an engine to the linked slots
+    Then the build shows an engine at each mount
+    And both engines count toward fitted mass and the cruise ceiling
+
+  Scenario: A single Fission nozzle pays once per ignition
+    Given a ship at rest with one ready Fission nozzle whose thrust axis passes through the pivot
+    And its funded headroom can pay for exactly one ignition
+    When the pilot commands that nozzle
+    Then the ship receives one kick without added spin and pays for one ignition
+    And the nozzle starts recovery and emits one ignition event from its fitted pose
+    When the command is still held but the nozzle is recovering
+    Then there is no second kick, ignition debit or ignition event
 
   Scenario: Gravity carries a ship past its ceiling
     Given a ship moving faster than its cruise ceiling

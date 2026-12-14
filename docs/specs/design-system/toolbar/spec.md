@@ -4,7 +4,7 @@ generated:
   at: "2026-12-03T12:16:40Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-29T12:47:25Z"
+    at: "2026-12-12T15:23:29Z"
 ---
 
 # Toolbar
@@ -40,7 +40,7 @@ The docs package consumes the runtime controls. No control depends on docs, the 
 | Boundary | Rule |
 | --- | --- |
 | Density | Rail targets are 28 × 28 CSS px. Pressed tools and command buttons are at least 24 CSS px on both axes. This pattern is for dense workbenches and their demonstrations under the [developer-facing application guidance](../../../DESIGN.md#developer-facing-applications). It does not change the [Actions](../actions/spec.md) minimum, replace [Choices](../choices/spec.md), or extend compact targets to player controls. |
-| Composition | A mode rail contains only named mode radios and a toggle rail only named toggles: neither holds the other's items, commands or nested groups. A toolbar may place separate named rails of either kind on one surface, separated only between nonempty rails; it does not create an ARIA toolbar or combine their state or keyboard navigation. A standalone toggle has its own native Tab stop when enabled and never joins rail navigation. A command button is likewise standalone: it is its own native Tab stop and sits in neither rail kind. A host may place several command buttons together in a group it names; the group adds no shared state or arrow-key navigation. |
+| Composition | A mode rail contains only named mode radios and a toggle rail only named toggles: neither holds the other's items, commands or nested groups. A toolbar may place separate named rails of either kind on one surface, separated only between nonempty rails; it does not create an ARIA toolbar or combine their state or keyboard navigation. A standalone toggle has its own native Tab stop when enabled and never joins rail navigation. A command button is likewise standalone: it is its own native Tab stop and sits in neither rail kind. A host may place several command buttons together in a group it names, including a [command bar](command-bar/spec.md); the group adds no shared state or arrow-key navigation. |
 | Mode state | The host supplies a non-null mode. Only a matching item is checked, even when disabled. An absent ID checks nothing without changing the host value; this fallback is not a neutral mode. A host update alone neither activates a tool nor moves focus. |
 | Toggle state | The host supplies the on IDs: none, some or all. An item is on only when its ID is listed, even when disabled; a listed ID without an item turns nothing on. Being on is not a selection. A host update alone neither requests a change nor moves focus. |
 | Mode rail navigation | On entry, Tab reaches the checked enabled tool, or the first enabled tool without assigning a mode. While an enabled tool has focus, it is the sole Tab stop. Down/Right and Up/Left move focus and request the next or previous enabled mode, wrapping in rail order. Home/End go to the first/last enabled mode and request it. Focus entry alone does not activate. |

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { resolveFaces } from "../lib/model";
-import type { Model } from "../lib/model-schema";
+import { DEFAULT_LIGHT, type Model } from "../lib/model-schema";
 import { hitSplitEdge } from "./split-edge-placement";
 
 const model: Model = {
+  light: DEFAULT_LIGHT,
   parts: [{ kind: "mesh", id: "m", name: "Mesh", colormap: "ship" }],
   nodes: [
     { id: "a", mesh: "m", x: 0, y: 0, z: 0, mirror: null },

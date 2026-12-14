@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "claude-code/claude-fable-5-2"
-  at: "2026-12-10T12:36:14Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-14T07:11:20Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-10T13:02:25Z"
+    at: "2026-12-14T07:33:34Z"
 ---
 
 # Speed Camera
@@ -36,9 +36,9 @@ the repository and is not an acceptance gate or evidence requirement.
 - `apps/web/src/lib/stores/settings.ts` persists the setting under the existing
   `void-drift:settings` key and validates stored input through `SettingsSchema`.
   Older settings without this field retain their other valid choices and use Off.
-- `apps/web/src/components/Settings.svelte` composes the shared Switch for the
+- Mode A's `Settings` composes the shared Switch for the
   preference in Options.
-  `apps/web/src/components/FlightDeck.svelte` selects camera behaviour from the
+  Mode A's `FlightDeck` selects camera behaviour from the
   live store; it does not expose a settings control.
 - `packages/design-system/src/Switch.svelte` supplies the shared binary
   control in Options. The [design system](../../../design-system/spec.md)
@@ -208,9 +208,10 @@ the repository and is not an acceptance gate or evidence requirement.
   transition.
 - Deselecting Speed camera during a run leaves the current view in place and
   clears the inward timer.
-- While paused, hidden or aspect-blocked, camera motion freezes with simulation
-  time. A preference change while paused is retained and applied on Resume;
-  elapsed wall-clock time advances neither the transition nor inward eligibility.
+- While paused, hidden or interrupted by loss of flight suitability, camera
+  motion freezes with simulation time. A preference change while paused is
+  retained and applied on Resume; elapsed wall-clock time advances neither the
+  transition nor inward eligibility.
   Resume continues any retained eligibility time unless the preference changed.
 - A new run or reset reframes immediately at the ship's resulting position and
   velocity, clearing stale pan history and inward eligibility time. A reset
@@ -233,8 +234,9 @@ the repository and is not an acceptance gate or evidence requirement.
   When the entrance view is already `1×` or closer, there is no entrance cut,
   and the normal speed rules apply from the start.
 - A change of the fitting box recomputes placement from the new box and restores safe
-  containment immediately and clears inward eligibility time. The existing
-  aspect gate remains authoritative.
+  containment immediately and clears inward eligibility time.
+  [Game Screen coverage and recovery](../../game-screen/spec.md#coverage-and-recovery)
+  governs interruptions when the viewport becomes unsuitable.
 - All world passes use the same camera transform. World-fixed effects retain
   their positions and ages; the deck remains outside the transform. Background
   stars cover the full stage throughout outward zoom, inward cuts and transitions.
@@ -275,7 +277,7 @@ fixed world orientation or scoring independence changes the feature contract.
 - SC5: Constant velocity settles without oscillation. Equivalent elapsed
   simulation time gives equivalent camera response at different render rates.
 - SC6: The ship body remains within the safe bounds of the fitting box during ordinary
-  flight, reversals, wraps, resizes and preference changes at supported aspects.
+  flight, reversals, wraps, resizes and preference changes in suitable viewports.
 - SC7: The camera reads the preference from the store without exposing it in
   Pause. Selecting Speed camera during a run starts from the current view.
 - SC8: Pausing freezes camera motion. A reset starts the ship at the resting

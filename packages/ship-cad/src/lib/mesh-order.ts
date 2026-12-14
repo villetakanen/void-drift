@@ -1,15 +1,45 @@
 import {
+  CIRCLE_MODEL_VERSION,
+  CURRENT_MODEL_VERSION,
+  elementIdSchema,
+  laterVersion,
   type Model,
   type ModelPart,
   modelElements,
   NAME_MAX,
   newMeshName,
+  opaqueLayers,
 } from "./model-schema";
 
-// Pure order logic for Mesh options. Meshes and cockpits share one order; a
+// Pure order logic for Layers. All parts share one order; a
 // mesh's nodes and faces follow their mesh in the node and face orders.
 
 export type MeshMove = "raise" | "lower";
+
+export function deleteLayer(model: Model, id: string): Model {
+  const index = model.parts.findIndex((part) => part.id === id);
+  const layer = model.parts[index];
+  if (!layer) return model;
+  const parts = model.parts.filter((part) => part.id !== id);
+  const next = { ...model, parts };
+  const hidden = model[opaqueLayers];
+  if (hidden)
+    next[opaqueLayers] = hidden.map(({ before, record }) => ({
+      before: before > index ? before - 1 : before,
+      record,
+    }));
+  if (layer.kind !== "mesh") return next;
+
+  const faces = model.faces.filter((face) => face.mesh !== id);
+  const survivingFaces = new Set(faces.map((face) => face.id));
+  // Every face in a panel belongs to the same mesh.
+  return {
+    ...next,
+    faces,
+    nodes: model.nodes.filter((node) => node.mesh !== id),
+    panels: model.panels.filter((panel) => survivingFaces.has(panel.faces[0])),
+  };
+}
 
 // Puts items into the order of their meshes, keeping the order inside each
 // mesh's run.
@@ -37,33 +67,50 @@ function withParts(model: Model, parts: ModelPart[]): Model {
   };
 }
 
-// Adds a mesh with no nodes and no faces directly after the selected part that
-// is latest in the order, or last when none is selected. The caller supplies an
-// identity that no element of the model has held.
+// Insert immediately after the latest selected layer, or above the whole
+// stack (including trailing opaque layers) when nothing is selected.
+export function insertLayer(
+  model: Model,
+  selected: readonly string[],
+  part: ModelPart,
+): Model {
+  const { id } = part;
+  if (!elementIdSchema.safeParse(id).success)
+    throw new RangeError("An identity is required");
+  if (modelElements(model).some((item) => item.id === id))
+    throw new RangeError(`Identity already in use: ${id}`);
+  const chosen = new Set(selected);
+  const last = model.parts.findLastIndex((item) => chosen.has(item.id));
+  const parts = [...model.parts];
+  parts.splice(last < 0 ? parts.length : last + 1, 0, part);
+  const next = { ...model, parts };
+  const hidden = model[opaqueLayers];
+  if (part.kind === "circle")
+    next.version = laterVersion(
+      model.version ?? CURRENT_MODEL_VERSION,
+      CIRCLE_MODEL_VERSION,
+    );
+  if (hidden && last >= 0)
+    next[opaqueLayers] = hidden.map(({ before, record }) => ({
+      before: before > last ? before + 1 : before,
+      record,
+    }));
+  return next;
+}
+
 export function addMesh(
   model: Model,
   selected: readonly string[],
   id: string,
 ): Model {
-  if (!id) throw new RangeError("An identity is required");
-  if (modelElements(model).some((item) => item.id === id))
-    throw new RangeError(`Identity already in use: ${id}`);
-  const chosen = new Set(selected);
-  const last = model.parts.findLastIndex((part) => chosen.has(part.id));
-  const at = last < 0 ? model.parts.length : last + 1;
-  const parts: ModelPart[] = [
-    ...model.parts.slice(0, at),
-    {
-      kind: "mesh",
-      id,
-      colormap: "ship",
-      name: newMeshName(
-        model.parts.flatMap((part) => (part.kind === "mesh" ? part.name : [])),
-      ),
-    },
-    ...model.parts.slice(at),
-  ];
-  return withParts(model, parts);
+  return insertLayer(model, selected, {
+    kind: "mesh",
+    id,
+    colormap: "ship",
+    name: newMeshName(
+      model.parts.flatMap((part) => (part.kind === "mesh" ? part.name : [])),
+    ),
+  });
 }
 
 // Whether the move would change the order: a selected part has an unselected
@@ -103,7 +150,7 @@ export function moveMeshes(
   return withParts(model, parts);
 }
 
-// Renames a mesh or cockpit to the typed text, trimmed and cut to the longest
+// Renames a layer to the typed text, trimmed and cut to the longest
 // name. Text that is blank keeps the old name; so does an unknown identity.
 export function renamePart(model: Model, id: string, text: string): Model {
   const name = text.trim().slice(0, NAME_MAX).trimEnd();

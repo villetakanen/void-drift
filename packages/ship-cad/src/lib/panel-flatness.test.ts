@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
 import { isPanelFlat, panelPlane } from "./model";
-import type { Model } from "./model-schema";
+import { DEFAULT_LIGHT, type Model } from "./model-schema";
 import { modelProblem } from "./model-validity";
 import { setNodeAxis } from "./node-position";
 import { adjustHeights, chooseAdjustment, exactHeight } from "./panel-flatness";
@@ -267,6 +267,7 @@ describe("Constraints order", () => {
       mirror: null,
     });
     const square: Model = {
+      light: DEFAULT_LIGHT,
       parts: [{ kind: "mesh", id: "m", name: "Mesh", colormap: "ship" }],
       nodes: [
         node("a", 0, 0),

@@ -1,25 +1,25 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-02T09:30:43Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-13T06:39:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-29T17:43:24Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # Layer selection
 
 ## Context
 
-Ship designers select a whole layer on the stage or in the Layers stack to choose which layer they edit across tools.
+Select Layer works on whole layers. A click on the stage can pick the topmost layer under the pointer. The layer stack also gives access to covered layers and meshes with no faces. Both are ways to identify a layer and update ShipCAD’s shared [selection](../../selection/spec.md).
 
 ## Blueprint
 
-Select Layer picks whole layers: meshes and placed production cockpits. The [Editor stage input rules](../spec.md#stage-selection-input) apply to layer selection on the stage. Clicking and hovering target the topmost drawn selectable mesh or cockpit whose drawn shape contains the pointer. For a cockpit, test the [placed catalog footprint](../../model/spec.md#blueprint). Empty areas inside a bounding box count as a miss unless the drawn shape of another mesh or cockpit is hit. Keyboard traversal can reach meshes and cockpits covered by others.
+Select Layer picks whole layers: meshes, placed production cockpits and circles. The [Editor stage input rules](../spec.md#stage-selection-input) apply to layer selection on the stage. Clicking and hovering target the topmost drawn selectable layer whose drawn shape contains the pointer. A circle contains a point when its distance from the centre is at most the radius. For a cockpit, test the [placed catalog footprint](../../model/spec.md#blueprint). Empty areas inside a bounding box count as a miss unless the drawn shape of another layer is hit. Keyboard traversal can reach layers covered by others.
 
-On the stage or in the Layers stack, replacing the whole-layer selection with a layer or Shift-adding a layer makes it the [active editing layer](../spec.md#active-editing-layer). This includes pointer and keyboard selection wherever a layer is selectable, and the Layers pane's Add mesh and Add cockpit commands, which select the new layer. Shift-removing, clearing the selection with Escape or a miss, and hovering leave the active layer unchanged. It can remain active while unselected.
+Replacing the whole-layer selection with a layer or Shift-adding a layer on the stage makes it the [active editing layer](../spec.md#active-editing-layer). This includes pointer and keyboard selection wherever a layer is selectable, and the Layers pane's Add mesh, Add cockpit and Add circle commands, which select the new layer. Shift-removing, clearing the selection with Escape or a miss, and hovering leave the active layer unchanged. It can remain active while unselected.
 
-The editor writes the mesh or cockpit under the pointer as the shared [Selection](../../selection/spec.md) hover candidate. It clears on a miss, when the pointer leaves the stage selection area or when the mode changes. The [Layers pane](tool-options/spec.md) sets and clears the same candidate from its rows. The stage distinguishes unselected, selected, hovered, and selected-and-hovered meshes and cockpits while keeping their artwork visible. It draws a separate frame around the live CAD bounding box of each selected mesh or cockpit that has drawn geometry. A [mesh without faces](../../model/spec.md#constraints) stays in keyboard traversal but has no hit area or frame; while selected it shows the empty mesh marker.
+The editor writes the layer under the pointer as the shared [Selection](../../selection/spec.md) hover candidate. It clears on a miss, when the pointer leaves the stage selection area or when the mode changes. The stage distinguishes unselected, selected, hovered, and selected-and-hovered layers while keeping their artwork visible. It draws a separate frame around the live CAD bounding box of each selected layer that has drawn geometry. A [mesh without faces](../../model/spec.md#constraints) stays in keyboard traversal but has no hit area or frame; while selected it shows the empty mesh marker.
 
 | Empty mesh marker | Rule |
 | --- | --- |
@@ -29,20 +29,20 @@ The editor writes the mesh or cockpit under the pointer as the shared [Selection
 | Styling | The selected styling of the selection frame, and the selected-and-hovered styling while the mesh is also the hover candidate. |
 | Not geometry | The marker is not a hit area and not part of the model: clicks and hovers on the stage pass through it, and the mesh's bounds and Fit to model ignore it. |
 
-Switching modes preserves the remembered layer selection. A stage selection click focuses the stage selector, named `Layers on stage` for assistive technology. Its options follow the [Layers pane's naming rule](tool-options/spec.md#layer-list). Escape there clears the selection and retains the mode and focus under the Editor rules. Escape in a focused text-entry control leaves the layer selection as it was. The Layers pane owns the [layer commands](tool-options/spec.md#blueprint) and [mesh transforms](tool-options/spec.md#mesh-transform) for the selection. With `Layers on stage` focused, `Delete` or `Backspace` runs `Remove cockpit` when available.
+Switching modes preserves the remembered layer selection. A stage selection click focuses the stage selector, named `Layers on stage` for assistive technology. Its options follow the [Layers pane's naming rule](tool-options/spec.md#layer-list). Escape there clears the selection and retains the mode and focus under the Editor rules. Escape in a focused text-entry control leaves the layer selection as it was. The Layers pane provides the [layer commands](tool-options/spec.md#blueprint) and [mesh transforms](tool-options/spec.md#mesh-transform) for the selection. With `Layers on stage` focused, `Delete` or `Backspace` runs `Delete layer` when available.
 
-The stage keeps a keyboard position independently of the selected set. Replacing the selection by stage click or Shift-adding a layer moves the position to that layer. Clearing the selection, deselecting one layer or switching tools leaves the position in place. With the stage selector focused, the following keys replace the selection with one mesh or cockpit, move the position to it and retain focus.
+The stage keeps a keyboard position independently of the selected set. Replacing the selection by stage click or Shift-adding a layer moves the position to that layer. Clearing the selection, deselecting one layer or switching tools leaves the position in place. With the stage selector focused, the following keys replace the selection with one layer, move the position to it and retain focus.
 
-| Key | Mesh or cockpit selected |
+| Key | Layer selected |
 | --- | --- |
 | Unmodified `ArrowRight` or `ArrowDown` | Next one from the keyboard position in source model order. |
 | Unmodified `ArrowLeft` or `ArrowUp` | Previous one from the keyboard position in source model order. |
 | `Home`, `End` | First or last one in that order, respectively. |
 | `Enter` | The one at the keyboard position. Space selects nothing: it belongs to [View](../view/spec.md). |
 
-### Cockpit drag
+### Cockpit and circle drag
 
-In Select Layer, left-drag a hit cockpit on the stage without Shift and with Space pan unarmed. The drag replaces the layer selection with that cockpit, activating it and moving the layer keyboard position to it as a click would. Move its centre live with the pointer's movement, snapping both axes to the `0.25` CAD unit step within the [cockpit editing ranges](tool-options/spec.md#cockpit-options). [View](../view/spec.md#space-pan) holds the view until release, as for a shoulder drag. A press and release without movement remains a normal selection click and does not change the cockpit's position.
+In Select Layer, left-drag a hit cockpit or circle on the stage without Shift and with Space pan unarmed. The drag replaces the layer selection with that layer, activating it and moving the layer keyboard position to it as a click would. Move its centre live with the pointer's movement, snapping both axes to the `0.25` CAD unit step within the [cockpit editing ranges](tool-options/spec.md#cockpit-options). [View](../view/spec.md#space-pan) holds the view until release, as for a shoulder drag. A press and release without movement remains a normal selection click and does not change the layer's position.
 
 ## Scenarios
 
@@ -87,7 +87,7 @@ Feature: Layer selection
 
   Scenario: Miss in an empty corner of the mesh's bounding box
     Given Select Layer is active with a mesh selected
-    When I move the pointer into an empty corner of its bounding box clear of any other drawn mesh or cockpit
+    When I move the pointer into an empty corner of its bounding box clear of any other drawn layer
     Then nothing is hovered
     When I Shift-click there
     Then the mesh stays selected
@@ -108,11 +108,9 @@ Feature: Layer selection
     When I select only the empty mesh from the Layers list
     Then an X spans from `x = -4`, `y = -4` to `x = 4`, `y = 4` and from `x = -4`, `y = 4` to `x = 4`, `y = -4` in the selected styling
     And no frame is shown
-    When I move the pointer over the empty mesh's row
-    Then the X shows the selected-and-hovered styling
     When I zoom in and pan the stage
     Then the X stays centred on the CAD origin and 8 CAD units wide and high
-    When I move the pointer onto the X, clear of any drawn mesh or cockpit
+    When I move the pointer onto the X, clear of any drawn layer
     Then nothing is hovered
     When I click there without Shift
     Then nothing is selected and the X is gone

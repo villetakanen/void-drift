@@ -1,15 +1,19 @@
 <script lang="ts">
+import { COLOR } from "@void-drift/core";
 import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
+import CommandBar from "@void-drift/design-system/CommandBar.svelte";
 import type { CockpitId } from "@void-drift/design-system/cockpits";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import SideSheetDock from "@void-drift/design-system/SideSheetDock.svelte";
+import SideSheetList from "@void-drift/design-system/SideSheetList.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import Toolbar from "@void-drift/design-system/Toolbar.svelte";
 import ToolRail from "@void-drift/design-system/ToolRail.svelte";
 import ToolToggleRail from "@void-drift/design-system/ToolToggleRail.svelte";
 import type { ToolRailItem } from "@void-drift/design-system/tool-rail";
+import { SLOT_STYLE } from "@void-drift/mode-a";
 import { tick } from "svelte";
 import { devicePixelRatio } from "svelte/reactivity/window";
 import { activeGeometry } from "../lib/active-geometry";
@@ -19,16 +23,18 @@ import {
   snapAddFacePosition,
 } from "../lib/add-face";
 import { faceCentroid } from "../lib/body";
+import { drawCircle } from "../lib/circle-art";
 import { getCockpit } from "../lib/cockpit-catalog";
 import { colormaps } from "../lib/colormaps";
-import { canMove, type MeshMove } from "../lib/mesh-order";
+import { canMove } from "../lib/mesh-order";
 import { projectMeshStamp } from "../lib/mesh-stamp-projection";
 import { captureMeshBaseline, type MeshBaseline } from "../lib/mesh-transform";
-import { fillGroups, meshesOf, resolveFaces } from "../lib/model";
+import { fillGroups, resolveFaces } from "../lib/model";
 import {
   type CockpitPart,
   type ColormapId,
   cockpitPartSchema,
+  DEFAULT_LIGHT,
   MESH_MOVE_Y_MAX,
   MESH_MOVE_Y_MIN,
   MESH_MOVE_Y_STEP,
@@ -38,6 +44,7 @@ import {
   MESH_SCALE_STEP,
   MIRROR_X_MIN,
   type Model,
+  NAME_MAX,
   type NodeAxis,
   X_MAX,
   X_MIN,
@@ -45,6 +52,7 @@ import {
 import { AXIS_LIMITS, axisValue, readout } from "../lib/node-position";
 import { canUnlink, linkState } from "../lib/panels";
 import { removeFootprint as footprintOf } from "../lib/remove-face";
+import { hasOpaqueLayers } from "../lib/saved-model";
 import {
   hitTestElement,
   listElements,
@@ -95,11 +103,14 @@ import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import { DesignStorage } from "./design-storage";
 import FlightPreview from "./FlightPreview.svelte";
 import { importStamp } from "./import-stamp";
+import LightHandle from "./LightHandle.svelte";
+import { directionStep } from "./light-direction";
 import {
   type NodeDrag,
   SHOULDER_HANDLE_NODE,
   ShipCadModelState,
 } from "./model-state.svelte";
+import PlacedLayerRange from "./PlacedLayerRange.svelte";
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
 import { hitSplitEdge } from "./split-edge-placement";
 import { intersects, stageGeometry } from "./stage-geometry";
@@ -112,13 +123,32 @@ let {
 // Placed cockpits are external input: parse them before they join the model.
 const initialCockpits = () =>
   cockpits.map((cockpit) => cockpitPartSchema.parse(cockpit));
-type Tool = SelectionMode | "color" | "add-face" | "remove-face" | "split-edge";
+type Tool =
+  | SelectionMode
+  | "color"
+  | "light"
+  | "add-face"
+  | "remove-face"
+  | "split-edge";
 const tools: readonly ToolRailItem<Tool>[] = [
   { id: "node", label: "Select Node", shortcut: "N" },
   { id: "surface", label: "Select Surface", shortcut: "S" },
   { id: "mesh", label: "Select Layer", shortcut: "M" },
   { id: "color", label: "Color" },
+  { id: "light", label: "Light" },
 ];
+let lighting = $state(false);
+let lightPointer = $state<number | null>(null);
+let lightHandle = $state<HTMLDivElement>();
+function leaveLight() {
+  if (lightPointer !== null) {
+    cancelledStagePointer = lightPointer;
+    if (lightHandle?.hasPointerCapture(lightPointer))
+      lightHandle.releasePointerCapture(lightPointer);
+    lightPointer = null;
+  }
+  lighting = false;
+}
 let coloring = $state(false);
 let addingFace = $state(false);
 let removingFace = $state(false);
@@ -175,7 +205,7 @@ let sheetDock: {
   restore: (id: string) => void;
   isRestoreFocused: (id: string) => boolean;
 };
-let cockpitDrag = $state<{
+let placedLayerDrag = $state<{
   id: string;
   pointer: number;
   x: number;
@@ -184,13 +214,13 @@ let cockpitDrag = $state<{
   startY: number;
   moved: boolean;
 } | null>(null);
-function cancelCockpitDrag() {
-  const pointer = cockpitDrag?.pointer;
-  cockpitDrag = null;
+function cancelPlacedLayerDrag() {
+  const pointer = placedLayerDrag?.pointer;
+  placedLayerDrag = null;
   if (pointer !== undefined && selector?.hasPointerCapture(pointer))
     selector.releasePointerCapture(pointer);
 }
-function startCockpitDrag(event: PointerEvent) {
+function startPlacedLayerDrag(event: PointerEvent) {
   if (
     event.button !== 0 ||
     event.shiftKey ||
@@ -205,10 +235,10 @@ function startCockpitDrag(event: PointerEvent) {
   const point = stagePoint(event);
   const hit = point && selectionHit(point);
   const part = model.parts.find((item) => item.id === hit?.id);
-  if (!point || part?.kind !== "cockpit") return;
+  if (!point || !part || part.kind === "mesh") return;
   selectMesh(part.id);
   selector?.focus();
-  cockpitDrag = {
+  placedLayerDrag = {
     id: part.id,
     pointer: event.pointerId,
     x: part.x - point.x,
@@ -219,26 +249,26 @@ function startCockpitDrag(event: PointerEvent) {
   };
   selector?.setPointerCapture(event.pointerId);
 }
-function moveCockpitDrag(event: PointerEvent) {
-  if (!cockpitDrag || cockpitDrag.pointer !== event.pointerId) return;
+function movePlacedLayerDrag(event: PointerEvent) {
+  if (!placedLayerDrag || placedLayerDrag.pointer !== event.pointerId) return;
   const point = stagePoint(event);
   if (!point) return;
   if (
-    event.clientX !== cockpitDrag.startX ||
-    event.clientY !== cockpitDrag.startY
+    event.clientX !== placedLayerDrag.startX ||
+    event.clientY !== placedLayerDrag.startY
   )
-    cockpitDrag.moved = true;
-  if (cockpitDrag.moved)
-    modelState.moveCockpit(
-      cockpitDrag.id,
-      point.x + cockpitDrag.x,
-      point.y + cockpitDrag.y,
+    placedLayerDrag.moved = true;
+  if (placedLayerDrag.moved)
+    modelState.movePlacedLayer(
+      placedLayerDrag.id,
+      point.x + placedLayerDrag.x,
+      point.y + placedLayerDrag.y,
     );
 }
-function endCockpitDrag(event: PointerEvent) {
-  if (!cockpitDrag || cockpitDrag.pointer !== event.pointerId) return;
+function endPlacedLayerDrag(event: PointerEvent) {
+  if (!placedLayerDrag || placedLayerDrag.pointer !== event.pointerId) return;
   suppressClick = event.type === "pointerup";
-  cancelCockpitDrag();
+  cancelPlacedLayerDrag();
   const inside =
     event.type === "pointerup" &&
     selector?.contains(document.elementFromPoint(event.clientX, event.clientY));
@@ -259,13 +289,12 @@ const storage = () => window.localStorage;
 const library = draftEnabled ? DesignStorage.open(storage) : null;
 let activeDesign = $state(library?.active ?? 1);
 let designGeneration = 0;
-let designEntries = $state(
-  library?.entries.map((entry) => ({ ...entry })) ?? [],
+let designEntries = $state.raw(
+  library?.entries.map(({ id, status }) => ({ id, status })) ?? [],
 );
 let storageFailed = $state(library?.failed ?? false);
-const unsupported = library?.unsupported ?? false;
 const sessionModels = new Map<number, Model>();
-for (const entry of designEntries)
+for (const entry of library?.entries ?? [])
   if (entry.model) sessionModels.set(entry.id, entry.model);
 function createModelState(designId: number, restored: Model | null) {
   return new ShipCadModelState(
@@ -286,11 +315,10 @@ let modelState = $state.raw(
 );
 sessionModels.set(activeDesign, modelState.model);
 if (!designEntries.some((entry) => entry.id === activeDesign))
-  designEntries = [
-    ...designEntries,
-    { id: activeDesign, model: modelState.model, status: "valid" },
-  ];
+  designEntries = [...designEntries, { id: activeDesign, status: "valid" }];
 const model = $derived(modelState.model);
+const incompleteArtwork = $derived(hasOpaqueLayers(model));
+let incompleteDownloads = $state(0);
 const openingLayer = () =>
   model.parts.find((part) => part.kind === "mesh")?.id ??
   model.parts[0]?.id ??
@@ -375,15 +403,15 @@ const projectedStamps = $derived.by(() => {
 // The faces as the previews fill them: each panel as one shape.
 const previewGroups = $derived(fillGroups(model, faces));
 const previewItemsOrdered = $derived(
-  model.parts.map((part) =>
-    part.kind === "cockpit"
-      ? { kind: "cockpit" as const, part }
-      : {
-          kind: "mesh" as const,
-          groups: previewGroups.filter((group) => group[0]?.mesh === part.id),
-          stamps: projectedStamps.get(part.id) ?? [],
-        },
-  ),
+  model.parts.map((part) => {
+    if (part.kind === "cockpit") return { kind: part.kind, part };
+    if (part.kind === "circle") return { kind: part.kind, part };
+    return {
+      kind: "mesh" as const,
+      groups: previewGroups.filter((group) => group[0]?.mesh === part.id),
+      stamps: projectedStamps.get(part.id) ?? [],
+    };
+  }),
 );
 const stampImages = new StampImages();
 let stampVersion = $state(0);
@@ -477,6 +505,7 @@ export function downloadMaster() {
   const link = document.createElement("a");
   link.href = url;
   link.download = "ship.svg";
+  if (incompleteArtwork) incompleteDownloads++;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -494,14 +523,19 @@ const meshRef = (id: string): ElementRef => ({ kind: "mesh", id });
 const nodePickRadius = $derived(8 / editorScale);
 
 // The one live selection, offered to every workbench surface.
-const selection = new ShipCadSelection(() => model, openingSelection(model));
+const selection = new ShipCadSelection(
+  () => model,
+  openingSelection(model),
+  leaveLight,
+);
 setSelection(selection);
 
 const shoulderNode = $derived(
   geometry.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE),
 );
 const dragging = $derived(
-  cockpitDrag !== null ||
+  lightPointer !== null ||
+    placedLayerDrag !== null ||
     (shoulderNode !== undefined && shoulderDrag !== undefined),
 );
 const geometryFaces = $derived(
@@ -535,14 +569,16 @@ const activeNodeId = $derived.by(() => {
 let lastFaceId = $state(faces[0]?.id ?? "");
 let lastMeshId = $state(model.parts[0]?.id ?? "");
 const selectableLayers = $derived(
-  coloring ? model.parts.filter((part) => part.kind === "mesh") : model.parts,
+  coloring
+    ? model.parts.filter((part) => part.kind !== "cockpit")
+    : model.parts,
 );
 const lastActiveMeshId = $derived(
   selectableLayers.some((part) => part.id === lastMeshId)
     ? lastMeshId
     : selectableLayers[0]?.id,
 );
-// Each mesh's outlines and each cockpit's production shapes, in part order.
+// Artwork bounds and selection marks follow the shared layer order.
 const meshGeometry = $derived(stageGeometry(model, faces));
 // The stored position can name a face the model no longer has; fall back to the
 // first face then, without writing state. The position rests on the stop of
@@ -608,17 +644,21 @@ const colorChoices = (
   Object.entries(colormaps) as [ColormapId, (typeof colormaps)[ColormapId]][]
 ).map(([id, map]) => ({ id, ...map }));
 const colorLabels = colorChoices.map((choice) => choice.label);
-const selectedColorMeshes = $derived(
-  meshesOf(model).filter((part) =>
-    selection.current.some((ref) => ref.id === part.id),
-  ),
+const selectedLayerIds = $derived(
+  selection.mode === "mesh" ? selection.of("mesh").map((ref) => ref.id) : [],
+);
+const selectedLayers = $derived(
+  model.parts.filter((part) => selectedLayerIds.includes(part.id)),
+);
+const selectedColorLayers = $derived(
+  selectedLayers.filter((part) => part.kind !== "cockpit"),
 );
 const selectedColorLabel = $derived(
-  selectedColorMeshes.length &&
-    selectedColorMeshes.every(
-      (part) => part.colormap === selectedColorMeshes[0].colormap,
+  selectedColorLayers.length &&
+    selectedColorLayers.every(
+      (part) => part.colormap === selectedColorLayers[0].colormap,
     )
-    ? colormaps[selectedColorMeshes[0].colormap].label
+    ? colormaps[selectedColorLayers[0].colormap].label
     : "",
 );
 // Tool options: the active tool's name and, in Select Node, the X, Y and Z
@@ -631,7 +671,9 @@ const activeTool = $derived(
       : splittingEdge
         ? buildTools[2]
         : (tools.find(
-            (tool) => tool.id === (coloring ? "color" : selection.mode),
+            (tool) =>
+              tool.id ===
+              (lighting ? "light" : coloring ? "color" : selection.mode),
           ) ?? tools[0]),
 );
 const selectedNodeIds = $derived(
@@ -815,25 +857,19 @@ function chooseLink() {
 function chooseUnlink() {
   if (unlinkAvailable) modelState.unlink(selectedFaceIds);
 }
-// Mesh options: Add mesh, Raise and Lower act on the selected meshes and
-// cockpits.
-const selectedMeshIds = $derived(
-  selection.mode === "mesh" ? selection.of("mesh").map((ref) => ref.id) : [],
-);
+// Each group edits only a selection made entirely of its layer kind.
 const selectedCockpits = $derived(
-  model.parts.filter(
-    (part): part is CockpitPart =>
-      part.kind === "cockpit" && selectedMeshIds.includes(part.id),
-  ),
+  selectedLayers.every((part) => part.kind === "cockpit") ? selectedLayers : [],
 );
-const canEditCockpits = $derived(
-  selectedCockpits.length > 0 &&
-    selectedCockpits.length === selectedMeshIds.length,
+const canEditCockpits = $derived(selectedCockpits.length > 0);
+const selectedCircles = $derived(
+  selectedLayers.every((part) => part.kind === "circle") ? selectedLayers : [],
 );
+const canEditCircles = $derived(selectedCircles.length > 0);
 const canTransformMeshes = $derived(
-  selectedMeshIds.length > 0 &&
-    selectedCockpits.length === 0 &&
-    model.nodes.some((node) => selectedMeshIds.includes(node.mesh)),
+  selectedLayers.length > 0 &&
+    selectedLayers.every((part) => part.kind === "mesh") &&
+    model.nodes.some((node) => selectedLayerIds.includes(node.mesh)),
 );
 let meshDrag: {
   kind: "scale" | "move";
@@ -869,8 +905,8 @@ function startMeshDrag(event: PointerEvent, kind: "scale" | "move") {
     return;
   meshDrag = {
     kind,
-    base: captureMeshBaseline(model, selectedMeshIds),
-    ids: [...selectedMeshIds],
+    base: captureMeshBaseline(model, selectedLayerIds),
+    ids: [...selectedLayerIds],
     pointer: event.pointerId,
     input: event.target,
     cancelled: false,
@@ -880,7 +916,7 @@ function updateMeshTransform(kind: "scale" | "move", value: number) {
   if (!canTransformMeshes || meshDrag?.cancelled) return;
   const drag = meshDrag?.kind === kind ? meshDrag : null;
   if (meshDrag && !drag) return;
-  const ids = drag?.ids ?? selectedMeshIds;
+  const ids = drag?.ids ?? selectedLayerIds;
   if (kind === "scale") {
     if (drag) modelState.scaleMeshesFrom(drag.base, ids, value / 100);
     else modelState.scaleMeshesXY(ids, value / 100);
@@ -906,7 +942,7 @@ function updateMeshTransform(kind: "scale" | "move", value: number) {
   } else endMeshDrag();
 }
 $effect(() => {
-  const signature = `${activeTool.id}:${selectedMeshIds.join("|")}`;
+  const signature = `${activeTool.id}:${selectedLayerIds.join("|")}`;
   void signature;
   cancelMeshDrag();
 });
@@ -924,52 +960,92 @@ const selectedCockpitLabel = $derived(
       )?.label ?? "")
     : "",
 );
-const cockpitOptions = $derived(
-  (["x", "y"] as const).map((axis) => ({
-    axis,
-    shown: readout(
-      canEditCockpits ? selectedCockpits.map((part) => part[axis]) : [],
-      0.25,
-    ),
-    min: -64,
-    max: 64,
-  })),
+const shadingLabels = ["Raised", "Recessed"];
+const selectedShadingLabel = $derived(
+  canEditCircles &&
+    selectedCircles.every(
+      (part) => part.appearance === selectedCircles[0].appearance,
+    )
+    ? selectedCircles[0].appearance === "raised"
+      ? "Raised"
+      : "Recessed"
+    : "",
 );
-function chooseRemoveCockpit() {
-  if (!canEditCockpits) return;
-  const removed = new Set(selectedMeshIds);
-  const at = model.parts.findIndex((part) => part.id === lastActiveMeshId);
-  const next =
-    model.parts.slice(at + 1).find((part) => !removed.has(part.id)) ??
-    model.parts
-      .slice(0, at)
-      .reverse()
-      .find((part) => !removed.has(part.id));
-  modelState.removeCockpits(selectedMeshIds);
+function setShading(label: string) {
+  if (canEditCircles)
+    modelState.setCircleAppearance(
+      selectedLayerIds,
+      label === "Raised" ? "raised" : "recessed",
+    );
+}
+function deleteSelectedLayer() {
+  if (selectedLayerIds.length !== 1) return;
+  const [id] = selectedLayerIds;
+  const at = model.parts.findIndex((part) => part.id === id);
+  const next = model.parts[at + 1] ?? model.parts[at - 1];
+  modelState.deleteLayer(id);
   lastMeshId = next?.id ?? "";
-  if (activeLayerId && removed.has(activeLayerId)) switchLayer(openingLayer());
-  void revealLayerPosition();
+  if (activeLayerId === id) switchLayer(openingLayer(), false);
 }
-const canRaise = $derived(canMove(model, selectedMeshIds, "raise"));
-const canLower = $derived(canMove(model, selectedMeshIds, "lower"));
-function chooseAddMesh() {
-  const id = modelState.addMesh(selectedMeshIds);
-  selectMesh(id);
-}
-function chooseMove(move: MeshMove) {
-  if (canMove(model, selectedMeshIds, move))
-    modelState.moveMeshes(selectedMeshIds, move);
-}
+const layerCommands = $derived([
+  {
+    id: "add-mesh",
+    label: "Add mesh",
+    available: true,
+    onActivate: () => selectMesh(modelState.addMesh(selectedLayerIds)),
+  },
+  {
+    id: "add-cockpit",
+    label: "Add cockpit",
+    available: true,
+    onActivate: () => selectMesh(modelState.addCockpit(selectedLayerIds)),
+  },
+  {
+    id: "add-circle",
+    label: "Add circle",
+    available: true,
+    onActivate: () => selectMesh(modelState.addCircle(selectedLayerIds)),
+  },
+  {
+    id: "raise",
+    label: "Raise",
+    available: canMove(model, selectedLayerIds, "raise"),
+    onActivate: () => modelState.moveMeshes(selectedLayerIds, "raise"),
+  },
+  {
+    id: "lower",
+    label: "Lower",
+    available: canMove(model, selectedLayerIds, "lower"),
+    onActivate: () => modelState.moveMeshes(selectedLayerIds, "lower"),
+  },
+  {
+    id: "delete",
+    label: "Delete layer",
+    available: selectedLayerIds.length === 1,
+    onActivate: deleteSelectedLayer,
+  },
+]);
 function selectMesh(id: string) {
   selection.replace([meshRef(id)]);
   lastMeshId = id;
   switchLayer(id);
 }
-// The layer list: one row per mesh and cockpit, topmost first. It shares the
-// Mesh stage selector's keyboard position and the shared selection.
+const editorId = $props.id();
+const optionsHeadingId = `${editorId}-options-heading`;
+const layers = $derived(
+  model.parts
+    .map((part, index) => ({
+      id: part.id,
+      label: layerLabels[index],
+      trailing: part.id === activeLayerId ? "Editing" : undefined,
+      editable: true,
+      editableName: part.name,
+      disabled: coloring && part.kind === "cockpit",
+    }))
+    .reverse(),
+);
+// Color shares its list's keyboard position, selection and hover with the stage.
 let layerList = $state<HTMLElement>();
-let renamingId = $state<string | null>(null);
-const layers = $derived([...model.parts].reverse());
 const layerId = (id: string) => `layer-row-${domId(id)}`;
 const layerEditingId = (id: string) => `layer-editing-${domId(id)}`;
 async function revealLayerPosition() {
@@ -991,7 +1067,7 @@ async function revealLayerPosition() {
     pane.scrollTop += rowBox.bottom - paneBox.bottom;
 }
 function clickLayer(event: MouseEvent, id: string) {
-  if (coloring && !selectableLayers.some((part) => part.id === id)) return;
+  if (!selectableLayers.some((part) => part.id === id)) return;
   if (event.shiftKey) {
     selection.toggle([meshRef(id)]);
     if (selection.isSelected(meshRef(id))) {
@@ -1002,7 +1078,7 @@ function clickLayer(event: MouseEvent, id: string) {
   layerList?.focus();
 }
 function hoverLayer(id: string | null) {
-  if (id && (!coloring || selectableLayers.some((part) => part.id === id)))
+  if (id && selectableLayers.some((part) => part.id === id))
     selection.setHover(meshRef(id));
   else selection.clearHover();
 }
@@ -1015,11 +1091,6 @@ function layerKey(event: KeyboardEvent) {
     event.shiftKey
   )
     return;
-  if (!coloring && (event.key === "Delete" || event.key === "Backspace")) {
-    chooseRemoveCockpit();
-    event.preventDefault();
-    return;
-  }
   const at = selectableLayers.findIndex((part) => part.id === lastActiveMeshId);
   const last = selectableLayers.length - 1;
   // Rows run topmost first, so ArrowUp goes later in the model's order.
@@ -1033,44 +1104,11 @@ function layerKey(event: KeyboardEvent) {
           : event.key === "End"
             ? 0
             : null;
-  if (!coloring && event.key === "Enter" && lastActiveMeshId)
-    startRename(lastActiveMeshId);
-  else if (target === null || !selectableLayers[target]) return;
-  else {
-    selectMesh(selectableLayers[target].id);
-    void revealLayerPosition();
-  }
+  if (target === null || !selectableLayers[target]) return;
+  selectMesh(selectableLayers[target].id);
+  void revealLayerPosition();
   event.preventDefault();
 }
-// The rename field sits over its row, outside the listbox, so the listbox
-// holds only options. It is placed from the row's own box.
-let renameBox = $state({ top: 0, height: 0 });
-function startRename(id: string) {
-  const row = document.getElementById(layerId(id));
-  if (!row) return;
-  lastMeshId = id;
-  renameBox = { top: row.offsetTop, height: row.offsetHeight };
-  renamingId = id;
-}
-// Enter and Escape hand focus back to the list; a blur leaves it where the
-// user moved it.
-async function endRename(text: string | null, refocus: boolean) {
-  const id = renamingId;
-  if (id === null) return;
-  renamingId = null;
-  if (text !== null) modelState.renamePart(id, text);
-  if (!refocus) return;
-  const generation = designGeneration;
-  await tick();
-  if (generation === designGeneration) layerList?.focus();
-}
-function focusAndSelect(input: HTMLInputElement) {
-  input.focus();
-  input.select();
-}
-$effect(() => {
-  if (selection.mode !== "mesh" || addingFace) renamingId = null;
-});
 function stepMesh(delta: number) {
   const ids = selectableLayers.map((part) => meshRef(part.id));
   if (!ids.length) return;
@@ -1097,7 +1135,7 @@ function switchLayer(id: string | null, handoff = true) {
   selection.clearGeometry();
   lastNodeId = "";
   lastFaceId = "";
-  cancelCockpitDrag();
+  cancelPlacedLayerDrag();
   cancelShoulderDrag();
   optionDrag = null;
   slideDrag = null;
@@ -1141,7 +1179,7 @@ function openDesign(id: number, incoming: Model) {
   designGeneration++;
   importGeneration++;
   cancelledStagePointer = stagePointer;
-  cancelCockpitDrag();
+  cancelPlacedLayerDrag();
   cancelShoulderDrag();
   endMeshDrag();
   optionDrag = null;
@@ -1163,7 +1201,6 @@ function openDesign(id: number, incoming: Model) {
   splitAim = null;
   selectedStampId = null;
   stampError = "";
-  renamingId = null;
   coloring = false;
   addingFace = false;
   removingFace = false;
@@ -1177,6 +1214,7 @@ function openDesign(id: number, incoming: Model) {
   selection.setMode("node");
   selection.clearHover();
   activeDesign = id;
+  incompleteDownloads = 0;
   modelState = createModelState(id, incoming);
   selection.revalidate();
   activeLayerId = openingLayer();
@@ -1196,6 +1234,7 @@ function selectDesign(id: number) {
 }
 function addDesign() {
   const incoming: Model = {
+    light: { ...DEFAULT_LIGHT },
     parts: [
       { kind: "mesh", id: crypto.randomUUID(), name: "X", colormap: "ship" },
     ],
@@ -1208,7 +1247,7 @@ function addDesign() {
     result?.id ?? Math.max(...designEntries.map((entry) => entry.id), 0) + 1;
   if (library) storageFailed = library.failed;
   sessionModels.set(id, incoming);
-  designEntries = [...designEntries, { id, model: incoming, status: "valid" }];
+  designEntries = [...designEntries, { id, status: "valid" }];
   openDesign(id, incoming);
 }
 function pointPosition(point: AddFacePoint) {
@@ -1301,6 +1340,7 @@ function placePoint(point: AddFacePoint) {
 }
 async function activateMode(next: Tool) {
   const generation = designGeneration;
+  if (next === "light" && lighting) return;
   if (next === "color" && coloring) return;
   if (next !== "mesh") importGeneration++;
   if (next === "split-edge" && (buildTools[2].disabled || splittingEdge))
@@ -1309,18 +1349,21 @@ async function activateMode(next: Tool) {
   if (next === "add-face" && addingFace) return;
   if (next === "remove-face" && (buildTools[1].disabled || removingFace))
     return;
-  cancelCockpitDrag();
+  cancelPlacedLayerDrag();
   pointerCandidate = false;
   splittingEdge = false;
   splitAim = null;
   const focused = document.activeElement;
   const wasInRail = toolRail?.containsFocus() || buildRail?.containsFocus();
-  const wasOnStage = focused === shoulderHandle || focused === selector;
+  const wasOnStage =
+    focused === lightHandle ||
+    focused === shoulderHandle ||
+    focused === selector;
   const wasInToolOptions = !!focused && !!toolOptions?.contains(focused);
   const wasRestore = sheetDock?.isRestoreFocused("tool-options");
   const wasColoring = coloring;
   coloring = next === "color";
-  if (wasColoring !== coloring) selection.clearHover();
+  if (wasColoring !== coloring || next === "light") selection.clearHover();
   if (next === "mesh") sheetDock?.restore("tool-options");
   if (removingFace) {
     removeSelected = null;
@@ -1358,12 +1401,13 @@ async function activateMode(next: Tool) {
       selection.setMode("surface");
       selection.clearHover();
       removingFace = true;
-    } else selection.setMode(next === "color" ? "mesh" : next);
+    } else if (next === "light") lighting = true;
+    else selection.setMode(next === "color" ? "mesh" : next);
   }
   if (coloring)
     selection.replace(
       selection.current.filter((ref) =>
-        model.parts.some((part) => part.id === ref.id && part.kind === "mesh"),
+        selectableLayers.some((part) => part.id === ref.id),
       ),
     );
   await tick();
@@ -1378,7 +1422,7 @@ async function activateMode(next: Tool) {
     (wasInToolOptions && !focused?.isConnected) ||
     (next === "mesh" && wasRestore && !focused?.isConnected)
   )
-    selector?.focus();
+    (lighting ? lightHandle : selector)?.focus();
 }
 // Body editing reacts to the mode: any other mode than Node cancels a drag.
 $effect(() => {
@@ -1392,7 +1436,7 @@ $effect(() => {
     splittingEdge = false;
     splitAim = null;
   }
-  if (selection.mode !== "node" || addingFace || splittingEdge) {
+  if (lighting || selection.mode !== "node" || addingFace || splittingEdge) {
     cancelShoulderDrag();
     optionDrag = null;
   }
@@ -1410,6 +1454,7 @@ function windowKey(event: KeyboardEvent) {
     const focused = document.activeElement;
     if (
       focused === selector ||
+      focused === lightHandle ||
       focused === shoulderHandle ||
       focused === document.body
     ) {
@@ -1442,7 +1487,7 @@ function stagePoint(event: { clientX: number; clientY: number }) {
   );
 }
 function refreshPointer() {
-  if (!pointerPosition || !pointerCandidate || panDrag) return;
+  if (lighting || !pointerPosition || !pointerCandidate || panDrag) return;
   const point = stagePoint(pointerPosition);
   if (!point) return;
   if (splittingEdge) {
@@ -1806,7 +1851,7 @@ function stageKey(event: KeyboardEvent) {
     else return;
   } else {
     if (!coloring && (event.key === "Delete" || event.key === "Backspace"))
-      chooseRemoveCockpit();
+      deleteSelectedLayer();
     else if (event.key === "Escape") selection.clear();
     else if (!lastActiveMeshId) return;
     else if (event.key === "Enter") selectMesh(lastActiveMeshId);
@@ -1824,6 +1869,10 @@ function stageKey(event: KeyboardEvent) {
 }
 
 const outlinePaths = new WeakMap<object, Path2D>();
+const slotHalfWidth = SLOT_STYLE.width / (2 * SLOT_STYLE.referenceScale);
+const slotHalfHeight = SLOT_STYLE.height / (2 * SLOT_STYLE.referenceScale);
+const slotGap = SLOT_STYLE.gap / SLOT_STYLE.referenceScale;
+const slotBorder = SLOT_STYLE.border / SLOT_STYLE.referenceScale;
 function outlinePath(geometry: (typeof meshGeometry)[number]) {
   let path = outlinePaths.get(geometry);
   if (!path) {
@@ -1865,12 +1914,28 @@ function draw(
     minY: view.centre.y - height / (2 * scale) - margin,
     maxY: view.centre.y + height / (2 * scale) + margin,
   };
+  if (backdrop.slot) {
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = COLOR.void;
+    ctx.fillRect(
+      -slotHalfWidth,
+      -slotHalfHeight,
+      2 * slotHalfWidth,
+      2 * slotHalfHeight,
+    );
+    ctx.restore();
+  }
   // Parts draw in model order: later parts over earlier ones.
   for (const geometry of meshGeometry) {
     const { part, bounds } = geometry;
     if (!bounds || !intersects(bounds, visible)) continue;
     if (part.kind === "cockpit") {
       drawCockpit(ctx, part);
+      continue;
+    }
+    if (part.kind === "circle") {
+      drawCircle(ctx, part);
       continue;
     }
     const meshFaces = geometry.faces;
@@ -1898,6 +1963,13 @@ function draw(
     }
     ctx.restore();
     stampImages.draw(ctx, projectedStamps.get(part.id) ?? []);
+  }
+  if (backdrop.slot) {
+    const halfWidth = slotHalfWidth + slotGap;
+    const halfHeight = slotHalfHeight + slotGap;
+    ctx.strokeStyle = COLOR.selected;
+    ctx.lineWidth = slotBorder;
+    ctx.strokeRect(-halfWidth, -halfHeight, 2 * halfWidth, 2 * halfHeight);
   }
   ctx.restore();
 }
@@ -2064,15 +2136,7 @@ $effect(() => {
           <ToolRail
             bind:this={toolRail}
             items={entry.items}
-            value={addingFace
-              ? "add-face"
-              : removingFace
-                ? "remove-face"
-                : splittingEdge
-                  ? "split-edge"
-                  : coloring
-                    ? "color"
-                    : selection.mode}
+            value={activeTool.id}
             label={entry.label}
             onActivate={activateMode}
           >
@@ -2091,6 +2155,11 @@ $effect(() => {
                   <circle cx="8" cy="3" r="1.4" fill="currentColor" />
                 {:else if item.id === "surface"}
                   <path d="M2 13 8 2l6 11Z M8 2v11" />
+                {:else if item.id === "light"}
+                  <circle cx="8" cy="8" r="3" />
+                  <path
+                    d="M8 1v2m0 10v2M1 8h2m10 0h2M3 3l1.5 1.5m7 7L13 13M3 13l1.5-1.5m7-7L13 3"
+                  />
                 {:else if item.id === "color"}
                   <circle cx="8" cy="8" r="6" />
                   <circle cx="6" cy="6" r="1" fill="currentColor" />
@@ -2108,13 +2177,7 @@ $effect(() => {
           <ToolRail
             bind:this={buildRail}
             items={buildTools}
-            value={addingFace
-              ? "add-face"
-              : removingFace
-                ? "remove-face"
-                : splittingEdge
-                  ? "split-edge"
-                  : selection.mode}
+            value={activeTool.id}
             label={entry.label}
             onActivate={activateMode}
           >
@@ -2161,16 +2224,30 @@ $effect(() => {
     </Toolbar>
   {/snippet}
   {#snippet stage()}
-    <div role="status" class="storage-status">
-      {#if storageFailed || unsupported}
-        <p class="storage-warning">
-          {#if storageFailed}
-            Changes are not being saved in this browser.
-          {/if}
-          {#if unsupported}
-            A saved design's format version is unsupported.
-          {/if}
-        </p>
+    <div role="status" class="design-status">
+      {#if storageFailed}
+        <p>Changes are not being saved in this browser.</p>
+      {/if}
+      {#each designEntries as entry (entry.id)}
+        {#if entry.status === "unsupported"}
+          <p>Design {entry.id} uses an unsupported format version.</p>
+        {:else if entry.status === "invalid"}
+          <p>Design {entry.id} contains invalid model data.</p>
+        {:else if entry.status === "error"}
+          <p>Design {entry.id} could not be read.</p>
+        {/if}
+      {/each}
+      {#if incompleteArtwork}
+        {#if incompleteDownloads}
+          {#key incompleteDownloads}
+            <p>
+              Downloaded SVG artwork is incomplete. Its metadata preserves every
+              layer.
+            </p>
+          {/key}
+        {:else}
+          <p>Some artwork cannot be displayed.</p>
+        {/if}
       {/if}
     </div>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -2207,8 +2284,11 @@ $effect(() => {
         height={stageHeight}
         scale={editorScale}
         centre={view.centre}
-      />
-      <canvas bind:this={editorCanvas} aria-hidden="true"></canvas>
+      >
+        {#snippet drawing()}
+          <canvas bind:this={editorCanvas} aria-hidden="true"></canvas>
+        {/snippet}
+      </BackdropLayers>
       <div class="flight-previews">
         {#if visiblePreviews.includes("1x")}
           <FlightPreview
@@ -2283,547 +2363,616 @@ $effect(() => {
           >Fit</ToolButton
         >
       </div>
-      {#if selection.mode === "node" &&
-        !addingFace &&
-        !removingFace &&
-        !splittingEdge &&
-        shoulderNode}
-        <div
-          class="shoulder-handle"
-          bind:this={shoulderHandle}
-          aria-keyshortcuts="Home End"
-          class:dragging
-          style:left={`calc(50% + ${(shoulderNode.x - view.centre.x) * editorScale}px)`}
-          style:top={`calc(50% + ${(shoulderNode.y - view.centre.y) * editorScale + 32}px)`}
-          tabindex="0"
-          role="slider"
-          aria-label="Shoulder half-width"
-          aria-valuemin={MIRROR_X_MIN}
-          aria-valuemax={X_MAX}
-          aria-valuenow={shoulderWidth}
-          aria-valuetext={`${shoulderWidth.toFixed(2)} CAD units from centreline`}
-          onpointerenter={() => {
-            if (!panDrag && !deferPanLeave) selection.clearHover();
-          }}
-          onpointerdown={startDrag}
-          onpointermove={moveShoulder}
-          onpointerup={endDrag}
-          onpointercancel={endDrag}
-          onlostpointercapture={endDrag}
-          onkeydown={shoulderKey}
-        >
-          <span aria-hidden="true"
-            ><svg
-              aria-hidden="true"
-              viewBox="0 0 20 12"
-              width="18"
-              height="12"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <path d="M1 6h18M5 2 1 6l4 4M15 2l4 4-4 4" />
-            </svg></span
+      {#if lighting}
+        <LightHandle
+          stage={stageElement}
+          direction={model.light.direction}
+          bind:handle={lightHandle}
+          bind:pointer={lightPointer}
+          onchange={(direction) => modelState.setLight({ direction })}
+        />
+      {:else}
+        {#if selection.mode === "node" &&
+          !addingFace &&
+          !removingFace &&
+          !splittingEdge &&
+          shoulderNode}
+          <div
+            class="shoulder-handle"
+            bind:this={shoulderHandle}
+            aria-keyshortcuts="Home End"
+            class:dragging
+            style:left={`calc(50% + ${(shoulderNode.x - view.centre.x) * editorScale}px)`}
+            style:top={`calc(50% + ${(shoulderNode.y - view.centre.y) * editorScale + 32}px)`}
+            tabindex="0"
+            role="slider"
+            aria-label="Shoulder half-width"
+            aria-valuemin={MIRROR_X_MIN}
+            aria-valuemax={X_MAX}
+            aria-valuenow={shoulderWidth}
+            aria-valuetext={`${shoulderWidth.toFixed(2)} CAD units from centreline`}
+            onpointerenter={() => {
+              if (!panDrag && !deferPanLeave) selection.clearHover();
+            }}
+            onpointerdown={startDrag}
+            onpointermove={moveShoulder}
+            onpointerup={endDrag}
+            onpointercancel={endDrag}
+            onlostpointercapture={endDrag}
+            onkeydown={shoulderKey}
           >
-        </div>
-      {/if}
-      <div
-        class="selector"
-        bind:this={selector}
-        role="listbox"
-        aria-label={splittingEdge
-          ? "Split Edge stage"
-          : removingFace
-            ? "Remove Face stage"
-            : addingFace
-              ? "Add Face stage"
-              : selection.mode === "node"
-                ? "Model nodes"
-                : selection.mode === "surface"
-                  ? "Model surfaces"
-                  : "Layers on stage"}
-        tabindex="0"
-        aria-multiselectable={addingFace || removingFace || splittingEdge
-          ? undefined
-          : "true"}
-        aria-activedescendant={splittingEdge
-          ? splitAim?.source === "keyboard"
-            ? `split-edge-${splitEdges.findIndex((edge) => edge[0] === splitAim?.edge[0] && edge[1] === splitAim?.edge[1])}`
-            : undefined
-          : addingFace
-            ? undefined
+            <span aria-hidden="true"
+              ><svg
+                aria-hidden="true"
+                viewBox="0 0 20 12"
+                width="18"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <path d="M1 6h18M5 2 1 6l4 4M15 2l4 4-4 4" />
+              </svg></span
+            >
+          </div>
+        {/if}
+        <div
+          class="selector"
+          bind:this={selector}
+          role="listbox"
+          aria-label={splittingEdge
+            ? "Split Edge stage"
             : removingFace
-              ? removeAimSource === "keyboard" &&
-                removeAim &&
-                faces.some((face) => face.id === removeAim)
-                ? domId(removeAim)
-                : undefined
-              : selection.mode === "node"
-                ? activeNodeId
-                  ? domId(activeNodeId)
+              ? "Remove Face stage"
+              : addingFace
+                ? "Add Face stage"
+                : selection.mode === "node"
+                  ? "Model nodes"
+                  : selection.mode === "surface"
+                    ? "Model surfaces"
+                    : "Layers on stage"}
+          tabindex="0"
+          aria-multiselectable={addingFace || removingFace || splittingEdge
+            ? undefined
+            : "true"}
+          aria-activedescendant={splittingEdge
+            ? splitAim?.source === "keyboard"
+              ? `split-edge-${splitEdges.findIndex((edge) => edge[0] === splitAim?.edge[0] && edge[1] === splitAim?.edge[1])}`
+              : undefined
+            : addingFace
+              ? undefined
+              : removingFace
+                ? removeAimSource === "keyboard" &&
+                  removeAim &&
+                  faces.some((face) => face.id === removeAim)
+                  ? domId(removeAim)
                   : undefined
-                : selection.mode === "surface"
-                  ? lastActiveFaceId
-                    ? domId(lastActiveFaceId)
+                : selection.mode === "node"
+                  ? activeNodeId
+                    ? domId(activeNodeId)
                     : undefined
-                  : lastActiveMeshId
-                    ? domId(lastActiveMeshId)
-                    : undefined}
-        aria-keyshortcuts={splittingEdge
-          ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape"
-          : addingFace
-            ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Backspace Escape"
-            : selection.mode === "node"
-              ? "ArrowLeft ArrowRight Escape"
-              : selection.mode === "surface"
-                ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"
-                : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"}
-        onclick={stageClick}
-        onkeydown={stageKey}
-        onpointerdown={startCockpitDrag}
-        onpointerup={endCockpitDrag}
-        onpointercancel={endCockpitDrag}
-        onlostpointercapture={endCockpitDrag}
-        onpointermove={(event) => {
-          if (cockpitDrag) {
-            moveCockpitDrag(event);
-            return;
-          }
-          deferPanLeave = false;
-          pointerPosition = { clientX: event.clientX, clientY: event.clientY };
-          pointerCandidate = true;
-          const point = stagePoint(event);
-          if (splittingEdge) {
-            aimSplit(point);
-            return;
-          }
-          if (removingFace) {
-            const hit = point
-              ? hitTestElement(
-                  geometry,
-                  point,
-                  "surface",
-                  nodePickRadius,
-                  geometryFaces,
-                )
-              : null;
-            removeAim = hit?.id ?? null;
-            removeAimSource = hit ? "pointer" : null;
+                  : selection.mode === "surface"
+                    ? lastActiveFaceId
+                      ? domId(lastActiveFaceId)
+                      : undefined
+                    : lastActiveMeshId
+                      ? domId(lastActiveMeshId)
+                      : undefined}
+          aria-keyshortcuts={splittingEdge
+            ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape"
+            : addingFace
+              ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Backspace Escape"
+              : selection.mode === "node"
+                ? "ArrowLeft ArrowRight Escape"
+                : selection.mode === "surface"
+                  ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"
+                  : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"}
+          onclick={stageClick}
+          onkeydown={stageKey}
+          onpointerdown={startPlacedLayerDrag}
+          onpointerup={endPlacedLayerDrag}
+          onpointercancel={endPlacedLayerDrag}
+          onlostpointercapture={endPlacedLayerDrag}
+          onpointermove={(event) => {
+            if (placedLayerDrag) {
+              movePlacedLayerDrag(event);
+              return;
+            }
+            deferPanLeave = false;
+            pointerPosition = {
+              clientX: event.clientX,
+              clientY: event.clientY,
+            };
+            pointerCandidate = true;
+            const point = stagePoint(event);
+            if (splittingEdge) {
+              aimSplit(point);
+              return;
+            }
+            if (removingFace) {
+              const hit = point
+                ? hitTestElement(
+                    geometry,
+                    point,
+                    "surface",
+                    nodePickRadius,
+                    geometryFaces,
+                  )
+                : null;
+              removeAim = hit?.id ?? null;
+              removeAimSource = hit ? "pointer" : null;
+              if (hit) selection.setHover(hit);
+              else selection.clearHover();
+              return;
+            }
+            if (addingFace) {
+              setCandidate(point ? pointAt(point, event) : null);
+              return;
+            }
+            const hit = point ? selectionHit(point) : null;
             if (hit) selection.setHover(hit);
             else selection.clearHover();
-            return;
-          }
-          if (addingFace) {
-            setCandidate(point ? pointAt(point, event) : null);
-            return;
-          }
-          const hit = point ? selectionHit(point) : null;
-          if (hit) selection.setHover(hit);
-          else selection.clearHover();
-        }}
-        onpointerleave={() => {
-          if (panDrag || deferPanLeave) return;
-          pointerCandidate = false;
-          selection.clearHover();
-          if (addingFace) candidate = null;
-          if (splittingEdge && splitAim?.source === "pointer") splitAim = null;
-          if (removingFace && removeAimSource === "pointer") {
-            removeAim = null;
-            removeAimSource = null;
-          }
-        }}
-        onblur={() => {
-          if (splittingEdge && splitAim?.source === "keyboard") splitAim = null;
-          if (removingFace && removeAimSource === "keyboard") {
-            removeAim = null;
-            removeAimSource = null;
+          }}
+          onpointerleave={() => {
+            if (panDrag || deferPanLeave) return;
+            pointerCandidate = false;
             selection.clearHover();
-          }
-        }}
-      >
-        {#if splittingEdge}
-          {#each splitEdges as edge, index}
-            <div
-              class="sr-only"
-              id={`split-edge-${index}`}
-              role="option"
-              tabindex="-1"
-              aria-selected={splitAim?.source === "keyboard" &&
-                splitAim.edge[0] === edge[0] &&
-                splitAim.edge[1] === edge[1]}
-            >
-              Edge {edge[0]} to {edge[1]}
-            </div>
-          {/each}
-        {:else if selection.mode === "node"}
-          {#each geometry.nodes as node}
-            <div
-              class="sr-only"
-              id={domId(node.id)}
-              role="option"
-              tabindex="-1"
-              aria-selected={selection.isSelected(nodeRef(node.id))}
-            >
-              {node.id}
-            </div>
-          {/each}
-        {:else if selection.mode === "surface"}
-          {#each geometryFaces as face, i}
-            <div
-              class="sr-only"
-              id={domId(face.id)}
-              role="option"
-              tabindex="-1"
-              aria-selected={removingFace
-                ? removeSelectedUnit.has(face.id)
-                : selection.isSelected(surfaceRef(face.id))}
-            >
-              Face {i + 1}, {face.side}, LCH step {face.shade}
-            </div>
-          {/each}
-        {:else}
-          {#each model.parts as part, index (part.id)}
-            {#if !coloring || part.kind === "mesh"}
+            if (addingFace) candidate = null;
+            if (splittingEdge && splitAim?.source === "pointer")
+              splitAim = null;
+            if (removingFace && removeAimSource === "pointer") {
+              removeAim = null;
+              removeAimSource = null;
+            }
+          }}
+          onblur={() => {
+            if (splittingEdge && splitAim?.source === "keyboard")
+              splitAim = null;
+            if (removingFace && removeAimSource === "keyboard") {
+              removeAim = null;
+              removeAimSource = null;
+              selection.clearHover();
+            }
+          }}
+        >
+          {#if splittingEdge}
+            {#each splitEdges as edge, index}
               <div
                 class="sr-only"
-                id={domId(part.id)}
+                id={`split-edge-${index}`}
                 role="option"
                 tabindex="-1"
-                aria-selected={selection.isSelected(meshRef(part.id))}
+                aria-selected={splitAim?.source === "keyboard" &&
+                  splitAim.edge[0] === edge[0] &&
+                  splitAim.edge[1] === edge[1]}
               >
-                {layerLabels[index]}
+                Edge {edge[0]} to {edge[1]}
               </div>
-            {/if}
-          {/each}
-        {/if}
-        <svg
-          aria-hidden="true"
-          width="100%"
-          height="100%"
-          viewBox={`${view.centre.x - stageWidth / editorScale / 2} ${view.centre.y - stageHeight / editorScale / 2} ${stageWidth / editorScale} ${stageHeight / editorScale}`}
-        >
-          <title>Model selection</title>
-          {#if splittingEdge}
-            {#if splitPreview}
-              {#each [
-                splitPreview.edge,
-                ...(splitPreview.mirrorEdge ? [splitPreview.mirrorEdge] : []),
-              ] as edge}
-                {@const a = nodeById.get(edge[0])}
-                {@const b = nodeById.get(edge[1])}
-                {#if a && b}
-                  <line
+            {/each}
+          {:else if selection.mode === "node"}
+            {#each geometry.nodes as node}
+              <div
+                class="sr-only"
+                id={domId(node.id)}
+                role="option"
+                tabindex="-1"
+                aria-selected={selection.isSelected(nodeRef(node.id))}
+              >
+                {node.id}
+              </div>
+            {/each}
+          {:else if selection.mode === "surface"}
+            {#each geometryFaces as face, i}
+              <div
+                class="sr-only"
+                id={domId(face.id)}
+                role="option"
+                tabindex="-1"
+                aria-selected={removingFace
+                  ? removeSelectedUnit.has(face.id)
+                  : selection.isSelected(surfaceRef(face.id))}
+              >
+                Face {i + 1}, {face.side}, LCH step {face.shade}
+              </div>
+            {/each}
+          {:else}
+            {#each model.parts as part, index (part.id)}
+              {#if !coloring || part.kind !== "cockpit"}
+                <div
+                  class="sr-only"
+                  id={domId(part.id)}
+                  role="option"
+                  tabindex="-1"
+                  aria-selected={selection.isSelected(meshRef(part.id))}
+                >
+                  {layerLabels[index]}
+                </div>
+              {/if}
+            {/each}
+          {/if}
+          <svg
+            aria-hidden="true"
+            width="100%"
+            height="100%"
+            viewBox={`${view.centre.x - stageWidth / editorScale / 2} ${view.centre.y - stageHeight / editorScale / 2} ${stageWidth / editorScale} ${stageHeight / editorScale}`}
+          >
+            <title>Model selection</title>
+            {#if splittingEdge}
+              {#if splitPreview}
+                {#each [
+                  splitPreview.edge,
+                  ...(splitPreview.mirrorEdge ? [splitPreview.mirrorEdge] : []),
+                ] as edge}
+                  {@const a = nodeById.get(edge[0])}
+                  {@const b = nodeById.get(edge[1])}
+                  {#if a && b}
+                    <line
+                      class="face-preview"
+                      class:invalid={!splitPreview.ok}
+                      x1={a.x}
+                      y1={a.y}
+                      x2={b.x}
+                      y2={b.y}
+                    />
+                  {/if}
+                {/each}
+                {#if splitPreview.ok}
+                  {#each splitPreview.cuts as cut}
+                    <line
+                      class="face-preview"
+                      x1={cut.from.x}
+                      y1={cut.from.y}
+                      x2={cut.to.x}
+                      y2={cut.to.y}
+                    />
+                  {/each}
+                  {#each [
+                    splitPreview.point,
+                    ...(splitPreview.mirrorPoint
+                      ? [splitPreview.mirrorPoint]
+                      : []),
+                  ] as point}
+                    <circle
+                      class="candidate-point"
+                      cx={point.x}
+                      cy={point.y}
+                      r={4 / editorScale}
+                    />
+                  {/each}
+                {/if}
+              {/if}
+            {:else if selection.mode === "node"}
+              {#each geometry.nodes as node}
+                <circle
+                  class="node"
+                  data-node-id={node.id}
+                  cx={node.x}
+                  cy={node.y}
+                  r={4 / editorScale}
+                  class:selected={selection.isSelected(nodeRef(node.id))}
+                  class:hovered={selection.isHover(nodeRef(node.id))}
+                />
+              {/each}
+              {#if addingFace}
+                {#if candidate && pending.length}
+                  {@const preview = [...pending, candidate].map(pointPosition)}
+                  <polyline
                     class="face-preview"
-                    class:invalid={!splitPreview.ok}
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
+                    class:invalid={assessment !== null && !assessment.ok}
+                    points={[
+                      ...preview,
+                      ...(preview.length === 3 ? [preview[0]] : []),
+                    ]
+                      .map((p) => `${p.x},${p.y}`)
+                      .join(" ")}
+                  />
+                  <polyline
+                    class="face-preview"
+                    class:invalid={assessment !== null && !assessment.ok}
+                    points={[
+                      ...preview,
+                      ...(preview.length === 3 ? [preview[0]] : []),
+                    ]
+                      .map((p) => `${-p.x},${p.y}`)
+                      .join(" ")}
+                  />
+                {/if}
+                {#each pending as point}
+                  {@const p = pointPosition(point)}
+                  <circle
+                    class="pending-point"
+                    cx={p.x}
+                    cy={p.y}
+                    r={6 / editorScale}
+                  />
+                {/each}
+                {#if candidate}
+                  {@const p = pointPosition(candidate)}
+                  <circle
+                    class="candidate-point"
+                    cx={p.x}
+                    cy={p.y}
+                    r={3 / editorScale}
+                  />
+                {/if}
+              {/if}
+            {:else if removingFace}
+              {#each faces as face}
+                {#if removeAimUnit.has(face.id)}
+                  <polygon
+                    class="remove-aim"
+                    points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
                   />
                 {/if}
               {/each}
-              {#if splitPreview.ok}
-                {#each splitPreview.cuts as cut}
-                  <line
-                    class="face-preview"
-                    x1={cut.from.x}
-                    y1={cut.from.y}
-                    x2={cut.to.x}
-                    y2={cut.to.y}
+              {#each faces as face}
+                {#if removeFootprint.has(face.id)}
+                  <polygon
+                    class="remove-footprint"
+                    data-remove-face-id={face.id}
+                    points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
                   />
-                {/each}
-                {#each [
-                  splitPreview.point,
-                  ...(splitPreview.mirrorPoint
-                    ? [splitPreview.mirrorPoint]
-                    : []),
-                ] as point}
-                  <circle
-                    class="candidate-point"
-                    cx={point.x}
-                    cy={point.y}
-                    r={4 / editorScale}
-                  />
-                {/each}
-              {/if}
-            {/if}
-          {:else if selection.mode === "node"}
-            {#each geometry.nodes as node}
-              <circle
-                class="node"
-                data-node-id={node.id}
-                cx={node.x}
-                cy={node.y}
-                r={4 / editorScale}
-                class:selected={selection.isSelected(nodeRef(node.id))}
-                class:hovered={selection.isHover(nodeRef(node.id))}
-              />
-            {/each}
-            {#if addingFace}
-              {#if candidate && pending.length}
-                {@const preview = [...pending, candidate].map(pointPosition)}
-                <polyline
-                  class="face-preview"
-                  class:invalid={assessment !== null && !assessment.ok}
-                  points={[
-                    ...preview,
-                    ...(preview.length === 3 ? [preview[0]] : []),
-                  ]
-                    .map((p) => `${p.x},${p.y}`)
-                    .join(" ")}
-                />
-                <polyline
-                  class="face-preview"
-                  class:invalid={assessment !== null && !assessment.ok}
-                  points={[
-                    ...preview,
-                    ...(preview.length === 3 ? [preview[0]] : []),
-                  ]
-                    .map((p) => `${-p.x},${p.y}`)
-                    .join(" ")}
-                />
-              {/if}
-              {#each pending as point}
-                {@const p = pointPosition(point)}
-                <circle
-                  class="pending-point"
-                  cx={p.x}
-                  cy={p.y}
-                  r={6 / editorScale}
-                />
+                {/if}
               {/each}
-              {#if candidate}
-                {@const p = pointPosition(candidate)}
-                <circle
-                  class="candidate-point"
-                  cx={p.x}
-                  cy={p.y}
-                  r={3 / editorScale}
-                />
-              {/if}
-            {/if}
-          {:else if removingFace}
-            {#each faces as face}
-              {#if removeAimUnit.has(face.id)}
+            {:else if selection.mode === "surface"}
+              {#each geometryFaces as face}
+                {@const selected = selection.isSelected(surfaceRef(face.id))}
+                {@const active =
+                  activeUnit.has(face.id) && selection.current.length === 0}
+                {@const hovered = hoveredUnit.has(face.id)}
+                {@const edges = panelFaceEdges.get(face.id)}
                 <polygon
-                  class="remove-aim"
+                  data-face-id={face.id}
                   points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                />
-              {/if}
-            {/each}
-            {#each faces as face}
-              {#if removeFootprint.has(face.id)}
-                <polygon
-                  class="remove-footprint"
-                  data-remove-face-id={face.id}
-                  points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                />
-              {/if}
-            {/each}
-          {:else if selection.mode === "surface"}
-            {#each geometryFaces as face}
-              {@const selected = selection.isSelected(surfaceRef(face.id))}
-              {@const active =
-                activeUnit.has(face.id) && selection.current.length === 0}
-              {@const hovered = hoveredUnit.has(face.id)}
-              {@const edges = panelFaceEdges.get(face.id)}
-              <polygon
-                data-face-id={face.id}
-                points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                class:in-panel={!!edges}
-                class:selected
-                class:active
-                class:hovered
-              />
-              {#if edges}
-                <path
-                  class="edges"
-                  d={edgePath(edges)}
+                  class:in-panel={!!edges}
                   class:selected
                   class:active
                   class:hovered
                 />
-              {/if}
-            {/each}
-            {#each innerEdgeLines as edge}
-              <path
-                class="inner-edge"
-                data-inner-edge
-                d={edge.d}
-                class:selected={selection.isSelected(surfaceRef(edge.face))}
-                class:active={activeUnit.has(edge.face) &&
-                  selection.current.length === 0}
-                class:hovered={hoveredUnit.has(edge.face)}
-              />
-            {/each}
-            {#if selectedFace}
-              <circle
-                class="centroid"
-                cx={faceCentroid(selectedFace).x}
-                cy={faceCentroid(selectedFace).y}
-                r={2.8 / editorScale}
-              />
-            {/if}
-          {:else}
-            {#each meshGeometry as mesh}
-              {#if !coloring || mesh.part.kind === "mesh"}
-                <g data-mesh-id={mesh.id}>
-                  {#each mesh.shapes as shape}
-                    <polygon
-                      points={shape.map((v) => `${v.x},${v.y}`).join(" ")}
-                      class:selected={selection.isSelected(meshRef(mesh.id))}
-                      class:hovered={selection.isHover(meshRef(mesh.id))}
-                    />
-                  {/each}
-                  {#if selection.isSelected(meshRef(mesh.id)) && mesh.bounds}
-                    <rect
-                      class="frame"
-                      x={mesh.bounds.minX}
-                      y={mesh.bounds.minY}
-                      width={mesh.bounds.width}
-                      height={mesh.bounds.length}
-                    />
-                  {/if}
-                </g>
-              {/if}
-            {/each}
-            <!-- The empty mesh markers draw over every part. -->
-            {#each meshGeometry as mesh}
-              {#if mesh.part.kind === "mesh" &&
-                !mesh.faces.length &&
-                selection.isSelected(meshRef(mesh.id))}
+                {#if edges}
+                  <path
+                    class="edges"
+                    d={edgePath(edges)}
+                    class:selected
+                    class:active
+                    class:hovered
+                  />
+                {/if}
+              {/each}
+              {#each innerEdgeLines as edge}
                 <path
-                  class="empty-marker"
-                  class:hovered={selection.isHover(meshRef(mesh.id))}
-                  d="M-4,-4L4,4M-4,4L4,-4"
+                  class="inner-edge"
+                  data-inner-edge
+                  d={edge.d}
+                  class:selected={selection.isSelected(surfaceRef(edge.face))}
+                  class:active={activeUnit.has(edge.face) &&
+                    selection.current.length === 0}
+                  class:hovered={hoveredUnit.has(edge.face)}
+                />
+              {/each}
+              {#if selectedFace}
+                <circle
+                  class="centroid"
+                  cx={faceCentroid(selectedFace).x}
+                  cy={faceCentroid(selectedFace).y}
+                  r={2.8 / editorScale}
                 />
               {/if}
-            {/each}
-          {/if}
-        </svg>
-      </div>
+            {:else}
+              {#each meshGeometry as mesh}
+                {#if !coloring || mesh.part.kind !== "cockpit"}
+                  <g data-mesh-id={mesh.id}>
+                    {#if mesh.part.kind === "circle"}
+                      <circle
+                        class="disc"
+                        cx={mesh.part.x}
+                        cy={mesh.part.y}
+                        r={mesh.part.radius}
+                        class:selected={selection.isSelected(meshRef(mesh.id))}
+                        class:hovered={selection.isHover(meshRef(mesh.id))}
+                      />
+                    {/if}
+                    {#each mesh.shapes as shape}
+                      <polygon
+                        points={shape.map((v) => `${v.x},${v.y}`).join(" ")}
+                        class:selected={selection.isSelected(meshRef(mesh.id))}
+                        class:hovered={selection.isHover(meshRef(mesh.id))}
+                      />
+                    {/each}
+                    {#if selection.isSelected(meshRef(mesh.id)) && mesh.bounds}
+                      <rect
+                        class="frame"
+                        x={mesh.bounds.minX}
+                        y={mesh.bounds.minY}
+                        width={mesh.bounds.width}
+                        height={mesh.bounds.length}
+                      />
+                    {/if}
+                  </g>
+                {/if}
+              {/each}
+              <!-- The empty mesh markers draw over every part. -->
+              {#each meshGeometry as mesh}
+                {#if mesh.part.kind === "mesh" &&
+                  !mesh.faces.length &&
+                  selection.isSelected(meshRef(mesh.id))}
+                  <path
+                    class="empty-marker"
+                    class:hovered={selection.isHover(meshRef(mesh.id))}
+                    d="M-4,-4L4,4M-4,4L4,-4"
+                  />
+                {/if}
+              {/each}
+            {/if}
+          </svg>
+        </div>
+      {/if}
     </div>
   {/snippet}
   {#snippet sidesheets()}
     {#snippet toolOptionsContent()}
-      <div class="sheet-layout" bind:this={toolOptions}>
-        <div class="tool-pane">
-          {#key coloring}
-            <SideSheetSection
-              title={selection.mode === "mesh" &&
-              !coloring &&
-              !addingFace &&
-              !removingFace &&
-              !splittingEdge
-                ? "Layers"
-                : activeTool.label}
-            >
-              {#if addingFace}
-                <p class="empty">
-                  {assessment && !assessment.ok
-                    ? assessment.reason
-                    : `${pending.length} of 3 points`}
-                </p>
-              {:else if removingFace}
-                <p class="empty">
-                  Click a face or panel to mark the cut, then click the same
-                  face or panel to remove it. Or aim with the arrow keys and
-                  press Enter twice.
-                </p>
-              {:else if splittingEdge}
-                <p class="empty">
-                  {splitPreview && !splitPreview.ok
-                    ? splitPreview.reason
-                    : "Click an edge to split it, or aim with the arrow keys and press Enter."}
-                </p>
-              {:else if selection.mode === "node"}
-                {#each nodeOptions as option (option.axis)}
-                  <!-- Keys bubble from the slider's native input. -->
-                  <!-- svelte-ignore a11y_no_static_element_interactions -->
-                  <div
-                    class="option"
-                    onkeydowncapture={(event) => stepOffStep(event, option)}
-                    onpointerdowncapture={(event) =>
-                      startOptionDrag(event, option)}
-                  >
-                    <RingSlider
-                      bind:value={
-                        () =>
-                          option.shown.kind === "none" ? 0 : option.shown.value,
-                        (value) => setNodeOption(option.axis, value)
-                      }
-                      min={option.min}
-                      max={option.max}
-                      step={option.step}
-                      label={option.label}
-                      unit="u"
-                      digits={digitsFor(
-                        option.shown.kind === "none" ? 0 : option.shown.value,
-                        option.step,
-                        option.axis === "z" ? 1 : 2,
-                      )}
-                      valueText={option.shown.kind === "none"
-                        ? ""
-                        : option.shown.kind === "mixed"
-                          ? "Mixed"
-                          : option.axis !== "z" &&
-                              isOffStep(option.shown.value, option.step)
-                            ? `${option.shown.value} u`
-                            : undefined}
-                      disabled={option.shown.kind === "none" || option.locked}
-                    />
-                  </div>
-                {/each}
+      <div bind:this={toolOptions}>
+        {#key coloring}
+          <SideSheetSection
+            titleId={optionsHeadingId}
+            title={selection.mode === "mesh" &&
+            !lighting &&
+            !coloring &&
+            !addingFace &&
+            !removingFace &&
+            !splittingEdge
+              ? "Layers"
+              : activeTool.label}
+          >
+            {#if lighting}
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <div
+                class="option"
+                onkeydowncapture={(event) => {
+                  const direction = directionStep(event, model.light.direction);
+                  if (direction === undefined) return;
+                  event.preventDefault();
+                  modelState.setLight({ direction });
+                }}
+              >
+                <RingSlider
+                  label="Direction"
+                  min={0}
+                  max={359}
+                  step={1}
+                  unit="°"
+                  bind:value={
+                    () => Math.round(model.light.direction) % 360,
+                    (direction) => modelState.setLight({ direction })
+                  }
+                />
+              </div>
+              <RingSlider
+                label="Elevation"
+                min={0}
+                max={90}
+                step={1}
+                unit="°"
+                bind:value={
+                  () => Math.round(model.light.elevation),
+                  (elevation) => modelState.setLight({ elevation })
+                }
+              />
+              <ActionGroup label="Light options">
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  onclick={() => modelState.setLight(DEFAULT_LIGHT)}
+                >
+                  Reset light
+                </button>
+              </ActionGroup>
+            {:else if addingFace}
+              <p class="empty">
+                {assessment && !assessment.ok
+                  ? assessment.reason
+                  : `${pending.length} of 3 points`}
+              </p>
+            {:else if removingFace}
+              <p class="empty">
+                Click a face or panel to mark the cut, then click the same face
+                or panel to remove it. Or aim with the arrow keys and press
+                Enter twice.
+              </p>
+            {:else if splittingEdge}
+              <p class="empty">
+                {splitPreview && !splitPreview.ok
+                  ? splitPreview.reason
+                  : "Click an edge to split it, or aim with the arrow keys and press Enter."}
+              </p>
+            {:else if selection.mode === "node"}
+              {#each nodeOptions as option (option.axis)}
+                <!-- Keys bubble from the slider's native input. -->
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                 <div
                   class="option"
-                  onpointerdowncapture={(event) => {
-                    if (
-                      event.target instanceof HTMLInputElement &&
-                      event.target.type === "range" &&
-                      slideShown.kind !== "none"
-                    )
-                      slideDrag = {
-                        start:
-                          slideShown.kind === "value" ? slideShown.value : null,
-                        x: event.clientX,
-                        moved: 0,
-                      };
-                  }}
-                  onkeydowncapture={(event) => {
-                    if (
-                      slideShown.kind !== "value" ||
-                      event.altKey ||
-                      event.ctrlKey ||
-                      event.metaKey ||
-                      event.shiftKey
-                    )
-                      return;
-                    const direction = ["ArrowUp", "ArrowRight"].includes(
-                      event.key,
-                    )
-                      ? 1
-                      : ["ArrowDown", "ArrowLeft"].includes(event.key)
-                        ? -1
-                        : 0;
-                    if (direction && isOffStep(slideShown.value, 5)) {
-                      event.preventDefault();
-                      const next = boundedStepFrom(
-                        slideShown.value,
-                        5,
-                        direction,
-                        5,
-                        95,
-                      );
-                      if (next !== null)
-                        modelState.setNodeSlide(selectedNodeIds, next / 100);
-                    }
-                  }}
+                  onkeydowncapture={(event) => stepOffStep(event, option)}
+                  onpointerdowncapture={(event) =>
+                    startOptionDrag(event, option)}
                 >
                   <RingSlider
                     bind:value={
-                      () => (slideShown.kind === "none" ? 5 : slideShown.value),
-                      (value) => {
+                      () =>
+                        option.shown.kind === "none" ? 0 : option.shown.value,
+                      (value) => setNodeOption(option.axis, value)
+                    }
+                    min={option.min}
+                    max={option.max}
+                    step={option.step}
+                    label={option.label}
+                    unit="u"
+                    digits={digitsFor(
+                      option.shown.kind === "none" ? 0 : option.shown.value,
+                      option.step,
+                      option.axis === "z" ? 1 : 2,
+                    )}
+                    valueText={option.shown.kind === "none"
+                      ? ""
+                      : option.shown.kind === "mixed"
+                        ? "Mixed"
+                        : option.axis !== "z" &&
+                            isOffStep(option.shown.value, option.step)
+                          ? `${option.shown.value} u`
+                          : undefined}
+                    disabled={option.shown.kind === "none" || option.locked}
+                  />
+                </div>
+              {/each}
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <div
+                class="option"
+                onpointerdowncapture={(event) => {
+                  if (
+                    event.target instanceof HTMLInputElement &&
+                    event.target.type === "range" &&
+                    slideShown.kind !== "none"
+                  )
+                    slideDrag = {
+                      start:
+                        slideShown.kind === "value" ? slideShown.value : null,
+                      x: event.clientX,
+                      moved: 0,
+                    };
+                }}
+                onkeydowncapture={(event) => {
+                  if (
+                    slideShown.kind !== "value" ||
+                    event.altKey ||
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    event.shiftKey
+                  )
+                    return;
+                  const direction = ["ArrowUp", "ArrowRight"].includes(
+                    event.key,
+                  )
+                    ? 1
+                    : ["ArrowDown", "ArrowLeft"].includes(event.key)
+                      ? -1
+                      : 0;
+                  if (direction && isOffStep(slideShown.value, 5)) {
+                    event.preventDefault();
+                    const next = boundedStepFrom(
+                      slideShown.value,
+                      5,
+                      direction,
+                      5,
+                      95,
+                    );
+                    if (next !== null)
+                      modelState.setNodeSlide(selectedNodeIds, next / 100);
+                  }
+                }}
+              >
+                <RingSlider
+                  bind:value={
+                    () => (slideShown.kind === "none" ? 5 : slideShown.value),
+                    (value) => {
   const applied =
     slideDrag?.start != null
       ? dragFrom(slideDrag.start, 5, value, slideDrag.moved)
@@ -2838,311 +2987,269 @@ $effect(() => {
   )
     modelState.setNodeSlide(selectedNodeIds, applied / 100);
 }
-                    }
-                    min={5}
-                    max={95}
-                    step={5}
-                    label="Slide"
-                    unit="%"
-                    valueText={slideShown.kind === "none"
-                      ? ""
-                      : slideShown.kind === "mixed"
-                        ? "Mixed"
-                        : `${Number(slideShown.value.toFixed(10))} %`}
-                    disabled={slideShown.kind === "none"}
-                  />
-                </div>
-                <ActionGroup label="Node options"
-                  ><button
-                    type="button"
-                    class="btn btn-normal"
-                    aria-disabled={anyLocked ? undefined : "true"}
-                    onclick={() => {
-                      if (anyLocked) modelState.unlockNodes(selectedNodeIds);
-                    }}
-                  >
-                    Unlock
-                  </button></ActionGroup
+                  }
+                  min={5}
+                  max={95}
+                  step={5}
+                  label="Slide"
+                  unit="%"
+                  valueText={slideShown.kind === "none"
+                    ? ""
+                    : slideShown.kind === "mixed"
+                      ? "Mixed"
+                      : `${Number(slideShown.value.toFixed(10))} %`}
+                  disabled={slideShown.kind === "none"}
+                />
+              </div>
+              <ActionGroup label="Node options"
+                ><button
+                  type="button"
+                  class="btn btn-normal"
+                  aria-disabled={anyLocked ? undefined : "true"}
+                  onclick={() => {
+                    if (anyLocked) modelState.unlockNodes(selectedNodeIds);
+                  }}
                 >
-              {:else if selection.mode === "surface"}
-                <ActionGroup label="Surface options">
-                  <button
-                    type="button"
-                    class="btn btn-normal"
-                    class:btn-blocked={linkStatus === "refused"}
-                    aria-disabled={linkStatus === "available"
-                      ? undefined
-                      : "true"}
-                    aria-describedby={linkStatus === "refused"
-                      ? "ship-cad-link-refused"
-                      : undefined}
-                    onclick={chooseLink}
-                  >
-                    Link
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-normal"
-                    aria-disabled={unlinkAvailable ? undefined : "true"}
-                    onclick={chooseUnlink}
-                  >
-                    Unlink
-                  </button>
-                </ActionGroup>
-                {#if linkStatus === "refused"}
-                  <p class="refusal" id="ship-cad-link-refused">
-                    These faces can't share a plane within the height range.
-                  </p>
-                {/if}
-              {:else if selection.mode === "mesh"}
-                {#if !coloring}
-                  <ActionGroup label="Layers">
-                    <button
-                      type="button"
-                      class="btn btn-normal"
-                      onclick={chooseAddMesh}
+                  Unlock
+                </button></ActionGroup
+              >
+            {:else if selection.mode === "surface"}
+              <ActionGroup label="Surface options">
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  class:btn-blocked={linkStatus === "refused"}
+                  aria-disabled={linkStatus === "available"
+                    ? undefined
+                    : "true"}
+                  aria-describedby={linkStatus === "refused"
+                    ? "ship-cad-link-refused"
+                    : undefined}
+                  onclick={chooseLink}
+                >
+                  Link
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  aria-disabled={unlinkAvailable ? undefined : "true"}
+                  onclick={chooseUnlink}
+                >
+                  Unlink
+                </button>
+              </ActionGroup>
+              {#if linkStatus === "refused"}
+                <p class="refusal" id="ship-cad-link-refused">
+                  These faces can't share a plane within the height range.
+                </p>
+              {/if}
+            {:else if selection.mode === "mesh"}
+              {#if !coloring}
+                <CommandBar label="Layer commands" commands={layerCommands}>
+                  {#snippet icon(id)}
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
                     >
-                      Add mesh
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-normal"
-                      onclick={() =>
-                        selectMesh(modelState.addCockpit(selectedMeshIds))}
-                    >
-                      Add cockpit
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-normal"
-                      aria-disabled={canRaise ? undefined : "true"}
-                      onclick={() => chooseMove("raise")}
-                    >
-                      Raise
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-normal"
-                      aria-disabled={canLower ? undefined : "true"}
-                      onclick={() => chooseMove("lower")}
-                    >
-                      Lower
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-normal"
-                      aria-disabled={canEditCockpits ? undefined : "true"}
-                      onclick={chooseRemoveCockpit}
-                    >
-                      Remove cockpit
-                    </button>
-                  </ActionGroup>
-                {/if}
-                <!-- The list is a single Tab stop; rows are its options. -->
-                <div class="layers-wrap">
-                  <div
-                    class="layers"
-                    role="listbox"
-                    aria-label="Layers"
-                    aria-multiselectable="true"
-                    tabindex="0"
-                    aria-activedescendant={lastActiveMeshId
-                      ? layerId(lastActiveMeshId)
-                      : undefined}
-                    bind:this={layerList}
-                    onkeydown={layerKey}
-                    onfocus={revealLayerPosition}
-                    onpointerleave={() => hoverLayer(null)}
-                  >
-                    {#each layers as part (part.id)}
-                      <!-- Keys belong to the listbox; a row only takes the pointer. -->
-                      <!-- svelte-ignore a11y_click_events_have_key_events -->
-                      <!-- biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the listbox -->
-                      <div
-                        class="layer"
-                        id={layerId(part.id)}
-                        role="option"
-                        tabindex="-1"
-                        aria-selected={selection.isSelected(meshRef(part.id))}
-                        aria-disabled={coloring && part.kind === "cockpit"
-                          ? "true"
-                          : undefined}
-                        class:unavailable={coloring && part.kind === "cockpit"}
-                        aria-label={layerLabels[
-                          model.parts.findIndex((item) => item.id === part.id)
-                        ]}
-                        aria-describedby={part.id === activeLayerId
-                          ? layerEditingId(part.id)
-                          : undefined}
-                        class:selected={selection.isSelected(meshRef(part.id))}
-                        class:hovered={selection.isHover(meshRef(part.id))}
-                        class:active={part.id === lastActiveMeshId}
-                        onpointerdown={(event) => {
-                          if (coloring && part.kind === "cockpit")
-                            event.preventDefault();
-                        }}
-                        onclick={(event) => clickLayer(event, part.id)}
-                        ondblclick={() => {
-                          if (!coloring) startRename(part.id);
-                        }}
-                        onpointerenter={() => hoverLayer(part.id)}
-                      >
-                        <span
-                          >{layerLabels[
-                            model.parts.findIndex((item) => item.id === part.id)
-                          ]}</span
-                        >
-                        {#if part.id === activeLayerId}
-                          <span id={layerEditingId(part.id)} class="editing"
-                            >Editing</span
-                          >
-                        {/if}
-                      </div>
-                    {/each}
-                  </div>
-                  {#if renamingId}
-                    <input
-                      class="rename"
-                      type="text"
-                      maxlength="32"
-                      aria-label="Name"
-                      style:top="{renameBox.top}px"
-                      style:height="{renameBox.height}px"
-                      value={model.parts.find((part) => part.id === renamingId)
-                        ?.name}
-                      {@attach focusAndSelect}
-                      onkeydown={(event) => {
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          endRename(event.currentTarget.value, true);
-                        } else if (event.key === "Escape") {
-                          event.preventDefault();
-                          endRename(null, true);
-                        }
-                        event.stopPropagation();
+                      {#if id === "add-mesh"}
+                        <path d="M1 12 6 3l4 9Z M12 7v6 M9 10h6" />
+                      {:else if id === "add-cockpit"}
+                        <path
+                          d="M1 12V9a5 5 0 0 1 10 0 M1 12h7 M12 8v6 M9 11h6"
+                        />
+                      {:else if id === "add-circle"}
+                        <circle cx="6" cy="7" r="5" />
+                        <path d="M12 9v6 M9 12h6" />
+                      {:else if id === "raise"}
+                        <path d="M8 13V3 M3 8l5-5 5 5" />
+                      {:else if id === "lower"}
+                        <path d="M8 3v10 M3 8l5 5 5-5" />
+                      {:else}
+                        <path
+                          d="M2 4h12 M6 4V2h4v2 M4 4l1 10h6l1-10 M7 6v6 M9 6v6"
+                        />
+                      {/if}
+                    </svg>
+                  {/snippet}
+                </CommandBar>
+                <SideSheetList
+                  entries={layers}
+                  selectedIds={selectedLayerIds}
+                  entryId={lastActiveMeshId}
+                  labelledby={optionsHeadingId}
+                  onactivate={selectMesh}
+                  onrename={(id, text) => modelState.renamePart(id, text)}
+                  renameMaxLength={NAME_MAX}
+                />
+              {:else}
+                <div
+                  class="layers"
+                  role="listbox"
+                  aria-label="Layers"
+                  aria-multiselectable="true"
+                  tabindex="0"
+                  aria-activedescendant={lastActiveMeshId
+                    ? layerId(lastActiveMeshId)
+                    : undefined}
+                  bind:this={layerList}
+                  onkeydown={layerKey}
+                  onfocus={revealLayerPosition}
+                  onpointerleave={() => hoverLayer(null)}
+                >
+                  {#each layers as layer (layer.id)}
+                    <!-- Keys belong to the listbox; a row only takes the pointer. -->
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the listbox -->
+                    <div
+                      class="layer"
+                      id={layerId(layer.id)}
+                      role="option"
+                      tabindex="-1"
+                      aria-selected={selection.isSelected(meshRef(layer.id))}
+                      aria-disabled={layer.disabled || undefined}
+                      class:unavailable={layer.disabled}
+                      aria-label={layer.label}
+                      aria-describedby={layer.trailing
+                        ? layerEditingId(layer.id)
+                        : undefined}
+                      class:selected={selection.isSelected(meshRef(layer.id))}
+                      class:hovered={selection.isHover(meshRef(layer.id))}
+                      class:active={layer.id === lastActiveMeshId}
+                      onpointerdown={(event) => {
+                        if (layer.disabled) event.preventDefault();
                       }}
-                      onblur={(event) =>
-                        endRename(event.currentTarget.value, false)}
+                      onclick={(event) => clickLayer(event, layer.id)}
+                      onpointerenter={() => hoverLayer(layer.id)}
                     >
-                  {/if}
-                </div>
-                {#if coloring}
-                  <h3>Colormap</h3>
-                  {#if selectedColorMeshes.length && !selectedColorLabel}
-                    <div>Mixed</div>
-                  {/if}
-                  <SegmentedControl
-                    label="Colormap"
-                    options={colorLabels}
-                    stretch
-                    wrap
-                    disabledOptions={selectedColorMeshes.length
-                      ? []
-                      : colorLabels}
-                    bind:value={
-                      () => selectedColorLabel,
-                      (value) => {
-  const choice = colorChoices.find((item) => item.label === value);
-  if (choice && selectedColorMeshes.length)
-    modelState.setColormap(selectedMeshIds, choice.id);
-}
-                    }
-                  >
-                    {#snippet optionSuffix(label)}
-                      <span
-                        class="color-swatch"
-                        aria-hidden="true"
-                        style:background={colorChoices.find(
-                          (item) => item.label === label,
-                        )?.colors[5]}
-                      ></span>
-                    {/snippet}
-                  </SegmentedControl>
-                {:else}
-                  <h3>Artwork</h3>
-                  <label class="stamp-picker"
-                    >Import PNG or SVG
-                    <input
-                      type="file"
-                      accept="image/png,image/svg+xml,.png,.svg"
-                      disabled={activeLayer?.kind !== "mesh" ||
-                        !geometryFaces.length}
-                      onchange={chooseStamp}
-                    >
-                  </label>
-                  {#if stampError}
-                    <p class="refusal" role="status">{stampError}</p>
-                  {/if}
-                  {#if activeLayer?.kind === "mesh" &&
-                    activeLayer.stamps?.length}
-                    <label class="stamp-field"
-                      >Stamp
-                      <select
-                        value={selectedStampId ?? ""}
-                        onchange={(event) =>
-                          (selectedStampId = event.currentTarget.value || null)}
-                      >
-                        <option value="">Select artwork</option>
-                        {#each activeLayer.stamps as stamp (stamp.id)}
-                          <option value={stamp.id}>{stamp.name}</option>
-                        {/each}
-                      </select>
-                    </label>
-                  {/if}
-                  {#if selectedStamp && activeLayer?.kind === "mesh"}
-                    {#each [
-                      ["x", "X"],
-                      ["y", "Y"],
-                      ["rotation", "Rotation (clockwise °)"],
-                      ["width", "Width"],
-                      ["height", "Height"],
-                    ] as const as [key, label]}
-                      <label class="stamp-field"
-                        >{label}
-                        <input
-                          type="number"
-                          step="any"
-                          min={key === "width" || key === "height"
-                            ? 0.01
-                            : undefined}
-                          value={selectedStamp[key]}
-                          onchange={(event) => {
-                            const value = event.currentTarget.valueAsNumber;
-                            if (
-                              Number.isFinite(value) &&
-                              activeLayer?.kind === "mesh"
-                            )
-                              modelState.updateMeshStamp(
-                                activeLayer.id,
-                                selectedStamp.id,
-                                {
-                                  [key]: value,
-                                },
-                              );
-                            event.currentTarget.value = String(
-                              selectedStamp[key],
-                            );
-                          }}
+                      <span>{layer.label}</span>
+                      {#if layer.trailing}
+                        <span id={layerEditingId(layer.id)} class="editing"
+                          >{layer.trailing}</span
                         >
-                      </label>
-                    {/each}
-                    <ActionGroup label="Artwork options"
-                      ><button
-                        type="button"
-                        class="btn btn-normal"
-                        onclick={() => {
-                          if (activeLayer?.kind === "mesh")
-                            modelState.removeMeshStamp(
+                      {/if}
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+              {#if coloring}
+                <h3>Colormap</h3>
+                {#if selectedColorLayers.length && !selectedColorLabel}
+                  <div>Mixed</div>
+                {/if}
+                <SegmentedControl
+                  label="Colormap"
+                  options={colorLabels}
+                  stretch
+                  wrap
+                  disabledOptions={selectedColorLayers.length
+                    ? []
+                    : colorLabels}
+                  bind:value={
+                    () => selectedColorLabel,
+                    (value) => {
+  const choice = colorChoices.find((item) => item.label === value);
+  if (choice && selectedColorLayers.length)
+    modelState.setColormap(selectedLayerIds, choice.id);
+}
+                  }
+                >
+                  {#snippet optionSuffix(label)}
+                    <span
+                      class="color-swatch"
+                      aria-hidden="true"
+                      style:background={colorChoices.find(
+                        (item) => item.label === label,
+                      )?.colors[5]}
+                    ></span>
+                  {/snippet}
+                </SegmentedControl>
+              {:else}
+                <h3>Artwork</h3>
+                <label class="stamp-picker"
+                  >Import PNG or SVG
+                  <input
+                    type="file"
+                    accept="image/png,image/svg+xml,.png,.svg"
+                    disabled={activeLayer?.kind !== "mesh" ||
+                      !geometryFaces.length}
+                    onchange={chooseStamp}
+                  >
+                </label>
+                {#if stampError}
+                  <p class="refusal" role="status">{stampError}</p>
+                {/if}
+                {#if activeLayer?.kind === "mesh" && activeLayer.stamps?.length}
+                  <label class="stamp-field"
+                    >Stamp
+                    <select
+                      value={selectedStampId ?? ""}
+                      onchange={(event) =>
+                        (selectedStampId = event.currentTarget.value || null)}
+                    >
+                      <option value="">Select artwork</option>
+                      {#each activeLayer.stamps as stamp (stamp.id)}
+                        <option value={stamp.id}>{stamp.name}</option>
+                      {/each}
+                    </select>
+                  </label>
+                {/if}
+                {#if selectedStamp && activeLayer?.kind === "mesh"}
+                  {#each [
+                    ["x", "X"],
+                    ["y", "Y"],
+                    ["rotation", "Rotation (clockwise °)"],
+                    ["width", "Width"],
+                    ["height", "Height"],
+                  ] as const as [key, label]}
+                    <label class="stamp-field"
+                      >{label}
+                      <input
+                        type="number"
+                        step="any"
+                        min={key === "width" || key === "height"
+                          ? 0.01
+                          : undefined}
+                        value={selectedStamp[key]}
+                        onchange={(event) => {
+                          const value = event.currentTarget.valueAsNumber;
+                          if (
+                            Number.isFinite(value) &&
+                            activeLayer?.kind === "mesh"
+                          )
+                            modelState.updateMeshStamp(
                               activeLayer.id,
                               selectedStamp.id,
+                              {
+                                [key]: value,
+                              },
                             );
-                          selectedStampId = null;
+                          event.currentTarget.value = String(
+                            selectedStamp[key],
+                          );
                         }}
                       >
-                        Remove artwork
-                      </button></ActionGroup
+                    </label>
+                  {/each}
+                  <ActionGroup label="Artwork options"
+                    ><button
+                      type="button"
+                      class="btn btn-normal"
+                      onclick={() => {
+                        if (activeLayer?.kind === "mesh")
+                          modelState.removeMeshStamp(
+                            activeLayer.id,
+                            selectedStamp.id,
+                          );
+                        selectedStampId = null;
+                      }}
                     >
-                  {/if}
+                      Remove artwork
+                    </button></ActionGroup
+                  >
+                {/if}
+                <fieldset class="placed-options" aria-label="Cockpit">
                   <h3>Cockpit</h3>
                   {#if canEditCockpits && !selectedCockpitLabel}
                     <div>Mixed</div>
@@ -3158,152 +3265,96 @@ $effect(() => {
                       (value) => {
   const choice = cockpitChoices.find((item) => item.label === value);
   if (canEditCockpits && choice)
-    modelState.setCockpitType(selectedMeshIds, choice.id);
+    modelState.setCockpitType(selectedLayerIds, choice.id);
 }
                     }
                   />
-                  {#each cockpitOptions as option (option.axis)}
-                    <div
-                      class="option"
-                      onkeydowncapture={(event) => {
-                        if (
-                          option.shown.kind !== "value" ||
-                          event.altKey ||
-                          event.ctrlKey ||
-                          event.metaKey ||
-                          event.shiftKey
-                        )
-                          return;
-                        const direction = ["ArrowUp", "ArrowRight"].includes(
-                          event.key,
-                        )
-                          ? 1
-                          : ["ArrowDown", "ArrowLeft"].includes(event.key)
-                            ? -1
-                            : 0;
-                        if (
-                          direction &&
-                          (option.shown.value < option.min ||
-                            option.shown.value > option.max)
-                        ) {
-                          event.preventDefault();
-                          if (
-                            (option.shown.value > option.max &&
-                              direction < 0) ||
-                            (option.shown.value < option.min && direction > 0)
-                          )
-                            modelState.setCockpitAxis(
-                              selectedMeshIds,
-                              option.axis,
-                              option.shown.value > option.max
-                                ? option.max
-                                : option.min,
-                            );
-                        } else if (
-                          direction &&
-                          isOffStep(option.shown.value, 0.25)
-                        ) {
-                          event.preventDefault();
-                          modelState.setCockpitAxis(
-                            selectedMeshIds,
-                            option.axis,
-                            Math.min(
-                              option.max,
-                              Math.max(
-                                option.min,
-                                stepFrom(option.shown.value, 0.25, direction),
-                              ),
-                            ),
-                          );
-                        }
-                      }}
-                    >
-                      <RingSlider
-                        label={option.axis.toUpperCase()}
-                        min={option.min}
-                        max={option.max}
-                        step={0.25}
-                        unit="u"
-                        digits={2}
-                        disabled={option.shown.kind === "none"}
-                        valueText={option.shown.kind === "none"
-                          ? ""
-                          : option.shown.kind === "mixed"
-                            ? "Mixed"
-                            : option.shown.value < option.min ||
-                                option.shown.value > option.max ||
-                                isOffStep(option.shown.value, 0.25)
-                              ? `${option.shown.value} u`
-                              : undefined}
-                        bind:value={
-                          () =>
-                            option.shown.kind === "none"
-                              ? 0
-                              : option.shown.value,
-                          (value) => modelState.setCockpitAxis(selectedMeshIds, option.axis, value)
-                        }
-                      />
-                    </div>
+                  {#each ["x", "y"] as const as axis}
+                    <PlacedLayerRange
+                      {axis}
+                      values={selectedCockpits.map((part) => part[axis])}
+                      onedit={(value) =>
+                        modelState.setCockpitAxis(
+                          selectedLayerIds,
+                          axis,
+                          value,
+                        )}
+                    />
                   {/each}
-                  <h3>Mesh</h3>
-                  <!-- svelte-ignore a11y_no_static_element_interactions -->
-                  <div
-                    class="option"
-                    onpointerdowncapture={(event) =>
-                      startMeshDrag(event, "scale")}
-                    onlostpointercapture={cancelMeshDrag}
-                  >
-                    <RingSlider
-                      label="Scale"
-                      min={MESH_SCALE_MIN}
-                      max={MESH_SCALE_MAX}
-                      step={MESH_SCALE_STEP}
-                      unit="%"
-                      disabled={!canTransformMeshes}
-                      valueText={`${Number(meshScale.toFixed(8))} %`}
-                      bind:value={
-                        () => meshScale,
-                        (value) => updateMeshTransform("scale", value)
-                      }
+                </fieldset>
+                <fieldset class="placed-options" aria-label="Circle">
+                  <h3>Circle</h3>
+                  {#if canEditCircles && !selectedShadingLabel}
+                    <div>Mixed</div>
+                  {/if}
+                  <SegmentedControl
+                    label="Shading"
+                    options={shadingLabels}
+                    stretch
+                    disabledOptions={canEditCircles ? [] : shadingLabels}
+                    bind:value={() => selectedShadingLabel, setShading}
+                  />
+                  {#each ["x", "y", "radius"] as const as axis}
+                    <PlacedLayerRange
+                      {axis}
+                      values={selectedCircles.map((part) => part[axis])}
+                      onedit={(value) =>
+                        modelState.setCircleAxis(selectedLayerIds, axis, value)}
                     />
-                  </div>
-                  <!-- svelte-ignore a11y_no_static_element_interactions -->
-                  <div
-                    class="option"
-                    onpointerdowncapture={(event) =>
-                      startMeshDrag(event, "move")}
-                    onlostpointercapture={cancelMeshDrag}
-                  >
-                    <RingSlider
-                      label="Move Y"
-                      min={MESH_MOVE_Y_MIN}
-                      max={MESH_MOVE_Y_MAX}
-                      step={MESH_MOVE_Y_STEP}
-                      unit="u"
-                      disabled={!canTransformMeshes}
-                      valueText={`${Number(meshMove.toFixed(8))} u`}
-                      bind:value={
-                        () => meshMove,
-                        (value) => updateMeshTransform("move", value)
-                      }
-                    />
-                  </div>
-                {/if}
-              {:else}
-                <p class="empty">No options</p>
+                  {/each}
+                </fieldset>
+                <h3>Mesh</h3>
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div
+                  class="option"
+                  onpointerdowncapture={(event) =>
+                    startMeshDrag(event, "scale")}
+                  onlostpointercapture={cancelMeshDrag}
+                >
+                  <RingSlider
+                    label="Scale"
+                    min={MESH_SCALE_MIN}
+                    max={MESH_SCALE_MAX}
+                    step={MESH_SCALE_STEP}
+                    unit="%"
+                    disabled={!canTransformMeshes}
+                    valueText={`${Number(meshScale.toFixed(8))} %`}
+                    bind:value={
+                      () => meshScale,
+                      (value) => updateMeshTransform("scale", value)
+                    }
+                  />
+                </div>
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div
+                  class="option"
+                  onpointerdowncapture={(event) => startMeshDrag(event, "move")}
+                  onlostpointercapture={cancelMeshDrag}
+                >
+                  <RingSlider
+                    label="Move Y"
+                    min={MESH_MOVE_Y_MIN}
+                    max={MESH_MOVE_Y_MAX}
+                    step={MESH_MOVE_Y_STEP}
+                    unit="u"
+                    disabled={!canTransformMeshes}
+                    valueText={`${Number(meshMove.toFixed(8))} u`}
+                    bind:value={
+                      () => meshMove,
+                      (value) => updateMeshTransform("move", value)
+                    }
+                  />
+                </div>
               {/if}
-            </SideSheetSection>
-          {/key}
-        </div>
-        <BackdropSection
-          {backdrop}
-          stage={() => ({
-            width: stageWidth,
-            height: stageHeight,
-            scale: 8,
-          })}
-        />
+            {:else}
+              <p class="empty">No options</p>
+            {/if}
+          </SideSheetSection>
+        {/key}
       </div>
+    {/snippet}
+    {#snippet stageContent()}
+      <BackdropSection {backdrop} />
     {/snippet}
     {#snippet designsContent()}
       <SideSheetSection title="Library">
@@ -3340,6 +3391,13 @@ $effect(() => {
           label: "Designs",
           content: designsContent,
         },
+        {
+          id: "stage",
+          title: "Stage",
+          label: "Stage",
+          initialOpen: false,
+          content: stageContent,
+        },
       ]}
     />
   {/snippet}
@@ -3369,30 +3427,18 @@ $effect(() => {
 .stamp-picker input {
   max-width: 100%;
 }
-.storage-status {
+.design-status {
   position: absolute;
   z-index: 10;
   pointer-events: none;
 }
-.storage-warning {
+.design-status p {
   margin: var(--spacing-sm);
   padding: var(--spacing-sm);
   background: var(--color-elev-1);
   color: var(--color-alert);
 }
 
-/* The tool pane fills the sheet above Backdrop and scrolls on its own, so
-   Backdrop stays at the bottom of the sheet. */
-.sheet-layout {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-.tool-pane {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
 .face-preview {
   fill: none;
   stroke: var(--color-action);
@@ -3458,6 +3504,7 @@ $effect(() => {
   border: 0;
 }
 .selector {
+  user-select: none;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3467,21 +3514,28 @@ $effect(() => {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
   outline-offset: -2px;
 }
-.selector polygon {
+.selector :is(polygon, .disc) {
   fill: transparent;
 }
-.selector polygon.hovered {
+.selector :is(polygon, .disc).hovered {
   fill: color-mix(in lch, var(--color-text) 12%, transparent);
 }
-.selector polygon.selected {
+.selector :is(polygon, .disc).selected {
   fill: color-mix(in lch, var(--color-selected) 18%, transparent);
 }
-.selector polygon.selected.hovered {
+.selector :is(polygon, .disc).selected.hovered {
   fill: color-mix(in lch, var(--color-selected) 28%, transparent);
 }
 /* A shape's outline, or for a panel face its edges other than inner edges,
    which the panel draws dashed over every face in each state. */
-.selector :is(polygon:not(.in-panel), .edges, .inner-edge) {
+.selector
+  :is(
+    polygon:not(.in-panel),
+    .disc.hovered,
+    .disc.selected,
+    .edges,
+    .inner-edge
+  ) {
   stroke: var(--color-border);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
@@ -3493,11 +3547,12 @@ $effect(() => {
 .selector .inner-edge {
   stroke-dasharray: 3 3;
 }
-.selector :is(polygon:not(.in-panel), .edges, .inner-edge).selected {
+.selector :is(polygon:not(.in-panel), .disc, .edges, .inner-edge).selected {
   stroke: var(--color-selected);
   stroke-width: 1.5;
 }
-.selector :is(polygon:not(.in-panel), .edges, .inner-edge).selected.hovered {
+.selector
+  :is(polygon:not(.in-panel), .disc, .edges, .inner-edge).selected.hovered {
   stroke: var(--color-text);
   stroke-width: 2px;
 }
@@ -3536,10 +3591,6 @@ $effect(() => {
   stroke: var(--color-text);
   stroke-width: 2px;
 }
-.layers-wrap {
-  position: relative;
-  margin: var(--spacing-sm) 0 0;
-}
 .layers {
   margin: 0;
   padding: 0;
@@ -3575,19 +3626,14 @@ $effect(() => {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
   outline-offset: -2px;
 }
-.rename {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  box-sizing: border-box;
-  font: inherit;
-  color: var(--color-text);
-  background: var(--color-void);
-  border: 1px solid var(--color-border);
-  padding: 0 var(--spacing-xs);
-}
-.rename:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+.placed-options {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-sm);
 }
 .option {
   display: contents;

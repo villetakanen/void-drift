@@ -3,13 +3,14 @@ import {
   AHK_CHASSIS,
   ASSEMBLED_ION_DEFAULTS,
   applyBuildEngines,
+  buildMounts,
   buildStats,
   CHASSIS,
   DRONE_BODY,
   defaultLoadout,
   ION_REFERENCE_MASS,
   PARTS,
-  SHIP_PROFILES,
+  PLAYER_ROSTER,
   STEP,
   SUBSTEP_COUNT,
   SUBSTEP_DT,
@@ -24,7 +25,7 @@ import {
 describe("movement comparison", () => {
   it("follows the Hangar fleet order, then hostile and other bodies", () => {
     expect(movementComparisonRows.map((row) => row.id)).toEqual([
-      ...SHIP_PROFILES.map(({ id }) => id),
+      ...PLAYER_ROSTER.ids,
       "ahk-mk1",
       "drone",
       "derelict",
@@ -34,6 +35,11 @@ describe("movement comparison", () => {
         .slice(-2)
         .every((row) => row.chassis === undefined),
     ).toBe(true);
+  });
+
+  it("uses physical mounts for the Bug and linked Fiddler slots", () => {
+    expect(buildMounts(defaultLoadout("bug"))).toHaveLength(2);
+    expect(buildMounts(defaultLoadout("fiddler"))).toHaveLength(9);
   });
 
   it("uses the analytical discrete ion burn and bare chassis values", () => {
@@ -96,7 +102,7 @@ describe("movement comparison", () => {
     };
     expect(turn("ion")).toBe(turn("fusion"));
     expect(
-      movementComparisonRows.find((row) => row.id === "fighter")?.turn,
+      movementComparisonRows.find((row) => row.id === "fighter-mk2")?.turn,
     ).toBeCloseTo(ASSEMBLED_ION_DEFAULTS.maxTurn);
     expect(
       movementComparisonRows.find((row) => row.id === "ahk-mk1")?.turn,
@@ -140,6 +146,9 @@ describe("movement comparison", () => {
       return found.text;
     };
     expect(row("wasp").marks).toEqual({});
+    expect(row("bug").marks).toEqual({});
+    expect(row("bug").mass).toBe(CHASSIS.bug.mass);
+    expect(row("bug").turn).toBeGreaterThan(0);
     expect(row("fiddler").marks).toEqual({ ion: 2 });
     expect(footnote(2)).toContain("different Light ion arrangement");
     expect(row("ahk-mk1").marks).toEqual({ ion: 3, boundary: 1 });

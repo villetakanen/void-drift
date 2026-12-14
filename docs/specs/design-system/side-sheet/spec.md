@@ -38,6 +38,8 @@ Hosts own placement, available size, content and its values, validation and effe
 
 #### Standard
 
+A titled section can contain a [Side sheet list](list/spec.md).
+
 | Area | Rule |
 | --- | --- |
 | Placement | Hosts can dock multiple named sheets beside a workspace. New compositions dock only on the right; deprecated `side="left"` remains available to existing compositions without requiring migration. |

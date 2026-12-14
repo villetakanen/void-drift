@@ -1,44 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { fitReferenceImage, isReferenceImageType } from "./reference-image";
+import {
+  isReferenceImageType,
+  referenceImageFileType,
+  referenceImageRect,
+} from "./reference-image";
 
 describe("reference image", () => {
-  it("accepts PNG, JPEG and WebP only", () => {
+  it("accepts supported image types and falls back to extensions only for missing MIME", () => {
     expect(isReferenceImageType("image/png")).toBe(true);
     expect(isReferenceImageType("image/jpeg")).toBe(true);
     expect(isReferenceImageType("image/webp")).toBe(true);
+    expect(isReferenceImageType("image/svg+xml")).toBe(true);
+    expect(referenceImageFileType({ name: "art.SVG", type: "" })).toBe(
+      "image/svg+xml",
+    );
+    expect(
+      referenceImageFileType({ name: "art.svg", type: "text/plain" }),
+    ).toBeNull();
+    expect(referenceImageFileType({ name: "art.gif", type: "" })).toBeNull();
     expect(isReferenceImageType("image/gif")).toBe(false);
     expect(isReferenceImageType("text/plain")).toBe(false);
     expect(isReferenceImageType("")).toBe(false);
   });
 
-  it("fits a wide image to the stage width, centred on the origin", () => {
-    // 960×640 CSS px stage at 8 px per unit is 120×80 units.
-    expect(fitReferenceImage(400, 100, 960, 640, 8)).toEqual({
-      x: -60,
-      y: -15,
-      width: 120,
-      height: 30,
-    });
+  it("rejects prototype keys and names without a dotted suffix", () => {
+    for (const type of ["", "application/octet-stream"]) {
+      for (const name of ["art.constructor", "art.__proto__", "svg", "art."]) {
+        expect(referenceImageFileType({ name, type })).toBeNull();
+      }
+      expect(referenceImageFileType({ name: "art.SVG", type })).toBe(
+        "image/svg+xml",
+      );
+    }
   });
 
-  it("fits a tall image to the stage height in its own aspect ratio", () => {
-    const rect = fitReferenceImage(100, 200, 960, 640, 8);
-    expect(rect.height).toBe(80);
-    expect(rect.width).toBe(40);
-    expect(rect.x).toBe(-20);
-    expect(rect.y).toBe(-40);
-  });
-
-  it("scales a small image up to fill the stage", () => {
-    expect(fitReferenceImage(12, 8, 960, 640, 8)).toEqual({
-      x: -60,
-      y: -40,
-      width: 120,
-      height: 80,
+  it("centres source pixels on the CAD origin at one unit per pixel", () => {
+    expect(referenceImageRect(100, 50)).toEqual({
+      x: -50,
+      y: -25,
+      width: 100,
+      height: 50,
     });
   });
 
   it("rejects images without a size", () => {
-    expect(() => fitReferenceImage(0, 100, 960, 640, 8)).toThrow();
+    expect(() => referenceImageRect(0, 100)).toThrow();
   });
 });

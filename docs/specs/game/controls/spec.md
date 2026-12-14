@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6"
-  at: "2026-12-12T18:38:32+00:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-14T07:09:59Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-12T18:40:03Z"
+    at: "2026-12-14T07:33:34Z"
 ---
 
 # Controls
@@ -140,8 +140,8 @@ scores do not depend on how the player flew.
 - Recorded thrust inputs resolve to the same thrust actions on replay.
   The weapons command is separate from recorded thrust input.
 - Keyboard play needs no pointer, and touch play needs no keyboard.
-- Blur, a hidden page, pause and the aspect gate clear every held key and press
-  before another simulation step.
+- Blur, a hidden page, pause and loss of flight suitability clear every held key
+  and press before another simulation step. See [Game Screen coverage and recovery](../game-screen/spec.md#coverage-and-recovery).
 
 ### Scenarios
 

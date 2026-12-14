@@ -8,9 +8,12 @@ import {
   CORVETTE_STABILIZERS,
   FIDDLER_STABILIZERS,
   FIGHTER_MK2_CHASSIS,
+  LHI_BUG_CHASSIS,
+  PhysicalMountSchema,
   SCOUT_STABILIZERS,
+  ShipCommandsSchema,
   StabilizerGroupSchema,
-  WASP_STABILIZERS,
+  WASP_CHASSIS,
 } from "@void-drift/core";
 import { z } from "zod";
 import { CRUISER } from "../cruiser";
@@ -21,7 +24,6 @@ import {
   stabilizerEnergyMultiplier,
   stabilizerGroupLever,
 } from "../stabilizer-helpers";
-import { WASP } from "../wasp";
 import {
   ION_DEFAULTS,
   ION_REFERENCE_MASS,
@@ -149,6 +151,8 @@ export function slotAccepts(type: SlotType, category: "E" | "G" | "U") {
 }
 export const ChassisSchema = z.object({
   stabilizers: StabilizerGroupSchema,
+  mounts: z.array(PhysicalMountSchema).optional(),
+  commands: ShipCommandsSchema.optional(),
   releaseClass: ReleaseClassSchema,
   mass: z.number().positive(),
   baseSpeed: z.number().finite().positive(),
@@ -184,18 +188,19 @@ export const CHASSIS = {
   }),
   wasp: ChassisSchema.parse({
     releaseClass: "scored",
-    stabilizers: WASP_STABILIZERS,
-    mass: WASP.mass,
-    baseSpeed: 420,
-    hull: 2,
+    ...WASP_CHASSIS,
+    hull: WASP_CHASSIS.mounts.filter(
+      (mount) => !mount.accepts.some((type: string) => type === "engine"),
+    ).length,
     aft: 0,
-    angle: WASP.angle,
-    arm: WASP.arm,
-    sideX: WASP.sideX,
-    turnResponse: WASP.turnResponse,
-    length: WASP.length,
-    width: WASP.width,
-    slotLinkLines: {},
+  }),
+  bug: ChassisSchema.parse({
+    ...LHI_BUG_CHASSIS,
+    releaseClass: "preview",
+    hull: LHI_BUG_CHASSIS.mounts.filter(
+      (mount) => !mount.accepts.some((type: string) => type === "engine"),
+    ).length,
+    aft: 0,
   }),
   scout: ChassisSchema.parse({
     releaseClass: "scored",
@@ -606,6 +611,7 @@ const BuildStoreBaseSchema = z
   .object({
     activeChassis: ShipProfileIdSchema.default("wasp"),
     fiddler: LoadoutSchema.default(() => starterLoadout("fiddler")),
+    bug: LoadoutSchema.default(() => defaultLoadout("bug")),
     wasp: LoadoutSchema.default(() => starterLoadout("wasp")),
     scout: LoadoutSchema,
     fighter: LoadoutSchema,
@@ -624,6 +630,7 @@ export const BuildStoreSchema = BuildStoreBaseSchema.refine(fittingsMatchKeys);
 export function defaultBuilds() {
   return {
     fiddler: starterLoadout("fiddler"),
+    bug: defaultLoadout("bug"),
     wasp: starterLoadout("wasp"),
     scout: defaultLoadout("scout"),
     fighter: defaultLoadout("fighter"),
@@ -634,23 +641,48 @@ export function defaultBuilds() {
 export function defaultBuildStore(): z.infer<typeof BuildStoreSchema> {
   return { ...defaultBuilds(), activeChassis: "wasp" as const };
 }
-/** Every fitted part, one entry per mount: the Wasp has one side mount, other chassis two. */
+/** Number of physical engines represented by the persisted side fitting. */
+const engineCounts = new WeakMap<object, number>();
+export function sideEngineCount(build: FlightLoadout): number {
+  const chassis = flightChassis(build);
+  const cached = engineCounts.get(chassis);
+  if (cached !== undefined) return cached;
+  const count = chassis.mounts
+    ? chassis.mounts.reduce(
+        (sum, mount) => sum + Number(mount.accepts.includes("engine")),
+        0,
+      )
+    : 2;
+  engineCounts.set(chassis, count);
+  return count;
+}
+
+/** Directional command capabilities declared by the chassis, when available. */
+export function shipCommands(build: FlightLoadout) {
+  return flightChassis(build).commands;
+}
+
+/** Every fitted part, one entry per physical mount. */
 export function fittedParts(build: FlightLoadout): PartId[] {
-  const ids =
-    build.chassis === "wasp"
-      ? [build.side, ...build.hull]
-      : [build.side, build.side, ...build.hull, ...build.aft];
+  const ids = [
+    ...Array<PartId>(sideEngineCount(build)).fill(build.side),
+    ...build.hull,
+    ...build.aft,
+  ];
   return ids.filter((id): id is PartId => id !== null);
 }
 /** Construct the player boundary independently of the broad simulation catalog. */
-export function createPlayerRoster(release: "shipped" | "mk2") {
-  const ids = ShipProfileIdSchema.options.filter(
-    (id) => release === "shipped" || id !== "fighter",
+export function createPlayerRoster<R extends "shipped" | "mk2">(release: R) {
+  const ids = ShipProfileIdSchema.options.filter((id) =>
+    release === "shipped" ? id !== "bug" : id !== "fighter",
   );
   const PlayerIdSchema = ShipProfileIdSchema.refine((id) => ids.includes(id));
   const PlayerLoadoutSchema = LoadoutSchema.refine((build) =>
     ids.includes(build.chassis),
   );
+  const ShippedBuildStoreSchema = BuildStoreBaseSchema.omit({ bug: true })
+    .extend({ activeChassis: PlayerIdSchema.default("wasp") })
+    .refine(fittingsMatchKeys);
   const CandidateBuildStoreSchema = BuildStoreBaseSchema.omit({ fighter: true })
     .extend({ activeChassis: PlayerIdSchema.default("wasp") })
     .refine(fittingsMatchKeys);
@@ -672,12 +704,21 @@ export function createPlayerRoster(release: "shipped" | "mk2") {
     PlayerIdSchema,
     PlayerLoadoutSchema,
     BuildStoreSchema:
-      release === "shipped" ? BuildStoreSchema : CandidateBuildStoreSchema,
+      release === "shipped"
+        ? ShippedBuildStoreSchema
+        : CandidateBuildStoreSchema,
     defaultBuildStore: () => {
       const builds = defaultBuildStore();
-      if (release === "shipped") return builds;
+      if (release === "shipped") {
+        const { bug: _, ...shipped } = builds;
+        return shipped as R extends "shipped"
+          ? Omit<typeof builds, "bug">
+          : Omit<typeof builds, "fighter">;
+      }
       const { fighter: _, ...candidate } = builds;
-      return candidate;
+      return candidate as R extends "shipped"
+        ? Omit<typeof builds, "bug">
+        : Omit<typeof builds, "fighter">;
     },
     isMember,
     chassisClass,
@@ -701,10 +742,11 @@ export function isScoredEligible(
 }
 export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
   const chassis = flightChassis(build);
-  const isWasp = build.chassis === "wasp";
+  const sideCount = sideEngineCount(build);
   const stabilizers = chassis.stabilizers;
   // LHI drive layout estimates turning from stabilizers rather than side engines.
-  const lhiDrive = build.chassis === "wasp" || build.chassis === "fiddler";
+  const lhiDrive =
+    shipCommands(build)?.turn === "exclusive" || build.chassis === "fiddler";
   const ids = fittedParts(build);
   let mass = chassis.mass,
     capacity = chassis.baseCapacity,
@@ -740,9 +782,8 @@ export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
     0,
   );
   const sideThrust = continuousThrust(side);
-  const acceleration = isWasp
-    ? sideThrust / mass
-    : (2 * sideThrust * Math.cos(angle) + aftThrust) / mass;
+  const acceleration =
+    (sideCount * sideThrust * Math.cos(angle) + aftThrust) / mass;
   const turnRate = lhiDrive
     ? (PARTS.ion.thrust *
         STABILIZER_STRENGTH *

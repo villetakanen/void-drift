@@ -1,9 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
+import { seedModel } from "../lib/body";
 import { captureMeshBaseline } from "../lib/mesh-transform";
+import { resolveFaces } from "../lib/model";
 import { createSelectionState } from "../lib/selection";
+import { hitTestElement } from "../lib/selection-model";
 import { listSplitEdges } from "../lib/split-edge";
+import { toSvgMaster } from "../lib/svg-master";
+import { TINY_PNG } from "../lib/test-png";
 import { ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection } from "./selection-state.svelte";
+import { stageGeometry } from "./stage-geometry";
 
 describe("Colormap commits", () => {
   it("changes selected meshes including empty ones, skips cockpits and no-ops", () => {
@@ -78,19 +84,82 @@ describe("Cockpit model commits", () => {
     expect(id).toMatch(/^cockpit-/);
     state.setCockpitType([id], "lhi");
     state.setCockpitAxis([id], "x", 1.1);
-    state.moveCockpit(id, -2.1, 50);
+    state.movePlacedLayer(id, -2.1, 50);
     expect(state.model.parts.find((part) => part.id === id)).toMatchObject({
       cockpit: "lhi",
       name: "LHI cockpit",
       x: -2,
       y: 50,
     });
-    state.removeCockpits([id]);
+    state.deleteLayer(id);
     expect(state.model.parts.some((part) => part.id === id)).toBe(false);
-    state.removeCockpits([id]);
+    state.deleteLayer(id);
     expect(changed).toHaveBeenCalledTimes(5);
     expect(saved).toHaveBeenCalledTimes(5);
   });
+});
+
+it("deletes one mesh with its geometry and artwork before saving", () => {
+  function detailedMesh(id: string) {
+    const state = new ShipCadModelState(() => {}, [], seedModel(14, id));
+    expect(state.splitEdge(listSplitEdges(state.model)[0], 0.5).ok).toBe(true);
+    state.addMeshStamp(id, {
+      name: "Insignia",
+      dataUrl: TINY_PNG,
+      x: 0,
+      y: 0,
+      width: 4,
+      height: 4,
+      rotation: 0,
+    });
+    return state;
+  }
+  const kept = detailedMesh("fin");
+  const removed = detailedMesh("hull").model;
+  const cockpit = kept.addCockpit([]);
+  kept.movePlacedLayer(cockpit, 40, 40);
+  const before = kept.model;
+  const model = {
+    ...before,
+    parts: [before.parts[0], ...removed.parts, before.parts[1]],
+    nodes: [...before.nodes, ...removed.nodes],
+    faces: [...before.faces, ...removed.faces],
+    panels: [...before.panels, ...removed.panels],
+  };
+  const saved = vi.fn(() => {
+    expect(selection.current).toEqual([]);
+    expect(selection.hover).toBeNull();
+    expect(selection.of("node")).toEqual([]);
+    expect(selection.of("surface")).toEqual([]);
+  });
+  const state = new ShipCadModelState(
+    () => selection.revalidate(),
+    [],
+    model,
+    saved,
+  );
+  const selection: ShipCadSelection = new ShipCadSelection(
+    () => state.model,
+    createSelectionState("node"),
+  );
+  selection.replace([{ kind: "node", id: removed.nodes[0].id }]);
+  selection.setMode("surface");
+  selection.replace([{ kind: "surface", id: removed.faces[0].id }]);
+  selection.setMode("mesh");
+  selection.replace([{ kind: "mesh", id: "hull" }]);
+  selection.setHover({ kind: "mesh", id: "hull" });
+  const point = { x: 0, y: 0 };
+  expect(hitTestElement(model, point, "mesh", 0)?.id).toBe("hull");
+  state.deleteLayer("hull");
+  expect(saved).toHaveBeenCalledOnce();
+  expect(state.model).toEqual(before);
+  expect(hitTestElement(state.model, point, "mesh", 0)?.id).toBe("fin");
+  expect(
+    stageGeometry(state.model, resolveFaces(state.model)).map(
+      (item) => item.id,
+    ),
+  ).toEqual(["fin", cockpit]);
+  expect(toSvgMaster(state.model)).toBe(toSvgMaster(before));
 });
 
 describe("Split Edge model commit", () => {
@@ -189,4 +258,58 @@ describe("Add Face model commit", () => {
     expect(state.model.faces.length).toBe(before.faces.length + 2);
     expect(changed).toHaveBeenCalledOnce();
   });
+});
+
+it("commits independent circle edits and shares color with mesh layers", () => {
+  const saved = vi.fn();
+  const state = new ShipCadModelState(
+    () => {},
+    [],
+    { ...seedModel(), version: "1.0.0" },
+    saved,
+  );
+  const a = state.addCircle([]);
+  const b = state.addCircle(["body"]);
+  const both = [a, b];
+  expect(state.model.parts.slice(1)).toMatchObject([
+    {
+      id: b,
+      name: "Circle 2",
+      x: 0,
+      y: 0,
+      radius: 4,
+      colormap: "weapon",
+      appearance: "raised",
+    },
+    { id: a, name: "Circle 1" },
+  ]);
+  state.movePlacedLayer(a, 2.01, -100);
+  state.setCircleAxis([a], "radius", 0);
+  state.setCircleAppearance([a], "recessed");
+  state.setCircleAxis(both, "x", -4.23);
+  expect(state.model.parts.slice(1)).toMatchObject([
+    { x: -4.25, y: 0, radius: 4, appearance: "raised" },
+    { x: -4.25, y: -64, radius: 0.25, appearance: "recessed" },
+  ]);
+  state.setCircleAxis(both, "y", 3);
+  state.setCircleAxis(both, "radius", 100);
+  state.setCircleAppearance(both, "recessed");
+  state.setColormap(["body", ...both], "chrome");
+  expect(state.model.parts[0]).toMatchObject({ colormap: "chrome" });
+  for (const part of state.model.parts.slice(1)) {
+    expect(part).toMatchObject({
+      x: -4.25,
+      y: 3,
+      radius: 64,
+      appearance: "recessed",
+      colormap: "chrome",
+    });
+  }
+  saved.mockClear();
+  state.setCircleAxis(both, "radius", 64);
+  state.setCircleAppearance(both, "recessed");
+  expect(saved).not.toHaveBeenCalled();
+  state.deleteLayer(a);
+  state.deleteLayer(b);
+  expect(state.model.version).toBe("1.1.0");
 });

@@ -4,10 +4,10 @@ title: "Spec: Hangar"
 status: draft
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T13:24:52Z"
+  at: "2026-12-13T19:04:41Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T13:29:07Z"
+    at: "2026-12-13T19:07:27Z"
 
 ---
 
@@ -154,12 +154,16 @@ an optional Playground instruction.
 | `parts` | Required. A comma-separated list of catalog part IDs or `-` for an empty mount. `rail` is not a shareable part ID. |
 | `playground` | Optional. `on` enables Playground; absence keeps the recipient's setting. A link never turns it Off. |
 
-List one entry per settable mount, in side, hull, then aft order, by mount
-index within each group. Keep explicit empty entries. Omit each linked follower
-and derive its part from its primary, including both the blade-root and rear
-engine pairs on Fiddler. This order is not the raw `buildMounts` display order,
-and the list is not `fittedParts`, which omits empties. Neither `stabilizers`
-nor `linkedEngines` is part of the link.
+Use the same deterministic mount order to read and write `v=1` links. Keep
+entry positions stable for each chassis ID that remains in the catalog, even
+when the roster or mount display order changes. List one entry per settable
+mount: side, hull, then aft, by mount index within each group. For a layout with
+only a single centreline engine and a middle fitting mount, list the engine
+first and the middle fitting second. Keep explicit empty entries. Omit each
+linked follower and derive its part from its primary, including both the
+blade-root and rear engine pairs on Fiddler. This order is not the raw
+`buildMounts` display order, and the list is not `fittedParts`, which omits
+empties. Neither `stabilizers` nor `linkedEngines` is part of the link.
 
 Treat the presence of any of the four parameters as a build-link attempt.
 Ignore unrelated parameters, including legacy `chassis`; a query with none of

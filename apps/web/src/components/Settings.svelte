@@ -4,6 +4,7 @@ import Switch from "@void-drift/design-system/Switch.svelte";
 import { onMount } from "svelte";
 import { settings } from "../lib/stores/settings";
 import FlightDeck from "./FlightDeck.svelte";
+import PlayEntry from "./PlayEntry.svelte";
 
 // Accept Astro's hydration attribute without an empty-props integration mismatch.
 let _props: { "client:only"?: string } = $props();
@@ -36,52 +37,56 @@ const groups = [
 ] as const;
 </script>
 
-<FlightDeck>
-  {#snippet menu()}
-    <div class="settings-screen">
-      <main class="panel settings-panel" aria-labelledby={`${id}-title`}>
-        <header>
-          <a href="/" class="brand" aria-label="Void Drift home"
-            ><Logo size="sm" /></a
-          >
-          <h1 id={`${id}-title`}>Options</h1>
-        </header>
+{#snippet menu()}
+  <div class="settings-screen">
+    <main class="panel settings-panel" aria-labelledby={`${id}-title`}>
+      <header>
+        <a href="/" class="brand" aria-label="Void Drift home"
+          ><Logo size="sm" /></a
+        >
+        <h1 id={`${id}-title`}>Options</h1>
+      </header>
 
-        <div class="settings-groups">
-          {#each groups as group (group.key)}
-            <section aria-labelledby={`${id}-${group.key}-heading`}>
-              <h2 id={`${id}-${group.key}-heading`}>{group.title}</h2>
-              <div class="setting-row">
-                <div class="setting-copy">
-                  <label for={`${id}-${group.key}`}>{group.name}</label>
-                  <p id={`${id}-${group.key}-hint`}>
-                    {group.hint}
-                  </p>
-                </div>
-                <Switch
-                  id={`${id}-${group.key}`}
-                  aria-describedby={`${id}-${group.key}-hint`}
-                  bind:checked={
-                    () => $settings[group.key],
-                    (checked) => settings.set({ ...$settings, [group.key]: checked })
-                  }
-                />
+      <div class="settings-groups">
+        {#each groups as group (group.key)}
+          <section aria-labelledby={`${id}-${group.key}-heading`}>
+            <h2 id={`${id}-${group.key}-heading`}>{group.title}</h2>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <label for={`${id}-${group.key}`}>{group.name}</label>
+                <p id={`${id}-${group.key}-hint`}>
+                  {group.hint}
+                </p>
               </div>
-            </section>
-          {/each}
-        </div>
+              <Switch
+                id={`${id}-${group.key}`}
+                aria-describedby={`${id}-${group.key}-hint`}
+                bind:checked={
+                  () => $settings[group.key],
+                  (checked) => settings.set({ ...$settings, [group.key]: checked })
+                }
+              />
+            </div>
+          </section>
+        {/each}
+      </div>
 
-        <footer class="button-group-frame">
-          <div class="button-group button-group--strip">
-            <a href={fromHangar ? "/hangar" : "/"} class="btn btn-normal"
-              >{fromHangar ? "Return to Hangar" : "Return to title screen"}</a
-            >
-          </div>
-        </footer>
-      </main>
-    </div>
+      <footer class="button-group-frame">
+        <div class="button-group button-group--strip">
+          <a href={fromHangar ? "/hangar" : "/"} class="btn btn-normal"
+            >{fromHangar ? "Return to Hangar" : "Return to title screen"}</a
+          >
+        </div>
+      </footer>
+    </main>
+  </div>
+{/snippet}
+
+<PlayEntry>
+  {#snippet children(environment)}
+    <FlightDeck {environment} {menu} />
   {/snippet}
-</FlightDeck>
+</PlayEntry>
 
 <style>
 .settings-screen {

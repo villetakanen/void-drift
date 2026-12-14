@@ -6,6 +6,7 @@ import {
   PartSchema,
   type Simulation,
   STEP,
+  sideEngineCount,
 } from "@void-drift/mode-a";
 import type { ExperimentProperties } from "../instrument/config";
 import { LEGACY_FISSION } from "../instrument/legacy-fission";
@@ -106,18 +107,17 @@ export function tunedParts(tuning: PartTuning = {}): FlightParts {
 export function mainEngines(
   loadout: Loadout,
 ): { index: number; key: string; part: EngineId }[] {
-  const engines =
-    loadout.chassis === "wasp"
-      ? [{ key: "left", part: loadout.side }]
-      : [
-          { key: "left", part: loadout.side },
-          { key: "right", part: loadout.side },
-          ...loadout.aft.flatMap((id, index) =>
-            id && PARTS[id].category === "E"
-              ? [{ key: `aft-${index}`, part: id as EngineId }]
-              : [],
-          ),
-        ];
+  const engines = [
+    { key: "left", part: loadout.side },
+    ...(sideEngineCount(loadout) > 1
+      ? [{ key: "right", part: loadout.side }]
+      : []),
+    ...loadout.aft.flatMap((id, index) =>
+      id && PARTS[id].category === "E"
+        ? [{ key: `aft-${index}`, part: id as EngineId }]
+        : [],
+    ),
+  ];
   return engines.map((engine, index) => ({ index, ...engine }));
 }
 

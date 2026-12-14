@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T13:31:01Z"
+  at: "2026-12-13T19:04:41Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T13:34:17Z"
+    at: "2026-12-13T19:07:27Z"
 ---
 
 # Active ship
@@ -47,8 +47,8 @@ ship has a default fitting the player can return to.
 
 - **New player.** With nothing stored, the active ship is the Wasp, fitted with
   a light ion cannon, an ion point defence and one light ion engine, so that
-  PRESS START flies an armed ship at once. Every other ship can fly, because its
-  required engines are fitted; what else it carries is catalog data, not part of
+  PRESS START flies an armed ship at once. Every other ship starts with its
+  required engines fitted; what else it carries is catalog data, not part of
   this contract.
 - **Making a ship active.** Choosing a ship in the Hangar makes it the active
   ship at once, with no Apply or confirm step. A valid Hangar
@@ -64,9 +64,9 @@ ship has a default fitting the player can return to.
   and targets a different chassis.
 - **Fitting.** Changing the active ship's fitting in the Hangar changes the
   active ship at once.
-- **Always flyable.** Required engines are always fitted: they can be swapped
-  but never removed. Optional slots may be empty. Every valid active ship can
-  fly.
+- **Fitting validity.** Required engines are always fitted: they can be swapped
+  but never removed. Optional slots may be empty. A valid fitting does not
+  override [Playground launch eligibility](../experimental/spec.md#constraints).
 - **Every launch flies it.** PRESS START, Survival from the Hangar, Practice and
   Derelicts all fly the active ship in its fitting. Launch availability for
   unsanctioned content follows [Playground](../experimental/spec.md).
@@ -75,6 +75,10 @@ ship has a default fitting the player can return to.
   browser across visits. Without browser storage the game runs in memory from
   the new player's ships, and the Hangar's save status says that choices will
   not be kept.
+- **Catalog expansion.** Adding chassis preserves the valid saved active
+  chassis, per-chassis fittings and their system options, and Playground
+  setting. For each added chassis with no saved fitting, use its catalog
+  default without changing the existing fittings.
 - **Local save recovery.** On load, replace each stored value that fails
   validation with the value a new player would have. If the saved active
   chassis is invalid or absent from the current player catalog, select the
@@ -98,16 +102,16 @@ ship has a default fitting the player can return to.
   migrates with every valid current catalog fitting kept and the Wasp active.
 - A2: With nothing stored, the active ship is the Wasp with a light ion
   cannon, an ion point defence and one light ion engine, and every other ship
-  in the catalog is flyable.
+  in the catalog has its required engines fitted.
 - A3: Choosing a ship in the Hangar, by pointer, keyboard or touch, makes it
   active with no further action; a legacy `chassis` query without build-link
   parameters leaves the active ship unchanged.
-- A4: Returning to the title screen shows the active ship in its fitting,
-  and PRESS START flies it.
-- A5: Survival from the Hangar, Practice and Derelicts fly the active ship
-  in its fitting.
+- A4: Returning to the title screen shows the active ship in its fitting.
+  When Playground allows launch, PRESS START flies it.
+- A5: When Playground allows launch, Survival from the Hangar, Practice and
+  Derelicts fly the active ship in its fitting.
 - A6: Required engines cannot be removed from any ship; every stored fitting
-  that parses is flyable.
+  that parses includes them.
 - A7: The active ship and each chassis's fitting survive a page reload;
   switching away and back through the Hangar's chooser restores a chassis's
   fitting.
@@ -138,7 +142,7 @@ Feature: Active ship
 
   Scenario: Choosing a ship makes it active
     Given I open the Hangar
-    When I choose another ship
+    When I choose another ship with a Playground-eligible fitting
     And return to the title screen
     Then the title screen shows that ship in its fitting
     And PRESS START flies it
@@ -149,7 +153,7 @@ Feature: Active ship
     Then it has the fitting I left on it
 
   Scenario: Every launch flies the active ship
-    Given a ship other than the Wasp is the active ship
+    Given a ship other than the Wasp is the active ship and Playground allows launch
     When I start Practice or Derelicts from the Hangar
     Then the run flies that ship in its fitting
 

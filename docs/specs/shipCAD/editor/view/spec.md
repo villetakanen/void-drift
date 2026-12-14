@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-06T11:18:02Z"
+  by: openai-codex/gpt-6
+  at: "2026-12-13T06:39:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T12:54:50Z"
+    at: "2026-12-13T07:16:39Z"
 ---
 
 # View
@@ -13,7 +13,7 @@ verified:
 
 Ship designers place nodes on `0.25`-unit steps and also judge the whole outline of a model that can span tens of CAD units. One fixed magnification cannot serve both on the [Editor](../spec.md) stage: close work needs the model larger, and the outline or a traced reference image needs it smaller or elsewhere on the stage.
 
-View lets the designer zoom, pan and fit the stage. It changes how the designer looks at the model, not the model, so it lasts for the page session like [Backdrop](../backdrop/spec.md) and stays out of the [saved model](../../designs/spec.md#constraints). Marks and hit areas keep their screen size, so a node is as easy to pick at every level.
+View lets the designer zoom, pan and fit the stage. It changes how the designer looks at the model, not the model, so it lasts for the page session like [Stage](../backdrop/spec.md) and stays out of the [saved model](../../designs/spec.md#constraints). Marks and hit areas keep their screen size, so a node is as easy to pick at every level.
 
 ## Blueprint
 
@@ -23,7 +23,7 @@ View lets the designer zoom, pan and fit the stage. It changes how the designer 
 | View centre | The CAD point at the centre of the stage. |
 | View | The level and the view centre together. |
 
-The stage stays bow-up under every view: View neither rotates nor mirrors it. Everything the [Editor](../spec.md) fixes in CAD units scales and moves with the view: the model, the grid and centreline, and [Backdrop](../backdrop/spec.md)'s reference image.
+The stage stays bow-up under every view: View neither rotates nor mirrors it. Everything the [Editor](../spec.md) fixes in CAD units scales and moves with the view: the model, the grid and centreline, and [Stage](../backdrop/spec.md)'s reference image.
 
 View input acts under every tool, including [Add Face](../add-face/spec.md) and [Remove Face](../remove-face/spec.md), wherever the pointer is within the stage's bounds, including over the [Previews](../../previews/spec.md) and the View controls. The stage consumes this input there, so the browser neither zooms nor scrolls the page.
 
@@ -52,7 +52,7 @@ A zoom step at `2` or `64` that would leave the range changes nothing.
 | Ending | The pan drag ends when the button is released or the pointer is cancelled, and the view stays where it is. Releasing Space during the drag does not end it. |
 | Cursor | Over the stage the cursor is `grab` while pan is armed and `grabbing` during a pan drag. Otherwise View leaves the cursor to the active tool. |
 
-A [shoulder drag](../body-shaping/spec.md) or [cockpit drag](../mesh-selection/spec.md#cockpit-drag) in progress holds the view: Space does not arm pan, and wheel and pinch change nothing until the drag ends. Wheel and pinch also change nothing during a pan drag.
+A [light handle drag](../light/spec.md#controls), [shoulder drag](../body-shaping/spec.md) or [cockpit or circle drag](../mesh-selection/spec.md#cockpit-and-circle-drag) in progress holds the view: Space does not arm pan, and wheel and pinch change nothing until the drag ends. Wheel and pinch also change nothing during a pan drag.
 
 ### View controls
 
@@ -71,9 +71,9 @@ The readout shows the level as `<level> px/u` whichever input changed it. It ann
 
 ### Fit to model
 
-Fit to model takes the bounding box, in plan, of every node and every placed cockpit's drawn shape. It clamps the box midpoint to the view centre bounds below, independently on each axis. With that clamped centre, Fit chooses the largest listed level at which the box fits inside the stage with at least 32 CSS px to spare on every side, or `2` if no level meets that padding. Fit ignores what overlays the stage.
+Fit to model takes the bounding box, in plan, of every node, placed cockpit footprint and complete circle disc. It clamps the box midpoint to the view centre bounds below, independently on each axis. With that clamped centre, Fit chooses the largest listed level at which the box fits inside the stage with at least 32 CSS px to spare on every side, or `2` if no level meets that padding. Fit ignores what overlays the stage.
 
-A model with no nodes and no cockpits fits to level `8` with the view centre at the CAD origin.
+A model with no nodes, cockpits or circles fits to level `8` with the view centre at the CAD origin.
 
 ### Constraints
 
@@ -81,14 +81,14 @@ A model with no nodes and no cockpits fits to level `8` with the view centre at 
 | --- | --- |
 | Opening view | The editor applies [Fit to model](#fit-to-model) once, to the [opened model](../../designs/spec.md#constraints) at the stage's opening size. |
 | Page session | The view lasts for the page session. It is in neither the model draft nor `localStorage`, and a reload returns to the opening view of the restored model. |
-| View only | A view change changes neither the model, the [Selection](../../selection/spec.md), the mode, the active tool, pending points, the Backdrop settings nor the draft. |
+| View only | A view change changes neither the model, the [Selection](../../selection/spec.md), the mode, the active tool, pending points, the Stage settings nor the draft. |
 | No following | While working on the same design, only View input, the View controls, a stage resize and opening the editor change the view. Selecting, keyboard traversal and model edits never move it, including when their target is outside the stage. |
 | View centre bounds | The view centre stays inside [Body shaping](../body-shaping/spec.md#blueprint)'s signed node bounds (`-64` to `64` CAD units on each axis), so part of the space a node can occupy is always on the stage. A pan stops at the bound on each axis independently. A zoom whose anchor would carry the view centre past a bound stops the centre at the bound. |
 | Stage resize | A change in the stage's size, including from collapsing or restoring the [Options](../../workbench/side-sheets/spec.md) sheet, keeps the level and the view centre. It does not fit again. |
-| Constant screen size | Node marks, selection and hover marks, pending-point marks, Add Face's preview lines, grid and centreline line widths, node hit areas and the shoulder handle with its offset from the node are sized in CSS px and are the same at every level. Faces, meshes and cockpits are hit by their drawn shape in the current view. |
+| Constant screen size | Node marks, selection and hover marks, pending-point marks, Add Face's preview lines, grid and centreline line widths, node hit areas and the shoulder handle with its offset from the node are sized in CSS px and are the same at every level. Faces, meshes, cockpits and circles are hit by their drawn shape in the current view. |
 | Pointer state | After a view change, whatever follows the pointer matches the CAD point now under it: the hover candidate, Add Face's preview and Remove Face's pointer aim. Keyboard positions and keyboard aim are CAD positions and stay where they are. |
-| Adaptive grid | With Backdrop's `Grid` on, the one-unit lines show only while they are at least 8 CSS px apart, which is at levels `8` and above. The 10-unit major lines and the `x = 0` centreline show at every level. |
-| Practice sky | Backdrop's Practice sky keeps its stationary camera pose and covers the whole stage under every view. It neither scales nor moves with the view. |
+| Adaptive grid | With `Grid` Under or Over, the one-unit lines show only while they are at least 8 CSS px apart, which is at levels `8` and above. The 10-unit major lines show at every level. The guides show at every level when Guides is Under or Over. |
+| Practice sky | The Stage sheet's Practice sky keeps its stationary camera pose and covers the whole stage under every view. It neither scales nor moves with the view. |
 | Previews | The [Previews](../../previews/spec.md) keep their fixed flight zooms, size and framing under every view. |
 | Drawing | The stage follows the [render model](../../../game/render/spec.md). A view change is a change of transform: the browser scales and positions the model and the reference image, and nothing loops over pixels. The stage draws grid lines only for the CAD area the view shows. |
 
@@ -166,11 +166,11 @@ Feature: View
     Then no point is placed, one point is still pending and the view has not moved
 
   Scenario: Keep Space for a focused control
-    Given Grid is on and the Grid switch has focus
+    Given Practice sky is on and its switch has focus
     When I hold Space
     Then the cursor over the stage is the active tool's own, not grab
     When I release Space
-    Then Grid is off and the view has not moved
+    Then Practice sky is off and the view has not moved
 
   Scenario: Hold the view during a shoulder drag
     Given I am dragging the shoulder handle in Select Node
@@ -212,7 +212,7 @@ Feature: View
     Then the level is 8 and the view centre is x = 64, y = -64
 
   Scenario: Fit an empty model
-    Given the model has one empty mesh, no nodes and no cockpits
+    Given the model has one empty mesh, no nodes, cockpits or circles
     And the level is 32 and the view centre is x = 12, y = 12
     When I activate Fit to model
     Then the level is 8 and the view centre is the CAD origin
@@ -225,7 +225,7 @@ Feature: View
     And the view is Fit to model for that model, not the level and view centre I left
 
   Scenario Outline: Adapt the grid to the level
-    Given Grid is on
+    Given Grid and Guides are Under
     When the level is <level>
     Then the one-unit lines are <one-unit lines>
     And the 10-unit lines and the centreline show

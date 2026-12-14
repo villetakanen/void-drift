@@ -3,13 +3,15 @@ import type { Snippet } from "svelte";
 
 let {
   title,
+  titleId,
   meta,
   children,
-}: { title: string; meta?: Snippet; children: Snippet } = $props();
+}: { title: string; titleId?: string; meta?: Snippet; children: Snippet } =
+  $props();
 </script>
 <section>
   <header>
-    <h3>{title}</h3>
+    <h3 id={titleId}>{title}</h3>
     {#if meta}
       {@render meta()}
     {/if}

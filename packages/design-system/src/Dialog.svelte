@@ -123,7 +123,7 @@ onMount(() => {
 
 function keydown(event: KeyboardEvent) {
   if (active.at(-1) !== panel) return;
-  if (event.key === "Escape" && onclose) {
+  if (event.key === "Escape" && !event.repeat && onclose) {
     event.preventDefault();
     onclose();
   } else if (event.key === "Tab") {

@@ -1,12 +1,13 @@
 {
   "name": "@void-drift/design-system",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "private": true,
   "type": "module",
   "exports": {
     "./RingSlider.svelte": "./src/RingSlider.svelte",
     "./PageHeader.svelte": "./src/PageHeader.svelte",
     "./Logo.svelte": "./src/Logo.svelte",
+    "./ViewportNotice.svelte": "./src/ViewportNotice.svelte",
     "./development-sites": "./src/development-sites.ts",
     "./facet-shade-ramps": "./src/facet-shade-ramps.ts",
     "./canvas": "./src/canvas/index.ts",
@@ -22,6 +23,7 @@
     "./Switch.svelte": "./src/Switch.svelte",
     "./SideSheet.svelte": "./src/SideSheet.svelte",
     "./SideSheetDock.svelte": "./src/SideSheetDock.svelte",
+    "./SideSheetList.svelte": "./src/SideSheetList.svelte",
     "./SideSheetSection.svelte": "./src/SideSheetSection.svelte",
     "./Tabs.svelte": "./src/Tabs.svelte",
     "./Toolbar.svelte": "./src/Toolbar.svelte",
@@ -29,6 +31,7 @@
     "./ToolToggleRail.svelte": "./src/ToolToggleRail.svelte",
     "./ToolToggle.svelte": "./src/ToolToggle.svelte",
     "./ToolButton.svelte": "./src/ToolButton.svelte",
+    "./CommandBar.svelte": "./src/CommandBar.svelte",
     "./tool-rail": "./src/tool-rail.ts",
     "./Tray.svelte": "./src/Tray.svelte"
   },

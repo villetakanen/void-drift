@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T13:45:08Z"
+  at: "2026-12-14T07:09:59Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T13:49:16Z"
+    at: "2026-12-14T07:33:34Z"
 ---
 
 # Survival
@@ -65,7 +65,7 @@ require a decision on the `CHALLENGE` board under the [game contract](../spec.md
   inward at speed. The world is shown and held still for a 3, 2, 1 count, and
   GO releases play. Time, resources and score do not advance during the count;
   pause and a hidden page hold it. Controls held through an uninterrupted
-  count apply at release. The shared [screen input-clearing rules](../game-screen/spec.md)
+  count apply at release. The [Game Screen coverage and recovery rules](../game-screen/spec.md#coverage-and-recovery)
   apply during arrival as during play; an interruption requires fresh input.
 - **Two resources.** The ship has hull and energy. A run starts with both full.
   Energy follows the [ship's energy rules](../../core/ships/spec.md).
@@ -227,7 +227,7 @@ Feature: Survival
 
   Scenario: Interrupted arrival clears input
     Given I hold thrust during a Survival arrival countdown
-    When the screen is paused, hidden or blocked by the aspect gate
+    When the run is paused, the page becomes hidden or the safe viewport becomes unsuitable
     Then the countdown freezes and held input clears under the shared screen rules
     When the screen is available and I resume
     Then the countdown continues from its held position

@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "fdaf8d5f-fe26-4132-9399-9b6cde952d20",
+  "recorded_at": "2026-12-12T18:14:24+00:00",
+  "loop": "Task 32 — authored lighting in ShipCAD",
+  "worked": [
+    "Migrating the Hunter-Killer SVG metadata exercised the same converter as the editor on a real ship design.",
+    "Browser tests sampled the ridge on the editor stage and all four previews, then compared the fills and face readouts with the exported SVG.",
+    "Simulating a failed storage read let us check in-session editing and recovery of the original library on reopening."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "Piping a full legacy design into the first version of the migration script raised EAGAIN.",
+      "effect": "The script needed asynchronous stdin handling. The same piped design migrated successfully after the change.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "The sandbox denied the Vitest browser server permission to listen on localhost.",
+      "effect": "The browser checks needed a rerun with local server access.",
+      "interpretation": null
+    }
+  ]
+}

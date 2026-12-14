@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6"
-  at: "2026-12-11T07:36:22+00:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-14T07:09:59Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-11T08:03:15Z"
+    at: "2026-12-14T07:33:34Z"
 ---
 
 # Target Camera
@@ -37,7 +37,7 @@ Widening eases toward demand at up to one octave per second. Tightening builds s
 
 The first view fits the entire ship and star inside the safe fitting box. Below 1×, double magnification each active second until reaching 1×, regardless of speed or contact. Continue directly into ordinary framing whenever the hull fits. A reset without an entrance starts at speed demand and resting placement. Switching into Target Camera during flight inherits the current view.
 
-Scale changes anchor the ship on screen independently of follow pan. Keep the whole hull inside the fitting box with positive clearance, including during reversals and resizes. Containment can correct pan or widen below 1×. A CSS scale change preserves apparent magnification where containment permits. A wrap preserves screen position and scale on that step and rebases travel. Paused, hidden or aspect-blocked flight freezes camera motion.
+Scale changes anchor the ship on screen independently of follow pan. Keep the whole hull inside the fitting box with positive clearance, including during reversals and resizes. Containment can correct pan or widen below 1×. A CSS scale change preserves apparent magnification where containment permits. A wrap preserves screen position and scale on that step and rebases travel. Camera motion freezes while flight is paused, hidden or [interrupted by loss of flight suitability](../../game-screen/spec.md#coverage-and-recovery).
 
 All world passes and effects share the camera transform and the starfield covers the stage. The deck and keyboard and touch controls retain their screen geometry. Framing leaves physics, replay, ranking and score submission independent of camera choice.
 

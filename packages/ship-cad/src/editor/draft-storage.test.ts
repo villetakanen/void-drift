@@ -20,35 +20,45 @@ function storageWithDraft(raw: string | null) {
 
 describe("legacy model draft", () => {
   it("restores exact valid models including empty meshes and fractional heights", () => {
-    const model = seedModel();
+    const model = { ...seedModel(), version: "1.0.0" };
     model.nodes.forEach((node) => {
       node.z = 0.25;
     });
-    const empty = { parts: model.parts, nodes: [], faces: [], panels: [] };
+    const empty = { ...model, nodes: [], faces: [], panels: [] };
     for (const expected of [model, empty]) {
-      const storage = storageWithDraft(JSON.stringify(expected));
+      const { version: _version, light: _light, ...legacy } = expected;
+      const raw = JSON.stringify(legacy);
+      const storage = storageWithDraft(raw);
       const session = DesignStorage.open(() => storage);
       expect(session.failed).toBe(false);
       expect(session.entries.find((entry) => entry.id === 1)?.model).toEqual(
         expected,
       );
-      expect(storage.getItem(DRAFT_KEY)).toBeNull();
+      expect(storage.getItem(DRAFT_KEY)).toBe(raw);
       expect(DesignStorage.open(() => storage).entries[0].model).toEqual(
         expected,
       );
     }
   });
 
-  it("removes readable malformed, schema-invalid and semantically invalid drafts", () => {
+  it("preserves malformed, schema-invalid and semantically invalid drafts", () => {
     const broken = seedModel();
     broken.faces[0].nodes[0] = "missing";
     for (const raw of ["{", "{}", JSON.stringify(broken)]) {
       const storage = storageWithDraft(raw);
       const session = DesignStorage.open(() => storage);
-      expect(session.entries).toEqual([]);
+      expect(session.entries).toEqual([
+        { id: 1, model: null, status: "invalid" },
+        { id: 2, model: null, status: "valid" },
+      ]);
+      expect(session.active).toBe(2);
       expect(session.failed).toBe(false);
-      expect(storage.removeItem).toHaveBeenCalledWith(DRAFT_KEY);
-      expect(storage.getItem(DRAFT_KEY)).toBeNull();
+      expect(JSON.parse(storage.getItem(LIBRARY_KEY) ?? "null")).toEqual({
+        version: 1,
+        active: 1,
+        designs: [{ id: 1, model: raw }],
+      });
+      expect(storage.getItem(DRAFT_KEY)).toBe(raw);
     }
   });
 
@@ -60,7 +70,8 @@ describe("legacy model draft", () => {
       expect(DesignStorage.open(() => storage).save(1, model)).toBe(false);
       expect(storage.setItem).not.toHaveBeenCalled();
     }
-    const storage = storageWithDraft(JSON.stringify(seedModel()));
+    const raw = JSON.stringify(seedModel());
+    const storage = storageWithDraft(raw);
     const validator = vi
       .spyOn(validity, "validateModel")
       .mockImplementation(() => {
@@ -68,11 +79,12 @@ describe("legacy model draft", () => {
       });
     try {
       const session = DesignStorage.open(() => storage);
-      expect(session.failed).toBe(true);
-      expect(session.entries).toEqual([]);
-      expect(session.save(1, seedModel())).toBe(false);
+      expect(session.failed).toBe(false);
+      expect(session.entries[0].status).toBe("error");
       expect(storage.removeItem).not.toHaveBeenCalled();
-      expect(storage.setItem).not.toHaveBeenCalled();
+      expect(
+        JSON.parse(storage.getItem(LIBRARY_KEY) ?? "null").designs,
+      ).toEqual([{ id: 1, model: raw }]);
     } finally {
       validator.mockRestore();
     }
@@ -99,7 +111,7 @@ describe("legacy model draft", () => {
     expect(
       DesignStorage.open(() => ({
         ...invalid,
-        removeItem: () => {
+        setItem: () => {
           throw Error();
         },
       })).failed,

@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "claude-code/claude-fable-5-2"
-  at: "2026-12-06T17:56:01Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-13T19:04:41Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-06T17:59:43Z"
+    at: "2026-12-13T19:07:27Z"
 ---
 
 # Flight scene instrument
@@ -31,6 +31,12 @@ The instrument flies a [Motion instrument](../motion-instrument/spec.md) fixed b
 Changing a staged condition (including target mode, spin, loadout, start or planet), tuning, study light or experiment replays the selected burn to the selected tick in the current view. Changing body appearance or layer visibility redraws that instant without discarding hidden history.
 
 **Camera.** AUTO delegates framing to the [production camera](../../game/camera/speed-camera/spec.md) at the actual layout scale. The explicit 1×, 2×, 4× and 8× views centre the ship without automatic zoom or hull containment: each world unit spans `0.5 × magnification` CSS pixels regardless of layout width, device pixels or render resolution. Changing view reconstructs camera and light history from the start under the new projection without changing burn, time or playback. Resizing preserves the selected view.
+
+**Production outlets.** For any staged production layout, match exhaust and
+lighting to the pose and simulation output of each physical outlet. The
+study-light state reports each main-engine outlet's own charge and output.
+A single outlet stays single, linked fittings retain distinct physical
+outlets, and stabilizer output stays separate from main-engine state.
 
 **Events.** A staged opening rest withholds thrusters, not the other systems. A staged impulse acts after its specified step: backward momentum along the ship's current axis changes velocity according to fitted mass. Impulses on the same tick add without changing rotation or spin. These are encounter conditions, not weapon rules. For [Fission](../../game/fission-engine/spec.md), inspection uses the simulation's actual ignition tick, recorded nozzle pose and contact outcome; neither throttle nor painted light stands in for an event. Culling or hiding an effect never removes a simulated contact.
 

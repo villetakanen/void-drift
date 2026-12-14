@@ -65,7 +65,7 @@ export function updateMeshStamp(
   const parsed = meshStampSchema.safeParse(next);
   if (
     !parsed.success ||
-    (Object.keys(stamp) as (keyof MeshStamp)[]).every(
+    (Object.keys(patch) as (keyof MeshStampPatch)[]).every(
       (key) => stamp[key] === parsed.data[key],
     )
   )
@@ -76,9 +76,7 @@ export function updateMeshStamp(
       part === mesh
         ? {
             ...mesh,
-            stamps: mesh.stamps?.map((item) =>
-              item.id === id ? parsed.data : item,
-            ),
+            stamps: mesh.stamps?.map((item) => (item.id === id ? next : item)),
           }
         : part,
     ),

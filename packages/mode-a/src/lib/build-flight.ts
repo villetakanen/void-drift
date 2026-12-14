@@ -20,6 +20,8 @@ import {
   type FlightParts,
   flightChassis,
   PARTS,
+  shipCommands,
+  sideEngineCount,
 } from "./schemas/loadout";
 import {
   stabilizerEnergyMultiplier,
@@ -138,7 +140,7 @@ export function applyBuildEngines(
   mainEngines = true,
   group: StabilizerGroup = stabilizerGroup(build.chassis),
 ) {
-  const isWasp = build.chassis === "wasp";
+  const singleCommand = shipCommands(build)?.engine === "both";
   const isFiddler = build.chassis === "fiddler";
   const burn = stabilizerBurn(
     build,
@@ -214,15 +216,25 @@ export function applyBuildEngines(
   if (isFiddler) {
     main(build.side, drive[0] > 0, "left", 0, 0, "left", 0, drive[0]);
     main(build.side, drive[1] > 0, "right", 0, 0, "right", 0, drive[1]);
-  } else if (isWasp) {
+  } else if (singleCommand) {
+    const paired = sideEngineCount(build) > 1;
     main(
       build.side,
       input.leftThruster && input.rightThruster,
       "left",
-      0,
-      0,
+      paired ? angle : 0,
+      paired ? mainLever : 0,
       "left",
     );
+    if (paired)
+      main(
+        build.side,
+        input.leftThruster && input.rightThruster,
+        "right",
+        -angle,
+        -mainLever,
+        "right",
+      );
   } else {
     main(build.side, input.leftThruster, "left", angle, mainLever, "left");
     main(build.side, input.rightThruster, "right", -angle, -mainLever, "right");
@@ -397,7 +409,8 @@ export function buyFissionIgnition(
   // Group by this pad request, not by installed pairs or individual readiness.
   const commanded = buildMounts(build).filter((mount) => {
     if (mount.part !== "fusion") return false;
-    if (build.chassis === "wasp") return both;
+    if (mount.group === "side" && shipCommands(build)?.engine === "both")
+      return both;
     if (fiddler) return both || (linked && (mount.index === 0 ? left : right));
     if (mount.group === "aft") return both || linked;
     return mount.index === 0 ? left : right;
@@ -510,12 +523,12 @@ export function buildDrain(
     );
   }
   const count = Number(input.leftThruster) + Number(input.rightThruster);
-  const isWasp = build.chassis === "wasp";
-  const sideDraw = isWasp
-    ? count === 2
-      ? draw(build.side)
-      : 0
-    : count * draw(build.side);
+  const sideDraw =
+    shipCommands(build)?.engine === "both"
+      ? count === 2
+        ? sideEngineCount(build) * draw(build.side)
+        : 0
+      : count * draw(build.side);
   return (
     flightChassis(build).lifeSupportDrain +
     sideDraw +
