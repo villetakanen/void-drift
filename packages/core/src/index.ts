@@ -35,6 +35,7 @@ export * from "./lib/effects/particles";
 export { paintSpeedLine } from "./lib/effects/speed-line";
 export * from "./lib/entities/Input";
 export * from "./lib/entities/Renderer";
+export * from "./lib/flight-suitability";
 export * from "./lib/physics/atmosphere";
 export * from "./lib/physics/Camera";
 export * from "./lib/physics/Physics";

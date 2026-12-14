@@ -30,7 +30,6 @@ import {
   LANDING_HINT_OPENER,
   type LandingHint,
 } from "../data/landing-hints";
-import { isNarrowerThanMinRatio } from "../lib/game-screen";
 import PlaygroundStatus from "./PlaygroundStatus.svelte";
 
 let {
@@ -123,19 +122,12 @@ function drawArrival() {
 const MENU_CONTROLS = "button, a[href], input, select, textarea";
 let hint = $state<LandingHint>(LANDING_HINT_OPENER);
 let hintSlot = 0;
-let narrow = $state(false);
 
 $effect(() => {
   if (arrivalCanvas) drawArrival();
 });
 
 onMount(() => {
-  const resize = () => {
-    // The title fills the window (fixed, inset 0), so it gates on the window.
-    narrow = isNarrowerThanMinRatio(window.innerWidth, window.innerHeight);
-  };
-  resize();
-  window.addEventListener("resize", resize);
   // Only menu controls take the pointer; elsewhere a press keeps focus and
   // starts no selection, drag or context menu.
   const ignoreStray = (event: Event) => {
@@ -158,7 +150,7 @@ onMount(() => {
   };
   motion.addEventListener("change", resetMotion);
   const timer = window.setInterval(() => {
-    if (motion.matches || narrow) return;
+    if (motion.matches) return;
     hintSlot = (hintSlot + 1) % 4;
     if (hintSlot === 0) {
       hint = LANDING_HINT_OPENER;
@@ -168,7 +160,6 @@ onMount(() => {
     }
   }, 8000);
   return () => {
-    window.removeEventListener("resize", resize);
     window.removeEventListener("mousedown", ignoreStray);
     window.removeEventListener("contextmenu", ignoreStray);
     window.removeEventListener("dragstart", ignore);
@@ -244,16 +235,9 @@ onMount(() => {
       {/if}
     </div>
     <aside class="hint" aria-label="Title-screen hints">
-      {#if narrow}
-        <p role="status" class="orientation-warning">
-          Rotate your screen to landscape.
-        </p>
-      {/if}
-      {#if !narrow}
-        {#key hint}
-          <p>{hint.text}</p>
-        {/key}
-      {/if}
+      {#key hint}
+        <p>{hint.text}</p>
+      {/key}
     </aside>
   </div>
 </div>
@@ -354,9 +338,6 @@ onMount(() => {
 }
 .hint p {
   animation: appear 600ms ease both;
-}
-.hint .orientation-warning {
-  animation: none;
 }
 .version {
   margin: 0;

@@ -26,6 +26,7 @@ import {
   PARTS,
   type PartId,
   PLAYER_ROSTER,
+  type PlayEnvironment,
   SCOUT,
   SHIP_IDENTITY,
   type ShipProfileId,
@@ -48,7 +49,9 @@ import {
 } from "../lib/stores/ship-setup";
 import FlightDeck from "./FlightDeck.svelte";
 import PartCard from "./hangar/PartCard.svelte";
+import PlayEntry from "./PlayEntry.svelte";
 import PlaygroundStatus from "./PlaygroundStatus.svelte";
+import PlayInterruption from "./PlayInterruption.svelte";
 
 // Explicit Astro hydration attributes avoid the empty-props integration mismatch.
 let _props: { "client:only"?: string } = $props();
@@ -236,21 +239,17 @@ function choose(id: ShipProfileId) {
   setActiveChassis(id);
   selected = "left";
 }
-function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
-  if (!canLaunch) return;
+function launch(
+  mode: "test" | "derelicts" | "gauntlet" | "survival",
+  environment: PlayEnvironment,
+) {
+  if (document.hidden || !canLaunch || !environment.refresh()) return;
   flying = mode;
 }
 </script>
 
-{#if flying}
-  <FlightDeck
-    loadout={build}
-    launchSource="hangar"
-    mode={flying === "test" ? "practice" : flying}
-    onReturn={() => (flying = null)}
-  />
-{:else}
-  <main class="builder">
+{#snippet workbench(environment: PlayEnvironment)}
+  <main class="builder" data-stage>
     <div class="header-host">
       <PageHeader
         title="Hangar"
@@ -570,7 +569,7 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
             aria-describedby={!canLaunch
               ? "hangar-playground-status"
               : undefined}
-            onclick={() => launch("test")}
+            onclick={() => launch("test", environment)}
           >
             Practice
           </button>
@@ -581,7 +580,7 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
             aria-describedby={!canLaunch
               ? "hangar-playground-status"
               : undefined}
-            onclick={() => launch("derelicts")}
+            onclick={() => launch("derelicts", environment)}
           >
             Derelicts
           </button>
@@ -592,7 +591,7 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
             aria-describedby={!canLaunch
               ? "hangar-playground-status"
               : undefined}
-            onclick={() => launch("gauntlet")}
+            onclick={() => launch("gauntlet", environment)}
           >
             Gauntlet
           </button>
@@ -603,7 +602,7 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
             aria-describedby={!canLaunch
               ? "hangar-playground-status"
               : undefined}
-            onclick={() => launch("survival")}
+            onclick={() => launch("survival", environment)}
           >
             Survival
           </button>
@@ -619,8 +618,36 @@ function launch(mode: "test" | "derelicts" | "gauntlet" | "survival") {
       </p>
     </div>
   </main>
-{/if}
+{/snippet}
+
+<PlayEntry>
+  {#snippet children(environment)}
+    {#if flying}
+      <FlightDeck
+        {environment}
+        loadout={build}
+        launchSource="hangar"
+        mode={flying === "test" ? "practice" : flying}
+        onReturn={() => (flying = null)}
+      />
+    {:else}
+      <div class="workbench-host">
+        {@render workbench(environment)}
+        {#if !environment.current.suitable}
+          <PlayInterruption
+            guidance={environment.current.guidance}
+            paused={false}
+          />
+        {/if}
+      </div>
+    {/if}
+  {/snippet}
+</PlayEntry>
 <style>
+.workbench-host {
+  position: relative;
+  height: 100dvh;
+}
 .builder {
   padding: 24px 36px;
   height: 100dvh;
