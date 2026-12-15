@@ -24,7 +24,8 @@ export type FxVisibilityTransform = (
   radius: number,
 ) => { x: number; y: number; radius: number };
 export const ENGINE_CUTOFF = 750;
-const MAX_EMITTERS = 8;
+// Six main engines and six stabilizer outlets on the Corvette Mk.1.
+const MAX_EMITTERS = 12;
 export interface PlumeEmitter {
   style?: PlumeStyle;
   /** The beam a "default" emitter draws; DEFAULT_BEAM when absent. */

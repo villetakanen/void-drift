@@ -81,7 +81,7 @@ const shipTabs = $derived(
 const canLaunch = $derived(
   PLAYER_ROSTER.canLaunch(build, experimental === "On"),
 );
-const stats = $derived(buildStats(build));
+const stats = $derived(buildStats(build, PARTS, experimental === "On"));
 const ignitionCosts = $derived(
   stats.engineBreakdown.flatMap(({ id, count }) => {
     const part = PARTS[id];

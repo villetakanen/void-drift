@@ -119,7 +119,10 @@ export function stepMountedActor(
   fission?: FissionTick,
   onBoundary?: (ship: GameObject) => boolean,
   onDepleted?: () => void,
+  playgroundOn = false,
 ): MountedStepResult {
+  if (playgroundOn && actor.loadout.chassis === "fighter-mk2")
+    stats = buildStats(actor.loadout, parts, true);
   const distance = Math.hypot(
     actor.ship.pos.x - star.pos.x,
     actor.ship.pos.y - star.pos.y,
@@ -158,6 +161,8 @@ export function stepMountedActor(
       1,
       stats.mass,
       parts,
+      undefined,
+      playgroundOn,
     ) -
       stats.lifeSupportDrain) *
       dt,
@@ -189,6 +194,7 @@ export function stepMountedActor(
       parts,
       stats,
       fission,
+      playgroundOn,
     );
   updateShip(
     actor.ship,
@@ -279,7 +285,13 @@ function createActor(
     resources: { hull: 100 * stats.hullMultiplier, power: stats.capacity },
     engineTimers: {},
     angularMotion: { velocity: 0 },
-    engineOutput: { left: 0, right: 0, aft: [0], stabilizers: [0, 0] },
+    engineOutput: {
+      left: 0,
+      right: 0,
+      side2: [0, 0],
+      aft: [0],
+      stabilizers: [0, 0],
+    },
     plume: new EnginePlume(),
     emitters,
     weapons: combat.weapons,

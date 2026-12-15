@@ -5,6 +5,7 @@ export const LIGHT_ION_DRAW = 1.75;
 import {
   AHK_MK1_STABILIZERS,
   BeamSchema,
+  CORVETTE_MK1_CHASSIS,
   CORVETTE_STABILIZERS,
   FIDDLER_STABILIZERS,
   FIGHTER_MK2_CHASSIS,
@@ -238,6 +239,15 @@ export const CHASSIS = {
     hull: FIGHTER_MK2_CHASSIS.hullMounts.length,
     aft: FIGHTER_MK2_CHASSIS.aftMounts.length,
     angle: (FIGHTER_MK2_CHASSIS.angle * 180) / Math.PI,
+  }),
+  "corvette-mk1": ChassisSchema.parse({
+    ...CORVETTE_MK1_CHASSIS,
+    releaseClass: "preview",
+    hull: 4,
+    aft: 2,
+    angle: 42,
+    arm: 18,
+    sideX: -7.5,
   }),
   corvette: ChassisSchema.parse({
     releaseClass: "preview",
@@ -507,7 +517,8 @@ export const LoadoutSchema = z
   .object({
     version: z.literal(2),
     chassis: ShipProfileIdSchema,
-    side: EngineIdSchema,
+    side: EngineIdSchema.nullable(),
+    side2: EngineIdSchema.nullable().optional(),
     stabilizers: z.boolean().default(true),
     linkedEngines: z.boolean().optional(),
     hull: z.array(PartIdSchema.nullable()).max(5),
@@ -516,6 +527,15 @@ export const LoadoutSchema = z
   .strict()
   .superRefine((build, ctx) => {
     const chassis = CHASSIS[build.chassis];
+    if (
+      build.chassis === "corvette-mk1"
+        ? build.side2 === undefined || (!build.side && !build.side2)
+        : !build.side || build.side2 !== undefined
+    )
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Invalid side engine fitting",
+      });
     if (
       build.chassis === "fiddler" &&
       (build.aft.some((id) => !id || !EngineIdSchema.safeParse(id).success) ||
@@ -578,11 +598,18 @@ export const AHK_LOADOUT = AhkLoadoutSchema.parse({
 export function flightChassis(build: FlightLoadout) {
   return build.chassis === "ahk-mk1" ? AHK_CHASSIS : CHASSIS[build.chassis];
 }
+export function effectiveChassis(build: FlightLoadout, playgroundOn = false) {
+  const chassis = flightChassis(build);
+  return playgroundOn && build.chassis === "fighter-mk2"
+    ? { ...chassis, lifeSupportDrain: 0.72 }
+    : chassis;
+}
 export function defaultLoadout(chassis: Loadout["chassis"]): Loadout {
   return LoadoutSchema.parse({
     version: 2,
     chassis,
     side: "ion",
+    ...(chassis === "corvette-mk1" ? { side2: "ion" } : {}),
     stabilizers: true,
     linkedEngines: false,
     hull: Array(CHASSIS[chassis].hull).fill(null),
@@ -593,7 +620,7 @@ export function defaultLoadout(chassis: Loadout["chassis"]): Loadout {
 export function starterLoadout(chassis: Loadout["chassis"]): Loadout {
   const build = defaultLoadout(chassis);
   build.stabilizers = true;
-  build.aft.fill("ion");
+  if (chassis !== "corvette-mk1") build.aft.fill("ion");
   if (chassis === "wasp")
     build.hull = ["ion-point-defence", "light-ion-cannon"];
   if (chassis === "fiddler")
@@ -617,6 +644,7 @@ const BuildStoreBaseSchema = z
     fighter: LoadoutSchema,
     "fighter-mk2": LoadoutSchema.default(() => defaultLoadout("fighter-mk2")),
     corvette: LoadoutSchema,
+    "corvette-mk1": LoadoutSchema.default(() => defaultLoadout("corvette-mk1")),
   })
   .strict();
 const fittingsMatchKeys = ({
@@ -636,6 +664,7 @@ export function defaultBuilds() {
     fighter: defaultLoadout("fighter"),
     "fighter-mk2": defaultLoadout("fighter-mk2"),
     corvette: defaultLoadout("corvette"),
+    "corvette-mk1": defaultLoadout("corvette-mk1"),
   };
 }
 export function defaultBuildStore(): z.infer<typeof BuildStoreSchema> {
@@ -644,6 +673,8 @@ export function defaultBuildStore(): z.infer<typeof BuildStoreSchema> {
 /** Number of physical engines represented by the persisted side fitting. */
 const engineCounts = new WeakMap<object, number>();
 export function sideEngineCount(build: FlightLoadout): number {
+  if (build.chassis === "corvette-mk1")
+    return (build.side ? 2 : 0) + (build.side2 ? 2 : 0);
   const chassis = flightChassis(build);
   const cached = engineCounts.get(chassis);
   if (cached !== undefined) return cached;
@@ -665,7 +696,14 @@ export function shipCommands(build: FlightLoadout) {
 /** Every fitted part, one entry per physical mount. */
 export function fittedParts(build: FlightLoadout): PartId[] {
   const ids = [
-    ...Array<PartId>(sideEngineCount(build)).fill(build.side),
+    ...(build.chassis === "corvette-mk1"
+      ? [
+          ...(build.side ? [build.side, build.side] : []),
+          ...(build.side2 ? [build.side2, build.side2] : []),
+        ]
+      : build.side
+        ? Array<PartId>(sideEngineCount(build)).fill(build.side)
+        : []),
     ...build.hull,
     ...build.aft,
   ];
@@ -674,16 +712,24 @@ export function fittedParts(build: FlightLoadout): PartId[] {
 /** Construct the player boundary independently of the broad simulation catalog. */
 export function createPlayerRoster<R extends "shipped" | "mk2">(release: R) {
   const ids = ShipProfileIdSchema.options.filter((id) =>
-    release === "shipped" ? id !== "bug" : id !== "fighter",
+    release === "shipped"
+      ? id !== "bug" && id !== "corvette-mk1"
+      : id !== "fighter" && id !== "corvette",
   );
   const PlayerIdSchema = ShipProfileIdSchema.refine((id) => ids.includes(id));
   const PlayerLoadoutSchema = LoadoutSchema.refine((build) =>
     ids.includes(build.chassis),
   );
-  const ShippedBuildStoreSchema = BuildStoreBaseSchema.omit({ bug: true })
+  const ShippedBuildStoreSchema = BuildStoreBaseSchema.omit({
+    bug: true,
+    "corvette-mk1": true,
+  })
     .extend({ activeChassis: PlayerIdSchema.default("wasp") })
     .refine(fittingsMatchKeys);
-  const CandidateBuildStoreSchema = BuildStoreBaseSchema.omit({ fighter: true })
+  const CandidateBuildStoreSchema = BuildStoreBaseSchema.omit({
+    fighter: true,
+    corvette: true,
+  })
     .extend({ activeChassis: PlayerIdSchema.default("wasp") })
     .refine(fittingsMatchKeys);
   const isMember = (id: Loadout["chassis"]) => ids.includes(id);
@@ -710,15 +756,15 @@ export function createPlayerRoster<R extends "shipped" | "mk2">(release: R) {
     defaultBuildStore: () => {
       const builds = defaultBuildStore();
       if (release === "shipped") {
-        const { bug: _, ...shipped } = builds;
+        const { bug: _, "corvette-mk1": _mk1, ...shipped } = builds;
         return shipped as R extends "shipped"
-          ? Omit<typeof builds, "bug">
-          : Omit<typeof builds, "fighter">;
+          ? Omit<typeof builds, "bug" | "corvette-mk1">
+          : Omit<typeof builds, "fighter" | "corvette">;
       }
-      const { fighter: _, ...candidate } = builds;
+      const { fighter: _, corvette: _corvette, ...candidate } = builds;
       return candidate as R extends "shipped"
-        ? Omit<typeof builds, "bug">
-        : Omit<typeof builds, "fighter">;
+        ? Omit<typeof builds, "bug" | "corvette-mk1">
+        : Omit<typeof builds, "fighter" | "corvette">;
     },
     isMember,
     chassisClass,
@@ -740,8 +786,12 @@ export function isScoredEligible(
 ): boolean {
   return roster.canLaunch(build, false);
 }
-export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
-  const chassis = flightChassis(build);
+export function buildStats(
+  build: FlightLoadout,
+  parts: FlightParts = PARTS,
+  playgroundOn = false,
+) {
+  const chassis = effectiveChassis(build, playgroundOn);
   const sideCount = sideEngineCount(build);
   const stabilizers = chassis.stabilizers;
   // LHI drive layout estimates turning from stabilizers rather than side engines.
@@ -775,22 +825,33 @@ export function buildStats(build: FlightLoadout, parts: FlightParts = PARTS) {
       PARTS.ion.draw *
       STABILIZER_ENERGY *
       stabilizerEnergyMultiplier(stabilizers);
-  const side = parts[build.side];
+  const sideThrust = build.side ? continuousThrust(parts[build.side]) : 0;
+  const side2Thrust =
+    build.chassis === "corvette-mk1" && build.side2
+      ? continuousThrust(parts[build.side2])
+      : 0;
   const angle = (chassis.angle * Math.PI) / 180;
   const aftThrust = build.aft.reduce(
     (sum, id) => sum + (id ? continuousThrust(parts[id]) : 0),
     0,
   );
-  const sideThrust = continuousThrust(side);
   const acceleration =
-    (sideCount * sideThrust * Math.cos(angle) + aftThrust) / mass;
+    build.chassis === "corvette-mk1"
+      ? (2 * sideThrust * Math.cos(angle) +
+          2 * side2Thrust * Math.cos((26 * Math.PI) / 180) +
+          aftThrust) /
+        mass
+      : (sideCount * sideThrust * Math.cos(angle) + aftThrust) / mass;
   const turnRate = lhiDrive
     ? (PARTS.ion.thrust *
         STABILIZER_STRENGTH *
         stabilizerGroupLever(stabilizers)) /
       (mass * stabilizers.inertiaPerMass)
     : (sideThrust *
-        (Math.cos(angle) * chassis.arm + Math.sin(angle) * chassis.sideX)) /
+        (Math.cos(angle) * chassis.arm + Math.sin(angle) * chassis.sideX) +
+        side2Thrust *
+          (Math.cos((26 * Math.PI) / 180) * 15.5 -
+            Math.sin((26 * Math.PI) / 180) * 19)) /
       (mass * stabilizers.inertiaPerMass);
   return {
     poweredCruiseCeiling: chassis.baseSpeed + installedEngineContribution,

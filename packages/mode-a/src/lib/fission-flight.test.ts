@@ -34,7 +34,7 @@ function flight(
     reach: 3000,
     shoulder: 1,
     outerFraction: 1,
-    peak: LIFE_SUPPORT_DRAIN,
+    peak: buildStats(loadout, PARTS, true).lifeSupportDrain,
   };
   sim.ship.pos.set(460, 540);
   sim.ship.rotation = 0;

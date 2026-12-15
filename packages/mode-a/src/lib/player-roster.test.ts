@@ -60,7 +60,7 @@ describe("release player roster", () => {
     expect(isScoredEligible(build)).toBe(true);
   });
   it("keeps the remaining preview ships and parts unsanctioned", () => {
-    for (const id of ["fiddler", "corvette"] as const) {
+    for (const id of ["fiddler", "corvette-mk1"] as const) {
       expect(roster.chassisClass(id)).toBe("preview");
       expect(roster.canLaunch(defaultLoadout(id), false)).toBe(false);
     }

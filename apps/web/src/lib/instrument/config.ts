@@ -110,7 +110,9 @@ export function stockValue(family: Family, key: string): number {
 
 /** Engine families a loadout uses; stabilisers count as ion. */
 export function familiesOf(loadout: Loadout): Family[] {
-  const ids = new Set<string>([loadout.side]);
+  const ids = new Set<string>();
+  if (loadout.side) ids.add(loadout.side);
+  if (loadout.side2) ids.add(loadout.side2);
   for (const id of loadout.aft) if (id) ids.add(id);
   if (loadout.stabilizers) ids.add("ion");
   const out: Family[] = [];
