@@ -56,7 +56,7 @@ the repository and is not an acceptance gate or evidence requirement.
   [Camera](../spec.md) states the
   invariants that hold for every camera.
   Speed camera changes presentation only, in every playable flight mode,
-  independently of [Playground](../../experimental/spec.md).
+  independently of [Playground](../../playground/spec.md).
 - The preference is not a simulation setting, replay input, scoring field or
   Firestore field. It changes neither ranked eligibility nor submission.
 

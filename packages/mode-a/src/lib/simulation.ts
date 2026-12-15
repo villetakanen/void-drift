@@ -315,6 +315,7 @@ export class Simulation {
   engineOutput = {
     left: 0,
     right: 0,
+    side2: [0, 0],
     aft: [] as number[],
     stabilizers: [0, 0],
   };
@@ -538,7 +539,9 @@ export class Simulation {
       .map(([key, time]) => {
         const id = key.startsWith("aft-")
           ? build.aft[Number(key.slice(4))]
-          : build.side;
+          : build.chassis === "corvette-mk1" && key.startsWith("side-2-")
+            ? build.side2
+            : build.side;
         if (!id) return "";
         const part = this.parts[id];
         if (part.response === "delayed" && time < part.chargeSeconds)
@@ -701,6 +704,9 @@ export class Simulation {
                 reserveSeconds: ((SUBSTEP_COUNT - 1) * STEP) / SUBSTEP_COUNT,
               }
             : undefined,
+          undefined,
+          undefined,
+          this.settings.experimental === "On",
         );
         this.engineOutput = actorState.engineOutput;
         solarCollected += result.solarCollected;
@@ -1363,9 +1369,15 @@ export class Simulation {
         ...engines.map((mount) =>
           mount.group === "aft"
             ? this.engineOutput.aft[mount.index]
-            : mount.index === 0
-              ? this.engineOutput.left
-              : this.engineOutput.right,
+            : this.settings.loadout?.chassis === "corvette-mk1"
+              ? mount.index === 1
+                ? this.engineOutput.side2[mount.y < 0 ? 0 : 1]
+                : mount.y < 0
+                  ? this.engineOutput.left
+                  : this.engineOutput.right
+              : mount.index === 0
+                ? this.engineOutput.left
+                : this.engineOutput.right,
         ),
         ...this.engineOutput.stabilizers,
       ];

@@ -47,6 +47,20 @@ it("mounted emission stays bounded independently of elapsed time or source overl
   expect(plume.activeCount).toBe(0);
 });
 
+it("includes all active Corvette outlets even when other mounts are idle", () => {
+  const plume = new EnginePlume();
+  const emitters = Array.from({ length: 12 }, (_, i) => ({
+    x: -i,
+    y: i,
+    angle: 0,
+    output: i < 6 || i % 2 === 0 ? 1 : 0,
+  }));
+  plume.stepMounted(1 / 60, ship(), emitters);
+  const positions: number[] = [];
+  plume.inspect((outlet) => positions.push(outlet.y));
+  expect(positions).toEqual([540, 541, 542, 543, 544, 545, 546, 548, 550]);
+});
+
 it("a charging outlet neither paints nor takes budget beside a thrusting one", () => {
   const plume = new EnginePlume();
   const charging = {

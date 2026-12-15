@@ -81,7 +81,7 @@ Every mode uses the [paired deck flaps](../../design-system/inputs/spec.md#deck-
 | Position | Deck contents |
 | --- | --- |
 | Top of left side gutter | Hull and Power, followed in flight by passive ZOOM. |
-| Top of right side gutter | Survival time with the running [Survival score](../survival/spec.md) below. With [Playground](../experimental/spec.md) On, the scoring-off notice replaces the score. |
+| Top of right side gutter | Survival time with the running [Survival score](../survival/spec.md) below. With [Playground](../playground/spec.md) On, the scoring-off notice replaces the score. |
 | Just above the pads | Pause on the left; Weapons on the right. |
 | Bottom of each side gutter | Thrust pads, the only touch targets that register thrust. |
 | Top and bottom gutters | Information such as key hints, version and logo. The bottom also holds the mode label, mode status lines and engine feedback. |

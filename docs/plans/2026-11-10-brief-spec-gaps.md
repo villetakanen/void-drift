@@ -31,7 +31,7 @@ place. Specs are ASDLC.io-style living specs; follow the `spec` skill.
 
 ### Done in the session (all in `c7c22e7`)
 
-- [Experimental mode](../specs/game/experimental/spec.md), new: the toggle
+- [Experimental mode](../specs/game/playground/spec.md), new: the toggle
   alone decides ranking. Off: only stable content can be fitted and flown, and
   every Survival run that starts is ranked. On: everything is unlocked and
   nothing is ranked, even with only stable parts; the score still shows.

@@ -16,6 +16,7 @@ import {
 } from "./schemas/ion";
 import {
   buildStats,
+  effectiveChassis,
   type FlightLoadout,
   type FlightParts,
   flightChassis,
@@ -155,6 +156,7 @@ export function applyBuildEngines(
   const output = {
     left: 0,
     right: 0,
+    side2: [0, 0],
     aft: build.aft.map(() => 0),
     stabilizers: group.pairs.flatMap(() => [0, 0]),
   };
@@ -167,7 +169,7 @@ export function applyBuildEngines(
     iy = 0,
     torque = 0;
   const ionOutputs: {
-    group: "left" | "right" | "aft";
+    group: "left" | "right" | "side2" | "aft";
     index: number;
     duty: number;
   }[] = [];
@@ -175,21 +177,21 @@ export function applyBuildEngines(
     direction: number;
     thrust: number;
     limit: number;
-    group: "left" | "right" | "aft";
+    group: "left" | "right" | "side2" | "aft";
     index: number;
     duty: number;
   }[] = [];
   function main(
-    id: keyof typeof PARTS,
+    id: keyof typeof PARTS | null,
     held: boolean,
     key: string,
     direction: number,
     lever: number,
-    group: "left" | "right" | "aft",
+    group: "left" | "right" | "side2" | "aft",
     index = 0,
     commandDuty = 1,
   ) {
-    if (!mainEngines) return;
+    if (!mainEngines || !id) return;
     const part = parts[id];
     if (part.response === "paid-ignition") return;
     const duty =
@@ -213,7 +215,21 @@ export function applyBuildEngines(
         duty,
       });
   }
-  if (isFiddler) {
+  if (build.chassis === "corvette-mk1") {
+    for (const mount of buildMounts(build)) {
+      if (mount.group !== "side") continue;
+      const port = mount.key.endsWith("-port");
+      main(
+        mount.part,
+        port ? input.leftThruster : input.rightThruster,
+        mount.key,
+        mount.angle,
+        mount.x * Math.sin(mount.angle) - mount.y * Math.cos(mount.angle),
+        mount.index === 0 ? (port ? "left" : "right") : "side2",
+        port ? 0 : 1,
+      );
+    }
+  } else if (isFiddler) {
     main(build.side, drive[0] > 0, "left", 0, 0, "left", 0, drive[0]);
     main(build.side, drive[1] > 0, "right", 0, 0, "right", 0, drive[1]);
   } else if (singleCommand) {
@@ -280,8 +296,13 @@ export function applyBuildEngines(
   );
   motion.velocity = angular.velocity;
   ship.rotation = angular.angle;
-  function set(group: "left" | "right" | "aft", index: number, value: number) {
+  function set(
+    group: "left" | "right" | "side2" | "aft",
+    index: number,
+    value: number,
+  ) {
     if (group === "aft") output.aft[index] = value;
+    else if (group === "side2") output.side2[index] = value;
     else output[group] = value;
   }
   const combined = Math.hypot(ix, iy);
@@ -297,24 +318,45 @@ export function applyBuildEngines(
       : 0;
   for (const o of ionOutputs) set(o.group, o.index, o.duty * delivered * power);
   // Symmetric non-ion side pairs retain their combined forward impulse.
-  const l = otherImpulses.find((o) => o.group === "left");
-  const r = otherImpulses.find((o) => o.group === "right");
-  if (l && r && l.duty === r.duty && l.thrust > 0 && power > 0) {
-    const delivery =
-      engineImpulse(
-        ship,
-        ship.rotation,
-        (2 * l.thrust * Math.cos(angle)) / stats.mass,
-        l.limit,
-        dt * power,
-      ) *
-      l.duty *
-      power;
-    output.left = output.right = delivery;
+  const combinedImpulses = new Set<(typeof otherImpulses)[number]>();
+  for (const [l, r] of [
+    [
+      otherImpulses.find((o) => o.group === "left"),
+      otherImpulses.find((o) => o.group === "right"),
+    ],
+    [
+      otherImpulses.find((o) => o.group === "side2" && o.index === 0),
+      otherImpulses.find((o) => o.group === "side2" && o.index === 1),
+    ],
+  ]) {
+    if (
+      !l ||
+      !r ||
+      l.duty !== r.duty ||
+      l.thrust !== r.thrust ||
+      l.direction !== -r.direction
+    )
+      continue;
+    combinedImpulses.add(l);
+    combinedImpulses.add(r);
+    if (l.thrust > 0 && power > 0) {
+      const delivery =
+        engineImpulse(
+          ship,
+          ship.rotation,
+          (2 * l.thrust * Math.cos(l.direction)) / stats.mass,
+          l.limit,
+          dt * power,
+        ) *
+        l.duty *
+        power;
+      set(l.group, l.index, delivery);
+      set(r.group, r.index, delivery);
+    }
   }
   // Response timing remains family-specific; every installed engine shares V.
   for (const o of otherImpulses) {
-    if (o.group !== "aft" && l && r && l.duty === r.duty) continue;
+    if (combinedImpulses.has(o)) continue;
     if (o.thrust > 0 && power > 0)
       set(
         o.group,
@@ -392,6 +434,7 @@ export function buyFissionIgnition(
   parts: FlightParts,
   stats: ReturnType<typeof buildStats>,
   frame: FissionTick,
+  playgroundOn = false,
 ) {
   const part = parts.fusion;
   const left = input.leftThruster;
@@ -399,7 +442,9 @@ export function buyFissionIgnition(
   if (
     part.response !== "paid-ignition" ||
     (!left && !right) ||
-    (build.side !== "fusion" && !build.aft.some((id) => id === "fusion"))
+    (build.side !== "fusion" &&
+      !("side2" in build && build.side2 === "fusion") &&
+      !build.aft.some((id) => id === "fusion"))
   )
     return;
 
@@ -411,6 +456,8 @@ export function buyFissionIgnition(
     if (mount.part !== "fusion") return false;
     if (mount.group === "side" && shipCommands(build)?.engine === "both")
       return both;
+    if (build.chassis === "corvette-mk1" && mount.group === "side")
+      return mount.key.endsWith("-port") ? left : right;
     if (fiddler) return both || (linked && (mount.index === 0 ? left : right));
     if (mount.group === "aft") return both || linked;
     return mount.index === 0 ? left : right;
@@ -460,6 +507,8 @@ export function buyFissionIgnition(
         1,
         stats.mass,
         parts,
+        undefined,
+        playgroundOn,
       ) * remaining;
     if (resources.power < cost + reserve) return;
     // The live weapon reserve exceeds this fraction of a tick's load. Leave
@@ -499,8 +548,10 @@ export function buildDrain(
   mass?: number,
   parts: FlightParts = PARTS,
   group: StabilizerGroup = stabilizerGroup(build.chassis),
+  playgroundOn = false,
 ) {
-  const draw = (id: keyof typeof PARTS) => {
+  const draw = (id: keyof typeof PARTS | null) => {
+    if (!id) return 0;
     const part = parts[id];
     return part.response === "paid-ignition"
       ? 0
@@ -528,9 +579,11 @@ export function buildDrain(
       ? count === 2
         ? sideEngineCount(build) * draw(build.side)
         : 0
-      : count * draw(build.side);
+      : count *
+        (draw(build.side) +
+          (build.chassis === "corvette-mk1" ? draw(build.side2 ?? null) : 0));
   return (
-    flightChassis(build).lifeSupportDrain +
+    effectiveChassis(build, playgroundOn).lifeSupportDrain +
     sideDraw +
     burn.duty *
       STABILIZER_ENERGY *

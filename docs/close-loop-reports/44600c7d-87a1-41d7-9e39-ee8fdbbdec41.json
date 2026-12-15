@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "44600c7d-87a1-41d7-9e39-ee8fdbbdec41",
+  "recorded_at": "2026-12-15T05:50:00Z",
+  "loop": "First-mate work on GitHub #43, focusing on the #44 Corvette Mk.1 specification draft and follow-up discussion.",
+  "worked": [
+    "The delegated draft and independent review surfaced concrete contract issues: the retired ship’s Lab fixture, alternative propulsion validity, and an overbroad heavier-fitting scenario.",
+    "The Corvette revision removed duplicated tuning values and retained behavioural scenarios. Scoped checks passed and the observed repository-wide spec-lint count matched HEAD.",
+    "I did not record human verification or change implementation during the loop."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The first spec reviewer could read files but could not access GitHub or the Git baseline named in the brief.",
+      "effect": "Its review could not establish issue coverage or preservation of prior guarantees; I supplied the settled brief for a follow-up and checked the moved spec against HEAD myself.",
+      "interpretation": "I had assumed the worker shared my tool access. A self-contained brief should have carried the issue decisions and relevant baseline excerpts from the start."
+    },
+    {
+      "area": "project",
+      "observation": "The writing guide and splitting reference directed reciprocal links. I initially kept a parent inventory as navigation, then moved a ship-specific writing rule into the guide while replacing reciprocal links with another blanket rule for children.",
+      "effect": "A narrow Corvette refinement became multiple rounds of edits about spec structure, and the user could no longer see how it advanced #43.",
+      "interpretation": "Existing guidance influenced my choice, but I treated it as a product requirement and tried to repair the workflow in place instead of separating that work from the delivery goal."
+    },
+    {
+      "area": "context",
+      "observation": "I linked to local working-tree specs without consistently distinguishing them from the GitHub version in later replies, and the user was unsure what version they were reading.",
+      "effect": "The user had to ask what the Ship specs line meant and whether it was still present in the newest version.",
+      "interpretation": "Earlier mention of the working tree was not sufficient once drafts changed. I should have identified the version and shown the exact relevant passage before proposing edits."
+    },
+    {
+      "area": "context",
+      "observation": "In the reset proposal I called basic engineering practices “decisions” and implied more agreement than the user had expressed.",
+      "effect": "The user rejected that framing and chose to restart the work in another thread.",
+      "interpretation": "I should have separated issue-stated decisions from draft choices, open questions, and routine engineering practice, and explicitly left human acceptance unresolved."
+    }
+  ]
+}

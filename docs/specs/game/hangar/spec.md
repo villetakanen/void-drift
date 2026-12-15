@@ -4,10 +4,10 @@ title: "Spec: Hangar"
 status: draft
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-13T19:04:41Z"
+  at: "2026-12-15T07:19:45Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-13T19:07:27Z"
+    at: "2026-12-15T07:42:42Z"
 
 ---
 
@@ -21,7 +21,9 @@ The browser address lets players pass a fitting to someone else without a separa
 
 ## Blueprint
 
-Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at once, with no Apply step. The title screen shows it and every launch flies it.
+Choosing or fitting a ship changes the active ship at once, with no Apply step.
+See [Active ship](../active-ship/spec.md) for title-screen presentation and how
+other launch sources use the active ship.
 
 ### Architecture
 
@@ -33,7 +35,7 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
   slots and drawing from `buildMounts` and `drawBuild`, and figures from
   `buildStats` ([ships](../../core/ships/spec.md), [parts](../parts/spec.md)).
 - **State.** The Hangar reads and writes the active ship and each ship's
-  fitting through the [ship setup store](../../../../apps/web/src/lib/stores/ship-setup.ts), which also exposes the [Playground setting](../experimental/spec.md).
+  fitting through the [ship setup store](../../../../apps/web/src/lib/stores/ship-setup.ts), which also exposes the [Playground setting](../playground/spec.md).
 - **Build-link boundary.** The Zod build-link schema, query parser, fitting
   conversion and encoder belong to Mode A, with the schema in its
   [build-link schema module](../../../../packages/mode-a/src/lib/schemas/build-link.ts).
@@ -47,10 +49,6 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
   Settings navigation. Shared `Tabs` provides ship workspaces. Plan/View uses `SegmentedControl`; controls and
   visual tokens follow the [design system](../../design-system/spec.md).
   Parts and flight-estimate panes use the shared `cut-surface`, which owns their edges.
-  In [ShipBuilder's layout styles](../../../../apps/web/src/components/ShipBuilder.svelte),
-  `.builder` and `.builder-content` own the page gutters and header gap;
-  `.workbench` and its media rules own column sizing and stacking.
-
 
 ### Constraints
 
@@ -70,27 +68,28 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
 - **Opening fitting.** Without a valid build link, the Hangar shows the local
   active ship in its fitting. A valid [build link](#build-links) replaces the
   target's parts and makes that ship active.
-- **Choosing.** [Playground](../experimental/spec.md#constraints) governs which
-  ships the chooser lists and which tabs are unavailable. Choosing a ship makes
-  it the active ship and shows the fitting the player left on it. Shared `Tabs`
-  owns the workbench panel. Each tab shows the ship's short name, slot count
+- **Choosing.** [Playground](../playground/spec.md#constraints) governs which
+  ships the chooser lists and which tabs are unavailable. The selected ship
+  shows the fitting the player left on it. Shared `Tabs` owns the workbench panel. Each tab shows the ship's short name, slot count
   and chassis mass, with no catalog badge. The row stretches across its host
   and stays one button tall. Keyboard activation is manual: arrows, Home and
   End move focus without saving a choice; Enter or Space selects. Pointer and
   touch select immediately.
-- **Fitting.** The player selects a slot and fits a part the slot accepts, or
-  empties an optional slot. A required engine can be swapped but not removed.
-  A linked engine pair is one choice, made on its primary slot; the other
-  slot shows that it is linked. A change applies at once and touches only that
-  slot or pair.
+- **Fitting.** The player selects a slot and fits a part the slot accepts,
+  or empties it if the result meets [Parts' fitting-validity rules](../parts/spec.md#constraints).
+  A linked engine pair is one choice, made on its primary slot; the follower
+  shows that it is linked. A fitting change touches only that slot or pair.
 - **Part chooser.** The selected slot name leads directly into the choices,
   with no helper paragraph between them. [PartCard](../../../../apps/web/src/components/hangar/PartCard.svelte) owns card dimensions and spacing.
   Each compatible part has a small unframed drawing at top left, its name and two lines of prose beside it,
   and the figures supplied by [Parts](../parts/spec.md) in one inset row below. Sanctioned parts precede unsanctioned parts,
-  retaining catalog order within each class. Optional slots start with Keep
-  empty; required or linked slots have no empty choice. Keep empty replaces
-  Remove fitting and shows the fitted state when the slot is empty.
-- **Retired rail gun.** The rail gun is unavailable as a new fitting. A saved rail fitting remains visible on its selected mount as disabled, and can be removed or replaced.
+  retaining catalog order within each class. `Keep empty` is the sole empty
+  action. Show it first for any slot or linked-pair primary that can be empty
+  while leaving a valid fitting, and show it as fitted when the slot or pair
+  is empty. Omit it on linked followers and wherever emptying the slot or pair
+  would make the fitting invalid.
+- **Retired rail gun.** Show the rail gun only on the selected mount where it is
+  already fitted. Its card is disabled, but the fitting can be removed or replaced.
 - **Card states.** Cards use the shared action frame with no raised fill or
   pressed underline. Fitted means black ground and lit brackets. Unsanctioned
   means a hatched closing band following the bracket colour, with an accessible
@@ -109,31 +108,26 @@ Choosing or fitting a ship changes the [active ship](../active-ship/spec.md) at 
   Fitted parts retain the same size relative to the hull in both modes;
   Plan does not shrink them to fit inside slot markers.
   Slot outlines, selection brackets and labels draw above all fitted parts.
-  Linked-pair crossbars use the chassis's authored `slotLinkLines` positions,
-  in ship-local forward coordinates, keyed by the secondary mount. Drawing and
-  Hangar framing use the same `buildSlotLinks` paths. These values only route
-  the schematic; they do not move mounts or change fitting coupling.
+  Drawing and Hangar framing use the same [chassis-authored schematic crossbar paths](../../core/ships/spec.md#architecture).
+  Crossbar routing does not move mounts or change fitting linkage.
 - **Systems.** The stabilizer and linked-engines choices of the
   [ship](../../core/ships/spec.md) are made here, kept per ship and used in flight.
 - **Estimates.** The Hangar shows the assembled ship's figures and says under
   what conditions they hold. The cruise ceiling is shown with its hull and
   engine parts, and each engine shows its contribution. The Hangar displays the figures supplied by Ships and Parts with their supplied units.
 - **Flight actions.** The Hangar offers, in this order, Practice, Derelicts,
-  Gauntlet and Survival. Survival is the primary action; the other actions are
-  normal actions. Gauntlet launches its mode; the [Gauntlet contract](../gauntlet/spec.md)
-  owns its behaviour. Every launch flies the active ship, and Abort or game over
-  returns to the Hangar with the ship unchanged.
+  [Gauntlet](../gauntlet/spec.md) and Survival. Survival is the primary action;
+  the other actions are normal actions. A Hangar launch flies the active ship
+  in its fitting. Abort or game over returns to the Hangar with the ship unchanged.
 - **Playground.** The Hangar Switch controls the setting manually. A valid
-  [build link](#build-links) can also enable it. [Playground](../experimental/spec.md)
+  [build link](#build-links) can also enable it. [Playground](../playground/spec.md)
   owns what the setting locks, marks and blocks.
-- **Launch context.** With Playground On, the launch row uses the title screen's
-  shared red `PlaygroundStatus`: “PLAYGROUND ACTIVE” and “UNRANKED PLAY” on
-  separate lines. With Playground Off and an unsanctioned build, it instead
-  reads “PLAYGROUND OFF” and “UNSANCTIONED BUILD”, to the left of the flight
-  buttons and associated with each unavailable launch. With Off and an eligible
-  build this notice is absent. This replaces the engine-key
-  explanation beside the flight actions. The current sticky launch-row behavior,
-  including its overlap with scrolling content, is retained.
+- **Launch context.** Show the shared `PlaygroundStatus` to the left of the
+  flight buttons without changing the header. [Playground](../playground/spec.md#constraints)
+  defines the status copy and when it appears. When Playground blocks launch,
+  use the status as the accessible description of each unavailable flight
+  action. The sticky launch row stays visible at the bottom and overlaps the
+  content as it scrolls behind the row.
 - **Save status.** Loading, recovery and unavailable-storage messages appear in
   the launch context when relevant. Successful ordinary persistence adds no
   permanent status text to the header.
@@ -165,25 +159,37 @@ blade-root and rear engine pairs on Fiddler. This order is not the raw
 `buildMounts` display order, and the list is not `fittedParts`, which omits
 empties. Neither `stabilizers` nor `linkedEngines` is part of the link.
 
+For `corvette-mk1`, the eight entries are the primary mounts of side pairs 1
+and 2, then equipment mounts 05, 06, 07 and 08, then universal mounts 09 and
+10, in that order. The [chassis mount table](../../core/ships/corvette-mk1/spec.md#constraints)
+identifies the physical mounts.
+
 Treat the presence of any of the four parameters as a build-link attempt.
 Ignore unrelated parameters, including legacy `chassis`; a query with none of
 the four does not attempt an import. Reject the whole link if a required
 parameter is missing, any build parameter is duplicated, the version or
 Playground value is unsupported, the ship ID is not in the current player catalog
-(including retired IDs), a part token is invalid (including `rail`), or the
-list length differs from the named chassis's settable mount count.
+(including retired IDs), a part token is neither `-` nor a shareable catalog
+part ID (for example, an unknown ID or `rail`), or the list length differs from
+the named chassis's settable mount count.
+
+Only after the link passes those checks:
 
 1. Determine the effective Playground setting without changing stored state.
-2. Match each supplied entry to its mount using the chooser's `slotAccepts`
-   rule. Drop a known but incompatible part without shifting later entries. An empty marker or a dropped part leaves an
-   optional mount empty. A required engine mount with no usable supplied part
-   gets Light ion (`ion`), not the recipient's previous engine. Copy the
-   resulting primary part to each linked follower. Replace all target parts,
-   including clearing any saved rail; keep the target's local system choices.
+2. Match each entry to its mount using the chooser's `slotAccepts` rule. Treat
+   `-` and shareable parts that do not fit their mount as empty without shifting
+   later entries. Leave optional mounts empty; fill an empty required engine
+   mount with Light ion (`ion`), not the recipient's previous engine. For
+   `corvette-mk1`, resolve both side entries before applying fallback: if one
+   pair is empty, leave it empty as long as the other is fitted. If both are
+   empty, fit `ion` to pair 1 and leave pair 2 empty. Copy each resulting
+   primary choice to its linked follower, including emptiness. Replace all
+   target parts, including clearing any saved rail; keep the target's local
+   system choices.
 3. Apply the validated result through the [active ship store contract](../active-ship/spec.md).
    This is an import, not a manual Playground toggle. With Playground Off,
    compatible unsanctioned content can still be imported. Unsanctioned fitted
-   parts show the red card state, and the [launch block](../experimental/spec.md#constraints)
+   parts show the red card state, and the [launch block](../playground/spec.md#constraints)
    still applies to an unsanctioned ship or part.
 
 Rejecting a build link leaves the active ship, every fitting and Playground
@@ -262,6 +268,20 @@ Feature: Hangar
     And both blade-root engines are Light ion and both rear engines are Heavy ion
     And the five hull mounts show empty, Light ion cannon, Battery, empty and Gravity coil in order
 
+  Scenario: A Corvette link preserves a single fitted side pair
+    Given Playground is already On
+    When I open /hangar?v=1&ship=corvette-mk1&parts=-,heavy-ion,light-ion-cannon,-,-,ion-point-defence,drone-launcher,heavy-well
+    Then pair 1 is empty and both engines of pair 2 are Heavy ion
+    And mounts 05 through 10 show Light Ion Cannon, empty, empty, Ion Point Defence, Drone Launcher and Heavy Potential Well in order
+    And the address encodes the same eight entries
+
+  Scenario: A Corvette link without usable side engines falls back to pair 1
+    Given my Corvette Mk.1 has Light ion engines in all four side mounts
+    When I open /hangar?v=1&ship=corvette-mk1&parts=battery,-,-,-,-,-,heavy-ion,-&playground=on
+    Then pair 1 has two Light ion engines and pair 2 is empty
+    And mount 09 has Heavy ion and every other non-side mount is empty
+    And the address encodes parts=ion,-,-,-,-,-,heavy-ion,-
+
   Scenario: A saved rail shares as an empty mount
     Given my active Scout has a saved rail in its aft mount
     When I copy the Hangar address
@@ -309,12 +329,21 @@ Feature: Hangar
     When I empty the slot
     Then the slot is empty and the other fittings are unchanged
 
-  Scenario: A linked engine pair is one choice
-    Given a ship with a linked engine pair
+  Scenario: A required linked engine pair is one choice
+    Given a ship with a required linked engine pair
     When I fit another engine on the primary slot
     Then both engines of the pair change
     And the linked slot shows that it follows the primary
     And there is no choice that leaves the pair empty
+
+  Scenario: Empty one side pair but keep the last
+    Given Playground is On and both side pairs are fitted on my Corvette Mk.1
+    When I choose Keep empty on the primary of pair 1
+    Then both mounts of pair 1 are empty and pair 2 is unchanged
+    When I select the primary of pair 2
+    Then there is no Keep empty choice
+    When I refit pair 1 and select the primary of pair 2 again
+    Then Keep empty is available for pair 2
 
   Scenario: Look at the ship as flown
     Given a fitted ship with a slot selected in Plan
@@ -324,11 +353,12 @@ Feature: Hangar
 
   Scenario: Try a change and come back
     Given I changed a fitting in the Hangar
+    And the resulting build is eligible to launch and there is suitable flight space
     When I start Practice, then pause and abort
     Then I am back in the Hangar with that fitting
 
   Scenario: Flight actions
-    Given I am in the Hangar
+    Given I am in the Hangar with an eligible build and suitable flight space
     When I look at the flight actions
     Then I see Practice, Derelicts, Gauntlet and Survival in that order
     And Survival is the primary action
@@ -338,15 +368,15 @@ Feature: Hangar
   Scenario: Explain a blocked build beside the launch actions
     Given Playground is Off and the active build is unsanctioned
     When I view the Hangar launch row
-    Then “PLAYGROUND OFF” and “UNSANCTIONED BUILD” appear to the left of the buttons
+    Then the shared Playground blocked-build status appears to the left of the buttons
     And every flight launch is unavailable with the status as its description
-    When I restore eligibility by changing the build or enabling Playground
-    Then every flight launch becomes available without an automatic fitting change
-    And the blocked status is replaced by the appropriate Playground status
+    When I restore Playground eligibility by changing the build or enabling Playground
+    Then the Playground block clears for every flight action without an automatic fitting change
+    And the shared status reflects the new Playground setting and build
 
   Scenario: Storage is unavailable
-    Given the browser cannot store data
-    When I choose a ship and fit it
+    Given the browser cannot store data and there is suitable flight space
+    When I choose a ship and fit it with a Playground-eligible build
     Then I can still fly it
     And the save status says the choices will not be kept
 ```

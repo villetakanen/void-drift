@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-13T18:53:31Z"
+  at: "2026-12-15T07:18:38Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-13T18:55:29Z"
+    at: "2026-12-15T07:42:42Z"
 ---
 
 # Ships
@@ -23,19 +23,19 @@ The Core chassis defines the ship’s dimensions, mount layout, base contact rad
 
 The chassis explicitly authors each stabilizer outlet’s position and direction relative to the ship-local origin. Wing, canopy, cockpit and slot edits do not implicitly move or reorient an outlet. Flight forces, visible slits and exhaust plumes use the same mount data.
 
-The fitting records which part occupies each slot. The [fitting rules](../../../../packages/mode-a/src/lib/schemas/loadout.ts) reject incompatible parts. Linked slots take the same part but remain separate physical mounts. Fitting linkage sets what is installed; command grouping sets which engines receive a command together. Required main-engine slots always carry an engine. Other slots may be empty. Mode A supplies the fitting and roster rules, flight simulation, and save schemas. The web shell persists the [active ship and per-chassis fittings](../../game/active-ship/spec.md) in the browser. Core supplies the physical definitions, not mode state or save formats.
+The fitting records which part occupies each slot. The [fitting rules](../../../../packages/mode-a/src/lib/schemas/loadout.ts) reject incompatible parts. Linked slots take the same part but remain separate physical mounts. Fitting linkage sets what is installed; command grouping sets which engines receive a command together. [Parts](../../game/parts/spec.md#constraints) defines fitting validity, including required propulsion. Mode A supplies the fitting and roster rules, flight simulation, and save schemas. The web shell persists the [active ship and per-chassis fittings](../../game/active-ship/spec.md) in the browser. Core supplies the physical definitions, not mode state or save formats.
 
 The assembled ship derives its performance from the chassis and fitted parts. Slot counts reflect physical slots; mass, energy and performance estimates count each installed part once per occupied mount, even when two mounts share a fitting choice or a command. Each part uses its mount’s position and orientation in both the Hangar and flight, including whether it draws over or beneath the hull. Performance estimates, drawing, exhaust and collision use the same fitted geometry. Built-in stabilizers are not fitting slots. Internal equipment occupies no slot and adds no mass. Ship views omit it from the drawing.
 
 For the [Hangar schematic](../../game/hangar/spec.md#constraints) alone, production chassis authors record each linked pair in `slotLinkLines`. The secondary mount identifies the pair. Its entry gives the finite crossbar position along ship-local +x. Chassis without linked pairs supply an empty map.
 
-Ship definitions live in [`packages/core/src/ships/`](../../../../packages/core/src/ships/). Game packages such as Mode A use rosters that reference existing Core ship definitions.
-
-Ship artwork masters live in [`packages/core/assets/ships/`](../../../../packages/core/assets/ships/). Mode A and future game packages consume ship artwork from Core, which chooses its internal representation. Artwork alone does not define a playable build. Core contains both the physical definitions and artwork for the Wasp and [LHI Bug](bug/spec.md). Production ships do not load study code or assets.
+Core owns [production chassis definitions](../../../../packages/core/src/ships/) and [ship artwork](../../../../packages/core/assets/ships/) and chooses how to represent the artwork internally. Game rosters reference Core chassis definitions, and game packages consume artwork from Core. Artwork alone does not define a playable build. Production ships do not load study code or assets.
 
 In production Core and its game consumers, a playable ship’s drawing, mounts, contact geometry and turning response must describe the same physical chassis. Do not use one chassis’s drawing with another chassis’s physics. The chassis can supply its own contact and turning parameters independently of the drawing; physics need not read rendered pixels or drawing polygons at runtime. A collision bound can differ from the shape used to determine physical contact. Cosmetic-only edits leave contact geometry and handling unchanged.
 
 ### Constraints
+
+**Ship-specific specs.** Identify the production chassis definition and artwork locations in each ship-specific child spec’s Blueprint Architecture section. Link to the files once they exist, or to the intended directories before implementation.
 
 **Propulsion.** The powered cruise ceiling adds every installed main engine’s cruise contribution to chassis base speed, including idle, uncommanded and unpowered engines. Continuous forward acceleration tapers linearly to zero at that speed. Coasting and gravity can carry the ship above it. Gravity and friction constants apply across all fittings and chassis.
 
@@ -46,11 +46,15 @@ In production Core and its game consumers, a playable ship’s drawing, mounts, 
 
 [Controls](../../game/controls/spec.md) resolves pilot input, including inversion, before flight maps it to engine and stabilizer commands. Consumers derive mount count and command mapping from chassis configuration and fitting options, not ship identity. Mount geometry does not determine command grouping. Continuous, delayed and [Fission](../../game/fission-engine/spec.md) engines follow the same command mapping.
 
-Each actual burn pushes along its mount’s thrust axis and contributes torque according to that axis’s leverage about the flight pivot. A line of thrust through the pivot contributes no torque. A commanded engine fires only when ready and powered. A Fission group ignites only when the whole commanded group is ready and funded and its kick can change velocity or spin. Each firing nozzle incurs one ignition charge, contributes its own impulse, starts recovery and emits one ignition event. Flight output follows the physical outlet that delivered it; exhaust and lighting use that outlet’s pose, keeping main-engine and stabilizer output distinct.
+For a drive with independently fitted angled side pairs, a turn commands the corresponding side nozzle in every fitted pair. Straight thrust commands both nozzles in every fitted pair; releasing both inputs commands none. Empty pairs supply no output. The linked-drive option affects the linkable aft engines only; it does not change the side-pair commands.
 
-**Energy.** A ship starts at full capacity. Installed collectors determine which energy sources it can use. Additional collectors increase collection from their source, up to the ship’s storage capacity. Life support draws energy at a constant rate. While the pilot holds thrust, the engines can use incoming charge as it arrives, up to the energy available.
+Each actual burn pushes along its mount’s thrust axis. Only steering-enabled mounts contribute torque, according to the axis’s leverage about the flight pivot. A line of thrust through the pivot contributes no torque. Aft engines configured for forward-only thrust add no steering torque even on an off-centre mount, including on Fission ignition. Flight output follows the physical outlet that delivered it; exhaust and lighting use that outlet’s pose, keeping main-engine and stabilizer output distinct.
 
-**Turning inertia.** Turning inertia is the assembled mass times an intrinsic chassis factor that reflects the physical hull’s length and width in the plane of rotation. The chassis supplies the factor as physical data; cosmetic changes such as canopy detailing do not alter it. Moving or reorienting a stabilizer mount changes its leverage, not turning inertia. Existing chassis keep their factors and turn caps.
+A commanded non-Fission engine fires only when ready and powered. The [Fission engine spec](../../game/fission-engine/spec.md) governs Fission group ignition eligibility and accounting.
+
+**Energy.** A ship starts at full capacity. The chassis’s base collection and installed collectors together determine which energy sources the ship can use and its collection rate from each. Additional collectors increase collection from their source, up to the ship’s storage capacity. Life support draws energy at a constant rate. While the pilot holds thrust, the engines can use incoming charge as it arrives, up to the energy available.
+
+**Turning inertia.** Turning inertia is the assembled mass times an intrinsic chassis factor that reflects the physical hull’s length and width in the plane of rotation. The chassis supplies the factor as physical data. Cosmetic edits and changes to authored mount geometry leave the chassis’s inertia factor and turn cap unchanged. Moving or reorienting a stabilizer mount changes its leverage, not turning inertia.
 
 **Stabilizers.** A chassis can declare multiple optional pairs. One fitting value controls all its optional pairs: it defaults to on, loading a fitting restores its saved value, and off disables every optional pair together. Built-in stabilizers stay enabled.
 
@@ -96,10 +100,10 @@ Feature: Ships
     Then propulsion does not clip its speed to the ceiling
     And braking and steering remain available
 
-  Scenario: Heavier fittings fly heavier
-    Given a ship with an empty compatible slot in the Hangar
-    When the player fits a part with mass in that slot
-    Then its estimated acceleration and turn rate fall
+  Scenario: Adding mass without thrust or steering reduces flight estimates
+    Given a ship in the Hangar with positive continuous acceleration and turn estimates and an empty slot
+    When the player fits a compatible part that adds mass but no thrust or steering torque, such as a battery
+    Then the ship's continuous acceleration and turn estimates are lower than with the slot empty
     And the ship flies with those figures
 
   Scenario: Built-in stabilizers stay on
@@ -132,7 +136,7 @@ Feature: Ships
   Scenario: Linked drive commands
     Given a chassis with linkable aft engines and linked engines switched on
     When either input is held
-    Then aft engines are commanded subject to energy and engine readiness
+    Then all fitted linkable aft engines are commanded
     When neither input is held
     Then no aft thrust is commanded
 ```

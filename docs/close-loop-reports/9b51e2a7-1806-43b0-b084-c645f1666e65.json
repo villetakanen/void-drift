@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "9b51e2a7-1806-43b0-b084-c645f1666e65",
+  "recorded_at": "2026-12-14T19:38:10.819855+00:00",
+  "loop": "Advance X-D Pursuit Corvette Mk.1 design study, open through the adoption map",
+  "worked": [
+    "Using the shared Flight and Motion instruments made it possible to compare the heavier Advance handling with the Fighter under repeatable conditions.",
+    "Copyable CAD coordinates and fitting settings let the designer choose exact placements. Checking the lettering with equipment visible exposed overlap that the bare hull hid.",
+    "A single illustrated comparison and a mass-range plot made the fitting trade-offs easier to discuss. Distinguishing study measurements from proposals kept the one-pair rule and ranked timing open."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "I started some study controls and slot drawings from bespoke implementations instead of the design system and existing Lab examples. Feedback led us back to shared drawSlot overlays, linked crossbars and established instruments.",
+      "effect": "We spent time replacing controls and drawings before the designer could judge the actual fitting. The designer identified this as a possible harness issue.",
+      "interpretation": "I suspect the handoff from a study question to an instrument brief would benefit from naming the closest working Lab example, its shared controls and drawing primitives before implementation. I cannot tell whether the gap was discoverability or how I applied the guidance."
+    },
+    {
+      "area": "context",
+      "observation": "I initially treated the stern variants as visual SVG changes rather than changes to editable ShipCAD topology.",
+      "effect": "The variants had to be rebuilt as genuine CAD models before they could support further design work.",
+      "interpretation": "I suspect naming the editable source and its invariants alongside the desired visual change would have prevented this detour."
+    },
+    {
+      "area": "context",
+      "observation": "I proposed a separate Hangar fitting exercise after the existing slot configurator had answered the fitting question.",
+      "effect": "The designer had to restate what was settled before moving to the adoption proposal.",
+      "interpretation": "I may have confused a production integration concern with an outstanding design question. A short record of what each instrument already established could help in a long thread."
+    }
+  ]
+}

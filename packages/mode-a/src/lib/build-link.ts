@@ -41,6 +41,23 @@ export function parseBuildLink(
 }
 
 function orderedMounts(build: Loadout) {
+  if (build.chassis === "corvette-mk1") {
+    const mounts = buildMounts(build);
+    return [
+      "side-1-port",
+      "side-2-port",
+      "equip-05",
+      "equip-06",
+      "equip-07",
+      "equip-08",
+      "univ-09",
+      "univ-10",
+    ].map((key) => {
+      const mount = mounts.find((candidate) => candidate.key === key);
+      if (!mount) throw new Error(`Missing Corvette Mk.1 mount: ${key}`);
+      return mount;
+    });
+  }
   const physical = flightChassis(build).mounts;
   if (physical) {
     let hullIndex = 0;
@@ -88,7 +105,11 @@ export function applyBuildLink(
         ? token
         : null;
     if (mount.group === "side") {
-      build.side = EngineIdSchema.parse(part ?? "ion");
+      if (build.chassis === "corvette-mk1") {
+        const engine = part === null ? null : EngineIdSchema.parse(part);
+        if (mount.index === 0) build.side = engine;
+        else build.side2 = engine;
+      } else build.side = EngineIdSchema.parse(part ?? "ion");
     } else {
       const fitted = part ?? (mount.required ? "ion" : null);
       build[mount.group][mount.index] = fitted;
@@ -101,6 +122,8 @@ export function applyBuildLink(
       }
     }
   }
+  if (build.chassis === "corvette-mk1" && !build.side && !build.side2)
+    build.side = "ion";
   return LoadoutSchema.parse(build);
 }
 

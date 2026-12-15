@@ -22,7 +22,7 @@ The fitted weapon supplies the mount and barrel orientation. Mode A registers ri
 
 ### Constraints
 
-The [Playground contract](../experimental/spec.md) governs ranked fitting eligibility. Each compatible rifle mount uses the same acquisition and firing rules in ranked Survival.
+The [Playground contract](../playground/spec.md) governs ranked fitting eligibility. Each compatible rifle mount uses the same acquisition and firing rules in ranked Survival.
 
 #### Automatic charge cycle
 

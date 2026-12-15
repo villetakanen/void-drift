@@ -40,6 +40,11 @@ export const SHIP_IDENTITY: Record<ShipProfileId, ShipIdentity> =
       longName: "Mark II Escort Frigate",
       trait: "Five Light ions. Two extra energy packs.",
     },
+    "corvette-mk1": {
+      shortName: "Corvette",
+      longName: "Advance X-D Pursuit Corvette Mk.1",
+      trait: "Four Light ions across two angled engine pairs.",
+    },
     fiddler: {
       shortName: "Fiddler",
       longName: "LHI Fiddler Heavy Assault Corvette",
@@ -95,6 +100,15 @@ const RAW_SHIP_PROFILES = [
     tint: "#FFC56E",
   },
   {
+    id: "corvette-mk1",
+    thrustMultiplier: 1,
+    turnMultiplier: 1,
+    hullMultiplier: 1.1,
+    powerDrainMultiplier: 1,
+    zoomDefault: 1,
+    tint: "#D4FF00",
+  },
+  {
     id: "fiddler",
     thrustMultiplier: 1,
     turnMultiplier: 1,
@@ -122,8 +136,9 @@ export const SHIP_PROFILE_BY_ID: Record<ShipProfileId, ShipProfile> = {
   fighter: SHIP_PROFILES[2],
   "fighter-mk2": SHIP_PROFILES[3],
   corvette: SHIP_PROFILES[4],
-  fiddler: SHIP_PROFILES[5],
-  bug: SHIP_PROFILES[6],
+  "corvette-mk1": SHIP_PROFILES[5],
+  fiddler: SHIP_PROFILES[6],
+  bug: SHIP_PROFILES[7],
 };
 
 export const DEFAULT_SHIP_PROFILE_ID: ShipProfileId = "fighter";
