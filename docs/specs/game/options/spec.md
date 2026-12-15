@@ -1,8 +1,8 @@
 ---
 
 generated:
-  by: "claude-code/claude-fable-5-2"
-  at: "2026-12-10T12:36:14Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-15T19:41:28Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-12-10T13:02:25Z"
@@ -61,6 +61,19 @@ the [Speed camera](../camera/speed-camera/spec.md) preference. Combat HUD contro
   no settings controls; its Settings action navigates to Options. Speed camera
   is independent of Playground and scoring.
 - The Display section has a shared Combat HUD switch, On by default. It controls contact cues across all playable flight modes. Hull, power, score, flight controls and camera framing stay available independently. Older settings retain their existing choices.
+- The Sound group uses shared switches for [Ion engines](../../core/sound/ion-engines/spec.md)
+  and [Hull resonance](../../core/sound/hull-resonance/spec.md). Both preferences
+  use the existing browser-local settings store.
+- All sound preferences, including Ion engines and Hull resonance, default to
+  Off. Gameplay starts silent on a fresh install or an upgrade without saved
+  sound preferences. Each missing sound preference defaults to Off without
+  replacing any valid saved sound or other Options choice. Sound requires the
+  player's explicit opt-in in Options.
+- Reaching 0.9 does not automatically change sound defaults or saved choices.
+  Any future change to the defaults is a separate decision.
+- In game, these preferences apply the [Ship voice model](../../core/sound/spec.md)
+  only to delivered Ion-family output from the player's ship, including
+  stabilizer burns. A command that delivers no burn does not trigger sound.
 - Options uses the same game field backdrop as the Title Screen and Top Scores.
 
 ## Contract
@@ -124,6 +137,13 @@ Feature: Options
     Then the flight uses Target Camera
     When I turn Speed camera On in Options and start a flight
     Then the flight uses Speed camera
+
+  Scenario: Existing settings stay silent without sound opt-in
+    Given I have saved Invert controls, Speed camera and Combat HUD choices but no Sound preferences
+    When I load Options and start a flight without changing anything
+    Then my saved choices are unchanged
+    And Ion engines and Hull resonance are both Off in Options
+    And the flight is silent even when my Ion engines deliver thrust
 
   Scenario: The choice is kept
     Given I changed Invert controls

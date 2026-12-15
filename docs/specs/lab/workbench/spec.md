@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T05:10:24Z"
+  at: "2026-12-15T11:59:17Z"
 verified: []
 ---
 
@@ -18,8 +18,10 @@ uses shared game drawing and simulation where applicable.
 ### Architecture
 
 - The Lab index at `/lab` and the shared navigation use the registry in
-  `apps/web/src/data/lab-pages.ts`. Astro pages under `apps/web/src/pages/lab/`
-  host the tools; entity pages such as `/lab/entities/star` live under `entities/`.
+  `apps/web/src/data/lab-pages.ts`. The registry includes
+  [Gravity tuning](../gravity-tuning/spec.md) alongside tools hosted by Astro
+  pages under `apps/web/src/pages/lab/`. Entity pages such as `/lab/entities/star`
+  live under `entities/`.
 - The Tray and Lab index group tools for authoring design drafts under
   **Design tools**, separate from **Tools** for inspection, measurement and
   experimentation. [Mount Planner](../mount-planner/spec.md) is a Design tool.
