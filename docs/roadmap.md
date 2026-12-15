@@ -18,6 +18,7 @@ as the starting point for release notes.
 
 ### Done
 
+- [0.8.3](releases/0.8.3.md) — Fly the Corvette Mk.1 in Playground.
 - [Drone Launcher](specs/game/drone-launcher/spec.md) — Fit a launcher in the Playground and send up to three drones after enemy ships.
 - [Field Guide](specs/game/field-guide/spec.md) — Browse a Void Drift reference without launching the game, including Credits.
 - [Click-safe title screen](specs/game/landing-page/spec.md) — Clicking outside the menu no longer selects text or takes focus from the menu.
