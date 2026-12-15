@@ -17,7 +17,7 @@ material. Planets and Resources stay until someone decides otherwise.
 - `FlightDeck.svelte` shows Save Score only for
   `mode === "survival" && !loadout && chosen !== "fiddler"`. Deliverable 3 of
   the [0.6.0 plan](2026-11-08-ion-storm-0-6-0.md) makes ranking follow the
-  [Experimental](../specs/game/experimental/spec.md) toggle instead. After that
+  [Experimental](../specs/game/playground/spec.md) toggle instead. After that
   nothing keeps a Lab page that mounts `FlightDeck` away from Save Score.
 
 ## The rule for each page

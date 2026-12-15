@@ -30,7 +30,7 @@ scores without exposing those details on the board.
   the player's own best for the [ranked result action](../game-over/ranked-result/spec.md).
   That action owns the best check, initials entry and submission feedback.
 - The [Game contract](../spec.md#constraints) defines ruleset boundaries and
-  which runs can submit, including the [Playground](../experimental/spec.md)
+  which runs can submit, including the [Playground](../playground/spec.md)
   gate. [Survival](../survival/spec.md) owns the score, time and ending;
   [Active ship](../active-ship/spec.md) owns the ship and fitting flown.
 - [Top Scores](../../../../apps/web/src/components/Leaderboard.svelte) owns

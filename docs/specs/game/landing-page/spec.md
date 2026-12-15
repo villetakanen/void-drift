@@ -91,7 +91,7 @@ Welcome instead of the title menu, and recovery after an interruption.
 - From Hangar, Survival uses the same arrival and countdown and returns to
   Hangar; Hangar test flight starts directly.
 - Ship selection belongs in Hangar; the title screen has no ship selector.
-- [Playground](../experimental/spec.md) owns the status copy and states. The
+- [Playground](../playground/spec.md) owns the status copy and states. The
   title-screen status slot sits below the menu panel and above the decorative
   ship, separate from the menu's control group. A blocked-build warning does not
   replace the title hints or interrupt their normal rotation behavior.
