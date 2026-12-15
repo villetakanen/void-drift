@@ -629,12 +629,20 @@ export function drawBuild(
       if (!fittingPainter?.(ctx, mount))
         drawNonEngineFitting(ctx, mount, weaponAngles?.[mount.key]);
     }
-    // Keep Plan outlines and labels above every kind of fitting.
-    if (slots) drawSlot(ctx, mount, index + 1, selected === mount.key, slots);
     ctx.restore();
   }
   if (stabilizers.installation === "optional" && build.stabilizers)
     for (const pair of stabilizers.pairs) drawStabilizerSlits(ctx, pair);
+  // Draw all Plan markings after every fitting, including overlapping mounts.
+  if (slots)
+    for (const mount of renderOrder) {
+      const index = mounts.findIndex((m) => m.key === mount.key);
+      ctx.save();
+      ctx.translate(mount.x, mount.y);
+      ctx.rotate(mount.angle);
+      drawSlot(ctx, mount, index + 1, selected === mount.key, slots);
+      ctx.restore();
+    }
   ctx.restore();
 }
 
