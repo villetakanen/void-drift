@@ -6,7 +6,7 @@ generated:
   at: "2026-12-07T20:21:23Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T20:22:01Z"
+    at: "2026-12-15T11:48:58Z"
 ---
 
 # Motion instrument

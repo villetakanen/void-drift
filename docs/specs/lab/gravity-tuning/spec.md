@@ -1,3 +1,12 @@
+---
+generated:
+  by: "human:ville-takanen"
+  at: "2026-11-21T19:41:56Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-15T11:48:58Z"
+---
+
 # Gravity tuning
 
 ## Context
