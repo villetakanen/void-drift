@@ -1,3 +1,4 @@
+import { STABILIZER_ART } from "@void-drift/core";
 import { circleCorners, circleGradient } from "./circle-art";
 import { getCockpit } from "./cockpit-catalog";
 import {
@@ -7,7 +8,7 @@ import {
 import { fillGroups, resolveFaces } from "./model";
 import type { Model } from "./model-schema";
 import { serializeModel } from "./saved-model";
-import { stabilizerSlit } from "./stabilizer-art";
+import { stabilizerTransform } from "./stabilizer-art";
 
 type Point = { x: number; y: number };
 const clipPath = (vertices: readonly Point[]) =>
@@ -30,6 +31,10 @@ export function toSvgMaster(model: Model): string {
   const centers: Point[] = [
     ...faces.flatMap((face) => face.vertices),
     ...model.parts.filter((part) => part.kind !== "mesh"),
+    ...(model.stabilizers ?? []).flatMap((pair) => [
+      { x: pair.x, y: pair.y },
+      { x: -pair.x, y: pair.y },
+    ]),
   ];
   const rebase = centers.some(
     ({ x, y }) => Math.max(Math.abs(x), Math.abs(y)) > 1e6,
@@ -133,16 +138,19 @@ export function toSvgMaster(model: Model): string {
   }
   for (const pair of model.stabilizers ?? []) {
     for (const side of [-1, 1] as const) {
-      const slit = stabilizerSlit(pair, side);
-      const a = scaled({ x: slit.x1, y: slit.y1 });
-      const b = scaled({ x: slit.x2, y: slit.y2 });
-      const radius = scale / 2;
+      const t = stabilizerTransform(pair, side);
+      const center = scaled({ x: t.x, y: t.y });
+      const { housing, vent, bevel, slit } = STABILIZER_ART;
+      // The housing encloses the other painted elements. Transform its vertices
+      // to include rotated outlets in the exported viewBox.
       bounds.push(
-        ...circleCorners({ ...a, radius }),
-        ...circleCorners({ ...b, radius }),
+        ...housing.points.map(([x, y]) => ({
+          x: center.x + (t.a * x + t.c * y) * scale,
+          y: center.y + (t.b * x + t.d * y) * scale,
+        })),
       );
       body.push(
-        `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#d8e2e8" stroke-width="${scale}" stroke-linecap="round"/>`,
+        `<g transform="matrix(${t.a * scale} ${t.b * scale} ${t.c * scale} ${t.d * scale} ${center.x} ${center.y})"><path d="M ${housing.points.map(([x, y]) => `${x} ${y}`).join(" L ")} Z" fill="${housing.color}"/><rect x="${vent.x}" y="${vent.y}" width="${vent.width}" height="${vent.height}" fill="${vent.color}"/>${[bevel, slit].map((line) => `<line x1="${line.x}" y1="${line.y1}" x2="${line.x}" y2="${line.y2}" stroke="${line.color}" stroke-width="${line.width}"/>`).join("")}</g>`,
       );
     }
   }

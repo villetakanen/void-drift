@@ -35,11 +35,48 @@ describe("SVG master", () => {
       stabilizers: [{ x: 8, y: 10, aim: 0, side: 1 }],
     };
     const svg = toSvgMaster(model);
-    expect(svg).toContain('viewBox="-10.5 9.5 21 1"');
-    expect(svg.match(/stroke-linecap="round"/g)).toHaveLength(2);
-    expect(
-      toSvgMaster({ ...model, parts: [{ ...rim, x: 0, y: 0 }] }),
-    ).toContain('viewBox="-10.5 -4 21 14.5"');
+    const box =
+      svg
+        .match(/viewBox="([^"]+)"/)?.[1]
+        .split(" ")
+        .map(Number) ?? [];
+    expect(box[0]).toBeCloseTo(-11.2);
+    expect(box[1]).toBeCloseTo(8.8);
+    expect(box[2]).toBeCloseTo(22.4);
+    expect(box[3]).toBeCloseTo(2.2);
+    expect(svg.match(/stroke="#69cfff"/g)).toHaveLength(2);
+    const withRim = toSvgMaster({ ...model, parts: [{ ...rim, x: 0, y: 0 }] });
+    const rimBox =
+      withRim
+        .match(/viewBox="([^"]+)"/)?.[1]
+        .split(" ")
+        .map(Number) ?? [];
+    expect(rimBox[0]).toBeCloseTo(-11.2);
+    expect(rimBox[1]).toBeCloseTo(-4);
+    expect(rimBox[2]).toBeCloseTo(22.4);
+    expect(rimBox[3]).toBeCloseTo(15);
+  });
+
+  it("frames rotated outlet housing at both mirrored mounts", () => {
+    const model: Model = {
+      ...seedModel(),
+      nodes: [],
+      faces: [],
+      panels: [],
+      parts: [],
+      stabilizers: [{ x: 8, y: 10, aim: 45, side: 1 }],
+    };
+    const svg = toSvgMaster(model);
+    const [x, y, width, height] =
+      svg
+        .match(/viewBox="([^"]+)"/)?.[1]
+        .split(" ")
+        .map(Number) ?? [];
+    const extent = 4.4 / Math.sqrt(2);
+    expect(x).toBeCloseTo(-8 - extent);
+    expect(y).toBeCloseTo(10 - 4.4 / Math.sqrt(2));
+    expect(width).toBeCloseTo(16 + 2 * extent);
+    expect(height).toBeGreaterThan(4);
   });
 
   it("round-trips stabilizers in model metadata after an artwork edit", () => {

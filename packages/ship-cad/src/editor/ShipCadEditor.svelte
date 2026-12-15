@@ -64,7 +64,10 @@ import {
   previewSplitEdge,
   type SplitEdge,
 } from "../lib/split-edge";
-import { stabilizerSlit } from "../lib/stabilizer-art";
+import {
+  drawStabilizerHardware,
+  hitsStabilizerHousing,
+} from "../lib/stabilizer-art";
 import {
   boundedStepFrom,
   digitsFor,
@@ -115,6 +118,7 @@ import PlacedLayerRange from "./PlacedLayerRange.svelte";
 import StabilizerLayer from "./StabilizerLayer.svelte";
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
 import { hitSplitEdge } from "./split-edge-placement";
+import { drawStabilizerPlumes } from "./stabilizer-plumes";
 import { stabilizerPreview as calculateStabilizerPreview } from "./stabilizer-preview";
 import { intersects, stageGeometry } from "./stage-geometry";
 import { StampImages } from "./stamp-images";
@@ -1390,6 +1394,7 @@ async function activateMode(next: Tool) {
     selector.releasePointerCapture(stabilizerDrag.pointer);
   stabilizerDrag = null;
   stabilizing = next === "stabilizers";
+  if (!stabilizing) stabilizerPreview = "idle";
   if (next !== "light") leaveLight();
   cancelPlacedLayerDrag();
   pointerCandidate = false;
@@ -1709,21 +1714,7 @@ function startStabilizer(event: PointerEvent) {
         hit = { index: i, side, aim: true };
         break;
       }
-      const slit = stabilizerSlit(pair, side);
-      const dx = slit.x2 - slit.x1;
-      const dy = slit.y2 - slit.y1;
-      const t = Math.max(
-        0,
-        Math.min(
-          1,
-          ((point.x - slit.x1) * dx + (point.y - slit.y1) * dy) /
-            (dx * dx + dy * dy),
-        ),
-      );
-      if (
-        Math.hypot(point.x - slit.x1 - t * dx, point.y - slit.y1 - t * dy) <=
-        9 / editorScale
-      ) {
+      if (hitsStabilizerHousing(pair, side, point, 9 / editorScale)) {
         hit = { index: i, side, aim: false };
         break;
       }
@@ -2105,20 +2096,8 @@ function draw(
     ctx.restore();
     stampImages.draw(ctx, projectedStamps.get(part.id) ?? []);
   }
-  if (!stabilizing) {
-    ctx.strokeStyle = COLOR.selected;
-    ctx.lineWidth = 3 / scale;
-    ctx.lineCap = "round";
-    for (const pair of model.stabilizers ?? []) {
-      for (const side of [-1, 1] as const) {
-        const slit = stabilizerSlit(pair, side);
-        ctx.beginPath();
-        ctx.moveTo(slit.x1, slit.y1);
-        ctx.lineTo(slit.x2, slit.y2);
-        ctx.stroke();
-      }
-    }
-  }
+  drawStabilizerHardware(ctx, model.stabilizers ?? []);
+  drawStabilizerPlumes(ctx, model.stabilizers ?? [], stabilizerPreview);
   if (backdrop.slot) {
     const halfWidth = slotHalfWidth + slotGap;
     const halfHeight = slotHalfHeight + slotGap;
@@ -2452,6 +2431,7 @@ $effect(() => {
             {stampImages}
             {stampVersion}
             stabilizers={model.stabilizers ?? []}
+            command={stabilizerPreview}
             items={previewItemsOrdered}
             zoom={0.5}
             height={80}
@@ -2462,6 +2442,7 @@ $effect(() => {
             {stampImages}
             {stampVersion}
             stabilizers={model.stabilizers ?? []}
+            command={stabilizerPreview}
             items={previewItemsOrdered}
             zoom={1}
             height={104}
@@ -2472,6 +2453,7 @@ $effect(() => {
             {stampImages}
             {stampVersion}
             stabilizers={model.stabilizers ?? []}
+            command={stabilizerPreview}
             items={previewItemsOrdered}
             zoom={2}
             height={128}
@@ -2482,6 +2464,7 @@ $effect(() => {
             {stampImages}
             {stampVersion}
             stabilizers={model.stabilizers ?? []}
+            command={stabilizerPreview}
             items={previewItemsOrdered}
             zoom={4}
             height={152}

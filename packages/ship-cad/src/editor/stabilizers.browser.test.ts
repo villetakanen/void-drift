@@ -65,17 +65,15 @@ test("mirrored pairs retain edits and reveal cancellation or reinforcement", asy
   };
   await stage.click({ position: position(20, -10) });
   const slits = () => [
-    ...element.querySelectorAll<SVGLineElement>(
-      ".stabilizers > line:not(.aim):not(.force):not(.exhaust)",
+    ...element.querySelectorAll<SVGCircleElement>(
+      ".stabilizers > circle.outlet",
     ),
   ];
   expect(slits()).toHaveLength(2);
   const centres = () =>
     slits().map((line) => ({
-      x:
-        (Number(line.getAttribute("x1")) + Number(line.getAttribute("x2"))) / 2,
-      y:
-        (Number(line.getAttribute("y1")) + Number(line.getAttribute("y2"))) / 2,
+      x: Number(line.getAttribute("cx")),
+      y: Number(line.getAttribute("cy")),
     }));
   expect(centres()).toEqual([
     { x: -20, y: -10 },
@@ -94,7 +92,7 @@ test("mirrored pairs retain edits and reveal cancellation or reinforcement", asy
   await fill("Fore/aft position", "10");
   await page.getByText("Left", { exact: true }).click();
   await expect.element(page.getByText("Turn: zero u")).toBeInTheDocument();
-  expect(element.querySelectorAll(".stabilizers > line.active")).toHaveLength(
+  expect(element.querySelectorAll(".stabilizers > circle.active")).toHaveLength(
     0,
   );
   await page.getByText("Opposite side", { exact: true }).click();
@@ -104,13 +102,37 @@ test("mirrored pairs retain edits and reveal cancellation or reinforcement", asy
   await expect
     .element(page.getByText("Push: x 0.00, y 0.00 u"))
     .toBeInTheDocument();
-  expect(element.querySelectorAll(".stabilizers > line.active")).toHaveLength(
+  expect(element.querySelectorAll(".stabilizers > circle.active")).toHaveLength(
     2,
+  );
+  const stageCanvas = host.querySelector<HTMLCanvasElement>(".editor canvas");
+  const previewCanvases = [
+    ...host.querySelectorAll<HTMLCanvasElement>(
+      ".flight-previews .preview canvas:nth-child(2)",
+    ),
+  ];
+  assert(stageCanvas);
+  expect(previewCanvases).toHaveLength(4);
+  const leftImages = [stageCanvas, ...previewCanvases].map((canvas) =>
+    canvas.toDataURL(),
   );
   await page.getByText("Right", { exact: true }).click();
   await expect
+    .poll(() =>
+      [stageCanvas, ...previewCanvases].every(
+        (canvas, index) => canvas.toDataURL() !== leftImages[index],
+      ),
+    )
+    .toBe(true);
+  await expect
     .element(page.getByText("Turn: Right 20.00 u"))
     .toBeInTheDocument();
+  await page.getByRole("radio", { name: "Select Layer" }).click();
+  await page.getByRole("radio", { name: "Stabilizers" }).click();
+  await expect.element(page.getByText("Turn: zero u")).toBeInTheDocument();
+  expect(element.querySelectorAll(".stabilizers > circle.active")).toHaveLength(
+    0,
+  );
   await page.getByRole("button", { name: "Delete pair" }).click();
   expect(slits()).toHaveLength(2);
   await expect.element(page.getByLabelText("Aim (°)")).not.toBeInTheDocument();

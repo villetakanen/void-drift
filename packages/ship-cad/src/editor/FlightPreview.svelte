@@ -14,9 +14,11 @@ import type {
   PlacedCockpit,
   StabilizerPair,
 } from "../lib/model-schema";
-import { stabilizerSlit } from "../lib/stabilizer-art";
+import { drawStabilizerHardware } from "../lib/stabilizer-art";
 import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
+import { drawStabilizerPlumes } from "./stabilizer-plumes";
+import type { StabilizerPreviewCommand } from "./stabilizer-preview";
 import type { ProjectedStamp, StampImages } from "./stamp-images";
 
 // Faces in fill groups: a panel's faces fill as one shape, so no inner edge
@@ -28,6 +30,7 @@ let {
   stampImages,
   stampVersion,
   stabilizers = [],
+  command = "idle",
 }: {
   items: (
     | {
@@ -43,6 +46,7 @@ let {
   stampImages: StampImages;
   stampVersion: number;
   stabilizers?: StabilizerPair[];
+  command?: StabilizerPreviewCommand;
 } = $props();
 let imageVersion = $state(0);
 $effect(() => subscribeCockpitImages(() => imageVersion++));
@@ -126,17 +130,8 @@ $effect(() => {
         }
         stampImages.draw(ctx, item.stamps);
       }
-      ctx.strokeStyle = "#d8e2e8";
-      ctx.lineWidth = 1;
-      for (const pair of stabilizers) {
-        for (const side of [-1, 1] as const) {
-          const slit = stabilizerSlit(pair, side);
-          ctx.beginPath();
-          ctx.moveTo(slit.x1, slit.y1);
-          ctx.lineTo(slit.x2, slit.y2);
-          ctx.stroke();
-        }
-      }
+      drawStabilizerHardware(ctx, stabilizers);
+      drawStabilizerPlumes(ctx, stabilizers, command);
     },
   };
   // The custom pass uses only the camera and layer contexts from a flight frame.
