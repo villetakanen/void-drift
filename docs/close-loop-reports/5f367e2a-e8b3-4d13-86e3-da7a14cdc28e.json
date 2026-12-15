@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "run_id": "5f367e2a-e8b3-4d13-86e3-da7a14cdc28e",
+  "recorded_at": "2026-12-15T09:29:14Z",
+  "loop": "First-mate execution of GitHub epic #43 (Advance X-D Pursuit Corvette Mk.1): spec review/verification (#44), Core chassis and production artwork (#45), Mode A two-pair propulsion/Fission/Playground tuning/roster cutover (#46), Hangar fitting UI and framing (#47), Movement comparison Lab page (#48), and 0.8.4 delivery verification with 0.9 follow-up #50 (#49).",
+  "worked": [
+    "Running 7 fresh, independent spec-reviewer sessions in parallel across all substantively affected specs (carrying HEAD diffs in the briefs) caught both unapproved study proposals and inherited spec drift before editing.",
+    "Consolidating unresolved product choices into a numbered D1-D7 decision brief let the human settle every open choice in one reply, including scoping the starter to 4 Light ions and keeping exact mount/stabilizer geometry in Core code.",
+    "Splitting Mode A work (#46) into 3 atomic developer tasks (schemas/roster/buildStats, renderer/build-links, flight/Fission/Playground drain) produced clean, testable increments after an initial broad brief returned a partial change.",
+    "Independent read-only reviewer passes after every implementation phase (#45-#48) caught genuine functional regressions before commit (missing chassis-owned maxTurn, pair-2 Plasma lateral drift under straight thrust, Hangar stats missing Playground flag, Flight Scene emitter misidentification, Plan markings layering, initial Corvette highlight key, and overlapping mass-plot markers).",
+    "Pre-push verify:changed (check:repo, lint, check:types, test) caught 6 stale experimental/spec.md links in historical docs/plans/ files before pushing #44."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "Delegating #45 to the developer subagent (openai-codex/gpt-6.1-terra) failed with an expired authentication token error.",
+      "effect": "Paused #45 until the human refreshed authentication and resumed the loop.",
+      "interpretation": "Suspected session-duration expiry of the OpenAI Codex OAuth token; no root cause verified."
+    },
+    {
+      "area": "context",
+      "observation": "The initial single-task brief for #46 returned after modifying only cockpit-material.ts and one test.",
+      "effect": "Required splitting #46 into 3 sequential atomic tasks and re-delegating, adding extra coordination turns.",
+      "interpretation": "Suspected that bundling schemas, roster cutover, renderer, build links, flight, Fission, and Playground overrides into one worker brief exceeded comfortable atomic scope."
+    },
+    {
+      "area": "context",
+      "observation": "The first #45 developer run paused because corvette-mk1/spec.md intentionally omitted exact coordinates and stabilizer layout while the brief prohibited editing specs.",
+      "effect": "Required one follow-up delegation explicitly stating human decision D6 (configuration lives in Core code) and human authorization to proceed.",
+      "interpretation": "The worker brief omitted the settled D6 rationale that reconciled the spec's omission with AGENTS.md's spec-before-adoption rule."
+    },
+    {
+      "area": "project",
+      "observation": "Appending a second human verification entry to verified: in amended specs failed pnpm check:specs with 'verified must contain at most one human source check'.",
+      "effect": "Required editing the 6 amended specs a second time to replace the prior human entry rather than append.",
+      "interpretation": "Spec-lint enforces a single human verification record per spec rather than an append-only history."
+    },
+    {
+      "area": "context",
+      "observation": "During #46.3, packages/mode-a/src/lib/gauntlet.ts (stepMountedActor) and packages/mode-a/src/lib/fission-flight.test.ts (which hard-coded LIFE_SUPPORT_DRAIN for fighter-mk2 with Playground On) were outside the initial task file scope.",
+      "effect": "Caused one scope-expansion pause for gauntlet.ts and 4 temporary test failures in fission-flight.test.ts before updating the test fixture to read effective lifeSupportDrain.",
+      "interpretation": "Suspected incomplete caller tracing of buildDrain and LIFE_SUPPORT_DRAIN before writing the 46.3 brief."
+    }
+  ]
+}

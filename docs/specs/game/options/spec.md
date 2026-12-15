@@ -34,7 +34,7 @@ the [Speed camera](../camera/speed-camera/spec.md) preference. Combat HUD contro
   its content and ordinary keyboard navigation without a modal focus trap.
 - [Controls](../controls/spec.md) applies Invert controls in flight. The
   [active ship](../active-ship/spec.md) owns which ship is flown, and
-  [Playground](../experimental/spec.md) owns its setting; neither is kept here.
+  [Playground](../playground/spec.md) owns its setting; neither is kept here.
 
 ### Constraints
 

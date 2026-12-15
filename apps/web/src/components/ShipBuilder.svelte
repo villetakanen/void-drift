@@ -1,6 +1,7 @@
 <script lang="ts">
 import {
   COLOR,
+  CORVETTE_MK1_DRAWING,
   FIGHTER_MK1_DRAWING,
   FIGHTER_MK2_DRAWING,
   LHI_BUG_DRAWING,
@@ -18,10 +19,8 @@ import {
   CRUISER,
   defaultLoadout,
   drawBuild,
-  EngineIdSchema,
   encodeBuildLink,
   FIDDLER,
-  LIFE_SUPPORT_DRAIN,
   LoadoutSchema,
   PARTS,
   type PartId,
@@ -38,6 +37,7 @@ import {
   WASP,
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
+import { applyMountChoice, canEmptyMount } from "../lib/hangar-fitting";
 import {
   fittingFor,
   initializeShipSetup,
@@ -81,7 +81,7 @@ const shipTabs = $derived(
 const canLaunch = $derived(
   PLAYER_ROSTER.canLaunch(build, experimental === "On"),
 );
-const stats = $derived(buildStats(build));
+const stats = $derived(buildStats(build, PARTS, experimental === "On"));
 const ignitionCosts = $derived(
   stats.engineBreakdown.flatMap(({ id, count }) => {
     const part = PARTS[id];
@@ -109,16 +109,18 @@ const framing = $derived.by(() => {
       ? FIGHTER_MK1_DRAWING.hull
       : chosen === "fighter-mk2"
         ? FIGHTER_MK2_DRAWING.facets.flatMap((f) => f.points)
-        : (chosen === "bug"
-            ? LHI_BUG_DRAWING.facets
-            : chosen === "fiddler"
-              ? FIDDLER.facets
-              : chosen === "wasp"
-                ? WASP.facets
-                : chosen === "scout"
-                  ? SCOUT.facets
-                  : CRUISER.facets
-          ).flatMap((f) => f.points);
+        : chosen === "corvette-mk1"
+          ? CORVETTE_MK1_DRAWING.facets.flatMap((f) => f.points)
+          : (chosen === "bug"
+              ? LHI_BUG_DRAWING.facets
+              : chosen === "fiddler"
+                ? FIDDLER.facets
+                : chosen === "wasp"
+                  ? WASP.facets
+                  : chosen === "scout"
+                    ? SCOUT.facets
+                    : CRUISER.facets
+            ).flatMap((f) => f.points);
   const points: number[][] = hull.map((p) => [p[0], p[1]]);
   for (const m of mounts) {
     // Bounds include the fitting, slot number, caption and selection brackets.
@@ -158,6 +160,7 @@ const previewY = $derived(framing.y);
 const mount = $derived(
   mounts.find((item) => item.key === selected) ?? mounts[0],
 );
+const canEmpty = $derived(canEmptyMount(build, mount));
 const compatible = $derived(
   Object.values(PARTS)
     .filter(
@@ -206,7 +209,7 @@ $effect(() => {
       previewY,
       -Math.PI / 2,
       previewScale,
-      selected,
+      mount.key,
       previewMode === "Plan"
         ? {
             dark: COLOR.void,
@@ -221,23 +224,18 @@ function install(id: PartId | null) {
   if (
     id === "rail" ||
     mount.linkedTo ||
-    (!id && mount.required) ||
+    (!id && !canEmpty) ||
     (id && !slotAccepts(mount.type, PARTS[id].category)) ||
     (id && experimental === "Off" && PLAYER_ROSTER.partClass(id) === "preview")
   )
     return;
-  const next = { ...build, hull: [...build.hull], aft: [...build.aft] };
-  if (mount.group === "side") {
-    const engine = EngineIdSchema.safeParse(id);
-    if (engine.success) next.side = engine.data;
-  } else if (chosen === "fiddler" && mount.group === "aft") {
-    next.aft = [id, id];
-  } else next[mount.group][mount.index] = id;
-  saveFitting(LoadoutSchema.parse(next));
+  const next = applyMountChoice(build, mount, id);
+  const parsed = LoadoutSchema.safeParse(next);
+  if (parsed.success) saveFitting(parsed.data);
 }
 function choose(id: ShipProfileId) {
   setActiveChassis(id);
-  selected = "left";
+  selected = buildMounts(fittingFor($shipSetup.builds, id))[0]?.key ?? "left";
 }
 function launch(
   mode: "test" | "derelicts" | "gauntlet" | "survival",
@@ -324,19 +322,22 @@ function launch(
                     aria-label="Ship preview with installed parts"
                   ></canvas>
                   {#each previewMode === "Plan" ? mounts : [] as slot}
+                    {@const primaryLabel = mounts.find(
+                      (m) => m.key === slot.linkedTo,
+                    )?.label}
                     <button
                       type="button"
                       class="mount"
                       disabled={Boolean(slot.linkedTo)}
-                      title={slot.linkedTo
-                        ? "Linked to the left engine slot; edit the pair there"
+                      title={primaryLabel
+                        ? `Linked to ${primaryLabel}; edit the pair there`
                         : slot.label}
                       style:left={`${((framing.x + slot.y * previewScale) / previewWidth) * 100}%`}
                       style:top={`${((previewY - slot.x * previewScale) / previewHeight) * 100}%`}
                       style:width={`${(((SLOT_STYLE.width + 2 * SLOT_STYLE.gap) / SLOT_STYLE.referenceScale) * previewScale * 100) / previewWidth}%`}
                       style:height={`${(((SLOT_STYLE.height + 2 * SLOT_STYLE.gap) / SLOT_STYLE.referenceScale) * previewScale * 100) / previewHeight}%`}
                       style:transform={`translate(-50%, -50%) rotate(${slot.angle}rad)`}
-                      aria-label={`${slot.label}: ${slot.part ? `${PARTS[slot.part].name}${slot.part === "rail" ? " (disabled)" : ""}` : "Empty"}`}
+                      aria-label={`${slot.label}: ${slot.part ? `${PARTS[slot.part].name}${slot.part === "rail" ? " (disabled)" : ""}` : "Empty"}${primaryLabel ? `; linked to ${primaryLabel}; edit the pair there` : ""}`}
                       aria-pressed={mount.key === slot.key}
                       onclick={() => (selected = slot.key)}
                     ></button>
@@ -365,11 +366,13 @@ function launch(
                   />
                 </label>
                 <p class="assembly-note">
-                  {#if chosen === "fighter-mk2"}
+                  {#if stabilizerGroup(chosen).energy === "per-pair"}
                     0.22 Light-ion thrust ·
                     {STABILIZER_ENERGY *
                       stabilizerEnergyMultiplier(stabilizerGroup(chosen))}
-                    Light-ion energy while firing (both pairs).
+                    Light-ion energy while firing ({stabilizerGroup(chosen)
+                      .pairs.length}
+                    pairs).
                   {:else}
                     0.22 Light-ion thrust · 0.25 Light-ion energy while firing.
                   {/if}
@@ -379,9 +382,11 @@ function launch(
                 <p class="assembly-note">
                   {chosen === "fiddler"
                     ? "Four engines in two required matching pairs. Five independent weapon/support fittings. Four turning stabilizers are forced on."
-                    : centrelineDrive
-                      ? `${physicalEngineCount} center engine${physicalEngineCount === 1 ? "" : "s"} (fires on A+D). Other fittings are independent. Four turning stabilizers are forced on.`
-                      : "Side engines are a mirrored pair. Hull and aft fittings are independent."}
+                    : chosen === "corvette-mk1"
+                      ? "Two independent mirrored side-engine pairs; at least one pair must be fitted. Equipment and universal mounts are independent."
+                      : centrelineDrive
+                        ? `${physicalEngineCount} center engine${physicalEngineCount === 1 ? "" : "s"} (fires on A+D). Other fittings are independent. Four turning stabilizers are forced on.`
+                        : "Side engines are a mirrored pair. Hull and aft fittings are independent."}
                   <br>Every installed part adds mass. Weapons are static
                   fittings in this alpha.
                 </p>
@@ -413,7 +418,7 @@ function launch(
               <p class="eyebrow">SELECTED MOUNT</p>
               <h2>{mount.label}</h2>
               <div class="part-list">
-                {#if mount.group !== "side" && !mount.required}
+                {#if canEmpty}
                   <button
                     type="button"
                     class="btn btn-normal btn-card empty-choice"
@@ -476,7 +481,7 @@ function launch(
                 </div>
                 <div>
                   <dt>Life support</dt>
-                  <dd>{LIFE_SUPPORT_DRAIN} /s</dd>
+                  <dd>{stats.lifeSupportDrain} /s</dd>
                 </div>
                 <div>
                   <dt>
@@ -517,8 +522,20 @@ function launch(
                   <div>
                     <dt>Side mount angle / arm</dt>
                     <dd>
-                      {CHASSIS[chosen].angle.toFixed(1)}° /
-                      {CHASSIS[chosen].arm}
+                      {#if chosen === "corvette-mk1"}
+                        {mounts
+                          .filter(
+                            (m) => m.group === "side" && !m.linkedTo && m.part,
+                          )
+                          .map(
+                            (m) =>
+                              `${Math.round((Math.abs(m.angle) * 180) / Math.PI)}° / ${Math.abs(m.y)}`,
+                          )
+                          .join(" · ")}
+                      {:else}
+                        {CHASSIS[chosen].angle.toFixed(1)}° /
+                        {CHASSIS[chosen].arm}
+                      {/if}
                     </dd>
                   </div>
                 {/if}

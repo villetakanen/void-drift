@@ -3,7 +3,6 @@ import { buildMounts } from "../build-renderer";
 import {
   type createPlayerRoster,
   defaultLoadout,
-  flightChassis,
   PartIdSchema,
   PLAYER_ROSTER,
 } from "./loadout";
@@ -46,10 +45,9 @@ export function buildLinkSchema(
     }))
     .superRefine((link, ctx) => {
       const build = defaultLoadout(link.chassis);
-      const physical = flightChassis(build).mounts;
-      const count =
-        physical?.length ??
-        buildMounts(build).filter((mount) => !mount.linkedTo).length;
+      const count = buildMounts(build).filter(
+        (mount) => !mount.linkedTo,
+      ).length;
       if (link.parts.length !== count)
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

@@ -88,6 +88,26 @@ describe("shared ship setup persistence", () => {
     ).toBe("scout");
   });
 
+  it("falls back from a saved Corvette to the saved Wasp without transferring its fitting", () => {
+    resetShipSetupForTests();
+    const storage = new MemoryStorage();
+    const builds = defaultBuildStore();
+    builds.wasp.hull[0] = "laser";
+    builds.corvette.stabilizers = false;
+    builds.corvette.linkedEngines = true;
+    builds.corvette.hull[0] = "battery";
+    storage.setItem(
+      "void-drift-builds-v3",
+      JSON.stringify({ ...builds, activeChassis: "corvette" }),
+    );
+    initializeShipSetup(storage);
+    expect(shipSetup.get().builds.activeChassis).toBe("wasp");
+    expect(shipSetup.get().builds.wasp).toEqual(builds.wasp);
+    expect(shipSetup.get().builds["corvette-mk1"]).toEqual(
+      defaultLoadout("corvette-mk1"),
+    );
+  });
+
   it("recovers each corrupt value independently and retains valid fittings", () => {
     const validFighter = defaultLoadout("fighter-mk2");
     validFighter.hull[0] = "laser";

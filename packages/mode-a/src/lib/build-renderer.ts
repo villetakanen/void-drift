@@ -1,6 +1,8 @@
 import {
   AHK_MK1_DRAWING,
   COLOR,
+  CORVETTE_MK1_CHASSIS,
+  CORVETTE_MK1_DRAWING,
   canvasFont,
   FIGHTER_MK1_DRAWING,
   FIGHTER_MK2_CHASSIS,
@@ -148,6 +150,40 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
     ];
   }
   const c = CHASSIS[build.chassis];
+  if (build.chassis === "corvette-mk1") {
+    return CORVETTE_MK1_CHASSIS.mounts.map((physical, i): BuildMount => {
+      const side = i < 4;
+      const hull = i >= 4 && i < 8;
+      const index = side ? Math.floor(i / 2) : hull ? i - 4 : i - 8;
+      return {
+        key: physical.id,
+        type: side ? "engine" : hull ? "equipment" : "universal",
+        linkedTo:
+          side && i % 2 === 1
+            ? CORVETTE_MK1_CHASSIS.mounts[i - 1].id
+            : undefined,
+        label: side
+          ? `Side pair ${index + 1} · Engine`
+          : `${physical.id} · ${hull ? "Equipment" : "Universal"}`,
+        x: physical.position[0],
+        y: physical.position[1],
+        angle: physical.angle,
+        part: side
+          ? index === 0
+            ? build.side
+            : (build.side2 ?? null)
+          : hull
+            ? build.hull[index]
+            : build.aft[index],
+        group: side ? "side" : hull ? "hull" : "aft",
+        index,
+        width: side ? 14 : 11,
+        height: 9,
+        required: physical.required,
+        underHull: physical.layer === "beneath",
+      };
+    });
+  }
   if (build.chassis === "fiddler") {
     return [
       ...FIDDLER.rootEngines.map(
@@ -402,11 +438,19 @@ function drawEngine(
     drawTestingMarking(ctx, marking);
   ctx.restore();
 }
-let mk2MarkingPaths: Path2D[] | undefined;
+const markingPaths = new WeakMap<object, Path2D[]>();
 
-function drawMk2Markings(ctx: CanvasRenderingContext2D) {
-  const markings = FIGHTER_MK2_DRAWING.markings;
-  mk2MarkingPaths ??= markings.map(({ path }) => new Path2D(path));
+function drawMarkings(
+  ctx: CanvasRenderingContext2D,
+  markings:
+    | typeof FIGHTER_MK2_DRAWING.markings
+    | typeof CORVETTE_MK1_DRAWING.markings,
+) {
+  let paths = markingPaths.get(markings);
+  if (!paths) {
+    paths = markings.map(({ path }) => new Path2D(path));
+    markingPaths.set(markings, paths);
+  }
   for (const [index, marking] of markings.entries()) {
     ctx.save();
     ctx.translate(marking.x, marking.y);
@@ -414,7 +458,7 @@ function drawMk2Markings(ctx: CanvasRenderingContext2D) {
     ctx.scale(marking.scale, marking.scale);
     ctx.translate(marking.origin[0], marking.origin[1]);
     ctx.fillStyle = marking.color;
-    ctx.fill(mk2MarkingPaths[index]);
+    ctx.fill(paths[index]);
     ctx.restore();
   }
 }
@@ -489,10 +533,16 @@ export function drawBuild(
     ctx.clip("evenodd");
     for (const facet of CRUISER.facets) polygon(ctx, facet.points, facet.color);
     ctx.restore();
-  } else if (build.chassis === "fighter-mk2") {
-    for (const facet of FIGHTER_MK2_DRAWING.facets)
-      polygon(ctx, facet.points, facet.color);
-    drawMk2Markings(ctx);
+  } else if (
+    build.chassis === "fighter-mk2" ||
+    build.chassis === "corvette-mk1"
+  ) {
+    const drawing =
+      build.chassis === "fighter-mk2"
+        ? FIGHTER_MK2_DRAWING
+        : CORVETTE_MK1_DRAWING;
+    for (const facet of drawing.facets) polygon(ctx, facet.points, facet.color);
+    drawMarkings(ctx, drawing.markings);
   } else if (build.chassis === "fighter") {
     const drawing = FIGHTER_MK1_DRAWING;
     for (const [index, point] of drawing.hull.entries()) {
@@ -579,12 +629,20 @@ export function drawBuild(
       if (!fittingPainter?.(ctx, mount))
         drawNonEngineFitting(ctx, mount, weaponAngles?.[mount.key]);
     }
-    // Keep Plan outlines and labels above every kind of fitting.
-    if (slots) drawSlot(ctx, mount, index + 1, selected === mount.key, slots);
     ctx.restore();
   }
   if (stabilizers.installation === "optional" && build.stabilizers)
     for (const pair of stabilizers.pairs) drawStabilizerSlits(ctx, pair);
+  // Draw all Plan markings after every fitting, including overlapping mounts.
+  if (slots)
+    for (const mount of renderOrder) {
+      const index = mounts.findIndex((m) => m.key === mount.key);
+      ctx.save();
+      ctx.translate(mount.x, mount.y);
+      ctx.rotate(mount.angle);
+      drawSlot(ctx, mount, index + 1, selected === mount.key, slots);
+      ctx.restore();
+    }
   ctx.restore();
 }
 
@@ -909,6 +967,8 @@ export function plasmaVentOutlets(
 /** Conservative circular collision envelope, including the accepted forward tip. */
 function baseBuildCollisionRadius(build: FlightLoadout) {
   if (build.chassis === "bug") return LHI_BUG_CHASSIS.contactRadiusFlight;
+  if (build.chassis === "corvette-mk1")
+    return CORVETTE_MK1_CHASSIS.contactRadius * BUILD_FLIGHT_SCALE;
   if (
     build.chassis === "ahk-mk1" ||
     build.chassis === "wasp" ||

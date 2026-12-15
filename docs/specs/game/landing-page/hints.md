@@ -33,7 +33,7 @@ independent of player setup, history and actions.
 - Mode A's `TitleScreen` presents one line at a time and owns rotation and
   reduced-motion behavior.
 - The [title-screen spec](spec.md) owns placement, including the separate
-  status slot for [Playground](../experimental/spec.md). A launch-blocked
+  status slot for [Playground](../playground/spec.md). A launch-blocked
   Playground status leaves the hint area and its rotation undisturbed.
 - The [Game Screen](../game-screen/spec.md) governs viewport notices. The
   hint area does not present an orientation or flight-availability status.

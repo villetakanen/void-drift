@@ -1,18 +1,18 @@
 import type { FxPass } from "@void-drift/core";
 import {
+  buildMounts,
   type FlightParts,
   type Loadout,
   PARTS,
   PartSchema,
   type Simulation,
   STEP,
-  sideEngineCount,
 } from "@void-drift/mode-a";
 import type { ExperimentProperties } from "../instrument/config";
 import { LEGACY_FISSION } from "../instrument/legacy-fission";
 import { atmosphereSample } from "./planet";
 
-export type EngineId = Loadout["side"];
+export type EngineId = NonNullable<Loadout["side"]>;
 
 // A study's own light in the Flight scene instrument. The instrument has no
 // drawing of its own; a study that proposes a light for an engine supplies it
@@ -22,7 +22,7 @@ export type EngineId = Loadout["side"];
 /** One main engine at an instant, as a study's light sees it. */
 export interface EngineLight {
   part: EngineId;
-  /** The simulation's mount key: `left`, `right` or `aft-N`. */
+  /** The simulation's physical mount key. */
   key: string;
   /** The nozzle in world units, and the direction the engine thrusts along. */
   x: number;
@@ -107,18 +107,13 @@ export function tunedParts(tuning: PartTuning = {}): FlightParts {
 export function mainEngines(
   loadout: Loadout,
 ): { index: number; key: string; part: EngineId }[] {
-  const engines = [
-    { key: "left", part: loadout.side },
-    ...(sideEngineCount(loadout) > 1
-      ? [{ key: "right", part: loadout.side }]
-      : []),
-    ...loadout.aft.flatMap((id, index) =>
-      id && PARTS[id].category === "E"
-        ? [{ key: `aft-${index}`, part: id as EngineId }]
-        : [],
-    ),
-  ];
-  return engines.map((engine, index) => ({ index, ...engine }));
+  return buildMounts(loadout)
+    .filter((mount) => mount.part && PARTS[mount.part].category === "E")
+    .map((mount, index) => ({
+      index,
+      key: mount.key,
+      part: mount.part as EngineId,
+    }));
 }
 
 /** The state a study's light is painted from, read from the simulation. */

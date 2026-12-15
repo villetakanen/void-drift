@@ -1,4 +1,8 @@
-import { FIGHTER_MK1_DRAWING, FIGHTER_MK2_DRAWING } from "@void-drift/core";
+import {
+  CORVETTE_MK1_DRAWING,
+  FIGHTER_MK1_DRAWING,
+  FIGHTER_MK2_DRAWING,
+} from "@void-drift/core";
 import { AEGIS_VISOR_MK2_OUTLINE } from "@void-drift/core/ships/aegis-visor";
 import { CRUISER } from "./cruiser";
 import { FIDDLER } from "./fiddler";
@@ -395,9 +399,12 @@ export function drawCockpitMaterial(
 ) {
   if (ship === "scout") drawScoutGlass(ctx);
   else if (ship === "fighter") drawAegisGlass(ctx, -79, -39, "#427fe0", 0.32);
-  else if (ship === "fighter-mk2") {
+  else if (ship === "fighter-mk2" || ship === "corvette-mk1") {
     ctx.save();
-    const { x, y } = FIGHTER_MK2_DRAWING.cockpit;
+    const { x, y } =
+      ship === "fighter-mk2"
+        ? FIGHTER_MK2_DRAWING.cockpit
+        : CORVETTE_MK1_DRAWING.cockpit;
     ctx.translate(x, y);
     drawAegisMk2Glass(ctx);
     ctx.restore();

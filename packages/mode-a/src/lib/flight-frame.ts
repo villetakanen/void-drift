@@ -345,7 +345,11 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
             sim.ship.radius,
           ),
         );
-      } else if (stockShip === "fighter-mk2" || stockShip === "bug") {
+      } else if (
+        stockShip === "fighter-mk2" ||
+        stockShip === "bug" ||
+        stockShip === "corvette-mk1"
+      ) {
         drawBuild(
           ctx,
           defaultLoadout(stockShip),

@@ -1,0 +1,561 @@
+---
+title: Advance X-D Pursuit Corvette Mk.1
+phase: scope
+status: open
+question: How do we create a heavy ship for Void Drift?
+---
+
+import Lineup from '../../../components/studies/advanced-corvette-mk1/Lineup.astro';
+import SlotStudy from '../../../components/studies/advanced-corvette-mk1/SlotStudy.svelte';
+import LetteringStudy from '../../../components/studies/advanced-corvette-mk1/LetteringStudy.svelte';
+import CorvetteMotion from '../../../components/studies/advanced-corvette-mk1/CorvetteMotion.svelte';
+import CorvetteFlight from '../../../components/studies/advanced-corvette-mk1/CorvetteFlight.svelte';
+import PropulsionStudy from '../../../components/studies/advanced-corvette-mk1/PropulsionStudy.svelte';
+import InstrumentBand from '../../../components/lab/instrument/InstrumentBand.astro';
+import BalanceTable from '../../../components/studies/advanced-corvette-mk1/BalanceTable.astro';
+import BalanceMass from '../../../components/studies/advanced-corvette-mk1/BalanceMass.astro';
+import MassBySlots from '../../../components/studies/advanced-corvette-mk1/MassBySlots.astro';
+
+import AftStudy from '../../../components/studies/advanced-corvette-mk1/AftStudy.svelte';
+import PivotStudy from '../../../components/studies/advanced-corvette-mk1/PivotStudy.svelte';
+import Recolour from '../../../components/studies/advanced-corvette-mk1/Recolour.astro';
+
+<section>
+
+## 01 / Develop the problem
+
+Advanced Corvette Mk.1 was the working name for a heavy ship intended to replace
+the game's Mark II Escort Frigate (Cruiser). This study does not change the
+ship in the game.
+
+### Heaviness at a glance
+
+The draft is about as long as the Cruiser in this lineup, but its swept
+wings and narrow spine echo the Fighter Mk.2. Does the extra width at the
+stern give it weight, or does it look like a larger fighter?
+
+<Lineup />
+
+[Original ShipCAD model](/studies/advanced-corvette-mk1/01-shipcad-draft.svg).
+The draft's original centre is wrong because it reused lines from other ships;
+the pivot remains unresolved. The bow alignment above is for comparison, not a
+choice of pivot or final in-game scale.
+
+### Heaviness in flight
+
+A heavy ship also needs a distinct way to fly. How should turning, thrust and
+drift convey weight while keeping the ship responsive and pleasurable to
+control?
+
+</section>
+
+<section>
+
+## 02.1 / Light across the hull
+
+The draft is close to the size wanted for Mk.1. Its lighting is less convincing:
+on the left, the broad wing looks dim next to the Fighter Mk.2, while several
+smaller planes underneath catch more light on the right.
+
+<Recolour />
+
+Where should the brightest planes sit? Compare the break between the wing and
+the raised spine in **A** with the broad lit surface in **B** and the narrow
+ridge in **C**. Which gives the stern more weight without losing the Fighter’s
+family resemblance?
+
+**B** keeps the blue on the bow hammer and side panels. Its stern is the
+starting point for the next comparison.
+
+</section>
+
+<section>
+
+## 02.2 / A gunmetal stern
+
+On the Fighter Mk.2, each blue wing folds again just before its trailing
+edge. Between those folds, the gunmetal looks almost curved. Recolouring
+B’s existing rear panels alone missed that shape.
+
+How much gunmetal should show beneath the wings? Each variant adds one
+triangular fold per wing. Only three vertices move between variants: the
+two outer corners of the gunmetal and the point where they meet aft.
+
+<figure>
+  <img src="/studies/advanced-corvette-mk1/02-2-gunmetal.svg" alt="B and three sterns with progressively more gunmetal visible between the blue wing folds. Enlarged sterns below." width="400" height="205" style="display: block; width: 100%; height: auto; border: var(--flight-border);" />
+  <figcaption style="display: grid; grid-template-columns: repeat(4, 1fr); text-align: center;">
+    <span>B · Unchanged</span>
+    <span>1 · Shallow</span>
+    <span>2 · Medium</span>
+    <span>3 · Deep</span>
+  </figcaption>
+</figure>
+
+The comparison uses B’s colours with the Fighter’s shading on the folds and
+gunmetal. The editable ShipCAD exports use automatic lighting, so their
+colours differ: [1 · Shallow](/studies/advanced-corvette-mk1/02-2-1.svg),
+[2 · Medium](/studies/advanced-corvette-mk1/02-2-2.svg),
+[3 · Deep](/studies/advanced-corvette-mk1/02-2-3.svg).
+
+**Selected for further exploration: 2 · Medium**, with B’s colours and the
+Fighter’s shading as shown above.
+
+</section>
+
+<section>
+
+## 02.3 / Finding the centre
+
+Where should the Corvette turn? Watch the cockpit and the long centre fin.
+At the original ShipCAD origin, the stern sweeps farther than the bow.
+The midpoint gives both tips equal reach. At the wing fold, the bow sweeps
+farther and the stern stays closer to the pivot.
+
+<PivotStudy client:visible />
+
+Each Corvette is 92.5 units long and 52.5 wide at the draft scale. The
+Fighter’s hull is about 73.6 by 40. All four turn at 20° per second to
+isolate the pivot from differences in handling. Pause and drag the angle
+to compare the same part of a turn.
+
+**Selected pivot: CAD (0, 15.25)**, two fifths of the way from the overall
+midpoint to the wing fold root. The bow reaches 50.25 units ahead of the
+pivot and the centre fin ends 42.25 units behind it.
+
+</section>
+
+<section>
+
+## 02.4 / Three aft mounts
+
+The Cruiser carries three universal mounts aft. Where could they sit on the
+Corvette without hiding the shape of the stern?
+
+<AftStudy client:visible />
+
+The first layout keeps the Cruiser’s mount positions relative to the pivot.
+The other two move the centre engine forward to the same point. Compare
+where the outer engines meet the wings, then hide the footprints to judge
+how much of the blue folds and gunmetal remains visible.
+
+**Conclusion:** The Cruiser’s slot count and layout will not carry over to
+this Corvette. This visual comparison does not establish how it will fly.
+
+</section>
+
+<section class="slot-comparison">
+
+<style>{`
+  .slot-comparison table { margin-block: var(--spacing-md); border-collapse: collapse; }
+  .slot-comparison :is(th, td) { padding: var(--spacing-xs) var(--spacing-sm); border-bottom: var(--flight-border); }
+`}</style>
+
+## 02.5 / The Corvette’s slot budget
+
+The comparison in 02.4 ruled out carrying the existing aft layout over to
+the Corvette, leaving both the number of slots and their uses open. The
+ranked fleet provides a reference for that budget.
+
+### Fitting capacity across the fleet
+
+| Ship | Engine-only | Equipment | Support-only | Universal | Total | Bare mass |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wasp | 1 | 2 | 0 | 0 | 3 | 60 |
+| Scout | 2 | 1 | 0 | 1 | 4 | 60 |
+| Fighter Mk.2 | 2 | 2 | 0 | 2 | 6 | 95 |
+
+Equipment slots take weapons or support parts. Universal slots also take
+engines. Each linked pair counts as two physical slots.
+
+<MassBySlots />
+
+Maximum ranked mass is the bare hull plus the heaviest legal ranked fitting:
+Plasma engines (24 each) and Heavy Potential Wells (36 each), including in
+universal slots. These are mass extremes, not recommended builds.
+
+The dashed lines extend the Wasp-to-Fighter change separately for base and
+maximum mass, with values rounded to one decimal. They are extrapolations,
+not physical caps: the number and types of the Corvette’s slots remain open.
+
+### Slots reserved for propulsion
+
+In the Advance family, turning also produces strong forward acceleration.
+The Fighter Mk.2 gets that behaviour from one pair of angled side engines
+assisted by two pairs of nose stabilizers.
+
+The table shows how many slots remain on the Corvette after fitting one,
+two or three pairs of angled engines. Any additional aft engines would
+also come out of the remaining slots.
+
+| Total slots | After 1 pair | After 2 pairs | After 3 pairs |
+| ---: | ---: | ---: | ---: |
+| 6 | 4 | 2 | 0 |
+| 8 | 6 | 4 | 2 |
+| 10 | 8 | 6 | 4 |
+| 12 | 10 | 8 | 6 |
+| 16 | 14 | 12 | 10 |
+| 18 | 16 | 14 | 12 |
+
+One Light ion has mass 10 and draws 1.75 energy per second while burning.
+One pair adds 20 mass and draws 3.5; two pairs add 40 mass and draw 7 when
+all four burn. Extra pairs cost both slots and energy, as well as mass.
+Stabilizers are separate from fitting slots.
+
+### What the comparison establishes
+
+The slot counts alone do not indicate how long a fitted ship could sustain a
+burn or power its equipment. The slot budget remains open. The propulsion choices still include one to
+three angled engine pairs, a common angle or different angles for each pair,
+and optional aft engines. One to three forward stabilizer pairs would change
+both the appearance of the bow and the assistance available in a turn.
+
+</section>
+
+<section>
+
+## 02.6 / Finding the propulsion layout
+
+The working range is **eight to ten slots**. Two linked pairs of angled
+engines take four, leaving four to six for other parts. The starting hull
+mass of 130 came from the nine-slot projection in 02.5; the live instrument now uses 127 (02.12).
+
+Both ships carry four Light ions and no other equipment. On a left input,
+the Corvette fires both port engines. The Fighter Mk.2 fires one; its two
+aft engines stay idle with linked drive off. The Corvette starts with three
+pairs of forward stabilizers; the Fighter has two.
+
+<InstrumentBand>
+  <PropulsionStudy client:visible />
+</InstrumentBand>
+
+Provisional mounts, not a fitting or clearance decision. Initial fully
+powered response from rest; no speed taper, cap, gravity or braking.
+Stabilizers burn at full duty; their active side follows the group lever.
+Fighter includes two idle aft Light ions in the turn and both in straight
+thrust. Axes show force on the hull, not exhaust.
+
+A thrust line through the pivot contributes no turn. Moving the line to
+the other side reverses its contribution. The lever is the signed distance
+from the pivot to that line, in hull units.
+
+The Corvette’s turning inertia is an estimate based on a 92.5 by 52.5 unit
+rectangle and the selected pivot, using the same method as the Fighter Mk.2.
+The comparison covers the start of a burn, not the handling of a sustained
+turn.
+
+**Candidate selected for flight exploration, not production:** Medium hull,
+CAD pivot (0, 15.25), then bare mass 130. Coordinates are hull units from the
+pivot (x forward, y outboard); each pair is mirrored. Engine angles are from
+forward and stabilizer angles from aft.
+
+| Pair | x | y | Angle | Layer |
+| --- | ---: | ---: | ---: | --- |
+| Engine 1 | -7.5 | 18 | 42° | Below hull |
+| Engine 2 | -19 | 15.5 | 26° | Above hull |
+| Stabilizer 1 | 38 | 5 | 73° | — |
+| Stabilizer 2 | 32 | 7 | 73° | — |
+| Stabilizer 3 | 17.5 | 9.5 | 73° | — |
+
+With bare mass 130 and all three stabilizer pairs active, the initial estimated
+turn acceleration was 275.6°/s² assisted and 124.2°/s² unassisted; sustained
+handling remains open.
+
+</section>
+
+<section>
+
+## 02.7 / Flying the Corvette
+
+The flight comparison uses the fixed layout recorded in 02.6. Each engine
+choice fits a mirrored pair. A turn fires one engine from each pair; a
+straight burn fires all four. Stabilizer pairs are added from the bow aft.
+
+<div id="corvette-flight">
+  <InstrumentBand>
+    <CorvetteFlight client:visible />
+  </InstrumentBand>
+</div>
+
+The original comparison used the Fighter Mk.2’s base speed of 330 u/s.
+The live instrument now uses the study base speed of 312 u/s and the Corvette’s
+fitted mass for motion. Power is unlimited. The Fighter carrier supplies
+collision geometry and the surrounding simulation. Fission impulses and
+flashes are predictions, without ignition costs or exhaust contacts.
+
+**Flight impression:** The Corvette felt like a heavier Fighter Mk.2.
+It retained the Advance family’s strong acceleration through a turn.
+Three stabilizer pairs carry forward as the working assumption.
+
+</section>
+
+<section>
+
+## 02.8 / Motion and energy
+
+The two Fighter Mk.2 fittings differ only in their aft engines. Both have
+two Light ions on the sides and two stabilizer pairs. The second fitting
+adds two aft Light ions that fire only on a straight burn.
+
+The Corvette carries four Light ions or four Heavy ions in the angled
+mounts from 02.6. Both tracks start with three stabilizer pairs and a bare
+mass of 127. Changing either setting affects both Corvette tracks together.
+
+<div id="corvette-motion">
+  <InstrumentBand>
+    <CorvetteMotion client:visible />
+  </InstrumentBand>
+</div>
+
+The fourth graph shows energy use per second. The values panel gives the
+energy used up to the cursor and over the full burn. The totals include
+life support, engines and stabilizers, including spin braking. No energy
+is collected, and an empty battery does not cut thrust.
+
+**Motion impression:** The Corvette takes longer to settle after a turn
+and is harder to brake than the Fighter. Both qualities suit the heavier
+Advance hull.
+
+</section>
+
+<section>
+
+## 02.9 / Slot configurator
+
+Four Light ions occupy the two linked engine pairs from 02.6. The three
+stabilizer pairs take no slots. That leaves four to six mounts to place.
+
+The eight-slot layout adds two mirrored pairs. Nine adds a centreline
+mount between them. Ten replaces the centreline mount with a third pair.
+The positions mirror across the hull, but each side can carry a different
+part.
+
+<InstrumentBand>
+  <SlotStudy client:visible />
+</InstrumentBand>
+
+**Selected layout: ten slots.** The six plasma rifles were a visual stress
+test. The default fitting uses four Light ions and the following six parts.
+Coordinates are relative to the pivot, with x forward and y outboard.
+
+| Slots | Type | x | y | Layer | Port | Starboard |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| 05–06 | Equipment | 40.5 | 7 | Below | Light Ion Cannon | Light Ion Cannon |
+| 07–08 | Equipment | 1.5 | 15 | Above | Ion Point Defence | Ion Point Defence |
+| 09–10 | Universal | −10.5 | 6.5 | Above | Drone Launcher | Heavy Potential Well |
+
+</section>
+
+<section>
+
+## 02.10 / Flying the fitted Corvette
+
+The six parts add 91.5 mass to the Light-ion Corvette, bringing it from
+167 to **258.5** at the current bare mass. The original comparison used
+170 and 261.5 at bare mass 130. The comparison holds the pivot and engine positions fixed.
+Switching between **Default fitting** and **Engines only** in the values panel
+replays the same burn to the same instant.
+
+<div id="corvette-fitted-flight">
+  <InstrumentBand>
+    <CorvetteFlight fittedStudy client:visible />
+  </InstrumentBand>
+</div>
+
+The flight uses the recorded ten-slot layout, not live edits in 02.9.
+The parts change the drawing, fitted mass and turning inertia. They do not
+fire, launch drones or supply energy. Power remains unlimited as in 02.7.
+
+</section>
+
+<section>
+
+## 02.11 / Naming the ship
+
+The ship is fast and can carry unusually many guns, without extra armour.
+Its weight comes from machinery and fitting, not protection. French large
+destroyers such as *Le Fantasque* are the closest naval analogy: fast,
+heavily armed ships rather than heavily protected ones.
+
+[Advance Corporation](/field-guide/lexicon#advance-corporation) is a shipbuilder
+whose drone launchers are favoured on freight routes. Advance X-F Interceptor
+Mk.2 and A/H-K Mk.1 suggest functional model names.
+
+Other candidates were Advance X-D Destroyer Mk.1, Advance X-D Fleet Destroyer
+Mk.1, Advance X-C Pursuit Corvette Mk.1, Advance X-C Gunship Mk.1,
+Advance X-C Raider Mk.1 and Advance X-D Marauder Mk.1. Swift and Cossack
+are examples of individual historical ship names, distinct from a model name.
+
+**Selected for the study: Advance X-D Pursuit Corvette Mk.1**, shortened to
+Corvette. The earlier lettering proposal was **ADVANCE X-D** and **MK.1**;
+[02.13](#0213--hull-lettering) explores a longer second label.
+
+> The X-D was originally specced with active armour plating. None of the first twelve customers ordered it.
+
+</section>
+
+<section>
+
+## 02.12 / Balance
+
+The study uses bare mass **127** and structural base speed **312 u/s**.
+Earlier observations used bare mass 130 and, where speed was modelled, base
+speed 330; the 02.5 projections remain historical references, not the current
+values. The synthetic IonC reference adds one Light ion's mass to the bare
+hull and uses its single-engine ceiling and the game's physics substeps.
+
+**Proposal:** The X-D requires either linked side engine pair, not both. Both
+pairs may be fitted. This is not implemented in the flight instruments; the
+previous comparisons retain their recorded four-engine fittings.
+
+<BalanceTable />
+
+<BalanceMass />
+
+</section>
+
+<section>
+
+## 02.13 / Hull lettering
+
+**Selected placement:** chrome **MK-1 Corvette** on port and **ADVANCE X-D**
+on starboard, on the forward facets flanking the cockpit. Coordinates use
+bow-up CAD units (x right, y down); rotation is clockwise, height is ink height,
+and skew is in degrees.
+
+```json
+{
+  "port": {"x": -4.6, "y": -15.1, "width": 17, "height": 1.4132763210252104, "rotation": 107, "skew": 22, "uppercase": false},
+  "starboard": {"x": 4.6, "y": -15.1, "width": 17.1, "height": 1.5700012808945956, "rotation": -106, "skew": -22, "uppercase": true}
+}
+```
+
+Fitted parts can be shown to examine overlaps.
+
+<InstrumentBand>
+  <LetteringStudy client:visible />
+</InstrumentBand>
+
+</section>
+
+<section>
+
+## 03 / Fit the game
+
+The X-D is a pursuit ship with the weight of machinery and a generous fitting,
+not an armoured upgrade. Its swept blue wings, gunmetal stern and selected
+lettering place it in the Advance family while giving it a broader, heavier
+stance. In the flight comparisons it retained the family’s strong acceleration
+through turns, but took longer than the Fighter to settle and brake. That slower recovery is
+part of the attraction: pursuit asks for commitment to momentum, rather than
+a Fighter that simply does everything better.
+
+The default fitting carries four Light ions, two cannons, two point defences,
+a Drone Launcher and a Heavy Potential Well. That is a distinctive armed
+pursuer, but its calculated ceiling is **344 u/s**, below the Fighter starter’s
+**362 u/s**. A pursuit name promises more than a heavy ship that can turn;
+the fitting must give a player a reason to choose it over the faster Fighter.
+
+Propulsion competes with the equipment that makes the X-D distinctive. Replacing
+one Light ion pair with Fission raises the installed ceiling from **344 to
+412 u/s** for **14 more mass**, retaining both universal parts. Four Fission
+side nozzles give **480 u/s** (312 + 4 × 42), also retaining those parts;
+six give **564 u/s**, but displace them. These are installed-engine ceilings,
+not measured or sustained speeds. Energy, ignition cost and recovery limit
+performance; the study flight omits Fission costs and exhaust contacts.
+
+The [proposal in 02.12](#0212--balance) lets either linked side pair satisfy
+the propulsion requirement, independently of the other. It is not simulated
+in the flight instruments. Even with equal engines and mass, the pair is a
+meaningful choice: the 42° mount has a calculated forward fraction of 0.743
+and moment arm of 8.36 hull units; the 26° mount gives 0.899 and 5.60.
+The first directs more of its thrust sideways and has more leverage, the
+second more forward thrust. These geometry figures do not predict actual turn
+rates.
+
+**Recommendation for discussion:** keep the 312 u/s base speed and armed
+starter, and compare it with the mixed-pair alternative rather than declaring
+a winner. Allowing either side pair is also a proposal; pursuit performance
+and one-pair handling need judgment before adoption.
+
+### Fleet proposal for engineering
+
+The X-D would be the **fourth ship**, replacing the old Cruiser (Mark II Escort
+Frigate). It would be **Playground only** this release, with promotion to
+ranked proposed for **0.9**.
+
+</section>
+
+<section>
+
+## 04 / Adoption map
+
+Study choices below are proposals, not adopted contracts. Before adoption,
+settle their scope and record the decisions in the owning specs.
+
+### Identity and release
+
+Give the X-D a distinct new roster ID, not an alias
+for `corvette`, the retiring Mark II Escort Frigate. Under
+`docs/specs/game/active-ship/spec.md`, recovery keeps valid fittings by ID,
+selects the Wasp if the retired ship was active, and transfers no parts or
+system options to the replacement. `docs/specs/game/hangar/spec.md` rejects a
+retired-ID v1 link atomically, including its Playground instruction. Historical
+score IDs must remain legible as the old ship, not relabelled as the X-D;
+`docs/specs/game/scores/spec.md` owns those records.
+
+`docs/specs/game/playground/spec.md` governs the Playground-only release:
+unsanctioned content cannot launch with Playground Off, and every run with it
+On is unranked. Promotion is a separate proposal. Under
+`docs/specs/game/spec.md`, a ranked Survival ruleset change requires a new
+ruleset and board; a Playground release does not itself promote the ship.
+
+### Fitting and flight
+
+`docs/specs/core/ships/spec.md`,
+`docs/specs/game/parts/spec.md` and the Hangar contract currently require main
+engines, treat a linked pair as one fitting choice with a follower, and keep
+physical mounts distinct. Today `LoadoutSchema` has one required `side` choice;
+the proposal needs two independent pair choices, with at least one fitted.
+A practical fitting interaction would require fitting the other pair before
+emptying the last one. Imports with neither usable pair need a deterministic
+resolution, still to be decided; v1 links must retain stable mount order and
+omit linked followers. The two universal slots remain separate equipment or
+engine choices.
+
+Fitting linkage does not define flight commands. Following 02.7, propose one
+side of each fitted pair for a turn, both sides for straight thrust, and
+universal-slot engines for straight thrust only. Fission grouping and readiness
+and funding together remain to be resolved under
+`docs/specs/game/fission-engine/spec.md`. Keyboard and landscape touch must
+command the same flight. Capacity, collection and stabilizer policy remain open.
+
+### Chassis and presentation
+
+The study uses a Fighter carrier for contact
+geometry and surrounding simulation, not production X-D physics. Adoption
+needs the X-D’s own contact geometry, turning inertia and turn limits, and
+three-pair stabilizer behaviour consistent with its mounts. The fitted-flight
+study draws equipment but does not operate it; that matters to combat.
+`docs/specs/game/render/spec.md` and the ship and parts contracts call for
+shared mount, artwork and outlet geometry in the Hangar and flight, with
+production art independent of study code. Reuse shared ship views and design
+system controls rather than making study instruments the game interface.
+The lettering uses the existing chrome ramp and baked Zen Dots outlines; it
+proposes no global typography change. The title screen, Hangar, flight, build links and leaderboard are live
+consumers; historical studies remain records of their own conditions.
+
+### Movement comparison
+
+For `docs/specs/lab/movement-comparison/spec.md`, propose one combined
+Movement table: add all-Light-ion and all-Fission ceiling columns immediately
+before IonC, not a second table. Below it, plot mass by physical slots with
+minimum and maximum trend lines as in 02.12. Show bare, lightest flyable,
+starter and heaviest legal ranked fittings, and visible Bug and X-D preview
+points distinguished from ranked references. The
+[02.5 projection](#025--the-corvettes-slot-budget) is not a fitting limit.
+Ceilings describe real fittings; the single-centered-Light-ion IonC burn can
+be synthetic and retains its qualifications. Derive ranked references from the
+active `PLAYER_ROSTER` and release-class overrides, including Fission, Drone
+Launcher and Service ion, rather than the base catalog alone.
+
+</section>

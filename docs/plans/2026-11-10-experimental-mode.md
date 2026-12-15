@@ -6,7 +6,7 @@
 
 Deliverable 3 of [0.6.0 "The ion storm"](2026-11-08-ion-storm-0-6-0.md), scoped
 in conversation on 10 November 2026. Contract:
-[Experimental mode spec](../specs/game/experimental/spec.md), with the
+[Experimental mode spec](../specs/game/playground/spec.md), with the
 [game](../specs/game/spec.md), [title screen](../specs/game/landing-page/spec.md),
 [Hangar](../specs/game/hangar/spec.md) and
 [game screen](../specs/game/game-screen/spec.md) specs updated the same day.

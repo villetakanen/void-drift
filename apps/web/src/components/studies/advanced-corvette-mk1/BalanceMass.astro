@@ -1,0 +1,224 @@
+---
+const ships = [
+  { name: "Bug", slots: 2, bare: 54, min: 61, max: 114 },
+  { name: "Wasp", slots: 3, bare: 60, min: 67, max: 156 },
+  { name: "Scout", slots: 4, bare: 60, min: 74, max: 180 },
+  { name: "Fighter Mk.2", slots: 6, bare: 95, min: 109, max: 287 },
+  { name: "X-D", slots: 10, bare: 127, min: 141, max: 439 },
+];
+const slots = Array.from({ length: 11 }, (_, i) => i + 2);
+const ticks = [0, 100, 200, 300, 400, 500];
+const x = (count: number) => 120 + (count - 2) * 80;
+const y = (mass: number) => 440 - mass * 0.65;
+const fit = (endpoint: "min" | "max") => {
+  const meanSlots =
+    ships.reduce((sum, ship) => sum + ship.slots, 0) / ships.length;
+  const meanMass =
+    ships.reduce((sum, ship) => sum + ship[endpoint], 0) / ships.length;
+  const slope =
+    ships.reduce(
+      (sum, ship) =>
+        sum + (ship.slots - meanSlots) * (ship[endpoint] - meanMass),
+      0,
+    ) / ships.reduce((sum, ship) => sum + (ship.slots - meanSlots) ** 2, 0);
+  return (count: number) => meanMass + slope * (count - meanSlots);
+};
+const minTrend = fit("min");
+const maxTrend = fit("max");
+const deviation = (actual: number, trend: number) => {
+  const difference = actual - trend;
+  return `${difference >= 0 ? "+" : "−"}${Math.abs(difference).toFixed(1)}`;
+};
+---
+
+<figure class="mass-figure">
+  <svg
+    viewBox="0 0 1056 590"
+    role="img"
+    aria-labelledby="balance-mass-title balance-mass-desc"
+  >
+    <title id="balance-mass-title">Mass and physical slots</title>
+    <desc id="balance-mass-desc">
+      Bare, minimum flyable and maximum fitting masses respectively: Bug, 2
+      slots: 54, 61, 114; Wasp, 3 slots: 60, 67, 156; Scout, 4 slots: 60, 74,
+      180; Fighter Mk.2, 6 slots: 95, 109, 287; X-D study, 10 slots: 127, 141,
+      439. The proposed X-D minimum is 127 plus two 7-unit Service ions on
+      either linked side engine pair, with the other pair and six other slots
+      empty. Either pair is sufficient; both are allowed. The proposal is not
+      implemented in the flight instruments. Separate dashed lines show
+      unweighted least-squares trends for minimum and maximum mass across all
+      five ships, over 2–10 slots; they are not physical limits. Endpoint labels
+      give actual mass minus its respective trend, to one decimal:
+      {ships
+        .map(
+          (ship) =>
+            `${ship.name}: minimum ${deviation(ship.min, minTrend(ship.slots))}, maximum ${deviation(ship.max, maxTrend(ship.slots))}`,
+        )
+        .join("; ")}.
+    </desc>
+
+    <text class="axis-title" x="65" y="35">Mass</text>
+    <g class="legend" transform="translate(205 30)">
+      <circle class="bare" cx="0" cy="0" r="5" />
+      <text x="12" y="5">Bare</text>
+      <line class="range" x1="100" x2="100" y1="-8" y2="8" />
+      <text x="112" y="5">Flyable min–max</text>
+      <line class="trend trend-min" x1="300" x2="340" y1="0" y2="0" />
+      <text x="350" y="5">Min trend</text>
+      <line class="trend trend-max" x1="460" x2="500" y1="0" y2="0" />
+      <text x="510" y="5">Max trend</text>
+    </g>
+
+    {ticks.map((tick) => (
+      <g>
+        <line class="grid" x1="90" x2="950" y1={y(tick)} y2={y(tick)} />
+        <text class="tick" x="78" y={y(tick) + 5} text-anchor="end">
+          {tick}
+        </text>
+      </g>
+    ))}
+
+    {[
+      { line: minTrend, className: "trend trend-min" },
+      { line: maxTrend, className: "trend trend-max" },
+    ].map(({ line, className }) => (
+      <line
+        class={className}
+        x1={x(2)}
+        y1={y(line(2))}
+        x2={x(10)}
+        y2={y(line(10))}
+      />
+    ))}
+
+    {ships.map((ship) => (
+      <g>
+        <line
+          class="range"
+          x1={x(ship.slots)}
+          x2={x(ship.slots)}
+          y1={y(ship.min)}
+          y2={y(ship.max)}
+        />
+        <line
+          class="cap"
+          x1={x(ship.slots) - 6}
+          x2={x(ship.slots) + 6}
+          y1={y(ship.min)}
+          y2={y(ship.min)}
+        />
+        <line
+          class="cap"
+          x1={x(ship.slots) - 6}
+          x2={x(ship.slots) + 6}
+          y1={y(ship.max)}
+          y2={y(ship.max)}
+        />
+        <circle class="bare" cx={x(ship.slots)} cy={y(ship.bare)} r="5" />
+        <text class="deviation" x={x(ship.slots) + 10} y={y(ship.min) - 8}>
+          {deviation(ship.min, minTrend(ship.slots))}
+        </text>
+        <text class="deviation" x={x(ship.slots) + 10} y={y(ship.max) - 8}>
+          {deviation(ship.max, maxTrend(ship.slots))}
+        </text>
+      </g>
+    ))}
+    {slots.map((count) => (
+      <text class="slot" x={x(count)} y="463" text-anchor="middle">
+        {count}
+      </text>
+    ))}
+    <text class="axis-title" x="520" y="487" text-anchor="middle">
+      Physical slots
+    </text>
+
+    <text class="table-label" x="77" y="522" text-anchor="end">Hull</text>
+    <text class="table-label" x="77" y="544" text-anchor="end">Bare</text>
+    <text class="table-label" x="77" y="566" text-anchor="end">Min–max</text>
+    {ships.map((ship) => (
+      <g text-anchor="middle">
+        <text class="ship" x={x(ship.slots)} y="522">
+          {ship.name}
+        </text>
+        <text x={x(ship.slots)} y="544">
+          {ship.bare}
+        </text>
+        <text x={x(ship.slots)} y="566">
+          {ship.min}–{ship.max}
+        </text>
+      </g>
+    ))}
+  </svg>
+  <figcaption>
+    Signed labels show mass differences from the five-ship minimum and maximum
+    trends by slot count; the dashed trends are not limits. Minimum fittings use
+    Service ions on mandatory mounts; the proposed X-D minimum uses either
+    linked side engine pair. Maximum fittings use Plasma engines and Heavy
+    Potential Wells.
+  </figcaption>
+</figure>
+
+<style>
+.mass-figure {
+  margin: 0;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--color-elev-1);
+  font: 15px var(--font-family-ui);
+  fill: var(--color-text);
+}
+.grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+.tick,
+.axis-title,
+.table-label {
+  fill: var(--color-text-muted);
+}
+.axis-title,
+.table-label {
+  font-size: 14px;
+}
+.trend {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+  opacity: 0.8;
+}
+.trend-min {
+  stroke-dasharray: 3 4;
+}
+.trend-max {
+  stroke-dasharray: 10 5;
+}
+.deviation {
+  font-size: 13px;
+  paint-order: stroke fill;
+  stroke: var(--color-elev-1);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.range,
+.cap {
+  stroke: var(--color-text);
+  stroke-width: 3;
+}
+.bare {
+  fill: var(--color-text-muted);
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+}
+.slot,
+.ship {
+  font-weight: 600;
+}
+figcaption {
+  color: var(--color-text-muted);
+  font: 14px var(--font-family-ui);
+  margin-top: 0.5rem;
+}
+</style>

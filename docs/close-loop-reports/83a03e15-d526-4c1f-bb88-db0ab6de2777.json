@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "run_id": "83a03e15-d526-4c1f-bb88-db0ab6de2777",
+  "recorded_at": "2026-12-15T06:39:55Z",
+  "loop": "First-mate restart of Corvette Mk.1 issues #43 and #44: draft recovery, review calibration, and clean-context handoff.",
+  "worked": [
+    "Compared the previous session log, its clean starting point, and the surviving working-tree changes; separated the Corvette drafts, link repairs, skill overrides, and report without discarding the drafts.",
+    "Put the ship-specific repository navigation constraint and copyable example in the Ships parent spec rather than the general writing skill. The observed scoped spec check and whitespace check passed.",
+    "Ran a blind review of the pre-removal example. It found a placement mismatch but did not flag the unnecessary sentence. A separate boundary review identified inherited cross-feature rules.",
+    "Helped frame the reported upstream behavior as a whole-spec review requirement. Removed the two local overrides and verified write-spec and spec-review against the local FAB prefab baseline. Handed off a clean-context prompt without starting implementation or recording human verification."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially took the GitHub label “Settled decisions” as approval and had draft language added on that basis before the user clarified the design-to-engineering handoff.",
+      "effect": "The user had to reset the task framing. The amended specs remain drafts, not an accepted contract.",
+      "interpretation": "I conflated the issue wording with evidence of a human adoption decision."
+    },
+    {
+      "area": "harness",
+      "observation": "I scoped reviews to particular changes or passages. A reviewer accepted the narrow brief; the blind example review also missed a redundant instruction. The whole-spec boundary pass surfaced inherited problems that narrower passes did not.",
+      "effect": "The reviews provided useful findings but did not establish the health of the whole affected spec. The user filed an upstream ticket asking the skill to require whole-spec review.",
+      "interpretation": "The observed instructions permitted a narrow assignment to determine review scope. The missed sentence also suggests a separate gap in judging whether text earns its place; one example does not establish how broadly that gap applies."
+    },
+    {
+      "area": "context",
+      "observation": "I first proposed explicitly labelling patch-only reviews, when the user expected the spec-review workflow not to accept them at all.",
+      "effect": "The initial ticket drafts proposed clarifying a mode the user considered the bug, so we needed another discussion before expressing the requested behavior.",
+      "interpretation": "I optimized for transparency about limited coverage rather than establishing what the reviewer is for."
+    }
+  ]
+}
