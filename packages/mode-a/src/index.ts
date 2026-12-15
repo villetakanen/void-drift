@@ -30,7 +30,6 @@ export * from "./lib/hostile-encounter";
 export * from "./lib/ion-cannon-art";
 export * from "./lib/landing-system";
 export * from "./lib/mercurial-rock";
-export * from "./lib/mount-planner";
 export * from "./lib/part-figures";
 export * from "./lib/plasma-rifle-art";
 export * from "./lib/play-space";

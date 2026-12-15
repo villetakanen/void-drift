@@ -1,13 +1,18 @@
-import { z } from "zod";
-import { type BuildMount, buildMounts } from "./build-renderer";
 import {
+  type BuildMount,
+  buildMounts,
   CHASSIS,
   defaultLoadout,
   type Loadout,
   LoadoutSchema,
+  PARTS,
+  type PartId,
+  PartIdSchema,
+  ShipProfileIdSchema,
   SlotTypeSchema,
-} from "./schemas/loadout";
-import { ShipProfileIdSchema } from "./schemas/ship-profile";
+  slotAccepts,
+} from "@void-drift/mode-a";
+import { z } from "zod";
 
 const Mount = z
   .object({
@@ -51,7 +56,6 @@ const PlanFields = z.object({
   mirrorPairs: z.array(Pair),
   previewLoadout: LoadoutSchema,
 });
-const LegacyPlanShape = PlanFields.extend({ version: z.literal(1) }).strict();
 const SlotLinkX = z
   .number()
   .finite()
@@ -76,15 +80,13 @@ const PlanShape = PlanFields.extend({
   baselineSlotLinkLines: SlotLinkLines,
   slotLinkLines: SlotLinkLines,
 }).strict();
-export type LegacyMountPlan = z.infer<typeof LegacyPlanShape>;
 export type MountPlan = z.infer<typeof PlanShape>;
-export type MountPlanDocument = LegacyMountPlan | MountPlan;
 
 function productionSecondaryKeys(mounts: MountPlan["baseline"]) {
   return mounts.filter((m) => m.linkedTo !== undefined).map((m) => m.key);
 }
 
-function validatePlan(plan: MountPlanDocument, ctx: z.RefinementCtx) {
+function validatePlan(plan: MountPlan, ctx: z.RefinementCtx) {
   const issue = (path: (string | number)[], message: string) =>
     ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
   if (plan.previewLoadout.chassis !== plan.chassis)
@@ -145,7 +147,7 @@ function validatePlan(plan: MountPlanDocument, ctx: z.RefinementCtx) {
       )
     )
       issue(["mirrorPairs"], `Required production link missing: ${m.key}`);
-  if (plan.version === 2) {
+  {
     const expected = new Set(productionSecondaryKeys(plan.baseline));
     for (const field of ["baselineSlotLinkLines", "slotLinkLines"] as const) {
       for (const key of expected)
@@ -158,11 +160,7 @@ function validatePlan(plan: MountPlanDocument, ctx: z.RefinementCtx) {
   }
 }
 
-/** Canonical editable document. Use loadMountPlan to also accept legacy input. */
 export const MountPlanSchema = PlanShape.superRefine(validatePlan);
-export const MountPlanDocumentSchema = z
-  .discriminatedUnion("version", [LegacyPlanShape, PlanShape])
-  .superRefine(validatePlan);
 
 export function geometry(m: BuildMount): MountPlan["mounts"][number] {
   return {
@@ -196,77 +194,6 @@ export function newMountPlan(chassis: Loadout["chassis"]): MountPlan {
     previewLoadout,
   });
 }
-export function staleMounts(plan: MountPlanDocument): string[] {
-  const current = buildMounts(defaultLoadout(plan.chassis)).map(geometry);
-  return [...new Set([...current, ...plan.baseline].map((m) => m.key))].filter(
-    (key) => {
-      const now = current.find((m) => m.key === key);
-      const captured = plan.baseline.find((m) => m.key === key);
-      return (
-        !now ||
-        !captured ||
-        metadata(now) !== metadata(captured) ||
-        now.x !== captured.x ||
-        now.y !== captured.y ||
-        now.angle !== captured.angle
-      );
-    },
-  );
-}
-
-export function staleSlotLinkLines(plan: MountPlan): string[] {
-  const current = CHASSIS[plan.chassis].slotLinkLines;
-  const captured = plan.baselineSlotLinkLines;
-  return [
-    ...new Set([...Object.keys(current), ...Object.keys(captured)]),
-  ].filter(
-    (key) =>
-      !Object.hasOwn(current, key) ||
-      !Object.hasOwn(captured, key) ||
-      current[key] !== captured[key],
-  );
-}
-
-export type MountPlanLoadResult =
-  | { status: "current" | "migrated"; plan: MountPlan }
-  | {
-      status: "stale";
-      plan: MountPlanDocument;
-      staleMounts: string[];
-      staleSlotLinkLines: string[];
-      routingCaptureError?: z.ZodError;
-    };
-
-/** Parse a decoded document; throws field-specific Zod errors for invalid input. */
-export function loadMountPlan(input: unknown): MountPlanLoadResult {
-  const plan = MountPlanDocumentSchema.parse(input);
-  const mounts = staleMounts(plan);
-  const lines = plan.version === 2 ? staleSlotLinkLines(plan) : [];
-  if (mounts.length || lines.length)
-    return {
-      status: "stale",
-      plan,
-      staleMounts: mounts,
-      staleSlotLinkLines: lines,
-    };
-  if (plan.version === 2) return { status: "current", plan };
-  const authored = CHASSIS[plan.chassis].slotLinkLines;
-  const upgraded = MountPlanSchema.safeParse({
-    ...plan,
-    version: 2,
-    baselineSlotLinkLines: authored,
-    slotLinkLines: authored,
-  });
-  if (upgraded.success) return { status: "migrated", plan: upgraded.data };
-  return {
-    status: "stale",
-    plan,
-    staleMounts: [],
-    staleSlotLinkLines: [],
-    routingCaptureError: upgraded.error,
-  };
-}
-
 /** Snap finite edits to the nearest half-unit, away from zero on ties. */
 export function snapSlotLinkX(x: number): number {
   if (!Number.isFinite(x)) throw new RangeError("Crossbar X must be finite");
@@ -295,12 +222,10 @@ export function moveSlotLinkLine(
   };
 }
 
-/** A preserved legacy document has no captured routes; don't invent any. */
 export function previewSlotLinkLines(
-  plan: MountPlanDocument,
+  plan: MountPlan,
   original = false,
 ): Readonly<Record<string, number>> {
-  if (plan.version === 1) return {};
   return original ? plan.baselineSlotLinkLines : plan.slotLinkLines;
 }
 export function moveMount(
@@ -320,10 +245,7 @@ export function moveMount(
     Object.assign(other, { x: mount.x, y: -mount.y, angle: -mount.angle });
   return MountPlanSchema.parse(next);
 }
-export function previewMounts(
-  plan: MountPlanDocument,
-  original = false,
-): BuildMount[] {
+export function previewMounts(plan: MountPlan, original = false): BuildMount[] {
   const production = buildMounts(plan.previewLoadout);
   return (original ? plan.baseline : plan.mounts).map((m) => ({
     ...production.find((p) => p.key === m.key),
@@ -331,4 +253,42 @@ export function previewMounts(
     label: production.find((p) => p.key === m.key)?.label ?? m.key,
     part: production.find((p) => p.key === m.key)?.part ?? null,
   }));
+}
+
+/** Change preview fittings through production fitting links, never planner mirrors. */
+export function fitPreviewPart(
+  plan: MountPlan,
+  key: string,
+  id: PartId | null,
+): MountPlan | undefined {
+  if (
+    !MountPlanSchema.safeParse(plan).success ||
+    (id !== null && !PartIdSchema.safeParse(id).success)
+  )
+    return undefined;
+  const mounts = buildMounts(plan.previewLoadout);
+  const mount = mounts.find((m) => m.key === key);
+  if (!mount || (id !== null && !slotAccepts(mount.type, PARTS[id].category)))
+    return undefined;
+  const primary = mount.linkedTo
+    ? mounts.find((m) => m.key === mount.linkedTo)
+    : mount;
+  if (!primary) return undefined;
+  const linked = mounts.filter(
+    (m) => m.key === primary.key || m.linkedTo === primary.key,
+  );
+  const loadout = structuredClone(plan.previewLoadout);
+  for (const m of linked) {
+    if (m.group === "side") {
+      if (plan.chassis === "corvette-mk1" && m.index === 1)
+        loadout.side2 = id as Loadout["side2"];
+      else loadout.side = id as Loadout["side"];
+    } else {
+      loadout[m.group][m.index] = id;
+    }
+  }
+  const checked = LoadoutSchema.safeParse(loadout);
+  return checked.success
+    ? { ...plan, previewLoadout: checked.data }
+    : undefined;
 }

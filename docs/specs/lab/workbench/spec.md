@@ -22,7 +22,7 @@ uses shared game drawing and simulation where applicable.
   host the tools; entity pages such as `/lab/entities/star` live under `entities/`.
 - The Tray and Lab index group tools for authoring design drafts under
   **Design tools**, separate from **Tools** for inspection, measurement and
-  experimentation. Mount planner is a Design tool.
+  experimentation. [Mount Planner](../mount-planner/spec.md) is a Design tool.
 - `apps/web/src/layouts/LabLayout.astro` places the full-width page header above
   the [Tray](../../design-system/tray/spec.md), main stage, and optional
   inspector. The Tray, stage and inspector scroll independently. Wide tools can
