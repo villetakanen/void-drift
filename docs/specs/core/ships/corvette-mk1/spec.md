@@ -17,8 +17,7 @@ The X-D is a heavy Advance pursuit ship. Its weight comes from machinery and a g
 
 ### Architecture
 
-- [Core chassis directory](../../../../../packages/core/src/ships/) — chassis definition, handling and mounts.
-- [Core ship artwork directory](../../../../../packages/core/assets/ships/) — hull artwork.
+- [Corvette Mk.1 chassis and artwork](../../../../../packages/core/src/ships/corvette-mk1.ts) — chassis definition, handling, mounts and baked hull artwork.
 - [Ships](../spec.md) defines shared chassis and flight rules.
 - [Playground](../../../game/playground/spec.md#constraints) defines release eligibility.
 - [Hangar](../../../game/hangar/spec.md#build-links) defines build links.
