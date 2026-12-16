@@ -7,6 +7,7 @@ import {
 import { fillGroups, resolveFaces } from "./model";
 import type { Model } from "./model-schema";
 import { serializeModel } from "./saved-model";
+import { stabilizerSlit } from "./stabilizer-art";
 
 type Point = { x: number; y: number };
 const clipPath = (vertices: readonly Point[]) =>
@@ -128,6 +129,21 @@ export function toSvgMaster(model: Model): string {
           `<g clip-path="url(#${clip})"><use href="#${id}" xlink:href="#${id}" transform="matrix(${group.transform.map((value, i) => (i === 4 ? coordinate(value, origin.x) : i === 5 ? coordinate(value, origin.y) : value * scale)).join(" ")})"/></g>`,
         );
       });
+    }
+  }
+  for (const pair of model.stabilizers ?? []) {
+    for (const side of [-1, 1] as const) {
+      const slit = stabilizerSlit(pair, side);
+      const a = scaled({ x: slit.x1, y: slit.y1 });
+      const b = scaled({ x: slit.x2, y: slit.y2 });
+      const radius = scale / 2;
+      bounds.push(
+        ...circleCorners({ ...a, radius }),
+        ...circleCorners({ ...b, radius }),
+      );
+      body.push(
+        `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#d8e2e8" stroke-width="${scale}" stroke-linecap="round"/>`,
+      );
     }
   }
   const xs = bounds.map((p) => p.x);

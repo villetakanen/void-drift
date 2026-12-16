@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "run_id": "1b2e4560-b628-4728-90ad-5f0f59f3df16",
+  "recorded_at": "2026-12-15T10:31:45Z",
+  "loop": "Integrate the latest feat/shipcad changes into feat/0-8-0",
+  "worked": [
+    "Fetching first revealed one new ShipCAD commit. A conflict-free merge preserved that commit and its spec provenance without changing the incoming files.",
+    "All 368 focused ShipCAD unit tests passed. Comparing spec lint against the pre-merge tree kept existing findings separate from the incoming change."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "Repository-wide spec lint reported the same 55 findings before and after the merge.",
+      "effect": "The spec check was not green, although it reported no additional findings from this merge.",
+      "interpretation": "The baseline comparison shows these findings predate the integration; it does not establish why they remain."
+    }
+  ]
+}

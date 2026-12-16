@@ -5,9 +5,6 @@ as the starting point for release notes.
 
 ## 0.8.0
 
-- [Fighter Mk.2](../plans/tasks/0009-mk2-hull-drawing-in-core.md) — Fly the Mk.2 as Mode A’s Fighter with or without Playground.
-- [Steering at cruise](../plans/tasks/0016-steering-at-cruise.md) — Keep steering with angled engines when your ship reaches cruising speed.
-
 ### Maybe
 
 - [Fission exhaust timing](reports/2026-11-27-gemini-carbon-fission-review.md#fission-exhaust-timing) — Try different blast timings while the ship turns.
@@ -19,6 +16,8 @@ as the starting point for release notes.
 ### Done
 
 - [0.8.3](releases/0.8.3.md) — Fly the Corvette Mk.1 in Playground.
+- [Fighter Mk.2](specs/game/spec.md#constraints) — Fly the Mk.2 as Mode A’s Fighter with or without Playground.
+- [Steering at cruise](specs/core/ships/spec.md#constraints) — Keep steering with angled engines when your ship reaches cruising speed.
 - [Drone Launcher](specs/game/drone-launcher/spec.md) — Fit a launcher in the Playground and send up to three drones after enemy ships.
 - [Field Guide](specs/game/field-guide/spec.md) — Browse a Void Drift reference without launching the game, including Credits.
 - [Click-safe title screen](specs/game/landing-page/spec.md) — Clicking outside the menu no longer selects text or takes focus from the menu.

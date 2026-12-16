@@ -1,7 +1,7 @@
 ---
 name: docs-editor-neon
 description: Review technical documentation for readability, precision, and duplication.
-model: google/gemini-4-neon
+model: google-ai-ultra/gemini-4-neon
 tools: read, grep, find, ls
 ---
 

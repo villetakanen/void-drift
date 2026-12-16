@@ -34,6 +34,12 @@ const groups = [
     name: "Combat HUD",
     hint: "Show direction and distance cues for pirates, the sun, derelicts and energy cells.",
   },
+  {
+    title: "Sound",
+    key: "sound",
+    name: "Sound (experimental)",
+    hint: "Enable Ion engine voices and hull resonance during flight.",
+  },
 ] as const;
 </script>
 

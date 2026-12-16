@@ -4,6 +4,7 @@ import type {
   MassWell,
   Planet,
   PlumeEmitter,
+  PropulsionInterval,
   Star,
 } from "@void-drift/core";
 import {
@@ -98,6 +99,7 @@ import {
 import { createInitialGameState } from "./schemas/game-state";
 import { type GauntletResult, GauntletResultSchema } from "./schemas/gauntlet";
 import type { GravityTuning } from "./schemas/gravity";
+import { STABILIZER_STRENGTH } from "./schemas/ion";
 import {
   AHK_LOADOUT,
   buildStats,
@@ -106,6 +108,7 @@ import {
   type FlightParts,
   isScoredEligible,
   PARTS,
+  partIon,
   starterLoadout,
 } from "./schemas/loadout";
 import {
@@ -119,6 +122,7 @@ import {
 import type { ShipProfileId } from "./schemas/ship-profile";
 import { STEP, SUBSTEP_COUNT, SUBSTEP_DT } from "./simulation-timing";
 import { generateSolarSystem } from "./solar-system";
+import { stabilizerGroup } from "./stabilizers";
 import {
   acquireFleetTargets,
   PLAYER_BODY_ID,
@@ -327,6 +331,50 @@ export class Simulation {
   parts: FlightParts = PARTS;
   private readonly fissionReadyAt: Record<string, number> = {};
   private readonly tickIgnitions: FissionIgnitionEvent[] = [];
+  private readonly propulsionIntervals: PropulsionInterval[] = [];
+  /** Completed intervals from the latest step only; consume once per simulation tick. */
+  get propulsion(): readonly PropulsionInterval[] {
+    return this.propulsionIntervals;
+  }
+  private recordPropulsion(
+    start: number,
+    duration: number,
+    loadout: FlightLoadout,
+  ) {
+    const output = this.engineOutput;
+    const outlets = this.engineMounts(loadout).map((mount) => {
+      const part = mount.part ? this.parts[mount.part] : undefined;
+      const strength = part ? (partIon(part)?.strength ?? 0) : 0;
+      const load =
+        mount.group === "aft"
+          ? output.aft[mount.index]
+          : loadout.chassis === "corvette-mk1"
+            ? mount.index === 1
+              ? output.side2[mount.y < 0 ? 0 : 1]
+              : mount.y < 0
+                ? output.left
+                : output.right
+            : mount.index === 0
+              ? output.left
+              : output.right;
+      return {
+        id: `engine:${mount.key}`,
+        family: strength > 0 ? ("ion" as const) : ("other" as const),
+        strength,
+        load: load ?? 0,
+      };
+    });
+    const stabilizers = stabilizerGroup(loadout.chassis);
+    if (stabilizers.installation === "built-in" || loadout.stabilizers)
+      for (const [index, load] of output.stabilizers.entries())
+        outlets.push({
+          id: `stabilizer:${index}`,
+          family: "ion",
+          strength: STABILIZER_STRENGTH,
+          load: load / STABILIZER_STRENGTH,
+        });
+    this.propulsionIntervals.push({ start, duration, outlets });
+  }
   private readonly fissionFlight = new FissionFlight();
   /** Resolved exhaust hits from the most recently simulated replay tick. */
   get fissionContacts(): readonly FissionContact[] {
@@ -620,7 +668,8 @@ export class Simulation {
     this.state.status = "PLAYING";
     this.state.startTime = 0;
   }
-  step(input: FlightTickInput) {
+  step(input: FlightTickInput, collectPropulsion = false) {
+    if (this.propulsionIntervals.length) this.propulsionIntervals.length = 0;
     if (this.state.status !== "PLAYING") return;
     this.tickIgnitions.length = 0;
     this.fissionFlight.beginTick();
@@ -709,6 +758,12 @@ export class Simulation {
           this.settings.experimental === "On",
         );
         this.engineOutput = actorState.engineOutput;
+        if (collectPropulsion)
+          this.recordPropulsion(
+            this.ticks * STEP + substep * SUBSTEP_DT,
+            SUBSTEP_DT,
+            this.settings.loadout,
+          );
         solarCollected += result.solarCollected;
         collected += result.collected;
         if (result.collected > 0 && result.gravityDirection !== undefined)

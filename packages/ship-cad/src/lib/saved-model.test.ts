@@ -5,7 +5,7 @@ import { addCockpit, setCockpitType } from "./cockpit";
 import { addMesh, deleteLayer, moveMeshes, renamePart } from "./mesh-order";
 import { updateMeshStamp } from "./mesh-stamps";
 import { lightVector } from "./model";
-import { DEFAULT_LIGHT, type Model } from "./model-schema";
+import { DEFAULT_LIGHT, type Model, modelSchema } from "./model-schema";
 import { setNodeSlide } from "./node-position";
 import { movePlacedLayer } from "./placed-layer";
 import {
@@ -20,6 +20,89 @@ import { splitEdge } from "./split-edge";
 import { TINY_PNG } from "./test-png";
 
 describe("model file codec", () => {
+  it("raises the source version only when stabilizer pairs are present", () => {
+    const pair = { x: 1, y: 2, aim: 90, side: 1 as const };
+    for (const version of ["1.0.0", "1.0.10", "1.1.0", "1.10.3"]) {
+      const source = { ...seedModel(), version };
+      for (const stabilizers of [undefined, []]) {
+        const saved = JSON.parse(
+          serializeModel({ ...source, stabilizers }) ?? "",
+        );
+        expect(saved.version).toBe(version);
+      }
+      const saved = JSON.parse(
+        serializeModel({ ...source, stabilizers: [pair] }) ?? "",
+      );
+      expect(saved.version).toBe(
+        version === "1.0.0" || version === "1.0.10" ? "1.1.0" : version,
+      );
+      const reopened = decodeModel(JSON.stringify(saved));
+      expect(reopened.kind).toBe("valid");
+      if (reopened.kind !== "valid") throw Error(reopened.kind);
+      expect(reopened.model.stabilizers).toEqual([pair]);
+      expect(
+        JSON.parse(serializeModel({ ...reopened.model, stabilizers: [] }) ?? "")
+          .version,
+      ).toBe(saved.version);
+    }
+  });
+
+  it("preserves stabilizer pairs through artwork edits and saves", () => {
+    const seed = seedModel();
+    const old = decodeModel(JSON.stringify(seed));
+    expect(old.kind).toBe("valid");
+    if (old.kind !== "valid") throw Error(old.kind);
+    expect(old.model.stabilizers ?? []).toEqual([]);
+
+    const pairs = [
+      {
+        x: 4.25,
+        y: -10,
+        aim: 90,
+        side: 1 as const,
+        extension: { future: true },
+      },
+      { x: 0, y: 10, aim: -45, side: -1 as const },
+    ];
+    const model = { ...old.model, stabilizers: pairs };
+    const edited = renamePart(model, model.parts[0].id, "Edited hull");
+    const reopened = decodeModel(serializeModel(edited) ?? "");
+    expect(reopened.kind).toBe("valid");
+    if (reopened.kind !== "valid") throw Error(reopened.kind);
+    expect(reopened.model.stabilizers).toEqual(pairs);
+    const removed = {
+      ...reopened.model,
+      stabilizers: reopened.model.stabilizers?.slice(0, 1),
+    };
+    expect(decodeModel(serializeModel(removed) ?? "")).toEqual({
+      kind: "valid",
+      model: removed,
+    });
+  });
+
+  it("rejects malformed stabilizer pairs", () => {
+    const pair = { x: 1, y: 2, aim: 90, side: 1 };
+    for (const invalid of [
+      { ...pair, x: -1 },
+      { ...pair, x: Infinity },
+      { ...pair, y: NaN },
+      { ...pair, aim: Infinity },
+      { ...pair, side: 0 },
+      { ...pair, side: "1" },
+      { x: 1, y: 2, side: 1 },
+    ]) {
+      expect(
+        modelSchema.safeParse({ ...seedModel(), stabilizers: [invalid] })
+          .success,
+      ).toBe(false);
+    }
+    expect(
+      decodeModel(
+        JSON.stringify({ ...seedModel(), stabilizers: [{ ...pair, x: -1 }] }),
+      ),
+    ).toEqual({ kind: "invalid" });
+  });
+
   it("round-trips model facts at the current writer version", () => {
     const model = seedModel();
     const json = serializeModel(model);

@@ -110,6 +110,7 @@ other launch sources use the active ship.
   Slot outlines, selection brackets and labels draw above all fitted parts.
   Drawing and Hangar framing use the same [chassis-authored schematic crossbar paths](../../core/ships/spec.md#architecture).
   Crossbar routing does not move mounts or change fitting linkage.
+  Designers draft mount layouts and routes in the Lab's [Mount Planner](../../lab/mount-planner/spec.md).
 - **Systems.** The stabilizer and linked-engines choices of the
   [ship](../../core/ships/spec.md) are made here, kept per ship and used in flight.
 - **Estimates.** The Hangar shows the assembled ship's figures and says under

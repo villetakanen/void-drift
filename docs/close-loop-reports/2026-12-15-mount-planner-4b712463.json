@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "4b712463-a307-4590-88f7-fd1249b2ffcd",
+  "recorded_at": "2026-12-15T11:25:40Z",
+  "loop": "Rewrite the Mount Planner spec and implement the copy-only handoff, Corvette fitting and framing fixes",
+  "worked": [
+    "Independent placement and spec reviews made it clear that the planner belongs with Lab tools rather than the player Hangar. Factory Repair Part Four gave a path for moving the spec, code and tests in that order.",
+    "The designer clarified that JSON is pasted into a coding-agent prompt, not loaded back into the planner. That let us remove the import and migration paths while keeping precise export, drift detection and a manual-copy fallback.",
+    "Model tests covered both members of both Corvette pairs and existing single-pair behaviour. A supported Chromium component test at 1280 pixels exercised the real clipboard-denial fallback with independent fittings and precise geometry."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The first rewrite walked through the tool by workflow and repeated the same behaviour in scenarios. The designer said it read like user documentation rather than a spec.",
+      "effect": "The spec needed a second rewrite before verification and implementation.",
+      "interpretation": "I asked for a shorter workflow instead of specifying the intended separation: technical structure in Blueprint and observable behaviour in scenarios."
+    },
+    {
+      "area": "project",
+      "observation": "Targeted spec lint passed, but the repository-wide spec check still reported 55 findings.",
+      "effect": "The targeted spec result could not be presented as a clean repository-wide result.",
+      "interpretation": null
+    }
+  ]
+}

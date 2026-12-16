@@ -799,6 +799,7 @@ test("Light keeps the current selection on a mesh, a cockpit and an empty stage"
     "Select Layer",
     "Color",
     "Light",
+    "Stabilizers",
   ]);
   const nodes = modelStage();
   (nodes.stage.element() as HTMLElement).focus();

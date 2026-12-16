@@ -32,7 +32,7 @@ Hosts own placement, available size, content and its values, validation and effe
 | Variant | Current source and responsibility | Live example |
 | --- | --- | --- |
 | [Standard](https://m3.material.io/components/side-sheets/overview) | The [Design system](../spec.md) provides [`SideSheetDock`](../../../../packages/design-system/src/SideSheetDock.svelte), which owns each docked sheet's expanded state and renders one toolbar per dock when needed. [`SideSheet`](../../../../packages/design-system/src/SideSheet.svelte) works standalone with its own restore control. | [Side sheet](/lab/ds/side-sheet) |
-| Instrument overlay | The Lab's [parameter sheet](../../../../apps/web/src/components/lab/instrument/SideSheet.svelte) owns open state, the trigger, the named pane and its scrolling, the backdrop and focus return. The shell supplies the [live example component](../../../../apps/web/src/components/lab/InstrumentPartsExample.svelte) to the docs. | [Instrument parts](/lab/ds/instrument-parts#parameter-side-sheet) |
+| Instrument overlay | The parameter sheet in the [Motion instrument](../../lab/motion-instrument/spec.md#comparing-and-reading-paths) owns open state, the trigger, the named pane and its scrolling, the backdrop and focus return. The shell supplies the [live example component](../../../../apps/web/src/components/lab/InstrumentPartsExample.svelte) to the docs. | [Instrument parts](/lab/ds/instrument-parts#parameter-side-sheet) |
 
 ### Constraints
 
