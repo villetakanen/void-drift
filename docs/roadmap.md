@@ -15,6 +15,7 @@ as the starting point for release notes.
 
 ### Done
 
+- [0.8.4](releases/0.8.4.md) — Try experimental Ion engine sound in flight.
 - [0.8.3](releases/0.8.3.md) — Fly the Corvette Mk.1 in Playground.
 - [Fighter Mk.2](specs/game/spec.md#constraints) — Fly the Mk.2 as Mode A’s Fighter with or without Playground.
 - [Steering at cruise](specs/core/ships/spec.md#constraints) — Keep steering with angled engines when your ship reaches cruising speed.
