@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6"
-  at: "2026-12-12T18:38:32+00:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-16T09:27:47Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-12T18:40:03Z"
+    at: "2026-12-16T11:00:44Z"
 ---
 
 # Derelicts
@@ -13,7 +13,7 @@ verified:
 
 ### Context
 
-Derelicts is the mode for shooting. [Derelicts](../world/derelict/spec.md)
+Derelicts is the mode for shooting. [Derelicts](../../core/derelict/spec.md)
 pour into the system fast, several at a time, with their debris, so the player
 gets to shoot a great deal and to see what their weapons do. Nothing shoots
 back. The only danger is the player's own flying: hitting a wreck, a piece, a
@@ -43,7 +43,7 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
 - **Screen.** `apps/web/src/components/FlightDeck.svelte` provides flight,
   pause, game over and the return.
 - **Neighbours.**
-  - The [derelict contract](../world/derelict/spec.md) owns what a derelict,
+  - The [derelict contract](../../core/derelict/spec.md) owns what a derelict,
     a piece and an energy cell are.
   - [Parts](../parts/spec.md) own weapons; [Controls](../controls/spec.md#automatic-weapons-command)
     owns the player weapons command.
@@ -78,8 +78,9 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
   ordinary flight rules. The [Survival endings](../survival/spec.md) end the run.
 - **Results.** The mode shows no score during flight or at game over. Game
   over states the time survived and the number of derelicts the player
-  destroyed, as plain facts without points. Nothing from a run is saved,
-  submitted or carried to a later run.
+  destroyed, as plain facts without points. The star or a planet destroying a
+  wreck, expiry and exit do not count as player kills, even after player
+  damage. Nothing from a run is saved, submitted or carried to a later run.
 - **Pause and return.** Pause freezes the run; Resume continues it. Abort and
   game over return to the Hangar with the ship unchanged. There is no reset
   during a run, and a later launch starts fresh.

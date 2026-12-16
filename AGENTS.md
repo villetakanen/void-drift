@@ -34,7 +34,7 @@ Voice-led space shooter inspired by Star Control 2: Super Melee and 1990s indie 
 - Update Zod schemas before changing data shapes or validation rules; parse external inputs.
 - Use Svelte 5 Runes, native CSS, shared tokens, procedural Canvas (authored raster allowed for planet surfaces) and the render model in `docs/specs/game/render/spec.md`.
 - Retain keyboard and iPad landscape touch controls connected to the game loop.
-- Follow `docs/WRITING.md` for technical writing; keep `docs/roadmap.md` to one short, player-facing bullet per item with links.
+- Follow `docs/WRITING.md` for technical writing. Track planned work in [GitHub Issues](https://github.com/villetakanen/void-drift/issues).
 
 ## Context map
 

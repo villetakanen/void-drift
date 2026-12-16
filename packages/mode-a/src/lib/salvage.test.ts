@@ -354,6 +354,17 @@ describe("Derelicts weapons and salvage", () => {
     expect(armed.system.energySpent).toBe(0);
     expect(armed.system.bodies).toHaveLength(1);
   });
+  it("ignores direct weapon damage to a cell without tallying a hit", () => {
+    const f = fixture();
+    const cell = body("cell", 550, 400);
+    f.system.bodies.push(cell);
+    f.system.applyDamage(cell, 10);
+    f.system.applyDamage(cell, 10, false);
+    expect(cell.hull).toBe(1);
+    expect(f.system.bodies).toContain(cell);
+    expect(f.system.hits).toBe(0);
+    expect(f.system.events).toHaveLength(0);
+  });
   it("deals wreck contact damage once, not again from the pieces it sheds", () => {
     const f = fixture();
     f.system.bodies.push(body("wreck", 420, 400));

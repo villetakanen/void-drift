@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-14T07:09:59Z"
+  at: "2026-12-16T09:27:47Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-14T07:33:34Z"
+    at: "2026-12-16T11:00:44Z"
 ---
 
 # Survival
@@ -31,7 +31,8 @@ and effects display that state without changing it. The simulation exposes the t
 
 Survival, Derelicts and Gauntlet use the same
 [seeded solar-system generator](../../../../packages/mode-a/src/lib/solar-system.ts).
-Survival's [derelict configuration](../../../../packages/mode-a/src/lib/schemas/salvage.ts#L425)
+The [Core derelict contract](../../core/derelict/spec.md) governs wrecks,
+shards and cells. Survival's [derelict configuration](../../../../packages/mode-a/src/lib/schemas/salvage.ts#L421)
 sets arrival windows and occupancy independently of Derelicts mode.
 Ranked runs use `RANKED_SURVIVAL_ENCOUNTER`. Unranked runs use
 `SURVIVAL_ENCOUNTER`, with its longer repeat interval and salvage-group limit.
@@ -99,9 +100,9 @@ require a decision on the `CHALLENGE` board under the [game contract](../spec.md
   20 per cell collected. A finishing blow earns 10 for an intact derelict, 2
   for a shard and 50 for either pirate (Scout or A/H-K Mk.1). Each body scores
   once when the player's weapon or ram deals the finishing damage. Hits, shard
-  separation, destruction by another actor or the environment, and permanent
-  departure earn zero points. For a ranked run, the running score shows during
-  flight and the final score on run complete, as the
+  separation, destruction by another actor or the environment, expiry and
+  permanent departure earn zero points. For a ranked run, the running score
+  shows during flight and the final score on run complete, as the
   [game screen](../game-screen/spec.md) and the [game contract](../spec.md)
   state.
 - **Same run everywhere.** Survival is the same from the title screen and from

@@ -36,7 +36,7 @@ Apply each weapon’s visibility rule from its specified origin. Skip blocked ca
 
 | Weapon | Reference selection |
 | --- | --- |
-| [Light Ion Cannon](../light-ion-cannon/spec.md) | Trigger on visible damageable material touching the closed forward rectangle. Test ship circles against the rectangle, wrecks and fragments against [remaining material](../../../../packages/mode-a/src/lib/derelict-collision.ts). An offset muzzle may miss. |
+| [Light Ion Cannon](../light-ion-cannon/spec.md) | Trigger on visible damageable material touching the closed forward rectangle. Test ship circles against the rectangle, wrecks and fragments against [remaining material](../../../../packages/core/src/lib/derelict/derelict-collision.ts). An offset muzzle may miss. |
 | [Ion Point Defence](../ion-point-defence/spec.md) | Nearest visible eligible material to the pivot, lower ID on ties. Keep an eligible target until a challenger is at least 10 units closer. |
 | Laser | Prioritise an incoming fragment on a collision course, then a wreck, then another eligible contact. Retain an eligible target in the winning class. Otherwise rank by threat time or distance as applicable, then stable ID. |
 | [Plasma rifle](../plasma-rifle/spec.md) | Retain a visible eligible ship or wreck centre inside the fixed muzzle sector. Otherwise choose by distance, then stable ID. |

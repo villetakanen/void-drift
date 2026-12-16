@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { DERELICT_SHARDS } from "./derelict-geometry";
-import { SALVAGE } from "./schemas/salvage";
+import { SALVAGE } from "./salvage-schema";
 
 it("partitions the hull into one region per piece without losing or duplicating material", () => {
   expect(DERELICT_SHARDS).toHaveLength(SALVAGE.fragment.count);
