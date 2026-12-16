@@ -1,8 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-15T19:36:06Z"
-verified: []
+  at: "2026-12-16T07:39:28Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-16T07:43:39Z"
 ---
 
 # Hull resonance
@@ -27,10 +29,13 @@ metallic ring. The rumble and ring decay independently when no longer driven,
 with the rattle of vibrating material as the chassis settles. The sound reads
 as vibration in the ship’s structure, not as a musical cue.
 
-New loads and impulses add to what remains of their respective responses.
-Changing which engines deliver thrust within a run does not reset either
-response or start a separate hull tail. The [Ion engine cutoff](../ion-engines/spec.md)
-remains audible when delivery ends, even while the hull is still settling.
+During uninterrupted playback, new loads and impulses add to what remains of
+their respective responses. Changing which engines deliver thrust does not
+reset either response or start a separate hull tail. At the [ship voice model’s
+playback boundaries](../spec.md#constraints), the response starts again from
+silence and builds only from current load and new impulses. The [Ion engine
+cutoff](../ion-engines/spec.md) remains audible when delivery ends, even while
+the hull is still settling.
 
 ## Scenarios
 
@@ -60,4 +65,10 @@ Feature: Hull resonance
     Then the pilot hears a metallic strike without losing the remaining rumble
     When a second sharp correction arrives before the ring has faded
     Then the new strike adds to the ring still sounding
+
+  Scenario: An interrupted burn cannot leave a hull tail
+    Given rumble and ring are audible during an Ion burn
+    When the player switches sound Off and the burn ends
+    And sound returns with no Ion outlet delivering output
+    Then the hull stays quiet until new Ion delivery excites it
 ```

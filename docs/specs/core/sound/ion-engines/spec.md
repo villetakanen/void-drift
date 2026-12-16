@@ -1,8 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-15T19:39:49Z"
-verified: []
+  at: "2026-12-16T07:39:28Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-16T07:43:39Z"
 ---
 
 # Ion engines
@@ -11,7 +13,7 @@ verified: []
 
 From the pilot’s seat, a burn should sound like machinery under load, not a comic effect or a musical cue. A shared Ion sound lets the pilot recognise the same propulsion family in a tiny stabilizer and a Heavy ion while hearing the difference in their strength. The cutoff tells the pilot when the device stops working, even while the hull still vibrates. See [Sound direction](../../../../DESIGN.md#sound-direction).
 
-**Audition reference only, not approved tuning:** Electrical 30, Exhaust 45, Motor 100, Tonal 28. Electrical settings: Density 65, Cluster size 50, Sharpness 70, Energy 50, Irregularity 65.
+**Audition reference only, not approved gameplay tuning:** Electrical 30, Exhaust 45, Motor 100, Tonal 28. Electrical settings: Density 65, Cluster size 50, Sharpness 70, Energy 50, Irregularity 65.
 
 ## Blueprint
 
@@ -30,7 +32,7 @@ Give every physical engine mount or stabilizer outlet its own repeatable texture
 | Motor | The weight of an electromagnetic motor under load. |
 | Tonal | A restrained tone that supports the machinery without becoming a melody or a synthesizer sweep. |
 
-Follow the [actual output of each physical outlet](../../ships/spec.md#constraints), not the control command or ship speed. The machinery voice starts with delivered output, follows its changes and cuts off when delivery stops. A device with no delivered output does not start a voice. The cutoff stays audible independently of [Hull resonance](../hull-resonance/spec.md), which can continue after the device stops.
+Follow the [actual output of each physical outlet](../../ships/spec.md#constraints), not the control command or ship speed. During active playback, the machinery voice starts with delivered output, follows its changes and cuts off when delivery stops. A device with no delivered output does not start a voice. When playback starts or resumes partway through a burn, the voice reflects current delivery without replaying its missed onset or discharges. The [ship voice model](../spec.md#constraints) governs those playback boundaries. The cutoff stays audible independently of [Hull resonance](../hull-resonance/spec.md), which can continue after the device stops.
 
 Keep the sum of Ion components and devices bounded at a comfortable listening level. Simultaneous burns and coincident discharges must not clip or produce jarring level spikes.
 
@@ -46,9 +48,10 @@ Feature: Ion engines
     And it stays silent until that outlet delivers output again
 
   Scenario: Stabilizers fire during spin braking
-    Given the main engines are silent and the ship is still turning
+    Given sound playback is active and a ship with non-Ion main engines is still turning
     When powered stabilizer outlets brake the spin after the pilot releases the controls
     Then each firing outlet sounds with the light character of a small Ion device
+    And the correction excites the shared hull response
     And no main-engine voice starts
 
   Scenario: Identical engines share a command

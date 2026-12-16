@@ -1,8 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-15T19:39:49Z"
-verified: []
+  at: "2026-12-16T07:39:28Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-16T07:43:39Z"
 ---
 
 # Ship voice model
@@ -26,36 +28,34 @@ tail per device. It carries the combined recent work of supported devices as
 they start and stop, without masking the cutoff of an individual voice.
 
 The only sound sources in scope are the player’s own Ion-family engines,
-including stabilizers. [Ion engines](ion-engines/spec.md) defines their voices;
-[Hull resonance](hull-resonance/spec.md) defines the shared structural response.
-Other propulsion, opponents, weapons, hits, world events and menus supply
-neither a voice nor a contribution to that response.
+including stabilizers even on builds without an Ion main engine. [Ion engines](ion-engines/spec.md)
+defines their voices; [Hull resonance](hull-resonance/spec.md) defines the shared
+structural response. Other propulsion, opponents, weapons, hits, world events
+and menus supply neither a voice nor a contribution to that response.
 
 ### Architecture
 
-Core owns the ship voice model, including per-device voices and the ship’s
-shared structural response. Sound reads the same actual delivered output per
-physical device and the same simulation events as other game systems, not a
-sound-specific translation of flight state or a reconstruction from control
-requests. The game mode selects the listening ship and perspective and governs
-the lifetime of the flight session that sound follows.
-Playback requires consent through [Options](../../game/options/spec.md), which
-owns the meaning of the sound preferences, and any user activation the browser
-requires.
+Core owns per-outlet voices and the ship’s shared structural response, independent
+of where the simulation runs. Core does not depend on Mode A or Web. Sound reads
+the actual delivered output per physical outlet and the same simulation events
+as other game systems. It does not infer delivery from input, ship speed or
+plume pixels. The game mode selects the listening ship and perspective and owns
+the flight session lifetime.
 
 ### Constraints
 
-- Disabled sound stays silent. When all sound is off, the game does no ship
-  voice or structural response processing.
-- Flight starts and continues without waiting for user activation of audio or
-  recovery from an audio interruption. When playback becomes available, it uses
-  current flight activity without replaying missed events or stacking duplicate
-  voices or responses.
-- Pausing, hiding the page, ending or leaving a flight, and restarting silence
-  ship audio. Resuming or starting another run does not replay stale cues or
-  layer new playback on top of old playback.
-- Sound reads flight state without changing the simulation, input, simulation
-  randomness, replay or ranking.
+- [Options](../../game/options/spec.md) owns consent. With **Sound (experimental)**
+  Off, gameplay is silent and does no voice or structural response processing.
+  Switching Off stops active voices and clears pending cues and residual vibration.
+  On enables both components; playback also requires any browser activation.
+- Pausing, hiding the page, losing playback, ending or leaving a flight, and
+  restarting silence ship audio. On resume, re-enable or playback recovery,
+  use only current delivered output and new events. Do not restore prior hull
+  vibration, replay missed cues, or stack playback from earlier in the flight or
+  from another run.
+- Flight starts, continues and ends without waiting for audio activation or
+  recovery. Audio never changes input, physics, simulation randomness, replay,
+  ranking or scores.
 
 ## Scenarios
 
@@ -79,6 +79,20 @@ Feature: Ship voice model
     When the player restarts the flight
     Then the old response falls silent
     And it does not play over the new run
+
+  Scenario: Disable and re-enable sound during a burn
+    Given an Ion outlet is delivering thrust and the hull is resonating
+    When gameplay sound switches Off
+    Then the machinery and hull fall silent and neither is processed
+    When gameplay sound switches On while the same outlet is still delivering thrust and playback is available
+    Then its voice reflects the current delivery
+    And the hull builds from current delivery without restoring the old vibration
+    And no missed cue plays
+
+  Scenario: Resume with no Ion delivery
+    Given the hull is still settling after an Ion burn
+    When the pilot pauses and then resumes with no Ion outlet delivering output
+    Then no old hull response or machinery cue plays
 
   Scenario: Audio is unavailable during flight
     Given flight audio is enabled but playback is unavailable

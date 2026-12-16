@@ -51,6 +51,7 @@ import {
   projectFlightContacts,
 } from "../lib/flight-contacts";
 import { reportFlightEvent } from "../lib/flight-reporting";
+import { createFlightSound } from "../lib/flight-sound";
 import {
   drawGameField,
   PRACTICE_BACKGROUND,
@@ -121,6 +122,7 @@ const background = $derived(
   skySeed === undefined ? PRACTICE_BACKGROUND : systemBackground(skySeed),
 );
 const flightFx = new FlightFx();
+const flightSound = createFlightSound();
 const currentLoadout = $derived(
   loadout ?? fittingFor($shipSetup.builds, $shipSetup.builds.activeChassis),
 );
@@ -247,6 +249,7 @@ $effect.pre(() => {
 });
 let pendingWeaponsShift: string | undefined;
 function leaveFlight() {
+  flightSound.silence();
   if (runSetup)
     reportFlightEvent("left", runSetup.mode, runSetup.loadout.chassis);
 }
@@ -288,6 +291,7 @@ function freshSeed(previous?: number) {
   return next >= previous ? next + 1 : next;
 }
 function reset(start = false, previousSeed?: number) {
+  flightSound.silence();
   const arrival = start && !testFlight;
   const loadout = runLoadout ?? currentLoadout;
   const stock = stockSettings(loadout.chassis);
@@ -484,6 +488,7 @@ function start() {
   )
     return;
   reportFlightEvent("launched", mode, chosen);
+  if (settings.get().sound) flightSound.activate();
   launchBlocked = false;
   if (launchSource === "title" && !reducedMotion && landing) {
     phase = "starting";
@@ -503,6 +508,7 @@ async function retry() {
     return;
   reportFlightEvent("retried", mode, chosen);
   beginFlight(simulation.settings.seed);
+  if (settings.get().sound) flightSound.activate();
   // Let GameOver release the deck. A replacement dialog keeps it inert.
   await tick();
   if (pauseButton?.isConnected && !pauseButton.closest("[inert]")) {
@@ -511,6 +517,7 @@ async function retry() {
 }
 function returnToSource() {
   if (leaving) return;
+  flightSound.silence();
   if (!environment.refresh()) {
     if (launchSource === "hangar") onReturn?.();
     environment.returnToEntry();
@@ -520,6 +527,7 @@ function returnToSource() {
   else enterMenu();
 }
 function suspend() {
+  flightSound.silence();
   pendingWeaponsShift = undefined;
   input?.reset();
   action = null;
@@ -533,6 +541,8 @@ function togglePause() {
   if (!environment.refresh() || document.hidden) return;
   pendingWeaponsShift = undefined;
   paused = !paused;
+  if (paused) flightSound.silence();
+  else if (settings.get().sound) flightSound.activate();
   reportFlightEvent(paused ? "paused" : "resumed", mode, chosen);
   input?.reset();
   lastFrameTime = performance.now();
@@ -544,7 +554,10 @@ function toggleWeapons() {
 }
 function advance(state: FlightTickInput) {
   const before = simulation.wraps;
-  simulation.step(state);
+  const collect = settings.get().sound && flightSound.ready();
+  simulation.step(state, collect);
+  if (collect) flightSound.update(simulation.propulsion);
+  if (simulation.state.status !== "PLAYING") flightSound.silence();
   flightFx.captureFission(simulation);
   if (pendingWeaponsShift && !simulation.canToggleWeapons)
     pendingWeaponsShift = undefined;
@@ -650,6 +663,7 @@ onMount(() => {
   const stopCameraPreference = settings.listen((next, previous) => {
     if (next.speedCamera !== previous.speedCamera)
       camera.resetSpeedEligibility();
+    if (!next.sound && previous.sound) flightSound.release();
   });
   input = new Input();
   initializeShipSetup();
@@ -790,6 +804,16 @@ onMount(() => {
         event.target.closest("input, select, textarea, [inert]"))
     );
   const key = (event: KeyboardEvent) => {
+    if (
+      !event.repeat &&
+      settings.get().sound &&
+      !paused &&
+      !unsuitable &&
+      !document.hidden &&
+      !landing &&
+      status === "PLAYING"
+    )
+      flightSound.activate();
     const { code } = event;
     if (code === "ShiftLeft" || code === "ShiftRight") {
       const otherShift = heldShift !== undefined && heldShift !== code;
@@ -821,6 +845,15 @@ onMount(() => {
     if (armed && !shiftKey && acceptsWeaponsShift(event)) toggleWeapons();
   };
   const pointerPress = () => {
+    if (
+      settings.get().sound &&
+      !paused &&
+      !unsuitable &&
+      !document.hidden &&
+      !landing &&
+      status === "PLAYING"
+    )
+      flightSound.activate();
     pendingWeaponsShift = undefined;
   };
   const interrupt = () => {
@@ -833,11 +866,14 @@ onMount(() => {
   window.addEventListener("keydown", key);
   window.addEventListener("keyup", releaseKey);
   window.addEventListener("pointerdown", pointerPress, true);
+  window.addEventListener("pointerup", pointerPress, true);
   window.addEventListener("blur", interrupt);
+  window.addEventListener("pagehide", interrupt);
   document.addEventListener("visibilitychange", visibility);
   frame = requestAnimationFrame(draw);
   return () => {
     leaveFlight();
+    flightSound.dispose();
     disposed = true;
     cancelAnimationFrame(frame);
     habitableMaterials.dispose();
@@ -852,7 +888,9 @@ onMount(() => {
     window.removeEventListener("keydown", key);
     window.removeEventListener("keyup", releaseKey);
     window.removeEventListener("pointerdown", pointerPress, true);
+    window.removeEventListener("pointerup", pointerPress, true);
     window.removeEventListener("blur", interrupt);
+    window.removeEventListener("pagehide", interrupt);
     document.removeEventListener("visibilitychange", visibility);
   };
 });
