@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "8cb50427-216e-4558-beeb-7a18ae9d4c00",
+  "recorded_at": "2026-12-14T20:12:34Z",
+  "loop": "Design and implement mirrored stabilizer pairs in ShipCAD",
+  "worked": [
+    "Comparing equal fore and aft pairs in the editor made cancellation, reinforcement and reversal easy to verify.",
+    "The isolated browser fixture let me inspect the stage without changing saved designs.",
+    "Independent review caught an input conflict with the hull handle and clipping at SVG edges."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "The first preview used the wrong sign for forward exhaust.",
+      "effect": "We corrected the coordinate conversion and added bowward and diagonal examples.",
+      "interpretation": "The difference between CAD exhaust bearings and game force vectors may have contributed."
+    },
+    {
+      "area": "project",
+      "observation": "At high zoom, overlay handles and arrowheads obscured the hull.",
+      "effect": "We switched these marks to screen sizing and checked the result in the editor.",
+      "interpretation": "Scaling controls with the hull appeared to cause the overlap."
+    },
+    {
+      "area": "harness",
+      "observation": "The browser test clicked a radio input covered by its visible label.",
+      "effect": "The interaction timed out until we targeted the label.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "I edited browser test selectors while another agent was finishing the same correction.",
+      "effect": "The two edits duplicated effort and made the timing of the final test run less clear.",
+      "interpretation": "I may have reassigned the change before the pending edit returned."
+    }
+  ]
+}

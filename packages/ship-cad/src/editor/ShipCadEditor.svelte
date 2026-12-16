@@ -64,6 +64,7 @@ import {
   previewSplitEdge,
   type SplitEdge,
 } from "../lib/split-edge";
+import { stabilizerSlit } from "../lib/stabilizer-art";
 import {
   boundedStepFrom,
   digitsFor,
@@ -111,8 +112,10 @@ import {
   ShipCadModelState,
 } from "./model-state.svelte";
 import PlacedLayerRange from "./PlacedLayerRange.svelte";
+import StabilizerLayer from "./StabilizerLayer.svelte";
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
 import { hitSplitEdge } from "./split-edge-placement";
+import { stabilizerPreview as calculateStabilizerPreview } from "./stabilizer-preview";
 import { intersects, stageGeometry } from "./stage-geometry";
 import { StampImages } from "./stamp-images";
 
@@ -127,6 +130,7 @@ type Tool =
   | SelectionMode
   | "color"
   | "light"
+  | "stabilizers"
   | "add-face"
   | "remove-face"
   | "split-edge";
@@ -136,8 +140,21 @@ const tools: readonly ToolRailItem<Tool>[] = [
   { id: "mesh", label: "Select Layer", shortcut: "M" },
   { id: "color", label: "Color" },
   { id: "light", label: "Light" },
+  { id: "stabilizers", label: "Stabilizers" },
 ];
 let lighting = $state(false);
+let stabilizing = $state(false);
+let selectedStabilizer = $state<number | null>(null);
+let stabilizerPreview = $state<"idle" | "left" | "right">("idle");
+let stabilizerDrag: {
+  pointer: number;
+  index: number;
+  side: number;
+  aim: boolean;
+  offsetX: number;
+  offsetY: number;
+} | null = null;
+
 let lightPointer = $state<number | null>(null);
 let lightHandle = $state<HTMLDivElement>();
 function leaveLight() {
@@ -317,6 +334,15 @@ sessionModels.set(activeDesign, modelState.model);
 if (!designEntries.some((entry) => entry.id === activeDesign))
   designEntries = [...designEntries, { id: activeDesign, status: "valid" }];
 const model = $derived(modelState.model);
+const stabilizerResult = $derived(
+  calculateStabilizerPreview(model.stabilizers ?? [], stabilizerPreview),
+);
+const selectedPair = $derived(
+  selectedStabilizer === null
+    ? undefined
+    : model.stabilizers?.[selectedStabilizer],
+);
+
 const incompleteArtwork = $derived(hasOpaqueLayers(model));
 let incompleteDownloads = $state(0);
 const openingLayer = () =>
@@ -673,7 +699,13 @@ const activeTool = $derived(
         : (tools.find(
             (tool) =>
               tool.id ===
-              (lighting ? "light" : coloring ? "color" : selection.mode),
+              (stabilizing
+                ? "stabilizers"
+                : lighting
+                  ? "light"
+                  : coloring
+                    ? "color"
+                    : selection.mode),
           ) ?? tools[0]),
 );
 const selectedNodeIds = $derived(
@@ -1177,6 +1209,10 @@ $effect(() => {
 function openDesign(id: number, incoming: Model) {
   if (id === activeDesign) return;
   designGeneration++;
+  stabilizing = false;
+  selectedStabilizer = null;
+  stabilizerPreview = "idle";
+  stabilizerDrag = null;
   importGeneration++;
   cancelledStagePointer = stagePointer;
   cancelPlacedLayerDrag();
@@ -1341,6 +1377,7 @@ function placePoint(point: AddFacePoint) {
 async function activateMode(next: Tool) {
   const generation = designGeneration;
   if (next === "light" && lighting) return;
+  if (next === "stabilizers" && stabilizing) return;
   if (next === "color" && coloring) return;
   if (next !== "mesh") importGeneration++;
   if (next === "split-edge" && (buildTools[2].disabled || splittingEdge))
@@ -1349,6 +1386,11 @@ async function activateMode(next: Tool) {
   if (next === "add-face" && addingFace) return;
   if (next === "remove-face" && (buildTools[1].disabled || removingFace))
     return;
+  if (stabilizerDrag && selector?.hasPointerCapture(stabilizerDrag.pointer))
+    selector.releasePointerCapture(stabilizerDrag.pointer);
+  stabilizerDrag = null;
+  stabilizing = next === "stabilizers";
+  if (next !== "light") leaveLight();
   cancelPlacedLayerDrag();
   pointerCandidate = false;
   splittingEdge = false;
@@ -1402,7 +1444,9 @@ async function activateMode(next: Tool) {
       selection.clearHover();
       removingFace = true;
     } else if (next === "light") lighting = true;
-    else selection.setMode(next === "color" ? "mesh" : next);
+    else if (next === "stabilizers") {
+      selection.clearHover();
+    } else selection.setMode(next === "color" ? "mesh" : next);
   }
   if (coloring)
     selection.replace(
@@ -1436,7 +1480,13 @@ $effect(() => {
     splittingEdge = false;
     splitAim = null;
   }
-  if (lighting || selection.mode !== "node" || addingFace || splittingEdge) {
+  if (
+    lighting ||
+    stabilizing ||
+    selection.mode !== "node" ||
+    addingFace ||
+    splittingEdge
+  ) {
     cancelShoulderDrag();
     optionDrag = null;
   }
@@ -1638,9 +1688,93 @@ function activateRemoveFace(id: string, keyboard: boolean) {
     : null;
   removeAimSource = removeAim ? "keyboard" : null;
 }
+function startStabilizer(event: PointerEvent) {
+  if (!stabilizing || panArmed || event.button !== 0) return;
+  const point = stagePoint(event);
+  if (!point) return;
+  const pairs = model.stabilizers ?? [];
+  let hit: { index: number; side: number; aim: boolean } | null = null;
+  for (let i = pairs.length - 1; i >= 0 && !hit; i--) {
+    const pair = pairs[i];
+    for (const side of [1, -1] as const) {
+      const radians = (pair.aim * Math.PI) / 180;
+      if (
+        i === selectedStabilizer &&
+        Math.hypot(
+          point.x - side * (pair.x + Math.sin(radians) * 14),
+          point.y - (pair.y - Math.cos(radians) * 14),
+        ) <=
+          9 / editorScale
+      ) {
+        hit = { index: i, side, aim: true };
+        break;
+      }
+      const slit = stabilizerSlit(pair, side);
+      const dx = slit.x2 - slit.x1;
+      const dy = slit.y2 - slit.y1;
+      const t = Math.max(
+        0,
+        Math.min(
+          1,
+          ((point.x - slit.x1) * dx + (point.y - slit.y1) * dy) /
+            (dx * dx + dy * dy),
+        ),
+      );
+      if (
+        Math.hypot(point.x - slit.x1 - t * dx, point.y - slit.y1 - t * dy) <=
+        9 / editorScale
+      ) {
+        hit = { index: i, side, aim: false };
+        break;
+      }
+    }
+  }
+  if (!hit)
+    hit = {
+      index: modelState.addStabilizer(point.x, point.y),
+      side: point.x < 0 ? -1 : 1,
+      aim: false,
+    };
+  selectedStabilizer = hit.index;
+  const pair = model.stabilizers?.[hit.index];
+  if (!pair) return;
+  stabilizerDrag = {
+    pointer: event.pointerId,
+    ...hit,
+    offsetX: sideOffset(point.x, hit.side, pair.x),
+    offsetY: pair.y - point.y,
+  };
+  selector?.setPointerCapture(event.pointerId);
+  selector?.focus();
+  event.preventDefault();
+}
+function sideOffset(x: number, side: number, pairX: number) {
+  return pairX - x * side;
+}
+function moveStabilizer(event: PointerEvent) {
+  if (!stabilizerDrag || stabilizerDrag.pointer !== event.pointerId) return;
+  const point = stagePoint(event);
+  const pair = model.stabilizers?.[stabilizerDrag.index];
+  if (!point || !pair) return;
+  if (stabilizerDrag.aim) {
+    const dx = point.x * stabilizerDrag.side - pair.x;
+    const dy = point.y - pair.y;
+    modelState.updateStabilizer(stabilizerDrag.index, {
+      aim: ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360,
+    });
+  } else
+    modelState.updateStabilizer(stabilizerDrag.index, {
+      x: Math.max(0, point.x * stabilizerDrag.side + stabilizerDrag.offsetX),
+      y: point.y + stabilizerDrag.offsetY,
+    });
+}
+function endStabilizer(event: PointerEvent) {
+  if (stabilizerDrag?.pointer === event.pointerId) stabilizerDrag = null;
+}
 function stageClick(event: MouseEvent) {
   const point = stagePoint(event);
   if (!point) return;
+  if (stabilizing) return;
   if (splittingEdge) {
     selector?.focus();
     const hit = hitSplitEdge(geometry, geometryFaces, point, 10 / editorScale);
@@ -1701,6 +1835,13 @@ function stageClick(event: MouseEvent) {
   selector?.focus();
 }
 function stageKey(event: KeyboardEvent) {
+  if (stabilizing) {
+    if (event.key === "Escape") {
+      selectedStabilizer = null;
+      event.preventDefault();
+    }
+    return;
+  }
   if (
     event.target !== selector ||
     event.ctrlKey ||
@@ -1964,6 +2105,20 @@ function draw(
     ctx.restore();
     stampImages.draw(ctx, projectedStamps.get(part.id) ?? []);
   }
+  if (!stabilizing) {
+    ctx.strokeStyle = COLOR.selected;
+    ctx.lineWidth = 3 / scale;
+    ctx.lineCap = "round";
+    for (const pair of model.stabilizers ?? []) {
+      for (const side of [-1, 1] as const) {
+        const slit = stabilizerSlit(pair, side);
+        ctx.beginPath();
+        ctx.moveTo(slit.x1, slit.y1);
+        ctx.lineTo(slit.x2, slit.y2);
+        ctx.stroke();
+      }
+    }
+  }
   if (backdrop.slot) {
     const halfWidth = slotHalfWidth + slotGap;
     const halfHeight = slotHalfHeight + slotGap;
@@ -2160,6 +2315,8 @@ $effect(() => {
                   <path
                     d="M8 1v2m0 10v2M1 8h2m10 0h2M3 3l1.5 1.5m7 7L13 13M3 13l1.5-1.5m7-7L13 3"
                   />
+                {:else if item.id === "stabilizers"}
+                  <path d="M8 2v12M2 5v6M14 5v6M3 8h3m4 0h3" />
                 {:else if item.id === "color"}
                   <circle cx="8" cy="8" r="6" />
                   <circle cx="6" cy="6" r="1" fill="currentColor" />
@@ -2294,6 +2451,7 @@ $effect(() => {
           <FlightPreview
             {stampImages}
             {stampVersion}
+            stabilizers={model.stabilizers ?? []}
             items={previewItemsOrdered}
             zoom={0.5}
             height={80}
@@ -2303,6 +2461,7 @@ $effect(() => {
           <FlightPreview
             {stampImages}
             {stampVersion}
+            stabilizers={model.stabilizers ?? []}
             items={previewItemsOrdered}
             zoom={1}
             height={104}
@@ -2312,6 +2471,7 @@ $effect(() => {
           <FlightPreview
             {stampImages}
             {stampVersion}
+            stabilizers={model.stabilizers ?? []}
             items={previewItemsOrdered}
             zoom={2}
             height={128}
@@ -2321,6 +2481,7 @@ $effect(() => {
           <FlightPreview
             {stampImages}
             {stampVersion}
+            stabilizers={model.stabilizers ?? []}
             items={previewItemsOrdered}
             zoom={4}
             height={152}
@@ -2373,6 +2534,7 @@ $effect(() => {
         />
       {:else}
         {#if selection.mode === "node" &&
+          !stabilizing &&
           !addingFace &&
           !removingFace &&
           !splittingEdge &&
@@ -2420,60 +2582,86 @@ $effect(() => {
           class="selector"
           bind:this={selector}
           role="listbox"
-          aria-label={splittingEdge
-            ? "Split Edge stage"
-            : removingFace
-              ? "Remove Face stage"
-              : addingFace
-                ? "Add Face stage"
-                : selection.mode === "node"
-                  ? "Model nodes"
-                  : selection.mode === "surface"
-                    ? "Model surfaces"
-                    : "Layers on stage"}
+          aria-label={stabilizing
+            ? "Stabilizers stage"
+            : splittingEdge
+              ? "Split Edge stage"
+              : removingFace
+                ? "Remove Face stage"
+                : addingFace
+                  ? "Add Face stage"
+                  : selection.mode === "node"
+                    ? "Model nodes"
+                    : selection.mode === "surface"
+                      ? "Model surfaces"
+                      : "Layers on stage"}
           tabindex="0"
-          aria-multiselectable={addingFace || removingFace || splittingEdge
+          aria-multiselectable={stabilizing ||
+          addingFace ||
+          removingFace ||
+          splittingEdge
             ? undefined
             : "true"}
-          aria-activedescendant={splittingEdge
-            ? splitAim?.source === "keyboard"
-              ? `split-edge-${splitEdges.findIndex((edge) => edge[0] === splitAim?.edge[0] && edge[1] === splitAim?.edge[1])}`
-              : undefined
-            : addingFace
-              ? undefined
-              : removingFace
-                ? removeAimSource === "keyboard" &&
-                  removeAim &&
-                  faces.some((face) => face.id === removeAim)
-                  ? domId(removeAim)
-                  : undefined
-                : selection.mode === "node"
-                  ? activeNodeId
-                    ? domId(activeNodeId)
+          aria-activedescendant={stabilizing
+            ? undefined
+            : splittingEdge
+              ? splitAim?.source === "keyboard"
+                ? `split-edge-${splitEdges.findIndex((edge) => edge[0] === splitAim?.edge[0] && edge[1] === splitAim?.edge[1])}`
+                : undefined
+              : addingFace
+                ? undefined
+                : removingFace
+                  ? removeAimSource === "keyboard" &&
+                    removeAim &&
+                    faces.some((face) => face.id === removeAim)
+                    ? domId(removeAim)
                     : undefined
-                  : selection.mode === "surface"
-                    ? lastActiveFaceId
-                      ? domId(lastActiveFaceId)
+                  : selection.mode === "node"
+                    ? activeNodeId
+                      ? domId(activeNodeId)
                       : undefined
-                    : lastActiveMeshId
-                      ? domId(lastActiveMeshId)
-                      : undefined}
-          aria-keyshortcuts={splittingEdge
-            ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape"
-            : addingFace
-              ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Backspace Escape"
-              : selection.mode === "node"
-                ? "ArrowLeft ArrowRight Escape"
-                : selection.mode === "surface"
-                  ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"
-                  : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"}
+                    : selection.mode === "surface"
+                      ? lastActiveFaceId
+                        ? domId(lastActiveFaceId)
+                        : undefined
+                      : lastActiveMeshId
+                        ? domId(lastActiveMeshId)
+                        : undefined}
+          aria-keyshortcuts={stabilizing
+            ? "Escape"
+            : splittingEdge
+              ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape"
+              : addingFace
+                ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Backspace Escape"
+                : selection.mode === "node"
+                  ? "ArrowLeft ArrowRight Escape"
+                  : selection.mode === "surface"
+                    ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"
+                    : "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Escape"}
           onclick={stageClick}
           onkeydown={stageKey}
-          onpointerdown={startPlacedLayerDrag}
-          onpointerup={endPlacedLayerDrag}
-          onpointercancel={endPlacedLayerDrag}
-          onlostpointercapture={endPlacedLayerDrag}
+          onpointerdown={(event) => {
+            if (stabilizing) startStabilizer(event);
+            else startPlacedLayerDrag(event);
+          }}
+          onpointerup={(event) => {
+            endStabilizer(event);
+            endPlacedLayerDrag(event);
+          }}
+          onpointercancel={(event) => {
+            endStabilizer(event);
+            endPlacedLayerDrag(event);
+          }}
+          onlostpointercapture={(event) => {
+            endStabilizer(event);
+            endPlacedLayerDrag(event);
+          }}
           onpointermove={(event) => {
+            if (stabilizerDrag) {
+              moveStabilizer(event);
+              return;
+            }
+            if (stabilizing) return;
             if (placedLayerDrag) {
               movePlacedLayerDrag(event);
               return;
@@ -2535,7 +2723,8 @@ $effect(() => {
             }
           }}
         >
-          {#if splittingEdge}
+          {#if stabilizing}
+          {:else if splittingEdge}
             {#each splitEdges as edge, index}
               <div
                 class="sr-only"
@@ -2597,212 +2786,234 @@ $effect(() => {
             viewBox={`${view.centre.x - stageWidth / editorScale / 2} ${view.centre.y - stageHeight / editorScale / 2} ${stageWidth / editorScale} ${stageHeight / editorScale}`}
           >
             <title>Model selection</title>
-            {#if splittingEdge}
-              {#if splitPreview}
-                {#each [
-                  splitPreview.edge,
-                  ...(splitPreview.mirrorEdge ? [splitPreview.mirrorEdge] : []),
-                ] as edge}
-                  {@const a = nodeById.get(edge[0])}
-                  {@const b = nodeById.get(edge[1])}
-                  {#if a && b}
-                    <line
+            {#if stabilizing}
+              <StabilizerLayer
+                pairs={model.stabilizers ?? []}
+                selectedIndex={selectedStabilizer}
+                preview={stabilizerPreview}
+                scale={editorScale}
+              />
+            {:else}
+              {#if splittingEdge}
+                {#if splitPreview}
+                  {#each [
+                    splitPreview.edge,
+                    ...(splitPreview.mirrorEdge
+                      ? [splitPreview.mirrorEdge]
+                      : []),
+                  ] as edge}
+                    {@const a = nodeById.get(edge[0])}
+                    {@const b = nodeById.get(edge[1])}
+                    {#if a && b}
+                      <line
+                        class="face-preview"
+                        class:invalid={!splitPreview.ok}
+                        x1={a.x}
+                        y1={a.y}
+                        x2={b.x}
+                        y2={b.y}
+                      />
+                    {/if}
+                  {/each}
+                  {#if splitPreview.ok}
+                    {#each splitPreview.cuts as cut}
+                      <line
+                        class="face-preview"
+                        x1={cut.from.x}
+                        y1={cut.from.y}
+                        x2={cut.to.x}
+                        y2={cut.to.y}
+                      />
+                    {/each}
+                    {#each [
+                      splitPreview.point,
+                      ...(splitPreview.mirrorPoint
+                        ? [splitPreview.mirrorPoint]
+                        : []),
+                    ] as point}
+                      <circle
+                        class="candidate-point"
+                        cx={point.x}
+                        cy={point.y}
+                        r={4 / editorScale}
+                      />
+                    {/each}
+                  {/if}
+                {/if}
+              {:else if selection.mode === "node"}
+                {#each geometry.nodes as node}
+                  <circle
+                    class="node"
+                    data-node-id={node.id}
+                    cx={node.x}
+                    cy={node.y}
+                    r={4 / editorScale}
+                    class:selected={selection.isSelected(nodeRef(node.id))}
+                    class:hovered={selection.isHover(nodeRef(node.id))}
+                  />
+                {/each}
+                {#if addingFace}
+                  {#if candidate && pending.length}
+                    {@const preview = [...pending, candidate].map(
+                      pointPosition,
+                    )}
+                    <polyline
                       class="face-preview"
-                      class:invalid={!splitPreview.ok}
-                      x1={a.x}
-                      y1={a.y}
-                      x2={b.x}
-                      y2={b.y}
+                      class:invalid={assessment !== null && !assessment.ok}
+                      points={[
+                        ...preview,
+                        ...(preview.length === 3 ? [preview[0]] : []),
+                      ]
+                        .map((p) => `${p.x},${p.y}`)
+                        .join(" ")}
+                    />
+                    <polyline
+                      class="face-preview"
+                      class:invalid={assessment !== null && !assessment.ok}
+                      points={[
+                        ...preview,
+                        ...(preview.length === 3 ? [preview[0]] : []),
+                      ]
+                        .map((p) => `${-p.x},${p.y}`)
+                        .join(" ")}
+                    />
+                  {/if}
+                  {#each pending as point}
+                    {@const p = pointPosition(point)}
+                    <circle
+                      class="pending-point"
+                      cx={p.x}
+                      cy={p.y}
+                      r={6 / editorScale}
+                    />
+                  {/each}
+                  {#if candidate}
+                    {@const p = pointPosition(candidate)}
+                    <circle
+                      class="candidate-point"
+                      cx={p.x}
+                      cy={p.y}
+                      r={3 / editorScale}
+                    />
+                  {/if}
+                {/if}
+              {:else if removingFace}
+                {#each faces as face}
+                  {#if removeAimUnit.has(face.id)}
+                    <polygon
+                      class="remove-aim"
+                      points={face.vertices
+                        .map((v) => `${v.x},${v.y}`)
+                        .join(" ")}
                     />
                   {/if}
                 {/each}
-                {#if splitPreview.ok}
-                  {#each splitPreview.cuts as cut}
-                    <line
-                      class="face-preview"
-                      x1={cut.from.x}
-                      y1={cut.from.y}
-                      x2={cut.to.x}
-                      y2={cut.to.y}
+                {#each faces as face}
+                  {#if removeFootprint.has(face.id)}
+                    <polygon
+                      class="remove-footprint"
+                      data-remove-face-id={face.id}
+                      points={face.vertices
+                        .map((v) => `${v.x},${v.y}`)
+                        .join(" ")}
                     />
-                  {/each}
-                  {#each [
-                    splitPreview.point,
-                    ...(splitPreview.mirrorPoint
-                      ? [splitPreview.mirrorPoint]
-                      : []),
-                  ] as point}
-                    <circle
-                      class="candidate-point"
-                      cx={point.x}
-                      cy={point.y}
-                      r={4 / editorScale}
-                    />
-                  {/each}
-                {/if}
-              {/if}
-            {:else if selection.mode === "node"}
-              {#each geometry.nodes as node}
-                <circle
-                  class="node"
-                  data-node-id={node.id}
-                  cx={node.x}
-                  cy={node.y}
-                  r={4 / editorScale}
-                  class:selected={selection.isSelected(nodeRef(node.id))}
-                  class:hovered={selection.isHover(nodeRef(node.id))}
-                />
-              {/each}
-              {#if addingFace}
-                {#if candidate && pending.length}
-                  {@const preview = [...pending, candidate].map(pointPosition)}
-                  <polyline
-                    class="face-preview"
-                    class:invalid={assessment !== null && !assessment.ok}
-                    points={[
-                      ...preview,
-                      ...(preview.length === 3 ? [preview[0]] : []),
-                    ]
-                      .map((p) => `${p.x},${p.y}`)
-                      .join(" ")}
-                  />
-                  <polyline
-                    class="face-preview"
-                    class:invalid={assessment !== null && !assessment.ok}
-                    points={[
-                      ...preview,
-                      ...(preview.length === 3 ? [preview[0]] : []),
-                    ]
-                      .map((p) => `${-p.x},${p.y}`)
-                      .join(" ")}
-                  />
-                {/if}
-                {#each pending as point}
-                  {@const p = pointPosition(point)}
-                  <circle
-                    class="pending-point"
-                    cx={p.x}
-                    cy={p.y}
-                    r={6 / editorScale}
-                  />
+                  {/if}
                 {/each}
-                {#if candidate}
-                  {@const p = pointPosition(candidate)}
-                  <circle
-                    class="candidate-point"
-                    cx={p.x}
-                    cy={p.y}
-                    r={3 / editorScale}
-                  />
-                {/if}
-              {/if}
-            {:else if removingFace}
-              {#each faces as face}
-                {#if removeAimUnit.has(face.id)}
+              {:else if selection.mode === "surface"}
+                {#each geometryFaces as face}
+                  {@const selected = selection.isSelected(surfaceRef(face.id))}
+                  {@const active =
+                    activeUnit.has(face.id) && selection.current.length === 0}
+                  {@const hovered = hoveredUnit.has(face.id)}
+                  {@const edges = panelFaceEdges.get(face.id)}
                   <polygon
-                    class="remove-aim"
+                    data-face-id={face.id}
                     points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                  />
-                {/if}
-              {/each}
-              {#each faces as face}
-                {#if removeFootprint.has(face.id)}
-                  <polygon
-                    class="remove-footprint"
-                    data-remove-face-id={face.id}
-                    points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                  />
-                {/if}
-              {/each}
-            {:else if selection.mode === "surface"}
-              {#each geometryFaces as face}
-                {@const selected = selection.isSelected(surfaceRef(face.id))}
-                {@const active =
-                  activeUnit.has(face.id) && selection.current.length === 0}
-                {@const hovered = hoveredUnit.has(face.id)}
-                {@const edges = panelFaceEdges.get(face.id)}
-                <polygon
-                  data-face-id={face.id}
-                  points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
-                  class:in-panel={!!edges}
-                  class:selected
-                  class:active
-                  class:hovered
-                />
-                {#if edges}
-                  <path
-                    class="edges"
-                    d={edgePath(edges)}
+                    class:in-panel={!!edges}
                     class:selected
                     class:active
                     class:hovered
                   />
-                {/if}
-              {/each}
-              {#each innerEdgeLines as edge}
-                <path
-                  class="inner-edge"
-                  data-inner-edge
-                  d={edge.d}
-                  class:selected={selection.isSelected(surfaceRef(edge.face))}
-                  class:active={activeUnit.has(edge.face) &&
-                    selection.current.length === 0}
-                  class:hovered={hoveredUnit.has(edge.face)}
-                />
-              {/each}
-              {#if selectedFace}
-                <circle
-                  class="centroid"
-                  cx={faceCentroid(selectedFace).x}
-                  cy={faceCentroid(selectedFace).y}
-                  r={2.8 / editorScale}
-                />
-              {/if}
-            {:else}
-              {#each meshGeometry as mesh}
-                {#if !coloring || mesh.part.kind !== "cockpit"}
-                  <g data-mesh-id={mesh.id}>
-                    {#if mesh.part.kind === "circle"}
-                      <circle
-                        class="disc"
-                        cx={mesh.part.x}
-                        cy={mesh.part.y}
-                        r={mesh.part.radius}
-                        class:selected={selection.isSelected(meshRef(mesh.id))}
-                        class:hovered={selection.isHover(meshRef(mesh.id))}
-                      />
-                    {/if}
-                    {#each mesh.shapes as shape}
-                      <polygon
-                        points={shape.map((v) => `${v.x},${v.y}`).join(" ")}
-                        class:selected={selection.isSelected(meshRef(mesh.id))}
-                        class:hovered={selection.isHover(meshRef(mesh.id))}
-                      />
-                    {/each}
-                    {#if selection.isSelected(meshRef(mesh.id)) && mesh.bounds}
-                      <rect
-                        class="frame"
-                        x={mesh.bounds.minX}
-                        y={mesh.bounds.minY}
-                        width={mesh.bounds.width}
-                        height={mesh.bounds.length}
-                      />
-                    {/if}
-                  </g>
-                {/if}
-              {/each}
-              <!-- The empty mesh markers draw over every part. -->
-              {#each meshGeometry as mesh}
-                {#if mesh.part.kind === "mesh" &&
-                  !mesh.faces.length &&
-                  selection.isSelected(meshRef(mesh.id))}
+                  {#if edges}
+                    <path
+                      class="edges"
+                      d={edgePath(edges)}
+                      class:selected
+                      class:active
+                      class:hovered
+                    />
+                  {/if}
+                {/each}
+                {#each innerEdgeLines as edge}
                   <path
-                    class="empty-marker"
-                    class:hovered={selection.isHover(meshRef(mesh.id))}
-                    d="M-4,-4L4,4M-4,4L4,-4"
+                    class="inner-edge"
+                    data-inner-edge
+                    d={edge.d}
+                    class:selected={selection.isSelected(surfaceRef(edge.face))}
+                    class:active={activeUnit.has(edge.face) &&
+                      selection.current.length === 0}
+                    class:hovered={hoveredUnit.has(edge.face)}
+                  />
+                {/each}
+                {#if selectedFace}
+                  <circle
+                    class="centroid"
+                    cx={faceCentroid(selectedFace).x}
+                    cy={faceCentroid(selectedFace).y}
+                    r={2.8 / editorScale}
                   />
                 {/if}
-              {/each}
+              {:else}
+                {#each meshGeometry as mesh}
+                  {#if !coloring || mesh.part.kind !== "cockpit"}
+                    <g data-mesh-id={mesh.id}>
+                      {#if mesh.part.kind === "circle"}
+                        <circle
+                          class="disc"
+                          cx={mesh.part.x}
+                          cy={mesh.part.y}
+                          r={mesh.part.radius}
+                          class:selected={selection.isSelected(
+                            meshRef(mesh.id),
+                          )}
+                          class:hovered={selection.isHover(meshRef(mesh.id))}
+                        />
+                      {/if}
+                      {#each mesh.shapes as shape}
+                        <polygon
+                          points={shape.map((v) => `${v.x},${v.y}`).join(" ")}
+                          class:selected={selection.isSelected(
+                            meshRef(mesh.id),
+                          )}
+                          class:hovered={selection.isHover(meshRef(mesh.id))}
+                        />
+                      {/each}
+                      {#if selection.isSelected(meshRef(mesh.id)) &&
+                        mesh.bounds}
+                        <rect
+                          class="frame"
+                          x={mesh.bounds.minX}
+                          y={mesh.bounds.minY}
+                          width={mesh.bounds.width}
+                          height={mesh.bounds.length}
+                        />
+                      {/if}
+                    </g>
+                  {/if}
+                {/each}
+                <!-- The empty mesh markers draw over every part. -->
+                {#each meshGeometry as mesh}
+                  {#if mesh.part.kind === "mesh" &&
+                    !mesh.faces.length &&
+                    selection.isSelected(meshRef(mesh.id))}
+                    <path
+                      class="empty-marker"
+                      class:hovered={selection.isHover(meshRef(mesh.id))}
+                      d="M-4,-4L4,4M-4,4L4,-4"
+                    />
+                  {/if}
+                {/each}
+              {/if}
             {/if}
           </svg>
         </div>
@@ -2817,6 +3028,7 @@ $effect(() => {
             titleId={optionsHeadingId}
             title={selection.mode === "mesh" &&
             !lighting &&
+            !stabilizing &&
             !coloring &&
             !addingFace &&
             !removingFace &&
@@ -2824,7 +3036,140 @@ $effect(() => {
               ? "Layers"
               : activeTool.label}
           >
-            {#if lighting}
+            {#if stabilizing}
+              <p class="empty">
+                Click the stage to place a pair. Drag a slit to move it or its
+                handle to aim.
+              </p>
+              <SegmentedControl
+                label="Turn preview"
+                options={["Idle", "Left", "Right"]}
+                bind:value={
+                  () =>
+                    stabilizerPreview === "idle"
+                      ? "Idle"
+                      : stabilizerPreview === "left"
+                        ? "Left"
+                        : "Right",
+                  (value) => {
+  stabilizerPreview = value.toLowerCase() as typeof stabilizerPreview;
+}
+                }
+              />
+              <div class="stabilizer-summary">
+                <p>
+                  Turn:
+                  {Math.abs(stabilizerResult.turn) < 1e-9
+                    ? "zero"
+                    : `${stabilizerResult.turn > 0 ? "Left" : "Right"} ${Math.abs(stabilizerResult.turn).toFixed(2)}`}
+                  u
+                </p>
+                <p>
+                  Push: x {stabilizerResult.force.x.toFixed(2)}, y
+                  {stabilizerResult.force.y.toFixed(2)}
+                  u
+                </p>
+                <p class="stabilizer-legend">
+                  <span class="exhaust-key"></span>
+                  Exhaust <span class="force-key"></span> Force
+                </p>
+              </div>
+              {#if stabilizerResult.outlets.length}
+                <fieldset
+                  class="stabilizer-pairs"
+                  aria-label="Stabilizer pairs"
+                >
+                  {#each stabilizerResult.outlets as outlet, index}
+                    <button
+                      type="button"
+                      class="stabilizer-pair"
+                      class:selected={selectedStabilizer === index}
+                      aria-pressed={selectedStabilizer === index}
+                      onclick={() => (selectedStabilizer = index)}
+                    >
+                      <span>Pair {index + 1}</span>
+                      <span
+                        >{stabilizerResult.burn ? "Signed lever" : "Geometry"}:
+                        {(stabilizerResult.burn
+                          ? outlet.lever
+                          : outlet.groupContribution
+                        ).toFixed(2)}
+                        u</span
+                      >
+                    </button>
+                  {/each}
+                </fieldset>
+              {/if}
+              {#if selectedPair && selectedStabilizer !== null}
+                {#each [
+                  ["x", "Distance from centreline", "u"],
+                  ["y", "Fore/aft position", "u"],
+                  ["aim", "Aim", "°"],
+                ] as [axis, label, unit]}
+                  <label class="stabilizer-field">
+                    <span
+                      >{label}
+                      <span class="stabilizer-unit">({unit})</span></span
+                    >
+                    <input
+                      type="number"
+                      step="any"
+                      min={axis === "x" ? 0 : undefined}
+                      value={selectedPair[axis as "x" | "y" | "aim"]}
+                      onchange={(event) => {
+                        const value = event.currentTarget.valueAsNumber;
+                        if (
+                          Number.isFinite(value) &&
+                          selectedStabilizer !== null
+                        )
+                          modelState.updateStabilizer(selectedStabilizer, {
+                            [axis]: axis === "x" ? Math.max(0, value) : value,
+                          });
+                        event.currentTarget.value = String(
+                          selectedPair[axis as "x" | "y" | "aim"],
+                        );
+                      }}
+                    >
+                  </label>
+                {/each}
+                {#if selectedStabilizer > 0}
+                  <SegmentedControl
+                    label="Firing relationship"
+                    wrap
+                    options={["Same side", "Opposite side"]}
+                    bind:value={
+                      () =>
+                        selectedPair.side === model.stabilizers?.[0]?.side
+                          ? "Same side"
+                          : "Opposite side",
+                      (value) => {
+  if (selectedStabilizer !== null)
+    modelState.updateStabilizer(selectedStabilizer, {
+      side:
+        value === "Same side"
+          ? (model.stabilizers?.[0]?.side ?? 1)
+          : (-(model.stabilizers?.[0]?.side ?? 1) as 1 | -1),
+    });
+}
+                    }
+                  />
+                  <p class="empty">Relative to pair 1.</p>
+                {/if}
+                <ActionGroup label="Stabilizer options">
+                  <button
+                    type="button"
+                    class="btn btn-normal"
+                    onclick={() => {
+                      if (selectedStabilizer !== null)
+                        modelState.deleteStabilizer(selectedStabilizer);
+                      selectedStabilizer = null;
+                    }}
+                  >
+                    Delete pair
+                  </button>
+                </ActionGroup>
+              {/if}
+            {:else if lighting}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
               <div
                 class="option"
@@ -3403,6 +3748,68 @@ $effect(() => {
   {/snippet}
 </WorkbenchShell>
 <style>
+.stabilizer-summary,
+.stabilizer-pairs {
+  display: grid;
+  gap: var(--spacing-xs);
+  margin-block: var(--spacing-sm);
+  font-size: var(--font-size-caption);
+}
+.stabilizer-summary p {
+  margin: 0;
+}
+.stabilizer-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+.exhaust-key,
+.force-key {
+  width: 1.5em;
+  border-top: 2px solid var(--color-brand);
+}
+.force-key {
+  margin-left: var(--spacing-sm);
+  border-top: 2px dashed var(--color-text);
+}
+.stabilizer-pair {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  color: var(--color-text);
+  background: var(--color-elev-1);
+  border: 1px solid var(--color-border);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.stabilizer-pair.selected {
+  border-color: var(--color-selected);
+}
+.stabilizer-pair:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+}
+.stabilizer-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  margin-block: var(--spacing-sm);
+  font-size: var(--font-size-caption);
+}
+.stabilizer-field input {
+  width: 5.5em;
+  min-width: 0;
+  padding: var(--spacing-xs);
+  color: var(--color-text);
+  background: var(--color-void);
+  border: 1px solid var(--color-border);
+  font: inherit;
+}
+.stabilizer-unit {
+  color: var(--color-text-muted);
+}
 .color-swatch {
   display: inline-block;
   flex: none;

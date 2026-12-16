@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "3f2be38c-0707-4e3d-8111-f029e3d8e230",
+  "recorded_at": "2026-12-15T19:45:54+00:00",
+  "loop": "Propulsion Sound Bench, Sound Studio and ship sound experiments through the flight sound epic",
+  "worked": [
+    "Keeping free synthesis and repeatable flight listening in separate tools preserved playful editing while letting the same burn expose differences in hull settling.",
+    "Checking rendered controls and sampling Web Audio in Chrome caught integration failures that type checks and isolated tests did not show.",
+    "The designer clarified that static meant discrete electrical discharges. Measuring quiet gaps helped distinguish the new generator from broadband noise without asserting how it sounded."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I treated the first pitch-only audition as a sufficient authoring workflow and then proposed research tickets instead of deliverable tools.",
+      "effect": "The designer had to redirect the work twice before they had something useful to play with.",
+      "interpretation": "I suspect I placed more weight on checkable controls than on the creative decision the designer wanted to make."
+    },
+    {
+      "area": "project",
+      "observation": "The first combined bench showed Ready during playback and pushed transport controls below the visible area at 1280 pixels.",
+      "effect": "The integration needed a correction for reactive identity and layout after the workers returned.",
+      "interpretation": "The independent audio and UI checks did not exercise the final composition."
+    },
+    {
+      "area": "harness",
+      "observation": "The project documentation reviewer referenced a different provider from the one listing its model in Pi.",
+      "effect": "I corrected the provider and subsequently obtained a review.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "The first gameplay voice draft assigned a Mode A translation step based on where the simulation currently lives.",
+      "effect": "The designer prompted a correction to distinguish shared Core responsibilities from the current source layout.",
+      "interpretation": "I overlooked the migration direction when framing the initial spec assignment."
+    }
+  ]
+}

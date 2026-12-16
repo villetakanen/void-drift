@@ -1,0 +1,117 @@
+import "@void-drift/design-system/styles/reset.css";
+import "@void-drift/design-system/styles/tokens.css";
+import { flushSync, mount, unmount } from "svelte";
+import { assert, expect, test } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import ShipCadEditor from "./ShipCadEditor.svelte";
+
+test("mirrored pairs retain edits and reveal cancellation or reinforcement", async ({
+  onTestFinished,
+}) => {
+  const host = document.createElement("div");
+  host.style.height = "100vh";
+  document.body.append(host);
+  const editor = mount(ShipCadEditor, {
+    target: host,
+    props: { draftEnabled: false },
+  });
+  onTestFinished(async () => {
+    await unmount(editor);
+    host.remove();
+  });
+  await page.getByRole("radio", { name: "Stabilizers" }).click();
+  const stage = page.getByRole("listbox", { name: "Stabilizers stage" });
+  const element = stage.element() as HTMLElement;
+  const svg = element.querySelector("svg");
+  assert(svg);
+  const position = (x: number, y: number) => {
+    const matrix = svg.getScreenCTM();
+    assert(matrix);
+    const point = new DOMPoint(x, y).matrixTransform(matrix);
+    const bounds = element.getBoundingClientRect();
+    return { x: point.x - bounds.left, y: point.y - bounds.top };
+  };
+  const drag = (from: [number, number], to: [number, number]) => {
+    // Synthetic pointer events do not establish browser pointer capture.
+    const capture = element.setPointerCapture;
+    element.setPointerCapture = () => {};
+    const bounds = element.getBoundingClientRect();
+    const send = (type: string, point: [number, number]) => {
+      const p = position(...point);
+      element.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerId: 1,
+          button: 0,
+          buttons: type === "pointerup" ? 0 : 1,
+          clientX: bounds.left + p.x,
+          clientY: bounds.top + p.y,
+        }),
+      );
+      flushSync();
+    };
+    try {
+      send("pointerdown", from);
+      send("pointermove", to);
+      send("pointerup", to);
+    } finally {
+      element.setPointerCapture = capture;
+    }
+  };
+  const fill = async (label: string, value: string) => {
+    const input = page.getByLabelText(new RegExp(`^${label} `));
+    await input.fill(value);
+    await userEvent.keyboard("{Tab}");
+  };
+  await stage.click({ position: position(20, -10) });
+  const slits = () => [
+    ...element.querySelectorAll<SVGLineElement>(
+      ".stabilizers > line:not(.aim):not(.force):not(.exhaust)",
+    ),
+  ];
+  expect(slits()).toHaveLength(2);
+  const centres = () =>
+    slits().map((line) => ({
+      x:
+        (Number(line.getAttribute("x1")) + Number(line.getAttribute("x2"))) / 2,
+      y:
+        (Number(line.getAttribute("y1")) + Number(line.getAttribute("y2"))) / 2,
+    }));
+  expect(centres()).toEqual([
+    { x: -20, y: -10 },
+    { x: 20, y: -10 },
+  ]);
+  drag([-20, -10], [-25, -15]);
+  expect(centres()).toEqual([
+    { x: -25, y: -15 },
+    { x: 25, y: -15 },
+  ]);
+  drag([-39, -15], [-25, -29]);
+  await expect.element(page.getByLabelText("Aim (°)")).toHaveValue(0);
+  await fill("Aim", "90");
+  await fill("Fore/aft position", "-10");
+  await stage.click({ position: position(25, 10) });
+  await fill("Fore/aft position", "10");
+  await page.getByText("Left", { exact: true }).click();
+  await expect.element(page.getByText("Turn: zero u")).toBeInTheDocument();
+  expect(element.querySelectorAll(".stabilizers > line.active")).toHaveLength(
+    0,
+  );
+  await page.getByText("Opposite side", { exact: true }).click();
+  await expect
+    .element(page.getByText("Turn: Left 20.00 u"))
+    .toBeInTheDocument();
+  await expect
+    .element(page.getByText("Push: x 0.00, y 0.00 u"))
+    .toBeInTheDocument();
+  expect(element.querySelectorAll(".stabilizers > line.active")).toHaveLength(
+    2,
+  );
+  await page.getByText("Right", { exact: true }).click();
+  await expect
+    .element(page.getByText("Turn: Right 20.00 u"))
+    .toBeInTheDocument();
+  await page.getByRole("button", { name: "Delete pair" }).click();
+  expect(slits()).toHaveLength(2);
+  await expect.element(page.getByLabelText("Aim (°)")).not.toBeInTheDocument();
+});

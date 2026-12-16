@@ -30,6 +30,7 @@ import type {
   MeshStamp,
   Model,
   NodeAxis,
+  StabilizerPair,
 } from "../lib/model-schema";
 import { validateModel } from "../lib/model-validity";
 import { editNodeAxis, setNodeSlide, unlockNodes } from "../lib/node-position";
@@ -151,6 +152,40 @@ export class ShipCadModelState {
     const id = `mesh-${crypto.randomUUID()}`;
     this.#commit(addMesh(this.#model, selected, id));
     return id;
+  }
+
+  addStabilizer(x: number, y: number): number {
+    const pairs = this.#model.stabilizers ?? [];
+    this.#commit({
+      ...this.#model,
+      stabilizers: [...pairs, { x: Math.abs(x), y, aim: 90, side: 1 }],
+    });
+    return pairs.length;
+  }
+
+  updateStabilizer(index: number, patch: Partial<StabilizerPair>) {
+    const pairs = this.#model.stabilizers ?? [];
+    if (
+      !pairs[index] ||
+      Object.values(patch).some((value) => !Number.isFinite(value))
+    )
+      return;
+    const next = pairs.map((pair, i) =>
+      i === index ? { ...pair, ...patch } : pair,
+    );
+    this.#commit({ ...this.#model, stabilizers: next });
+  }
+
+  deleteStabilizer(index: number) {
+    const pairs = this.#model.stabilizers ?? [];
+    if (!pairs[index]) return;
+    let next = pairs.filter((_, i) => i !== index);
+    if (index === 0 && next[0]?.side === -1)
+      next = next.map((pair) => ({
+        ...pair,
+        side: (pair.side * -1) as 1 | -1,
+      }));
+    this.#commit({ ...this.#model, stabilizers: next });
   }
 
   setLight(patch: Partial<Light>) {

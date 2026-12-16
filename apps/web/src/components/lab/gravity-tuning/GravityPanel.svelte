@@ -11,7 +11,7 @@ import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte"
 import {
   DEFAULT_DOCUMENT,
   editGravityTuning,
-  GravityTuningConfig,
+  type GravityTuningConfig,
   SETTINGS,
   type SettingKey,
   setSetting,
@@ -20,7 +20,7 @@ import {
 
 // Gravity tuning's pane (docs/specs/gravity-tuning.md, "Views"): the
 // settings as value rows like the instrument's, the default shown once a value
-// changes, then the document to copy back or to load. A refused value keeps the
+// changes, then the document to copy back. A refused value keeps the
 // previous one and says why.
 let {
   config = $bindable(),
@@ -33,8 +33,6 @@ let {
 
 let error = $state("");
 let copied = $state(false);
-let draft = $state("");
-let loadError = $state("");
 const text = $derived(JSON.stringify($state.snapshot(config), null, 2));
 const reach = $derived(
   massWellReach(config.well.strength, config.well.cutoff, config.well.falloff),
@@ -58,22 +56,6 @@ async function copy() {
   await navigator.clipboard.writeText(text);
   copied = true;
   setTimeout(() => (copied = false), 1500);
-}
-function load() {
-  try {
-    const parsed = GravityTuningConfig.safeParse(JSON.parse(draft));
-    if (!parsed.success) {
-      loadError = parsed.error.issues
-        .map((i) => `${i.path.join(".") || "document"}: ${i.message}`)
-        .join("; ");
-      return;
-    }
-    config = parsed.data;
-    loadError = "";
-    draft = "";
-  } catch {
-    loadError = "Not valid JSON.";
-  }
 }
 </script>
 <EnergyPanel bind:energy={config.energy} />
@@ -161,26 +143,6 @@ function load() {
     {copied ? "Copied" : "Copy JSON"}
   </button>
   <pre>{text}</pre>
-  <details>
-    <summary>Load a document</summary>
-    <textarea
-      bind:value={draft}
-      rows="6"
-      aria-label="Gravity tuning document to load"
-      placeholder="Paste JSON from the agent"
-    ></textarea>
-    <button
-      type="button"
-      class="btn btn-ghost"
-      onclick={load}
-      disabled={!draft.trim()}
-    >
-      Load
-    </button>
-    {#if loadError}
-      <p class="error" role="alert">{loadError}</p>
-    {/if}
-  </details>
 </section>
 
 <style>
@@ -243,19 +205,6 @@ pre {
   font-size: 12px;
   user-select: text;
 }
-textarea {
-  width: 100%;
-  box-sizing: border-box;
-  margin: var(--spacing-sm) 0;
-  background: var(--color-void);
-  color: var(--color-text);
-  border: 1px solid var(--color-text-muted);
-  font: 12px var(--font-family-ui);
-}
-summary {
-  cursor: pointer;
-  color: var(--color-text-muted);
-}
 .ratios {
   margin: 0;
   padding: 0;
@@ -283,8 +232,6 @@ summary {
   font-size: 13px;
 }
 input:focus-visible,
-textarea:focus-visible,
-summary:focus-visible,
 .reset:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;

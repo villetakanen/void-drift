@@ -6,7 +6,7 @@ export interface LandingHint {
 /** The release lead recurs between draws from the three authored groups. */
 export const LANDING_HINT_OPENER = {
   kind: "news",
-  text: "0.8.3 — Fly the Advance X-D Pursuit Corvette Mk.1 in Playground.",
+  text: "0.8.4 — Try experimental Ion engine sound in flight.",
 } as const satisfies LandingHint;
 
 export const LANDING_HINT_GROUPS = [

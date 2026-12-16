@@ -106,6 +106,22 @@ The [weapon drawing guide](weapon-drawing.md) describes that construction in the
 current cannon and point defence, including their material separation and
 emission origins.
 
+## Sound direction
+
+**Listen from the pilot’s seat.** The camera can pull back, but the listener
+stays aboard the ship. With eyes closed, the pilot should hear when thrust
+stops, then hear how hard the ship was working.
+
+**The ship remembers.** Each device has its own voice, but all the machinery
+shares one hull. Sustained loads build vibration. Sudden impulses make the hull
+ring. Each settles at its own pace. A new burn adds to what remains, even when
+a different engine takes over. Just as light can linger after a plume vanishes,
+the hull carries the recent history of the flight.
+
+Start with a physical cause the pilot can recognise. Exaggerate the weight of
+an ignition or the time a panel rattles to make the load easier to feel. Favour
+the sound of a machine under stress over a comic effect or a musical cue.
+
 ## Interface
 
 The interface should feel like a starship UI. Typography, lit panes, frames and

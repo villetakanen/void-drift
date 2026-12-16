@@ -9,6 +9,8 @@ verified:
 
 # Epic: Factory Repair, Part Four — A path for untangling
 
+Track active work and the closure assessment in [GitHub epic #55](https://github.com/villetakanen/void-drift/issues/55).
+
 Draft from the designer's conversations of 2026-12-07 and 2026-12-08. No human
 has verified it. Each section says whether it holds the designer's direction,
 an observation or a proposal.
@@ -204,18 +206,17 @@ verifies a spec scenario.
 
 ### Steering at cruise
 
-Logged 2026-12-11 from [task 0016](../../../plans/tasks/0016-steering-at-cruise.md),
-which tracks the gameplay fix for 0.8.0. Mode A's
+Logged 2026-12-11 from the [0.8.0 steering fix](https://github.com/villetakanen/void-drift/commit/8d404bdcfb49249ac64131507f4eaa6b7a4a7d7a). Mode A's
 [`build-flight.ts`](../../../packages/mode-a/src/lib/build-flight.ts) contains
 `buyFissionIgnition`. Live flight and replay both reach it through
 `Simulation.step` and `stepMountedActor`. The ignition uses Mode A's fitting,
-power reserve and fixed-tick recovery. Task 0016 keeps the ignition change and
+power reserve and fixed-tick recovery. The fix keeps the ignition change and
 its tests beside that code. Use the placement review in [The path](#the-path)
 when another game mode needs the same propulsion logic.
 
 The [Hunter-Killer study flight model](../../../apps/web/src/components/studies/hunter-killer-2026-12-06/hk-flight.ts)
 mirrors the Fission calculation for its own hull geometry. Its parity test
-caught the duplicated rule when task 0016 changed the game calculation.
+caught the duplicated rule when the fix changed the game calculation.
 
 ## Open questions
 

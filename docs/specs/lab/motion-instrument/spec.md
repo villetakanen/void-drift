@@ -2,11 +2,11 @@
 title: "Spec: Motion instrument"
 status: draft
 generated:
-  by: "claude-code/claude-fable-5-2"
-  at: "2026-12-07T20:21:23Z"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-15T11:59:17Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T20:22:01Z"
+    at: "2026-12-15T11:48:58Z"
 ---
 
 # Motion instrument
@@ -21,11 +21,18 @@ Each experiment states its comparison conditions and exposes only the variables 
 
 ### Architecture
 
+`@void-drift/lab` contains the shared runtime that [Gravity tuning](../gravity-tuning/spec.md)
+uses: the burn programs, trajectory calculation, shared screen and its parts, and
+energy schema, calculation and pane. Existing consumers use those same modules
+through Lab's public entry points rather than keeping Web copies. This includes
+Ship tuning, other Lab tools, live documentation examples and study embeds;
+their host pages and study content do not move with the shared runtime.
+
 | Question | Owner |
 | --- | --- |
-| What can the agent configure and the designer export? | [`InstrumentConfig` and `serialize`](../../../../apps/web/src/lib/instrument/config.ts) define Ship tuning's validated document and JSON export. Each labelled vehicle uses the game's [`LoadoutSchema`](../../../../packages/mode-a/src/lib/schemas/loadout.ts). The [starting document](../../../../apps/web/src/lib/instrument/starter.ts) belongs to the Lab use at `/lab/instrument`. |
-| What commands do the ships receive? | [Burn programs](../../../../apps/web/src/lib/instrument/burns.ts) own the repeatable input sequences and their timing. Experiments select a program rather than scripting inputs. |
-| What moves the ships? | [Trajectory calculation](../../../../apps/web/src/lib/instrument/calculate.ts) samples the game's [`applyBuildEngines`](../../../../packages/mode-a/src/lib/build-flight.ts) with shared experiment values and the fitted ship's cruise ceiling. [Gravity tuning](../gravity-tuning/spec.md) supplies its own starting conditions, well, contact response and measurements. |
+| What can the agent configure and the designer export? | `InstrumentConfig` and `serialize` define Ship tuning's validated document and JSON export. Each labelled vehicle uses the game's [`LoadoutSchema`](../../../../packages/mode-a/src/lib/schemas/loadout.ts). The [starting document](../../../../apps/web/src/lib/instrument/starter.ts) belongs to the Lab use at `/lab/instrument`. |
+| What commands do the ships receive? | Burn programs own the repeatable input sequences and their timing. Experiments select a program rather than scripting inputs. |
+| What moves the ships? | The shared `calculate` function samples the game's [`applyBuildEngines`](../../../../packages/mode-a/src/lib/build-flight.ts) with shared experiment values and the fitted ship's cruise ceiling. [Gravity tuning](../gravity-tuning/spec.md) supplies its own starting conditions, well, contact response and measurements. |
 | How does a study use the screen? | [`InstrumentEmbed`](../../../../apps/web/src/components/lab/instrument/InstrumentEmbed.astro) hosts Ship tuning in a full-window band. A configured use can supply its own pane to [`ShipTuning`](../../../../apps/web/src/components/lab/instrument/ShipTuning.svelte) inside the shared [`InstrumentBand`](../../../../apps/web/src/components/lab/instrument/InstrumentBand.astro). |
 
 #### Comparing and reading paths
@@ -34,7 +41,7 @@ Hull, equipment and motion-rule definitions apply experiment-wide. Vehicles diff
 
 Ordinary Ship tuning starts at rest at the origin, without gravity or power limits. It compares speed, acceleration and turn acceleration without changing part mass or chassis values. Its paths answer a question about those conditions, not necessarily about resource-limited flight.
 
-The [shared screen](../../../../apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte) fits the path and burn beside stacked time graphs and their cursor. A labelled track keeps one colour across all views. Each sample carries the hull heading alongside position, velocity and spin. In the path view, the line through each track's marker at the current time shows the ship's facing: it crosses the hull from port to starboard, extending equally on both sides of the marker at a right angle to the hull heading, and does not distinguish nose from tail. The hull heading, not the direction of travel, sets the line, so the line of a ship that drifts sideways does not cross its path at a right angle. A track whose source has no hull heading shows the marker without the line. Each graph derives its scale from the data, with a symmetric axis for signed measures; studies do not set competing scales. Moving the cursor, fitting all paths or dragging the fixed-scale path view changes only the reading, not the samples. The [parameter side sheet](../../design-system/side-sheet/spec.md) holds adjustments and Copy JSON without permanently reducing the plot area; `/lab/ds/instrument-parts` presents the instrument components.
+The shared `MotionInstrumentScreen` fits the path and burn beside stacked time graphs and their cursor. A labelled track keeps one colour across all views. Each sample carries the hull heading alongside position, velocity and spin. In the path view, the line through each track's marker at the current time shows the ship's facing: it crosses the hull from port to starboard, extending equally on both sides of the marker at a right angle to the hull heading, and does not distinguish nose from tail. The hull heading, not the direction of travel, sets the line, so the line of a ship that drifts sideways does not cross its path at a right angle. A track whose source has no hull heading shows the marker without the line. Each graph derives its scale from the data, with a symmetric axis for signed measures; studies do not set competing scales. Moving the cursor, fitting all paths or dragging the fixed-scale path view changes only the reading, not the samples. The [parameter side sheet](../../design-system/side-sheet/spec.md) holds adjustments and Copy JSON without permanently reducing the plot area; `/lab/ds/instrument-parts` presents the instrument components.
 
 #### Energy comparisons
 
@@ -43,7 +50,7 @@ The [shared screen](../../../../apps/web/src/components/lab/instrument/MotionIns
 | Optional energy analysis in Ship or Gravity tuning | Collection, consumption, signed net power and cumulative battery change along each track. Battery change starts at zero and integrates net power without clamping; it is not state of charge. | The budget describes the path, not the reverse. Editing it changes neither propulsion, gravity nor contact. Capacity and starvation are excluded. |
 | Opt-in paid ignition trace | Successful ignition dots on the speed, turn and battery timeline for ion and Fission fittings, including side, single aft and paired aft arrangements. | This no-gravity comparison uses [game-owned Fission impulse, recovery and per-nozzle payment](../../game/fission-engine/spec.md), not pulse-duration or duty-cycle tuning. A full starting battery and steady 3 E/s supply are stated experimental conditions, not flight solar charging. |
 
-The [energy schema and calculation](../../../../apps/web/src/lib/instrument/energy.ts) use production collection fields and falloff. Overlapping fields add according to each ship's inherent and fitted collectors. Field boundaries appear independently of gravity boundaries. The [energy pane](../../../../apps/web/src/components/lab/instrument/EnergyPanel.svelte) supports adding, editing and removing fields and adjusting shared life-support and light-ion draw without changing other engine costs. Valid edits are part of the exported document; invalid edits report issues and keep the last valid document. Switching analysis off removes its configuration and restores the three motion graphs.
+The shared energy schema and calculation use production collection fields and falloff. Overlapping fields add according to each ship's inherent and fitted collectors. Field boundaries appear independently of gravity boundaries. The shared `EnergyPanel` supports adding, editing and removing fields and adjusting shared life-support and light-ion draw without changing other engine costs. Valid edits are part of the exported document; invalid edits report issues and keep the last valid document. Switching analysis off removes its configuration and restores the three motion graphs.
 
 The [Suns charging comparison](../../../../apps/web/src/components/studies/suns/ChargingStudy.svelte) uses the same path, burn, graphs and cursor with its own [candidate profiles and budget](../../../../apps/web/src/components/studies/suns/charging.ts). It identifies the reference fitting, start, sampling, contact termination and omitted feedback. Its overlay groups the budget adjustments, reset and break-even reading; closing it preserves the settings. Changing ion draw affects main engines and stabilizers together without changing their propulsion. Changing the burn, unlike editing the budget, changes the flight being measured.
 

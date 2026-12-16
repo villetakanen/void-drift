@@ -342,6 +342,7 @@ function nameUnnamedParts(value: unknown): unknown {
 // stable order; later parts draw over earlier ones.
 export const LIGHT_MODEL_VERSION = "1.0.0";
 export const CIRCLE_MODEL_VERSION = "1.1.0";
+export const STABILIZER_MODEL_VERSION = "1.1.0";
 export const CURRENT_MODEL_VERSION = CIRCLE_MODEL_VERSION;
 export const formatVersionSchema = z
   .string()
@@ -361,6 +362,15 @@ export const lightSchema = z.object({
   elevation: z.number().finite().min(0).max(90),
 });
 export type Light = z.infer<typeof lightSchema>;
+// Position and exhaust bearing describe the starboard outlet; the port
+// outlet is its mirror. Array order identifies pairs within the editor.
+export const stabilizerPairSchema = z.object({
+  x: z.number().finite().nonnegative(),
+  y: z.number().finite(),
+  aim: z.number().finite(),
+  side: z.union([z.literal(1), z.literal(-1)]),
+});
+export type StabilizerPair = z.infer<typeof stabilizerPairSchema>;
 export const DEFAULT_LIGHT: Readonly<Light> = Object.freeze({
   direction: 360 - (Math.atan2(2, 1) * 180) / Math.PI,
   elevation: (Math.asin(2 / 3) * 180) / Math.PI,
@@ -378,6 +388,7 @@ const storedModelSchema = legacyPayloadSchema.extend({
   parts: z.array(modelPartSchema),
   version: formatVersionSchema.optional(),
   light: lightSchema,
+  stabilizers: z.array(stabilizerPairSchema).optional(),
 });
 const withinStampBudget = (model: Pick<Model, "parts">) =>
   stampAssetLength(model) <= MESH_STAMP_ASSET_BUDGET;

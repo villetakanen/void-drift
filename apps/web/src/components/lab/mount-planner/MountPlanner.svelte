@@ -1,35 +1,33 @@
 <script lang="ts">
-import { COLOR, FIGHTER_MK1_DRAWING } from "@void-drift/core";
+import { COLOR } from "@void-drift/core";
 import { loadCanvasFonts } from "@void-drift/design-system/canvas/load-fonts";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import {
   BUILD_FLIGHT_SCALE,
+  buildHullPoints,
   buildSlotLinks,
   CHASSIS,
-  CRUISER,
   drawBuild,
-  FIDDLER,
   type Loadout,
-  loadMountPlan,
+  PARTS,
+  type PartId,
+  slotAccepts,
+} from "@void-drift/mode-a";
+import { onMount } from "svelte";
+import {
+  fitPreviewPart,
   type MountPlan,
-  type MountPlanDocument,
-  MountPlanSchema,
   moveMount,
   moveSlotLinkLine,
   newMountPlan,
-  PARTS,
   previewMounts,
   previewSlotLinkLines,
-  SCOUT,
-  slotAccepts,
-  WASP,
-} from "@void-drift/mode-a";
-import { onMount } from "svelte";
+} from "./mount-plan";
 
 let { label = "Ship mount planner" }: { label?: string } = $props();
 let ready = $state(false);
-type Draft = { plan: MountPlanDocument; stale?: string; notice?: string };
+type Draft = { plan: MountPlan };
 let draft = $state<Draft>({ plan: newMountPlan("fighter") });
 let plan = $derived(draft.plan);
 let crossbar = $state("");
@@ -45,12 +43,13 @@ let original = $state(false),
   partner = $state("");
 let history = $state<Draft[]>([]),
   future = $state<Draft[]>([]);
-let documentOpen = $state(false);
+let copyFallback = $state(false);
+let copyRequest = 0;
 let autoFit = $state(true);
 let dragging = $state(false);
 let dragPreview = $state<MountPlan>();
 let visiblePlan = $derived(dragPreview ?? plan);
-let editable = $derived(!draft.stale && !original && !dragging);
+let editable = $derived(!original && !dragging);
 let canvas: HTMLCanvasElement, flight: HTMLCanvasElement;
 let width = $state(700),
   height = $state(500);
@@ -78,7 +77,7 @@ let current = $derived(
     (m) => m.key === selected,
   ),
 );
-function routes(doc: MountPlanDocument, baseline: boolean) {
+function routes(doc: MountPlan, baseline: boolean) {
   return buildSlotLinks(
     doc.chassis,
     previewMounts(doc, baseline),
@@ -115,17 +114,16 @@ let candidates = $derived(
   ),
 );
 function editingPlan(): MountPlan | undefined {
-  if (editable && plan.version === 2) return $state.snapshot(plan);
+  if (editable) return $state.snapshot(plan);
 }
 function replace(next: Draft) {
   history = [...history, $state.snapshot(draft)];
   future = [];
   draft = next;
-  message = "";
+  clearCopy();
 }
 function apply(next: MountPlan) {
-  if (JSON.stringify(next) !== JSON.stringify(plan))
-    replace({ plan: next, notice: draft.notice });
+  if (JSON.stringify(next) !== JSON.stringify(plan)) replace({ plan: next });
 }
 function edit(field: "x" | "y" | "angle", value: number) {
   const next = editingPlan();
@@ -161,7 +159,7 @@ function restore(next: Draft) {
   )
     selectMount(next.plan.mounts[0].key);
   partner = "";
-  message = "";
+  clearCopy();
 }
 function undo() {
   const prev = history.at(-1);
@@ -178,7 +176,7 @@ function redo() {
   restore(next);
 }
 function switchShip(chassis: Loadout["chassis"]) {
-  if (dragging || (chassis === plan.chassis && !draft.stale)) return;
+  if (dragging || chassis === plan.chassis) return;
   try {
     const next = newMountPlan(chassis);
     autoFit = true;
@@ -222,77 +220,43 @@ function reset() {
       })),
   });
 }
-async function copy() {
-  text = JSON.stringify(plan, null, 2);
-  try {
-    await navigator.clipboard.writeText(text);
-    message = "Layout copied.";
-  } catch {
-    documentOpen = true;
-    message = "Clipboard unavailable. Select and copy the document below.";
-  }
+function clearCopy() {
+  copyRequest++;
+  text = "";
+  copyFallback = false;
+  message = "";
 }
-function load() {
+async function copy() {
   if (dragging) return;
+  clearCopy();
+  const request = copyRequest;
+  const document = JSON.stringify(plan, null, 2);
   try {
-    const result = loadMountPlan(JSON.parse(text));
-    const next: Draft = { plan: result.plan };
-    if (result.status === "stale") {
-      const reasons = [
-        result.staleMounts.length &&
-          `Mount baseline: ${result.staleMounts.join(", ")}.`,
-        result.staleSlotLinkLines.length &&
-          `Crossbar baseline: ${result.staleSlotLinkLines.join(", ")}.`,
-        result.routingCaptureError &&
-          `Current routing could not be captured: ${result.routingCaptureError.message}`,
-      ];
-      next.stale = reasons.filter(Boolean).join(" ");
-    } else if (result.status === "migrated") {
-      next.notice =
-        "Legacy v1 loaded. Both maps adopt current production routing; the legacy document did not record it. Copies are v2.";
-    }
-    replace(next);
-    original = false;
-    selectMount(next.plan.mounts[0].key);
-    message = "Layout loaded. Previous draft is available with Undo.";
-  } catch (error) {
-    message = error instanceof Error ? error.message : "Invalid document";
+    await navigator.clipboard.writeText(document);
+    if (request === copyRequest) message = "Layout copied.";
+  } catch {
+    if (request !== copyRequest) return;
+    text = document;
+    copyFallback = true;
+    message = "Clipboard unavailable. Select and copy the document below.";
   }
 }
 function fitPart(value: string) {
   const next = editingPlan();
   if (!next || !current || value === "rail") return;
-  const id = value || null;
-  const result = PARTS[id as keyof typeof PARTS];
-  if (current.group === "side") {
-    if (!result) return;
-    next.previewLoadout.side = id as Loadout["side"];
-  } else if (plan.chassis === "fiddler" && current.group === "aft") {
-    if (result?.category !== "E") return;
-    next.previewLoadout.aft = [result.id, result.id];
-  } else
-    next.previewLoadout[current.group][current.index] =
-      id as Loadout["hull"][number];
-  const checked = MountPlanSchema.safeParse(next);
-  if (checked.success) apply(checked.data);
-  else message = checked.error.message;
+  const result = fitPreviewPart(
+    next,
+    selected,
+    (value || null) as PartId | null,
+  );
+  if (result) apply(result);
 }
 // Ship-local -x is the exhaust direction; mount angle rotates that axis.
 const EXHAUST_GUIDE_LENGTH = 20;
 const EXHAUST_ARROW_SIZE = 1.5;
 function fitView() {
   const mounts = [...previewMounts(plan), ...previewMounts(plan, true)];
-  const hull =
-    plan.chassis === "fighter"
-      ? FIGHTER_MK1_DRAWING.hull
-      : (plan.chassis === "fiddler"
-          ? FIDDLER.facets
-          : plan.chassis === "wasp"
-            ? WASP.facets
-            : plan.chassis === "scout"
-              ? SCOUT.facets
-              : CRUISER.facets
-        ).flatMap((f) => f.points);
+  const hull = buildHullPoints(plan.chassis);
   const points: number[][] = hull.map((p) => [p[0], p[1]]);
   // Include fittings, slot labels and selection brackets in their rotated bounds.
   for (const m of mounts) {
@@ -459,20 +423,22 @@ function draw() {
     a = (rotation * Math.PI) / 180;
   const cx = (drag?.width ?? width) / 2 + panX;
   const cy = (drag?.height ?? height) / 2 + panY;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(a);
-  ctx.scale(zoom, zoom);
-  ctx.strokeStyle = COLOR.textMuted;
-  ctx.globalAlpha = 0.2;
-  ctx.lineWidth = 1 / zoom;
-  ctx.beginPath();
-  ctx.moveTo(-200, 0);
-  ctx.lineTo(200, 0);
-  ctx.moveTo(0, -200);
-  ctx.lineTo(0, 200);
-  ctx.stroke();
-  ctx.restore();
+  if (marked) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.scale(zoom, zoom);
+    ctx.strokeStyle = COLOR.textMuted;
+    ctx.globalAlpha = 0.2;
+    ctx.lineWidth = 1 / zoom;
+    ctx.beginPath();
+    ctx.moveTo(-200, 0);
+    ctx.lineTo(200, 0);
+    ctx.moveTo(0, -200);
+    ctx.lineTo(0, 200);
+    ctx.stroke();
+    ctx.restore();
+  }
   drawBuild(
     ctx,
     plan.previewLoadout,
@@ -712,7 +678,6 @@ onMount(() => {
         onclick={() => {
           panX = 0;
           panY = 0;
-          rotation = -90;
           autoFit = true;
           fitView();
         }}
@@ -749,23 +714,6 @@ onMount(() => {
         </button>
       {/each}
     </div>
-    {#if draft.stale}
-      <p class="message" role="alert">
-        Stale layout · read-only. {draft.stale} The supplied v{plan.version}
-        document remains available to copy.
-      </p>
-      <button
-        type="button"
-        class="btn btn-ghost"
-        disabled={dragging}
-        onclick={() => switchShip(plan.chassis)}
-      >
-        Start fresh from production
-      </button>
-    {/if}
-    {#if draft.notice}
-      <p role="status">{draft.notice}</p>
-    {/if}
     {#if visibleRoutes.length}
       <p class="eyebrow">PRODUCTION CROSSBARS</p>
       <fieldset class="mount-list" aria-label="Production crossbars">
@@ -892,8 +840,7 @@ onMount(() => {
               ""}
             onchange={(e) => fitPart(e.currentTarget.value)}
           >
-            {#if current.group !== "side" &&
-              !(plan.chassis === "fiddler" && current.group === "aft")}
+            {#if fitPreviewPart($state.snapshot(plan), selected, null)}
               <option value="">Empty</option>
             {/if}
             {#if previewMounts(plan).find((m) => m.key === selected)?.part ===
@@ -901,10 +848,9 @@ onMount(() => {
               <option value="rail" disabled>Rail gun · Disabled</option>
             {/if}
             {#each Object.entries(PARTS).filter(
-              ([id, p]) =>
+              ([id]) =>
                 id !== "rail" &&
-                current &&
-                slotAccepts(current.type, p.category),
+                fitPreviewPart($state.snapshot(plan), selected, id as PartId),
             ) as [id, p]}
               <option value={id}>{p.name}</option>
             {/each}
@@ -918,24 +864,22 @@ onMount(() => {
         aria-label="Production flight scale preview"
       ></canvas><span>Flight scale · {BUILD_FLIGHT_SCALE}×</span>
     </div>
-    <button type="button" class="btn btn-filled copy" onclick={copy}>
+    <button
+      type="button"
+      class="btn btn-filled copy"
+      disabled={dragging}
+      onclick={copy}
+    >
       Copy layout
     </button>
-    <details bind:open={documentOpen}>
-      <summary>Load / inspect document</summary>
+    {#if copyFallback}
       <textarea
-        aria-label="Layout document"
-        bind:value={text}
+        aria-label="Layout document for copying"
+        value={text}
+        readonly
         spellcheck="false"
-      ></textarea><button
-        class="btn btn-ghost"
-        type="button"
-        disabled={dragging}
-        onclick={load}
-      >
-        Load document
-      </button>
-    </details>
+      ></textarea>
+    {/if}
     <p class="message" role="status">{message}</p>
   </aside>
 </section>
@@ -1094,14 +1038,8 @@ p {
 .copy {
   width: 100%;
 }
-details {
-  margin-top: 16px;
-}
-summary {
-  cursor: pointer;
-  min-height: 32px;
-}
 textarea {
+  margin-top: 16px;
   width: 100%;
   box-sizing: border-box;
   min-height: 200px;

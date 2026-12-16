@@ -463,6 +463,39 @@ function drawMarkings(
   }
 }
 
+function buildHullFacets(chassis: FlightLoadout["chassis"]) {
+  switch (chassis) {
+    case "ahk-mk1":
+      return AHK_MK1_DRAWING.facets;
+    case "bug":
+      return LHI_BUG_DRAWING.facets;
+    case "wasp":
+      return WASP.facets;
+    case "fiddler":
+      return FIDDLER.facets;
+    case "corvette":
+      return CRUISER.facets;
+    case "fighter-mk2":
+      return FIGHTER_MK2_DRAWING.facets;
+    case "corvette-mk1":
+      return CORVETTE_MK1_DRAWING.facets;
+    case "fighter":
+      return undefined;
+    default:
+      return SCOUT.facets;
+  }
+}
+
+/** Production hull vertices in ship-local units, for framing drawing consumers. */
+export function buildHullPoints(
+  chassis: FlightLoadout["chassis"],
+): readonly (readonly [number, number])[] {
+  const facets = buildHullFacets(chassis);
+  return facets
+    ? facets.flatMap((facet) => [...facet.points])
+    : FIGHTER_MK1_DRAWING.hull;
+}
+
 export function drawBuild(
   ctx: CanvasRenderingContext2D,
   build: FlightLoadout,
@@ -510,17 +543,8 @@ export function drawBuild(
     }
   ctx.save();
   if (slots) ctx.globalAlpha = 0.7;
-  if (build.chassis === "ahk-mk1") {
-    for (const facet of AHK_MK1_DRAWING.facets)
-      polygon(ctx, facet.points, facet.color);
-  } else if (build.chassis === "bug") {
-    for (const facet of LHI_BUG_DRAWING.facets)
-      polygon(ctx, facet.points, facet.color);
-  } else if (isWasp) {
-    for (const facet of WASP.facets) polygon(ctx, facet.points, facet.color);
-  } else if (build.chassis === "fiddler") {
-    for (const facet of FIDDLER.facets) polygon(ctx, facet.points, facet.color);
-  } else if (build.chassis === "corvette") {
+  const hullFacets = buildHullFacets(build.chassis);
+  if (build.chassis === "corvette") {
     // Clip out the stern channel without painting over the scene beneath it.
     ctx.save();
     ctx.beginPath();
@@ -531,7 +555,8 @@ export function drawBuild(
     });
     ctx.closePath();
     ctx.clip("evenodd");
-    for (const facet of CRUISER.facets) polygon(ctx, facet.points, facet.color);
+    for (const facet of hullFacets ?? [])
+      polygon(ctx, facet.points, facet.color);
     ctx.restore();
   } else if (
     build.chassis === "fighter-mk2" ||
@@ -541,7 +566,8 @@ export function drawBuild(
       build.chassis === "fighter-mk2"
         ? FIGHTER_MK2_DRAWING
         : CORVETTE_MK1_DRAWING;
-    for (const facet of drawing.facets) polygon(ctx, facet.points, facet.color);
+    for (const facet of hullFacets ?? [])
+      polygon(ctx, facet.points, facet.color);
     drawMarkings(ctx, drawing.markings);
   } else if (build.chassis === "fighter") {
     const drawing = FIGHTER_MK1_DRAWING;
@@ -558,8 +584,8 @@ export function drawBuild(
     polygon(ctx, drawing.ridge, drawing.ridgeColor);
     polygon(ctx, drawing.ridgeShade, drawing.ridgeShadeColor);
     polygon(ctx, drawing.cockpit, drawing.cockpitColor);
-  } else {
-    for (const [index, facet] of SCOUT.facets.entries())
+  } else if (build.chassis === "scout") {
+    for (const [index, facet] of (hullFacets ?? []).entries())
       polygon(
         ctx,
         facet.points,
@@ -580,6 +606,9 @@ export function drawBuild(
       ctx.fillStyle = color;
       ctx.fill();
     }
+  } else {
+    for (const facet of hullFacets ?? [])
+      polygon(ctx, facet.points, facet.color);
   }
   if (cockpitMaterial && build.chassis !== "ahk-mk1")
     drawCockpitMaterial(ctx, build.chassis);

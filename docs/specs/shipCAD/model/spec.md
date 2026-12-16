@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6
-  at: "2026-12-13T06:46:18Z"
+  at: "2026-12-14T17:36:55Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-13T07:16:39Z"
+    at: "2026-12-14T18:30:02Z"
 ---
 
 # Model
@@ -33,6 +33,7 @@ When the document contains [opaque layer records](file-format/spec.md#compatibil
 | Part | What it is | Belongs to | Stored facts |
 | --- | --- | --- | --- |
 | Model | The whole document. It produces one ship body. | — | Its [Light](../editor/light/spec.md) direction and elevation, and its meshes, cockpits, circles, nodes, faces and panels, each in order. |
+| [Stabilizer pair](../editor/stabilizers/spec.md) | Matched port and starboard outlets independent of artwork layers. | The model. | Placement, aim and firing relationship to the other pairs. |
 | Mesh | A shape with its own nodes and triangular faces, such as the wings. It is drawn into the ship body, over or under the other meshes. | The model. | Identity, name, colormap ID and its stamps in draw order. |
 | Mesh stamp | Imported artwork drawn on its host's surfaces. | One mesh. | The artwork itself, without an external asset dependency, and its centre in CAD `x`, `y`, rotation and size. |
 | Cockpit | A placed production cockpit. It is drawn into the ship body but is not a mesh and has no nodes or faces. A model holds any number of cockpits, including none. | The model. | Identity, name, Design System cockpit ID and centre position `x`, `y`. |

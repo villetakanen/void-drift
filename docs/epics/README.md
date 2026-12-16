@@ -9,20 +9,17 @@ verified:
 
 # Epics
 
-An epic names an overarching direction for related work. It can hold plans and
-tasks without committing to deliver them all. Closing an epic does not depend
-on completing any fixed share of its tasks. Specs in `docs/specs/` own expected
-behaviour; plans in `docs/plans/` map territory; tasks define their own outcomes.
+Track active epics in [GitHub Issues](https://github.com/villetakanen/void-drift/issues).
+Put the goal, closure criteria or a link to them, and any review checkpoint in
+the epic issue. Link related task issues without making every task a condition
+for closure. Keep rationale and historical work packages in the repo. Specs in
+`docs/specs/` define expected behaviour; plans in `docs/plans/` map territory.
 
-The link between a task and an epic runs one way. A task can link to its epic;
-an epic never links to a task. To find an epic's tasks, search `plans/tasks/`
-for links to the epic.
-
-| Epic | Kind | Horizon |
-| --- | --- | --- |
-| [Factory Repair, Part Four](factory-repair-4/work-package.md) | Architecture and harness | Draft. Open-ended: a path for moving code and tests to where the architecture places them, as they are touched |
-| [Factory Repair, Part Three](factory-repair-3/work-package.md) | Architecture and harness | Closed — planning failure; retained for the lesson |
-| [Ship CAD](shipCAD/work-package.md) | Feature | Slower. That week: a proof of concept shipped on the package-and-mount model |
+| Work package | Tracking |
+| --- | --- |
+| [Factory Repair, Part Four](factory-repair-4/work-package.md) | [Epic #55](https://github.com/villetakanen/void-drift/issues/55) |
+| [Factory Repair, Part Three](factory-repair-3/work-package.md) | Closed — planning failure; retained for the lesson |
+| [ShipCAD](shipCAD/work-package.md) | Closed — work package and design material retained |
 
 Factory Repair, Part Two is retired. Its work package remains in Git history;
 the [Design System cutover evidence](factory-repair-2/design-system-content-collection-blocker.md)

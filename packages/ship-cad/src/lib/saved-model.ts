@@ -10,6 +10,7 @@ import {
   modelSchema,
   type OpaqueLayer,
   opaqueLayers,
+  STABILIZER_MODEL_VERSION,
   version0ModelSchema,
 } from "./model-schema";
 import { validateModel } from "./model-validity";
@@ -155,8 +156,10 @@ export function serializeModel(
   const minimum = laterVersion(source, required);
   const parsed = normalizeKnown({ ...model, version: minimum });
   if (!parsed) return null;
-  const version = parsed.parts.some((part) => part.kind === "circle")
+  let version = parsed.parts.some((part) => part.kind === "circle")
     ? laterVersion(minimum, CIRCLE_MODEL_VERSION)
     : minimum;
+  if (parsed.stabilizers?.length)
+    version = laterVersion(version, STABILIZER_MODEL_VERSION);
   return JSON.stringify({ ...parsed, version, parts: storedParts(parsed) });
 }
