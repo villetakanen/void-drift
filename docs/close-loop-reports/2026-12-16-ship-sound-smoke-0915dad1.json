@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "run_id": "0915dad1-85fc-445a-9359-f203a0c22158",
+  "recorded_at": "2026-12-16T13:43:33.803Z",
+  "loop": "Investigate and remove the Ship Sound Bench unit-test timeout blocking the #29 push",
+  "worked": [
+    "Parallel first-mate assignments kept code review separate from sequential timing measurements. The default suite failed while the focused and four-worker runs passed, which established load sensitivity without claiming a profiled cause.",
+    "The designer approved replacing the exhaustive matrix. The resulting smoke retained named outlet and cue checks and kept the full audition matrix in the tool. The default suite passed all 1,165 tests and the normal pre-push checks passed."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "A single synchronous test checked every outlet on every tick across 20,160 simulation ticks and timed out in the default full suite.",
+      "effect": "The pre-push hook rejected the Derelict commit until the Ship Sound test was narrowed.",
+      "interpretation": "The workload made the test sensitive to suite load; the relative contributions of simulation and assertions were not profiled."
+    },
+    {
+      "area": "harness",
+      "observation": "The first commit attempt in this loop exceeded the commit message body line limit despite passing the staged-file check.",
+      "effect": "The commit and push needed a second assignment with an exact one-line message.",
+      "interpretation": "Giving the delegate the exact short message first would have avoided the retry."
+    }
+  ]
+}
