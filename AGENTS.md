@@ -29,6 +29,7 @@ Voice-led space shooter inspired by Star Control 2: Super Melee and 1990s indie 
 
 **ALWAYS**
 - Print the exact diff when an agent edits this file.
+- Use `agentScope: "project"` when invoking repository agents in `.pi/agents/`.
 - Flag spec changes made during implementation. Pending human re-verification blocks the commit, not ongoing work. A human may explicitly waive this gate for a commit and its push. A waiver does not verify the spec: leave `verified` unchanged and report which specs still need review. Automated checks still apply.
 - Route new or substantive `docs/specs/` changes to `spec-writer` (report a blocker if unavailable, never downgrade); do formatting/link fixes directly and validate with `pnpm check:specs`.
 - Update Zod schemas before changing data shapes or validation rules; parse external inputs.

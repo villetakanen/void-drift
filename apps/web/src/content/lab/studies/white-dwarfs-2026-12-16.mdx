@@ -1,0 +1,127 @@
+---
+title: "White dwarfs"
+question: "How should a physics-based D/DA white-dwarf family—with or without debris fields—create a more dangerous stellar encounter alongside the G-class yellow family?"
+phase: "exploration"
+status: "open"
+---
+
+import WhiteDwarfLook021 from "../../../components/studies/white-dwarfs-2026-12-16/WhiteDwarfLook021.svelte";
+
+<section>
+
+## 01 / Develop the problem
+
+Every seeded run in Void Drift currently revolves around the same kind of star:
+a steady yellow `G4`–`G14` Sun. Its bargain is readable and forgiving—a wide,
+radiation-free charging ring between hazard and collection, unobstructed space
+around the body, and gravitational pull that scales predictably with visible
+size.
+
+A second stellar family should change how a pilot reads the centre of the system
+and what risks an approach demands. This study explores a **D / DA white-dwarf
+family** spanning a full range, parallel to the yellow family, so future systems
+can sample from both `G` and `D`. Real white-dwarf physics—compact degenerate
+remnants, intense surface temperature, low total luminosity, an inverted
+mass–radius relationship and tidally disrupted planetary debris—provides a
+coherent basis for a harsher encounter without abandoning the game’s existing
+physics laws.
+
+As a side quest, the family should produce a named **Sirius B** reference star
+that could anchor a Gauntlet encounter, much as `G7 Sun` anchors Practice.
+
+### Starting direction
+
+Starting direction, 16 December 2026. Each row is a proposal to explore, not a
+rule of the game.
+
+| Subject | Direction |
+| --- | --- |
+| Family scope | Full `D` / `DA` white-dwarf range alongside `G4`–`G14`; no A-type main-sequence stars or giants in this family. |
+| Physics basis | Compact degenerate remnants (Sirius B, 40 Eridani B, Van Maanen 2): high mass in a small radius, high temperature (`T`) with small emitting area (`L ∝ R²T⁴`), and an inverted mass–radius trend where heavier white dwarfs are smaller. |
+| Danger 1 · Steep gravity trap | A small visual body carrying heavy mass lets a ship get closer to the centre under inverse-square pull (`1000 × mass / d²`), turning close passes into sharp slingshots or unforgiving traps. |
+| Danger 2 · Harsh charging bargain | Exposure crowds or overlaps the useful collection band, or ramps up more steeply. Charging becomes a fast grazing pass or a hull-for-energy trade rather than loitering in a safe ring. |
+| Danger 3 · Physical debris | Optional or family-wide orbiting debris belt from tidally shredded inner material, forcing live navigation across curved approach and escape vectors. |
+| Danger 4 · Conditional arena pressure | Across the `D` range, heavier members claim more of the system—parallel to how `G14` is far more demanding than `G4`—while lighter members leave wider neutral space. |
+| System space | Ship-following cameras allow pushing the system warp boundary outward (for example toward ~1400 u from 1200 u) so wider wells, debris belts and outer planets have room. |
+| Side quest | Place **Sirius B** (`DA2`, ~1.02 M☉, ~25,000 K) on the family curve as a candidate Gauntlet star. |
+
+### Known from the game and earlier studies
+
+- **Current yellow family:** Seeded runs select a `G4`–`G14` star (surface
+  radius 36–140 u; Practice fixed at `G7 Sun`, 70 u). With `s = radius / 70`,
+  hazard reaches `100s`, collection reaches `324s` (7.5 E/s peak, 0.75 E/s at
+  the outer edge), and gravity reaches `324s^1.45` (mass `5250s^2.9`).
+  Presentation splits across World (body), persistent FX (corona) and LFX
+  (outward rings).
+- **Gravity law:** Pull is `1000 × mass / d²` inside a hard cutoff radius and
+  zero at and beyond it, applied outside the star surface. Changing mass and
+  surface radius changes both reach and peak pull without changing the force
+  law.
+- **Cameras and arena space:** Target Camera (default) and Speed Camera follow
+  the ship rather than pinning ship and star inside one whole-system frame. The
+  current warp boundary is 1200 u; a `G14` star’s gravity already reaches 885 u,
+  leaving tight margins for outer planets.
+- **System placement:** Seeded systems place an inner Mercurial planet strictly
+  between hazard and collection (`[H + R + 1, C − R − 1]`). A star without a
+  safe inner charging band cannot host an inner Mercurial under that rule.
+- **Earlier star studies:** [Suns](/lab/studies/suns-2026-11-07) established the
+  standard `G` collection, exposure and HUD language.
+  [Stellar characters](/lab/studies/stellar-characters-2026-11-11) delivered the
+  yellow family and deferred both a low-yield, broad-danger second family and a
+  debris-bearing white dwarf (*“A hard light among the remains”*).
+- **Gauntlet:** Gauntlet is an unranked combat encounter (one A/H-K Mk.1 and
+  seven Scouts) currently hosted in the seeded yellow-family system.
+
+### Unknown
+
+- **Family axis and denomination:** Inverted mass–radius compactness
+  (smaller = heavier) vs. cooling/temperature sequence (`DA1`–`DA9`) vs. a
+  coupled single gradient—and how far compactness can shrink at arcade scale
+  before a tiny disc loses flight readability.
+- **Why approach (avoiding a dead zone):** What draws pilots near a white dwarf
+  rather than hugging the outer rim—tight slingshot turns around a compact
+  well, a short-range high-intensity collection spike inside hazard, or tactical
+  terrain and cover against pursuers.
+- **Visual honesty:** How a small white body communicates heavy mass, broad
+  radiation and family position at flight scale before World HUD rings appear.
+- **Debris ownership and mechanics:** Whether debris belongs to all white
+  dwarfs, a seeded subset, or replaces the inner Mercurial planet; what
+  fragments are mechanically (solid bouncing hazards, shootable rocks, or dense
+  streams) and how weapons and AI interact with them.
+- **System geometry and boundary:** Whether a white-dwarf system needs a wider
+  warp boundary (such as ~1400 u) by itself or only when paired with wide wells,
+  debris belts and outer planets—and whether an expanded boundary would belong
+  to `D` systems alone or to systems generally.
+- **Sirius B in Gauntlet:** Using Sirius B in a ~1400 u Gauntlet arena
+  (A/H-K Mk.1 + 7 Scouts) as the concrete combat testbed, and which spot on the
+  `D` curve anchors that encounter.
+
+</section>
+
+<section>
+
+## 02 / Explore together
+
+### 02.1 / Look and feel at flight scale
+
+This step examines three procedural visual languages for a `D` / `DA` white
+dwarf—**A · Hard Glare** (compact UV halo, 4+4 diffraction spikes, flash ring),
+**B · Shear Corona** (stepped limb, asymmetric shearing FX ellipses, flickering
+LFX magnetic arcs), and **C · Inward Lens** (dark limb contrast ring,
+inward-contracting LFX rings, Einstein refraction halo)—beside `G7 Sun` and the
+starter Wasp across the inverted `DA7`–`DA1` size/temperature range, with `Off`,
+`Sparse`, or `Dense` Keplerian debris.
+
+- **Production stack:** Rendering uses the shared layer stack (Distant sky,
+  World, FX, derived CSS FX glow, and LFX) and production `G7 Sun`
+  (`yellow-family`) and starter Wasp artwork at exact world scale (`1×` = 0.5,
+  `2×` = 1.0, `4×` = 2.0 CSS px/u).
+- **Study substitutions:** White-dwarf radii (`32 u` at `DA7` to `12 u` at
+  `DA1`, `20 u` at `DA2` Sirius B), masses (`3600`–`8800`), provisional hazard
+  and collection reaches, Keplerian debris geometry (`ω ∝ r^−1.5`), and the
+  static Wasp pose are study substitutions for visual and spatial comparison,
+  not simulated flight or tuned balance.
+
+<WhiteDwarfLook021 client:load />
+
+</section>
