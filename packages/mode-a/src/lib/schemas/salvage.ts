@@ -1,3 +1,4 @@
+import { ARENA_RADIUS } from "@void-drift/core";
 import { z } from "zod";
 
 export const HostileTypeSchema = z.enum(["scout", "ahk-mk1"]);
@@ -410,7 +411,7 @@ export const ENCOUNTER = EncounterConfigSchema.parse({
   groups: 16,
   centerX: 960,
   centerY: 540,
-  radius: 1200,
+  radius: ARENA_RADIUS,
   speedMin: 50,
   speedMax: 400,
   headingSpread: Math.PI / 3,
@@ -425,7 +426,7 @@ export const SURVIVAL_ENCOUNTER = EncounterConfigSchema.parse({
   groups: 1,
   centerX: 960,
   centerY: 540,
-  radius: 1200,
+  radius: ARENA_RADIUS,
   speedMin: 50,
   speedMax: 150,
   entryAngle: { min: (40 * Math.PI) / 180, max: (50 * Math.PI) / 180 },

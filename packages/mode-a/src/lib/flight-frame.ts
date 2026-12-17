@@ -1,4 +1,5 @@
 import {
+  ARENA_RADIUS,
   type Camera,
   drawSunFields,
   drawWorldHud,
@@ -179,7 +180,7 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
     space: "world",
     draws: "The arena's ring",
     source: "packages/core/src/lib/entities/Renderer.ts",
-    draw: ({ renderer }) => renderer.drawArenaBoundary(1200),
+    draw: ({ renderer }) => renderer.drawArenaBoundary(ARENA_RADIUS),
   },
   {
     id: "star",

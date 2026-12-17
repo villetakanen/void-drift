@@ -29,6 +29,9 @@ function flight(
   });
   sim.planets.length = 0;
   sim.star.influenceRadius = 0;
+  delete sim.star.massWell;
+  delete sim.star.damageField;
+  sim.star.radius = 0;
   // Supply exactly life support, so battery readings isolate continuous drive and ignition.
   sim.star.collectionField = {
     reach: 3000,
@@ -36,7 +39,7 @@ function flight(
     outerFraction: 1,
     peak: buildStats(loadout, PARTS, true).lifeSupportDrain,
   };
-  sim.ship.pos.set(460, 540);
+  sim.ship.pos.set(-290, 540);
   sim.ship.rotation = 0;
   sim.ship.vel.set(0, 0);
   sim.start();
@@ -146,7 +149,7 @@ describe("paid Fission flight", () => {
   it("reserves gross loads when the kick can carry the ship out of collection", () => {
     const atFieldEdge = () => {
       const sim = flight();
-      sim.star.pos.set(260, 540);
+      sim.star.pos.set(-490, 540);
       sim.star.collectionField = {
         reach: 200,
         shoulder: 1,
@@ -161,14 +164,14 @@ describe("paid Fission flight", () => {
     short.state.resources.power = cost + reserve / 2;
     short.step(both);
     expect(short.fissionIgnitions).toHaveLength(0);
-    expect(short.ship.pos.x).toBe(460);
+    expect(short.ship.pos.x).toBe(-290);
     expect(short.state.resources.power).toBe(cost + reserve / 2);
 
     const exact = atFieldEdge();
     exact.state.resources.power = cost + reserve;
     exact.step(both);
     expect(exact.fissionIgnitions).toHaveLength(1);
-    expect(exact.ship.pos.x).toBeGreaterThan(460);
+    expect(exact.ship.pos.x).toBeGreaterThan(-290);
     expect(exact.state.resources.power).toBe(0);
     expect(exact.state.deathCause).toBe("POWER");
   });
@@ -185,9 +188,9 @@ describe("paid Fission flight", () => {
         id: 1,
         group: 1,
         kind: "wreck",
-        x: 530,
+        x: -220,
         y: 540,
-        previousX: 530,
+        previousX: -220,
         previousY: 540,
         vx: 0,
         vy: 0,

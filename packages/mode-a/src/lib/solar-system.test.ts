@@ -1,11 +1,7 @@
-import {
-  CAMERA_ARENA_RADIUS,
-  initializePlanets,
-  massWellReach,
-} from "@void-drift/core";
+import { CAMERA_ARENA_RADIUS, initializePlanets } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { createStar } from "./game-loop";
-import { mercurialMass } from "./mercurial-rock";
+import { MERCURIAL_ROCK_RADIUS, mercurialMass } from "./mercurial-rock";
 import { gameSettings, Simulation } from "./simulation";
 import {
   generateSolarSystem,
@@ -13,16 +9,27 @@ import {
   orbitsConflict,
 } from "./solar-system";
 import { GRAVITY_TUNING } from "./tuning";
-import { applyYellowFamilyProfile } from "./yellow-star-family";
+import {
+  applyYellowFamilyProfile,
+  YELLOW_FAMILY_RADIUS,
+} from "./yellow-star-family";
 
 describe("generated mercurial planet", () => {
   it("places all nine Sun and body combinations within the actual fields", () => {
-    for (const sunRadius of [36, 70, 140]) {
+    for (const sunRadius of [
+      YELLOW_FAMILY_RADIUS.min,
+      YELLOW_FAMILY_RADIUS.reference,
+      YELLOW_FAMILY_RADIUS.max,
+    ]) {
       const star = createStar("G", 0, 0);
       applyYellowFamilyProfile(star, sunRadius, GRAVITY_TUNING);
       if (!star.damageField || !star.collectionField)
         throw new Error("Missing fields");
-      for (const radius of [16, 27, 36]) {
+      for (const radius of [
+        MERCURIAL_ROCK_RADIUS.min,
+        MERCURIAL_ROCK_RADIUS.practice,
+        MERCURIAL_ROCK_RADIUS.max,
+      ]) {
         const danger = star.damageField.reach;
         const collection = star.collectionField.reach;
         const orbit = mercurialOrbit(sunRadius, danger, collection, radius);
@@ -64,8 +71,8 @@ describe("generated mercurial planet", () => {
       expect(
         system.planets.filter((planet) => planet.id === "moon"),
       ).toHaveLength(1);
-      expect(moon.radius).toBeGreaterThanOrEqual(16);
-      expect(moon.radius).toBeLessThan(36);
+      expect(moon.radius).toBeGreaterThanOrEqual(MERCURIAL_ROCK_RADIUS.min);
+      expect(moon.radius).toBeLessThan(MERCURIAL_ROCK_RADIUS.max);
       expect(moon.displayName).toBeUndefined();
       expect(moon.massWell?.mass).toBe(mercurialMass(moon.radius));
       expect(moon.mass).toBe(moon.massWell?.mass);
@@ -103,16 +110,7 @@ describe("generated mercurial planet", () => {
     expect(removed).toBe(true);
   });
 
-  it("adds an outermost third planet beside Habitable when the inner pair cannot fit", () => {
-    let fallbackCount = 0;
-    let innerPairCount = 0;
-    const reach = (
-      planet: ReturnType<typeof generateSolarSystem>["planets"][number],
-    ) => {
-      const well = planet.massWell;
-      if (!well) throw new Error("Missing gravity well");
-      return massWellReach(well.mass, well.cutoff, well.falloff);
-    };
+  it("places moon inside collection, Habitable at pos 2 with 825.25u inner gap, and outer-mercurial at pos 3 with 731.9u outer gap", () => {
     for (let seed = 1; seed <= 1000; seed++) {
       const { star, planets } = generateSolarSystem({
         seed,
@@ -120,31 +118,48 @@ describe("generated mercurial planet", () => {
         centerY: 73,
       });
       const inner = planets.find((p) => p.id === "moon");
-      const outer = planets.find((p) => p.id === "outer-mercurial");
       const habitable = planets.find((p) => p.id === "habitable");
+      const outer = planets.find((p) => p.id === "outer-mercurial");
       expect(
         planets.filter((p) => p.id === "moon" || p.id === "outer-mercurial"),
       ).toHaveLength(2);
-      if (!inner || !outer || !habitable || !star.collectionField)
-        throw new Error("Missing generated body or charging field");
+      if (
+        !inner ||
+        !outer ||
+        !habitable ||
+        !star.damageField ||
+        !star.collectionField
+      )
+        throw new Error("Missing generated body or star fields");
       const collection = star.collectionField.reach;
+      const air = habitable.atmosphere?.depth ?? 0;
+
+      expect(inner.systemPosition).toBe(1);
+      expect(inner.orbitRadius).toBe(
+        mercurialOrbit(
+          star.radius,
+          star.damageField.reach,
+          collection,
+          inner.radius,
+        ),
+      );
       expect(inner.orbitRadius + inner.radius + 1).toBeLessThanOrEqual(
         collection + 1e-9,
       );
+
+      expect(habitable.systemPosition).toBe(2);
+      expect(
+        habitable.orbitRadius - habitable.radius - air,
+      ).toBeGreaterThanOrEqual(collection + 1 - 1e-9);
+      const innerGap =
+        habitable.orbitRadius -
+        (habitable.radius + air) -
+        (inner.orbitRadius + inner.radius);
+      expect(innerGap).toBeCloseTo(330.1 * 2.5, 9);
+
+      expect(outer.systemPosition).toBe(3);
       expect(outer.massWell?.mass).toBe(mercurialMass(outer.radius));
       expect(outer.orbitSpeed * outer.orbitRadius).toBeCloseTo(4);
-      if (outer.orbitRadius < habitable.orbitRadius) {
-        innerPairCount++;
-        expect(outer.orbitRadius + outer.radius + 1).toBeLessThanOrEqual(
-          collection + 1e-9,
-        );
-        expect(outer.orbitRadius + reach(outer)).toBeLessThanOrEqual(
-          star.influenceRadius + 1e-9,
-        );
-        continue;
-      }
-      fallbackCount++;
-      expect(outer.systemPosition).toBe(3);
       expect(outer.orbitRadius).toBe(
         Math.max(...planets.map((p) => p.orbitRadius)),
       );
@@ -152,27 +167,22 @@ describe("generated mercurial planet", () => {
       expect(outer.orbitRadius + outer.radius).toBeLessThan(
         CAMERA_ARENA_RADIUS,
       );
-      const separation = outer.orbitRadius - habitable.orbitRadius;
-      expect(reach(habitable) + reach(outer) - separation).toBeCloseTo(
-        0.1 * Math.min(reach(habitable), reach(outer)),
-        9,
+      const outerGap =
+        outer.orbitRadius -
+        outer.radius -
+        (habitable.orbitRadius + habitable.radius + air);
+      expect(outerGap).toBeCloseTo(292.76 * 2.5, 9);
+      expect(outer.orbitAngle).toBeCloseTo(
+        habitable.orbitAngle + (2 * Math.PI) / 3,
+        12,
       );
-      expect(separation).toBeGreaterThan(
-        habitable.radius +
-          (habitable.atmosphere?.depth ?? 0) +
-          outer.radius +
-          1,
-      );
-      expect(outer.orbitAngle).toBe(habitable.orbitAngle);
       expect(
         Math.hypot(
           outer.pos.x - habitable.pos.x,
           outer.pos.y - habitable.pos.y,
         ),
-      ).toBeCloseTo(separation);
+      ).toBeGreaterThan(outer.orbitRadius - habitable.orbitRadius);
     }
-    expect(fallbackCount).toBeGreaterThan(0);
-    expect(innerPairCount).toBeGreaterThan(0);
   });
 
   it("uses the same system in all generated modes", () => {

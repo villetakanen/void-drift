@@ -1,20 +1,24 @@
 import {
   EnergyFieldSchema,
+  MASS_WELL_G,
+  MASS_WELL_G_2D,
   massWellReach,
   type Star,
   StarWorldHudIdentitySchema,
 } from "@void-drift/core";
 import type { GravityTuning } from "./schemas/gravity";
 
+export const STAR_WORLD_SCALE = 3.5;
+
 export const YELLOW_FAMILY_RADIUS = {
-  min: 36,
-  reference: 70,
-  max: 140,
+  min: 126,
+  reference: 245,
+  max: 490,
 } as const;
 
-/** The radius denomination: 70 u is G7 and the 140 u extreme is G14. */
+/** The radius denomination: 245 u is G7 and the 490 u extreme is G14. */
 export function yellowFamilyNumber(radius: number): number {
-  return Math.round(radius / 10);
+  return Math.round(radius / 35);
 }
 
 /** A separate deterministic stream: stellar size cannot shift encounter paths. */
@@ -35,13 +39,20 @@ export function applyYellowFamilyProfile(
   radius: number,
   tuning: GravityTuning,
 ): void {
-  const scale = radius / YELLOW_FAMILY_RADIUS.reference;
-  const mass = tuning.sunMass * scale ** 2.9;
-  const referenceGravityReach = massWellReach(
+  const s = radius / YELLOW_FAMILY_RADIUS.reference;
+  const baseGravityReach = massWellReach(
     tuning.sunMass,
     tuning.cutoff,
     tuning.falloff,
   );
+  const hazardReach = 100 * s * STAR_WORLD_SCALE;
+  const shoulder = 55 * s * STAR_WORLD_SCALE;
+  const collectionReach = baseGravityReach * s * STAR_WORLD_SCALE;
+  const gravityReach = baseGravityReach * s ** 1.45 * STAR_WORLD_SCALE;
+  const mass =
+    tuning.falloff === "inverse"
+      ? (gravityReach * tuning.cutoff) / MASS_WELL_G_2D
+      : (gravityReach * gravityReach * tuning.cutoff) / MASS_WELL_G;
 
   star.radius = radius;
   star.mass = mass;
@@ -53,14 +64,14 @@ export function applyYellowFamilyProfile(
   }).denomination;
   star.designation = star.denomination;
   star.collectionField = EnergyFieldSchema.parse({
-    reach: referenceGravityReach * scale,
-    shoulder: 55 * scale,
+    reach: collectionReach,
+    shoulder,
     peak: 7.5,
     outerFraction: 0.1,
   });
   star.damageField = EnergyFieldSchema.parse({
-    reach: 100 * scale,
-    shoulder: 55 * scale,
+    reach: hazardReach,
+    shoulder,
     peak: 1.5,
     outerFraction: 0,
   });

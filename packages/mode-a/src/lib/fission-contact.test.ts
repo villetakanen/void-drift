@@ -85,8 +85,8 @@ describe("Fission contacts", () => {
     // Ship adapters keep the pre-wrap position and store the destination
     // separately. Both sides of the wrap are well outside the front's reach.
     const ship = {
-      ...target(PLAYER_BODY_ID + 1, 800, 0),
-      sweepEndX: -800,
+      ...target(PLAYER_BODY_ID + 1, 4000, 0),
+      sweepEndX: -4000,
       sweepEndY: 0,
     };
     flight.resolve(0.2, 0.2 + STEP / 4, [ship], (body, contact) => {

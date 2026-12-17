@@ -3,23 +3,21 @@ import {
   type ExperimentalSetting,
   type FlightMode,
   fittedParts,
-  isScoredEligible,
   type Loadout,
   RankedRunSchema,
   type Simulation,
 } from "@void-drift/mode-a";
 
+/**
+ * Ranked play is disabled on this larger-world PoC branch so no scores can be
+ * submitted to the seasonal board.
+ */
 export function isRankedRun(
-  mode: FlightMode,
-  loadout: Loadout | undefined,
-  experimental: ExperimentalSetting,
+  _mode: FlightMode,
+  _loadout: Loadout | undefined,
+  _experimental: ExperimentalSetting,
 ): boolean {
-  return (
-    mode === "survival" &&
-    loadout !== undefined &&
-    experimental === "Off" &&
-    isScoredEligible(loadout)
-  );
+  return false;
 }
 
 /** The completed ranked run as its score record, before signing with initials. */

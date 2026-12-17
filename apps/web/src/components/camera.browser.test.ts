@@ -7,8 +7,6 @@ import "../styles.css";
 import "../styles/flight.css";
 
 import {
-  CHALLENGE,
-  fittedParts,
   type HighScoreSubmission,
   type PersonalBestLookup,
   type SaveOutcome,
@@ -204,7 +202,7 @@ function arrangeFlight(
     input,
   ) {
     const { wreckDistance, coasting } = readLayout();
-    const station = { x: this.star.pos.x, y: this.star.pos.y - 800 };
+    const station = { x: this.star.pos.x, y: this.star.pos.y - 4300 };
     if (!coasting) this.ship.pos.set(station.x, station.y);
     this.ship.vel.set(coasting ? 600 : 0, 0);
     step.call(this, input);
@@ -237,14 +235,8 @@ function arrangeFlight(
   });
 }
 
-/** Compare the completed browser flight with the same seed, fitting and input in replay. */
-async function checkRankedReplay(finish: "save" | "return") {
-  let finishLookup!: (value: PersonalBestLookup) => void;
-  observations.loadBest.mockReturnValueOnce(
-    new Promise((resolve) => {
-      finishLookup = resolve;
-    }),
-  );
+/** Compare the completed unranked browser flight with the same seed, fitting and input in replay. */
+async function checkUnrankedReplay(finish: "retry" | "return") {
   const replay = new Simulation({ ...flight, arrival: true, seed });
   replay.start();
   while (replay.state.status === "PLAYING" && replay.ticks < 36000)
@@ -258,6 +250,7 @@ async function checkRankedReplay(finish: "save" | "return") {
   }
   expect(deck.dataset.seed).toBe(String(seed));
   expect(deck.dataset.ticks).toBe(String(replay.ticks));
+  expect(deck.dataset.ranked).toBe("false");
   const result = element<HTMLElement>(
     host,
     '[role="dialog"][aria-label="Run complete"]',
@@ -265,83 +258,34 @@ async function checkRankedReplay(finish: "save" | "return") {
   expect(element(result, "h1 .hero-value").textContent?.trim()).toBe(
     replay.survivalScore.toLocaleString("en-US"),
   );
+  expect(element(result, ".unranked").textContent?.trim()).toBe("Unranked");
+  expect(result.querySelector(".ranked-entry")).toBeNull();
+  expect(observations.loadBest).not.toHaveBeenCalled();
+  expect(observations.submitScore).not.toHaveBeenCalled();
 
-  await expect.poll(() => observations.loadBest.mock.calls.length).toBe(1);
-  await resize(500, 400);
-  expect(element(host, '[role="dialog"][aria-label="Run complete"]')).toBe(
-    result,
-  );
-  expect(result.querySelector(".ranked-entry input:enabled")).toBeNull();
-  expect(observations.loadBest).toHaveBeenCalledTimes(1);
-  finishLookup({ status: "absent" });
-  await expect
-    .poll(() => result.querySelector(".ranked-entry input:enabled"))
-    .not.toBeNull();
-  const initials = element<HTMLInputElement>(result, ".ranked-entry input");
-  initials.value = "VD";
-  initials.dispatchEvent(new InputEvent("input", { bubbles: true }));
-  flushSync();
   const retry = [...result.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === "Retry",
   );
   if (!retry) throw new Error("Missing flight Retry");
-  await resize(500, 400);
-  expect(retry.disabled).toBe(true);
-  expect(initials.value).toBe("VD");
-  initials.value = "VDT";
-  initials.dispatchEvent(new InputEvent("input", { bubbles: true }));
-  flushSync();
-  await resize(1280, 720);
   expect(retry.disabled).toBe(false);
-  expect(initials.value).toBe("VDT");
-  let finishSave!: (outcome: SaveOutcome) => void;
-  observations.submitScore.mockReturnValueOnce(
-    new Promise((resolve) => {
-      finishSave = resolve;
-    }),
-  );
-  const save = element<HTMLButtonElement>(result, 'button[type="submit"]');
-  save.click();
-  flushSync();
+  retry.focus();
+  expect(document.activeElement).toBe(retry);
+
   await resize(500, 400);
-  expect(retry.disabled).toBe(true);
   expect(element(host, '[role="dialog"][aria-label="Run complete"]')).toBe(
     result,
   );
-  expect(initials.value).toBe("VDT");
-  save.click();
-  await resize(1280, 720);
-  expect(retry.disabled).toBe(false);
-  expect(observations.submitScore).toHaveBeenCalledTimes(1);
-  finishSave({ outcome: "failed" });
-  await expect.poll(() => result.textContent).toContain("Score upload failed.");
-  expect(initials.value).toBe("VDT");
-  expect(observations.submitScore).toHaveBeenCalledExactlyOnceWith({
-    initials: "VDT",
-    seconds: replay.elapsedSeconds,
-    score: replay.survivalScore,
-    shipId: "wasp",
-    fitting: fittedParts(loadout),
-    stabilizers: loadout.stabilizers,
-    linkedEngines: loadout.linkedEngines ?? false,
-    challenge: CHALLENGE,
-    deathCause: replay.state.deathCause,
-  });
+  expect(document.activeElement).toBe(
+    element(result, "button[data-autofocus]"),
+  );
+  expect(retry.disabled).toBe(true);
+  retry.click();
+  flushSync();
+  expect(element(host, '[role="dialog"][aria-label="Run complete"]')).toBe(
+    result,
+  );
+
   if (finish === "return") {
-    retry.focus();
-    expect(document.activeElement).toBe(retry);
-  }
-  await resize(500, 400);
-  if (finish === "return") {
-    expect(document.activeElement).toBe(
-      element(result, "button[data-autofocus]"),
-    );
-    expect(retry.disabled).toBe(true);
-    retry.click();
-    flushSync();
-    expect(element(host, '[role="dialog"][aria-label="Run complete"]')).toBe(
-      result,
-    );
     element<HTMLButtonElement>(result, "button[data-autofocus]").click();
     flushSync();
     expect(host.textContent).toContain("Welcome to Void");
@@ -349,39 +293,17 @@ async function checkRankedReplay(finish: "save" | "return") {
     expect(host.textContent).toContain("Hangar fixture");
     return;
   }
-  let destination = "";
-  const navigation = (window as unknown as { navigation: EventTarget })
-    .navigation;
-  const intercept = (event: Event) => {
-    destination = (event as Event & { destination: { url: string } })
-      .destination.url;
-    event.preventDefault();
-  };
-  navigation.addEventListener("navigate", intercept, { once: true });
-  try {
-    observations.submitScore.mockReturnValueOnce(
-      new Promise((resolve) => {
-        finishSave = resolve;
-      }),
-    );
-    expect(save.disabled).toBe(false);
-    save.click();
-    await expect.poll(() => observations.submitScore.mock.calls.length).toBe(2);
-    expect(observations.submitScore.mock.calls[1]).toEqual(
-      observations.submitScore.mock.calls[0],
-    );
-    await resize(1280, 720);
-    await resize(500, 400);
-    save.click();
-    expect(observations.submitScore).toHaveBeenCalledTimes(2);
-    finishSave({ outcome: "saved", scoreId: "saved-score" });
-    await expect
-      .poll(() => destination)
-      .toBe(new URL("/leaderboard", location.href).href);
-    expect(observations.submitScore).toHaveBeenCalledTimes(2);
-  } finally {
-    navigation.removeEventListener("navigate", intercept);
-  }
+
+  await resize(1280, 720);
+  expect(retry.disabled).toBe(false);
+  retry.click();
+  flushSync();
+  expect(
+    host.querySelector('[role="dialog"][aria-label="Run complete"]'),
+  ).toBeNull();
+  expect(deck.dataset.status).toBe("PLAYING");
+  expect(observations.loadBest).not.toHaveBeenCalled();
+  expect(observations.submitScore).not.toHaveBeenCalled();
 }
 
 test("launch countdown stays paused after losing landscape flight space until a fresh Escape", async () => {
@@ -620,7 +542,7 @@ test("a fresh flight resumes continuous target framing from its paused view", as
 
   await unmountScreen();
   fixture.mockRestore();
-  await checkRankedReplay("save");
+  await checkUnrankedReplay("retry");
 });
 
 test("the restored Speed camera follows a fast wrap without a framing jump", async () => {
@@ -681,5 +603,5 @@ test("the restored Speed camera follows a fast wrap without a framing jump", asy
 
   await unmountScreen();
   fixture.mockRestore();
-  await checkRankedReplay("return");
+  await checkUnrankedReplay("return");
 });

@@ -25,6 +25,7 @@ import {
   HABITABLE_SPIN_SECONDS,
   HABITABLE_TRAVEL_SPEED,
   habitableOrbit,
+  MERCURIAL_ROCK_RADIUS,
   MERCURIAL_ROCK_SPIN_SECONDS,
   mercurialOrbit,
   PRACTICE_CRADLE_SPIN_SECONDS,
@@ -34,6 +35,7 @@ import {
   Simulation,
   STEP,
   stockSettings,
+  YELLOW_FAMILY_RADIUS,
 } from "@void-drift/mode-a";
 import { HabitableMaterials } from "../assets/habitable-materials";
 import { planetAppearances } from "../assets/planet-appearances";
@@ -164,7 +166,11 @@ export class PlanetInspectorScene {
       Object.assign(sim.star, system.star);
       sim.star.name = system.star.name;
       sim.planets.splice(0, sim.planets.length, ...system.planets);
-      applyYellowFamilyProfile(sim.star, 70, GRAVITY_TUNING);
+      applyYellowFamilyProfile(
+        sim.star,
+        YELLOW_FAMILY_RADIUS.reference,
+        GRAVITY_TUNING,
+      );
     }
     const planet = sim.planets.find((p) => p.id === this.reference.id);
     if (!planet)
@@ -177,7 +183,11 @@ export class PlanetInspectorScene {
     if (this.stagedAppearance) planet.habitable = { ...this.stagedAppearance };
     sim.planets.splice(0, sim.planets.length, planet);
     if (family) {
-      this.stageRadius(sim, planet, this.stagedRadius ?? 27);
+      this.stageRadius(
+        sim,
+        planet,
+        this.stagedRadius ?? MERCURIAL_ROCK_RADIUS.practice,
+      );
     } else planet.displayName = this.reference.label;
     sim.start();
     return sim;

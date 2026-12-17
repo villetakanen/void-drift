@@ -1,9 +1,4 @@
-import {
-  defaultLoadout,
-  gameSettings,
-  HighScoreSchema,
-  Simulation,
-} from "@void-drift/mode-a";
+import { defaultLoadout, gameSettings, Simulation } from "@void-drift/mode-a";
 import { expect, it } from "vitest";
 import { isRankedRun, rankedRunRecord } from "./ranked-run";
 
@@ -31,35 +26,18 @@ function finishSurvival(experimental: "On" | "Off") {
   return sim;
 }
 
-it("offers the finished ranked Mk.2 run on the Nuclear Family board", () => {
-  const sim = finishSurvival("Off");
-  const ranked = rankedRunRecord(sim);
-  if (!ranked?.success) throw new Error("Expected a ranked submission");
-  const record = HighScoreSchema.parse({
-    ...ranked.data,
-    initials: "ACE",
-    userId: "pilot",
-  });
-  expect(record).toEqual({
-    initials: "ACE",
-    userId: "pilot",
-    challenge: "the-nuclear-family",
-    shipId: "fighter-mk2",
-    fitting: ["service-ion", "service-ion", "drone-launcher", "fusion"],
-    seconds: 0.5,
-    score: 0,
-    deathCause: "HULL",
-    stabilizers: true,
-    linkedEngines: false,
-  });
-});
-
-it("does not offer a score for the same fitting in Playground", () => {
+it("keeps ranked play disabled for Survival on the larger-world PoC branch", () => {
+  expect(isRankedRun("survival", fittedMk2(), "Off")).toBe(false);
+  expect(isRankedRun("survival", fittedMk2(), "On")).toBe(false);
+  expect(rankedRunRecord(finishSurvival("Off"))).toBeUndefined();
   expect(rankedRunRecord(finishSurvival("On"))).toBeUndefined();
 });
 
-it("keeps other modes and unsanctioned fittings off the ranked board", () => {
+it("keeps Practice and other modes and fittings unranked", () => {
   expect(isRankedRun("practice", fittedMk2(), "Off")).toBe(false);
+  expect(isRankedRun("practice", fittedMk2(), "On")).toBe(false);
+  expect(isRankedRun("gauntlet", fittedMk2(), "Off")).toBe(false);
+  expect(isRankedRun("derelicts", fittedMk2(), "Off")).toBe(false);
   expect(isRankedRun("survival", defaultLoadout("fighter"), "Off")).toBe(false);
   expect(isRankedRun("survival", undefined, "Off")).toBe(false);
 });

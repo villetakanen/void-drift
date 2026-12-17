@@ -55,7 +55,11 @@ let {
 const opening = untrack(() => doc.opening);
 const family = untrack(() => doc.planet.kind === "family");
 let radius = $state(
-  untrack(() => (doc.planet.kind === "family" ? doc.planet.radius : 27)),
+  untrack(() =>
+    doc.planet.kind === "family"
+      ? doc.planet.radius
+      : MERCURIAL_ROCK_RADIUS.practice,
+  ),
 );
 const habitable = untrack(() => doc.planet.name === "habitable");
 const radiusRange = habitable ? HABITABLE_RADIUS : MERCURIAL_ROCK_RADIUS;
@@ -252,7 +256,10 @@ onMount(() => {
     create();
     lighting = { ...DEFAULT_ROCK_BODY_LIGHTING };
     lightingError = "";
-    radius = doc.planet.kind === "family" ? doc.planet.radius : 27;
+    radius =
+      doc.planet.kind === "family"
+        ? doc.planet.radius
+        : MERCURIAL_ROCK_RADIUS.practice;
     ground =
       doc.planet.name === "habitable" ? doc.planet.ground : "archipelago";
     clouds = doc.planet.name === "habitable" ? doc.planet.clouds : "fronts";

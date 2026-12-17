@@ -173,7 +173,7 @@ describe("flight run", () => {
           ...STARTER_FLIGHT_SCENE.loadout.hull.slice(1),
         ],
       },
-      targets: [{ x: 460, y: 440 }],
+      targets: [{ x: -2240, y: 440 }],
       encounter: { restTicks: 120 },
     });
     const run = new FlightRun(encounter, "course", "placed");

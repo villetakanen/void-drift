@@ -1,4 +1,5 @@
 import {
+  ARENA_RADIUS,
   ENGINE_CUTOFF,
   EnginePlume,
   type GameObject,
@@ -267,8 +268,12 @@ function createActor(
   const radius = buildCollisionRadius(loadout);
   const emitters = buildPlumeEmitters(loadout);
   const combat = new SalvageSystem(loadout, seed, ion);
+  const spawnRadius = ARENA_RADIUS - 20;
   const ship: GameObject = {
-    pos: new Vec2(960 + 1180 * Math.cos(angle), 540 + 1180 * Math.sin(angle)),
+    pos: new Vec2(
+      960 + spawnRadius * Math.cos(angle),
+      540 + spawnRadius * Math.sin(angle),
+    ),
     vel: new Vec2(0, 0),
     acc: new Vec2(0, 0),
     rotation: angle + Math.PI + Math.PI / 6,

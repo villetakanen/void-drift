@@ -19,19 +19,19 @@ export interface YellowStarPalette {
 
 const YELLOW_PALETTE_ANCHORS = [
   {
-    radius: 24,
+    radius: 84,
     body: "#e88724",
     coronaInner: "#e88a38",
     coronaOuter: "#e46e26",
   },
   {
-    radius: 70,
+    radius: 245,
     body: "#ffaa00",
     coronaInner: "#ffb950",
     coronaOuter: "#ff9e30",
   },
   {
-    radius: 190,
+    radius: 665,
     body: "#ffe5a5",
     coronaInner: "#ffe8b5",
     coronaOuter: "#ffd076",

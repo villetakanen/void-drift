@@ -123,7 +123,7 @@ describe("stabilizers", () => {
       loadout: build,
       mode: "survival",
     });
-    sim.ship.pos.set(1900, 540);
+    sim.ship.pos.set(3400, 540);
     sim.start();
     sim.angularMotion.velocity = 1;
     sim.state.resources.power = 0;

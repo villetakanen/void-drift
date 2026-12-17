@@ -90,7 +90,7 @@ export const SURVIVAL_CONFIG = {
       orbitRadius: 300,
       orbitSpeed: -0.13,
       orbitPhase: Math.PI * 1.2,
-      radius: 18,
+      radius: 59.4,
       mass: 220,
       color: "#D0D0D0",
       type: "rock",

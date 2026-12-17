@@ -8,6 +8,7 @@ import type {
   Star,
 } from "@void-drift/core";
 import {
+  ARENA_RADIUS,
   assignPlanetSystemPositions,
   CONFIG,
   densestAirSample,
@@ -189,6 +190,8 @@ export function setStarMassWell(star: Star, well: MassWell) {
   star.influenceRadius = massWellReach(well.mass, well.cutoff, well.falloff);
 }
 export const CHALLENGE_SEED = 2026;
+const ARRIVAL_RADIUS = ARENA_RADIUS - 20;
+const HOSTILE_ACTIVATION_RADIUS = ARENA_RADIUS - 50;
 
 function arrivalBearing(seed: number) {
   return ((Math.imul(seed, 2654435761) >>> 0) / 4294967296) * Math.PI * 2;
@@ -219,7 +222,7 @@ export class Simulation {
   solarDamageRate = 0;
   readonly settings: FlightSettings;
   readonly ship: GameObject = {
-    pos: new Vec2(460, 540),
+    pos: new Vec2(-2240, 540),
     vel: new Vec2(0, 0),
     acc: new Vec2(0, 0),
     rotation: -Math.PI / 2,
@@ -432,6 +435,7 @@ export class Simulation {
       const venus = this.planets.find((planet) => planet.id === "gas");
       if (venus) {
         venus.id = "venus";
+        venus.displayName = "Venus";
         venus.radius = PRACTICE_VENUS_RADIUS;
         venus.orbitRadius = PRACTICE_VENUS_ORBIT;
         venus.orbitSpeed = PRACTICE_VENUS_TRAVEL_SPEED / PRACTICE_VENUS_ORBIT;
@@ -450,6 +454,15 @@ export class Simulation {
           PRACTICE_CRADLE_TRAVEL_SPEED / PRACTICE_CRADLE_ORBIT;
         cradle.color = PRACTICE_CRADLE_COLOR;
         cradle.atmosphere = ATMOSPHERE_TUNING.cradle;
+      }
+      // The innermost stock rock is Practice's Mercury application.
+      const mercury = this.planets.find((planet) => planet.id === "moon");
+      if (mercury) {
+        mercury.displayName = "Mercury";
+        mercury.radius = MERCURIAL_ROCK_RADIUS.practice;
+        mercury.orbitRadius = PRACTICE_MERCURY_ORBIT;
+        mercury.orbitSpeed =
+          PRACTICE_MERCURY_TRAVEL_SPEED / PRACTICE_MERCURY_ORBIT;
       }
     }
     const massTuning =
@@ -475,18 +488,6 @@ export class Simulation {
         StarWorldHudIdentitySchema.parse({ name: "Sun", denomination: "G7" }),
       );
       this.star.designation = "G7 Sun";
-      // The innermost stock rock is Practice's Mercury application.
-      const mercury = this.planets.find((planet) => planet.id === "moon");
-      if (mercury) {
-        mercury.displayName = "Mercury";
-        mercury.radius = MERCURIAL_ROCK_RADIUS.practice;
-        applyMercurialGravity(mercury, this.gravity);
-        mercury.orbitRadius = PRACTICE_MERCURY_ORBIT;
-        mercury.orbitSpeed =
-          PRACTICE_MERCURY_TRAVEL_SPEED / PRACTICE_MERCURY_ORBIT;
-      }
-      const venus = this.planets.find((planet) => planet.id === "venus");
-      if (venus) venus.displayName = "Venus";
     }
     assignPlanetSystemPositions(this.planets);
     // Practice remains fixed; generated flight modes receive their seed phase
@@ -500,14 +501,15 @@ export class Simulation {
           540 + Math.sin(planet.orbitAngle) * planet.orbitRadius,
         );
       }
+      this.ship.pos.set(-290, 540);
     }
     const hasArrival =
       this.settings.arrival && this.settings.mode !== "practice";
     if (hasArrival) {
       const angle = arrivalBearing(this.settings.seed);
       this.ship.pos.set(
-        960 + 1180 * Math.cos(angle),
-        540 + 1180 * Math.sin(angle),
+        960 + ARRIVAL_RADIUS * Math.cos(angle),
+        540 + ARRIVAL_RADIUS * Math.sin(angle),
       );
       this.ship.rotation = angle + Math.PI + (37 * Math.PI) / 180;
       this.ship.vel.set(
@@ -626,8 +628,8 @@ export class Simulation {
     let bestClearance = -Infinity;
     for (let candidate = 0; candidate < 32; candidate++) {
       const angle = seedAngle + candidate * ((Math.PI * 2) / 32);
-      const x = 960 + 1180 * Math.cos(angle);
-      const y = 540 + 1180 * Math.sin(angle);
+      const x = 960 + ARRIVAL_RADIUS * Math.cos(angle);
+      const y = 540 + ARRIVAL_RADIUS * Math.sin(angle);
       let clearance = Infinity;
       for (const actor of this.opponents) {
         if (!isLiveGauntletActor(actor)) continue;
@@ -791,7 +793,10 @@ export class Simulation {
         this.state.resources.hull - playerCombatDamage;
       if (
         this.settings.mode === "gauntlet" &&
-        Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) <
+        Math.hypot(
+          this.ship.pos.x - this.star.pos.x,
+          this.ship.pos.y - this.star.pos.y,
+        ) <
           this.star.radius + this.ship.radius
       )
         playerStarLanding = true;
@@ -831,7 +836,10 @@ export class Simulation {
             pirate.ship.pos.x - 960,
             pirate.ship.pos.y - 540,
           );
-          if (pirate.lifecycle === "arriving" && centreDistance < 1150)
+          if (
+            pirate.lifecycle === "arriving" &&
+            centreDistance < HOSTILE_ACTIVATION_RADIUS
+          )
             pirate.lifecycle = "active";
           if (
             pirate.lifecycle === "active" &&
@@ -893,11 +901,11 @@ export class Simulation {
               (Math.hypot(
                 this.ship.pos.x - previousX,
                 this.ship.pos.y - previousY,
-              ) > 1200 ||
+              ) > ARENA_RADIUS ||
                 Math.hypot(
                   pirate.ship.pos.x - prior.x,
                   pirate.ship.pos.y - prior.y,
-                ) > 1200)
+                ) > ARENA_RADIUS)
             )
               continue;
             const relX = previousX - prior.x,
@@ -968,8 +976,10 @@ export class Simulation {
                 pb = opponentPrevious[second];
               if (
                 this.settings.mode === "gauntlet" &&
-                (Math.hypot(a.ship.pos.x - pa.x, a.ship.pos.y - pa.y) > 1200 ||
-                  Math.hypot(b.ship.pos.x - pb.x, b.ship.pos.y - pb.y) > 1200)
+                (Math.hypot(a.ship.pos.x - pa.x, a.ship.pos.y - pa.y) >
+                  ARENA_RADIUS ||
+                  Math.hypot(b.ship.pos.x - pb.x, b.ship.pos.y - pb.y) >
+                    ARENA_RADIUS)
               )
                 continue;
               const contact = contactTime(
@@ -1246,7 +1256,7 @@ export class Simulation {
           previousX,
           previousY,
           Math.hypot(this.ship.pos.x - previousX, this.ship.pos.y - previousY) >
-            1200,
+            ARENA_RADIUS,
           this.planets,
           previousRotation,
           survivalTarget,
@@ -1375,7 +1385,10 @@ export class Simulation {
       if (
         this.settings.mode !== "practice" &&
         this.settings.mode !== "gauntlet" &&
-        Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) <
+        Math.hypot(
+          this.ship.pos.x - this.star.pos.x,
+          this.ship.pos.y - this.star.pos.y,
+        ) <
           this.star.radius + this.ship.radius
       )
         break;
@@ -1413,7 +1426,8 @@ export class Simulation {
       this.engineOutput.right = input.rightThruster ? delivered / substeps : 0;
     }
     if (
-      Math.hypot(this.ship.pos.x - beforeX, this.ship.pos.y - beforeY) > 1200
+      Math.hypot(this.ship.pos.x - beforeX, this.ship.pos.y - beforeY) >
+      ARENA_RADIUS
     ) {
       this.wraps++;
       this.plume.clear();
@@ -1465,7 +1479,10 @@ export class Simulation {
         this.engineOutput.left,
         this.engineOutput.right,
       );
-    const distance = Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540);
+    const distance = Math.hypot(
+      this.ship.pos.x - this.star.pos.x,
+      this.ship.pos.y - this.star.pos.y,
+    );
     this.thrust.left = input.leftThruster;
     this.thrust.right = input.rightThruster;
     if (!this.settings.loadout)

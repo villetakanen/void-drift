@@ -4,12 +4,16 @@ import {
   type Planet,
   type Star,
 } from "@void-drift/core";
+import { PRACTICE_CRADLE_ORBIT } from "./practice-cradle";
 import { GRAVITY_TUNING } from "./tuning";
 
+const HABITABLE_REFERENCE_RADIUS = 27 * (1 + (6371 / 2440 - 1) / 3) * 2.2;
+const HABITABLE_INNER_GAP = 330.1 * 2.5;
+
 export const HABITABLE_RADIUS = {
-  reference: 27 * (1 + (6371 / 2440 - 1) / 3),
-  min: 0.8 * 27 * (1 + (6371 / 2440 - 1) / 3),
-  max: 1.2 * 27 * (1 + (6371 / 2440 - 1) / 3),
+  reference: HABITABLE_REFERENCE_RADIUS,
+  min: 0.8 * HABITABLE_REFERENCE_RADIUS,
+  max: 1.2 * HABITABLE_REFERENCE_RADIUS,
 } as const;
 export const HABITABLE_SPIN_SECONDS = 93.9;
 export const HABITABLE_CLOUD_SPIN_SECONDS = 46.95;
@@ -80,13 +84,20 @@ export function habitableOrbit(
   )
     throw new Error("Invalid Habitable placement fields");
   const extent = radius + depth;
-  const orbit = Math.max(
-    (258 * 149.6) / 57.9,
-    collection + extent + 1,
-    ...inner.map(
-      (p) => p.orbitRadius + p.radius + (p.atmosphere?.depth ?? 0) + extent + 1,
-    ),
-  );
+  const orbit =
+    inner.length > 0
+      ? Math.max(
+          collection + extent + 1,
+          ...inner.map(
+            (p) =>
+              p.orbitRadius +
+              p.radius +
+              (p.atmosphere?.depth ?? 0) +
+              HABITABLE_INNER_GAP +
+              extent,
+          ),
+        )
+      : Math.max(PRACTICE_CRADLE_ORBIT, collection + extent + 1);
   if (orbit + extent >= CAMERA_ARENA_RADIUS)
     throw new Error("No room for Habitable world inside the warp boundary");
   return orbit;

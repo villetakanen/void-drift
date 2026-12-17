@@ -66,7 +66,7 @@ export const SalvageConfigSchema = z.object({
   }),
 });
 export const SALVAGE = SalvageConfigSchema.parse({
-  wreck: { hull: 85, radius: 18, life: 30, contact: 30 },
+  wreck: { hull: 85, radius: 18, life: 120, contact: 30 },
   fragment: { count: 8, hull: 12, radius: 5, contact: 5, speed: 60 },
   cell: { energy: 30, radius: 6, life: 20 },
 });

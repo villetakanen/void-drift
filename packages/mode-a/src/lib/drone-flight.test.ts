@@ -1,4 +1,11 @@
-import { type GameObject, planetPull, starPull, Vec2 } from "@void-drift/core";
+import {
+  ARENA_RADIUS,
+  ARENA_WRAP_RADIUS,
+  type GameObject,
+  planetPull,
+  starPull,
+  Vec2,
+} from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { buildMounts, droneRailPose } from "./build-renderer";
 import { sweptFront } from "./drone-contact";
@@ -339,10 +346,10 @@ describe("Encounter drone flight", () => {
     }
   });
   it("carries a seated drone through the carrier's warp without sweeping the arena", () => {
-    const carrier = ship(2159, 540);
+    const carrier = ship(960 + ARENA_RADIUS - 1, 540);
     const { flight, drone, mount } = flightWithDrone(carrier);
     const previous = { ...carrier.pos };
-    carrier.pos.set(-230, 540);
+    carrier.pos.set(960 - ARENA_WRAP_RADIUS, 540);
     const roster = [
       liveShipBody(PLAYER_BODY_ID, carrier, 100, () => {}, previous),
       ...flight.bodies(),
@@ -371,7 +378,7 @@ describe("Encounter drone flight", () => {
     const drone = sim.droneFlight.drones[0];
     Object.assign(drone, {
       released: true,
-      x: 2159.9,
+      x: 960 + ARENA_RADIUS - 0.1,
       y: 540,
       vx: 60,
       vy: 0,
@@ -380,7 +387,7 @@ describe("Encounter drone flight", () => {
     });
     sim.step(idle);
     expect(sim.droneFlight.drones).toContain(drone);
-    expect(drone.x).toBeCloseTo(-230 + 3 * quarter * 60);
+    expect(drone.x).toBeCloseTo(960 - ARENA_WRAP_RADIUS + 3 * quarter * 60);
     expect(drone.y).toBe(540);
     expect(drone.vx).toBe(60);
     expect(drone.spin).toBe(1.5);

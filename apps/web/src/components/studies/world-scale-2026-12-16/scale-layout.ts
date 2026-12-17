@@ -1,5 +1,5 @@
 import { MASS_WELL_G, massWellReach } from "@void-drift/core";
-import { ATMOSPHERE_TUNING, GRAVITY_TUNING } from "@void-drift/mode-a";
+import { GRAVITY_TUNING } from "@void-drift/mode-a";
 
 export type StarClassId = "G4" | "G7" | "G14";
 export type FieldScalingMode =
@@ -49,7 +49,7 @@ const MERCURIAL_BASE_RADIUS = 27;
 const MERCURIAL_BASE_ORBIT = 258;
 const HABITABLE_BASE_RADIUS = 41.5;
 const HABITABLE_BASE_ORBIT = 666.6;
-const HABITABLE_BASE_ATMOS = ATMOSPHERE_TUNING.habitable.depth; // 10 u
+const HABITABLE_BASE_ATMOS = 10;
 
 // Baseline surface gaps at G7 (1x, 1x, 1.0 spacing, held 10u atmosphere):
 // P1 outer edge = 258 + 27 = 285 u

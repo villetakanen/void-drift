@@ -1,4 +1,5 @@
 import {
+  ARENA_RADIUS,
   advanceDerelicts,
   contactTime,
   type DerelictBody,
@@ -175,7 +176,7 @@ function plasmaBodyMotion(body: SalvageBody, dt: number) {
   ) {
     const dx = body.sweepEndX - x,
       dy = body.sweepEndY - y;
-    if (Math.hypot(dx, dy) > 1200) {
+    if (Math.hypot(dx, dy) > ARENA_RADIUS) {
       x = body.sweepEndX - vx * dt;
       y = body.sweepEndY - vy * dt;
     } else {
@@ -218,7 +219,7 @@ function mountedPoseAt(
   if (!previous) return ship;
   const fraction = dt > 0 ? elapsed / dt : 1;
   const wrapped =
-    Math.hypot(ship.pos.x - previous.x, ship.pos.y - previous.y) > 1200;
+    Math.hypot(ship.pos.x - previous.x, ship.pos.y - previous.y) > ARENA_RADIUS;
   const x = wrapped ? ship.pos.x - ship.vel.x * dt : previous.x;
   const y = wrapped ? ship.pos.y - ship.vel.y * dt : previous.y;
   return {

@@ -4,9 +4,9 @@ import { GRAVITY_TUNING, PRACTICE_SYSTEM } from "./tuning";
 
 /** Accepted airless mineral-rock family; radii in world units, not diameters. */
 export const MERCURIAL_ROCK_RADIUS = {
-  min: 16,
+  min: 16 * 2.2,
   practice: PRACTICE_SYSTEM.mercury.radius,
-  max: 36,
+  max: 36 * 2.2,
 } as const;
 
 /** Centre-to-centre orbit distance chosen for Practice Mercury. */
@@ -27,7 +27,9 @@ export function mercurialMass(
     radius < MERCURIAL_ROCK_RADIUS.min ||
     radius > MERCURIAL_ROCK_RADIUS.max
   )
-    throw new Error("Mercurial radius must lie within 16–36u");
+    throw new Error(
+      `Mercurial radius must lie within ${MERCURIAL_ROCK_RADIUS.min}–${MERCURIAL_ROCK_RADIUS.max}u`,
+    );
   return (
     profile.referenceMass *
     (profile.coreFraction +

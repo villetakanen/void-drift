@@ -26,7 +26,7 @@ function simulation(testFlight = false) {
     loadout,
     mode: testFlight ? "practice" : "survival",
   });
-  sim.ship.pos.set(1900, 540);
+  sim.ship.pos.set(3400, 540);
   sim.start();
   return sim;
 }
@@ -114,14 +114,14 @@ describe("ship builder contract", () => {
   });
   it("uses incoming charge with held controls and cannot thrust on unavailable energy", () => {
     const sim = simulation();
-    applyYellowFamilyProfile(sim.star, 70, GRAVITY_TUNING);
+    applyYellowFamilyProfile(sim.star, 245, GRAVITY_TUNING);
     sim.planets.length = 0;
-    sim.ship.pos.set(sim.star.pos.x + 280, sim.star.pos.y);
+    sim.ship.pos.set(sim.star.pos.x + 980, sim.star.pos.y);
     sim.state.resources.power = 0;
     sim.step(both);
     expect(sim.engineOutput.left).toBeGreaterThan(0);
     expect(sim.state.resources.power).toBe(0);
-    sim.ship.pos.set(1900, 540);
+    sim.ship.pos.set(3400, 540);
     sim.state.resources.power = 0;
     sim.state.status = "PLAYING";
     sim.step(both);

@@ -3,7 +3,6 @@ import {
   assignPlanetSystemPositions,
   CAMERA_ARENA_RADIUS,
   initializePlanets,
-  massWellReach,
   PLANET_TYPES,
   Vec2,
 } from "@void-drift/core";
@@ -15,15 +14,12 @@ import {
   habitableOrbit,
   habitableRadius,
 } from "./habitable-world";
-import {
-  applyMercurialGravity,
-  MERCURIAL_ROCK_RADIUS,
-  mercurialMass,
-} from "./mercurial-rock";
+import { applyMercurialGravity, MERCURIAL_ROCK_RADIUS } from "./mercurial-rock";
 import { SolarSystemGenerationSchema } from "./schemas/solar-system";
 import { ATMOSPHERE_TUNING, GRAVITY_TUNING } from "./tuning";
 import {
   applyYellowFamilyProfile,
+  YELLOW_FAMILY_RADIUS,
   yellowFamilyRadius,
 } from "./yellow-star-family";
 
@@ -33,9 +29,10 @@ export interface SolarSystem {
 }
 
 // Generated-world tuning is independent of the fixed Practice orbit.
-const GENERATED_MERCURIAL_REFERENCE_ORBIT = 258;
+const GENERATED_MERCURIAL_REFERENCE_ORBIT = 758.75;
 const GENERATED_MERCURIAL_TRAVEL_SPEED = 4;
 const OUTER_MERCURIAL_ID = "outer-mercurial";
+const OUTER_MERCURIAL_SURFACE_GAP = 292.76 * 2.5;
 
 /** Independent seeded stream for the generated mineral-rock radius. */
 export function mercurialRadius(seed: number): number {
@@ -72,7 +69,11 @@ export function mercurialOrbit(
     throw new Error("No room for mercurial orbit between Sun fields");
   return Math.max(
     min,
-    Math.min(max, (GENERATED_MERCURIAL_REFERENCE_ORBIT * starRadius) / 70),
+    Math.min(
+      max,
+      (GENERATED_MERCURIAL_REFERENCE_ORBIT * starRadius) /
+        YELLOW_FAMILY_RADIUS.reference,
+    ),
   );
 }
 
@@ -105,54 +106,6 @@ export function generateSolarSystem(input: unknown): SolarSystem {
   moon.orbitSpeed = GENERATED_MERCURIAL_TRAVEL_SPEED / moon.orbitRadius;
   delete moon.displayName;
   const planets = [moon];
-  const outerRadius = outerMercurialRadius(seed);
-  const outerMass = mercurialMass(outerRadius);
-  const outerReach = massWellReach(
-    outerMass,
-    GRAVITY_TUNING.cutoff,
-    GRAVITY_TUNING.falloff,
-  );
-  const innerMass = mercurialMass(moon.radius);
-  const innerReach = massWellReach(
-    innerMass,
-    GRAVITY_TUNING.cutoff,
-    GRAVITY_TUNING.falloff,
-  );
-  const separation =
-    Math.max(moon.radius + outerReach, outerRadius + innerReach) + 1;
-  // When the Sun contains both complete wells, place the pair at their nearest
-  // safe radial spacing. Their fields overlap, while neither body enters the
-  // other planet's well. The ordinary Sun danger/collection margins still hold.
-  const pairInnerOrbit = (star.damageField?.reach ?? NaN) + moon.radius + 1;
-  const outerOrbit = pairInnerOrbit + separation;
-  const contained =
-    Number.isFinite(star.influenceRadius) &&
-    pairInnerOrbit + innerReach <= star.influenceRadius &&
-    outerOrbit + outerReach <= star.influenceRadius &&
-    separation < innerReach + outerReach &&
-    outerOrbit + outerRadius + 1 <= (star.collectionField?.reach ?? NaN);
-  const outer: Planet = {
-    ...moon,
-    id: OUTER_MERCURIAL_ID,
-    pos: new Vec2(centerX, centerY),
-    orbitCenter: new Vec2(centerX, centerY),
-    radius: outerRadius,
-    mass: outerMass,
-    massWell: {
-      mass: outerMass,
-      cutoff: GRAVITY_TUNING.cutoff,
-      falloff: GRAVITY_TUNING.falloff,
-    },
-    orbitRadius: outerOrbit,
-    orbitSpeed: GENERATED_MERCURIAL_TRAVEL_SPEED / outerOrbit,
-    color: PLANET_TYPES.outerMercurial.color,
-    type: "outer-mercurial",
-  };
-  if (contained) {
-    moon.orbitRadius = pairInnerOrbit;
-    moon.orbitSpeed = GENERATED_MERCURIAL_TRAVEL_SPEED / pairInnerOrbit;
-    planets.push(outer);
-  }
   const source = stock.find((p) => p.id === "gas");
   if (!source) throw new Error("No source for Habitable world");
   const habitable: Planet = {
@@ -174,23 +127,28 @@ export function generateSolarSystem(input: unknown): SolarSystem {
   habitable.orbitSpeed = HABITABLE_TRAVEL_SPEED / habitable.orbitRadius;
   applyHabitableGravity(habitable);
   planets.push(habitable);
-  if (!contained) {
-    const well = habitable.massWell;
-    if (!well) throw new Error("Missing Habitable gravity well");
-    const habitableReach = massWellReach(well.mass, well.cutoff, well.falloff);
-    // At conjunction the fields overlap by 10% of the smaller reach.
-    // Separate circular orbits keep both bodies clear throughout the run.
-    outer.orbitRadius =
-      habitable.orbitRadius +
-      habitableReach +
-      outerReach -
-      0.1 * Math.min(habitableReach, outerReach);
-    if (outer.orbitRadius + outer.radius >= CAMERA_ARENA_RADIUS)
-      throw new Error("No room for outer Mercurial inside the warp boundary");
-    outer.orbitSpeed = GENERATED_MERCURIAL_TRAVEL_SPEED / outer.orbitRadius;
-    outer.orbitAngle = habitable.orbitAngle;
-    planets.push(outer);
-  }
+  const outerRadius = outerMercurialRadius(seed);
+  const habitableOuterEdge =
+    habitable.orbitRadius +
+    habitable.radius +
+    (habitable.atmosphere?.depth ?? 0);
+  const outerOrbit =
+    habitableOuterEdge + OUTER_MERCURIAL_SURFACE_GAP + outerRadius;
+  if (outerOrbit + outerRadius >= CAMERA_ARENA_RADIUS)
+    throw new Error("No room for outer Mercurial inside the warp boundary");
+  const outer: Planet = {
+    ...moon,
+    id: OUTER_MERCURIAL_ID,
+    pos: new Vec2(centerX, centerY),
+    orbitCenter: new Vec2(centerX, centerY),
+    radius: outerRadius,
+    orbitRadius: outerOrbit,
+    orbitSpeed: GENERATED_MERCURIAL_TRAVEL_SPEED / outerOrbit,
+    orbitAngle: habitable.orbitAngle + (2 * Math.PI) / 3,
+    color: PLANET_TYPES.outerMercurial.color,
+    type: "outer-mercurial",
+  };
+  planets.push(outer);
   for (const candidate of stock) {
     if (candidate === moon || candidate === source) continue;
     if (

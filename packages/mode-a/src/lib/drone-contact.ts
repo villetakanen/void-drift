@@ -1,3 +1,4 @@
+import { ARENA_RADIUS } from "@void-drift/core";
 import {
   distanceToPolygon,
   getDerelictRadius,
@@ -11,7 +12,7 @@ export function positionAt(body: SalvageBody, t: number) {
     y = body.sweepEndY ?? body.y;
   // A world wrap does not sweep the ship through the whole arena.
   if (
-    Math.hypot(x - body.previousX, y - body.previousY) > 1200 &&
+    Math.hypot(x - body.previousX, y - body.previousY) > ARENA_RADIUS &&
     body.kind === "ship"
   )
     return { x, y };

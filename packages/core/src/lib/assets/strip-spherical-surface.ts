@@ -87,7 +87,7 @@ export class StripSphericalSurface {
   draw(phase: number, diameter = this.canvas.width) {
     // Coarser steps for close views avoid reallocating on small zoom changes.
     const step = diameter <= 128 ? 8 : diameter <= 512 ? 32 : 64;
-    const size = Math.max(8, Math.ceil(diameter / step) * step);
+    const size = Math.min(512, Math.max(8, Math.ceil(diameter / step) * step));
     if (size !== this.canvas.width) this.resize(size);
     // Absolute phase bins make the image independent of which ticks were
     // actually drawn. One bin moves the equator one buffer pixel; coarser

@@ -1,4 +1,4 @@
-import { Vec2 } from "@void-drift/core";
+import { ARENA_RADIUS, Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { createStar } from "./game-loop";
 import type { SalvageBody } from "./salvage";
@@ -113,7 +113,7 @@ describe("survival score", () => {
     if (!pirate) throw new Error("Expected a ranked pirate");
     const baseline = sim.survivalScore;
     pirate.lifecycle = "active";
-    pirate.ship.pos.set(960, 1739);
+    pirate.ship.pos.set(960, 540 + ARENA_RADIUS - 1);
     pirate.ship.vel.set(0, 600);
     sim.step(idle);
     sim.step(idle);

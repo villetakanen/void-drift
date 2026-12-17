@@ -1,6 +1,6 @@
 import { Vec2 } from "./Physics";
 /** Arena radius the whole-system level fits, in world units. */
-export const CAMERA_ARENA_RADIUS = 1200;
+export const CAMERA_ARENA_RADIUS = 4500;
 /** Smallest fitting box side in logical units; an empty active area uses it. */
 export const CAMERA_MIN_FIT = 1;
 /** Scale of the closest zoom level. */
@@ -199,7 +199,7 @@ export class Camera {
       width / (Math.abs(shipX - starX) + padding * 2),
       height / (Math.abs(shipY - starY) + padding * 2),
     );
-    // The widest view contains the full 1200-unit-radius arena. Levels are
+    // The widest view contains the full 4500-unit-radius arena. Levels are
     // evenly spaced by scale ratio, from the whole system to close flight.
     const minimum =
       Math.min(width, height) / (CAMERA_ARENA_RADIUS * 2 + padding * 2);

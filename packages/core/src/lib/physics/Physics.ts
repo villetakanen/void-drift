@@ -437,9 +437,9 @@ export function bounceOffSurface(
 }
 
 /** The system radius: past it, the ship wraps and salvage bodies leave or wrap. */
-export const ARENA_RADIUS = 1200;
+export const ARENA_RADIUS = 4500;
 /** Wrapped objects land slightly inside the circle so they do not wrap again. */
-export const ARENA_WRAP_RADIUS = 1190;
+export const ARENA_WRAP_RADIUS = 4490;
 
 /**
  * Antipodal wrap for the circular arena: the point on the opposite side of the

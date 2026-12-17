@@ -28,7 +28,8 @@ import {
 } from "../lib/game-field";
 import GameField from "./GameField.svelte";
 
-export const GAME_FIELD_BACKDROP_OUTER_ORBIT = 885;
+const BACKDROP_CAMERA_ZOOM = 0.4;
+export const GAME_FIELD_BACKDROP_OUTER_ORBIT = 885 / BACKDROP_CAMERA_ZOOM;
 
 let {
   canvases = $bindable({}),
@@ -93,8 +94,9 @@ onMount(() => {
     const camera = new Camera();
     camera.viewportWidth = 1920;
     camera.viewportHeight = 1080;
-    camera.pos.x = 480;
-    camera.pos.y = 270;
+    camera.zoom = BACKDROP_CAMERA_ZOOM;
+    camera.pos.x = 960 - 480 / BACKDROP_CAMERA_ZOOM;
+    camera.pos.y = 540 - 270 / BACKDROP_CAMERA_ZOOM;
     const fxState = new FlightFx();
     let frameId = 0;
     let last = performance.now();

@@ -1,4 +1,4 @@
-import { Vec2 } from "@void-drift/core";
+import { ARENA_RADIUS, Vec2 } from "@void-drift/core";
 import { describe, expect, it, vi } from "vitest";
 import * as gauntlet from "./gauntlet";
 import { planPirate } from "./gauntlet";
@@ -121,7 +121,7 @@ describe("Gauntlet flight and combat", () => {
     });
     sim.star.pos.set(10000, 10000);
     sim.planets.splice(0);
-    sim.ship.pos.set(2140, 540);
+    sim.ship.pos.set(960 + ARENA_RADIUS - 20, 540);
     sim.ship.vel.set(0, 0);
     sim.ship.rotation = -Math.PI / 2;
     sim.start();
@@ -129,7 +129,7 @@ describe("Gauntlet flight and combat", () => {
     sim.step(still);
     const pirate = sim.opponents[1];
     if (pirate.kind !== "scout") throw new Error("Expected Scout");
-    pirate.ship.pos.set(2140, 420);
+    pirate.ship.pos.set(960 + ARENA_RADIUS - 20, 420);
     pirate.ship.vel.set(0, 0);
     pirate.ship.rotation = Math.PI / 2;
     pirate.lifecycle = "arriving";
@@ -429,7 +429,7 @@ describe("Gauntlet flight and combat", () => {
     sim.ticks = 599;
     sim.step(still);
     const actor = sim.opponents[1];
-    actor.ship.pos.set(960 + 1180, 540);
+    actor.ship.pos.set(960 + ARENA_RADIUS - 20, 540);
     actor.ship.vel.set(475, 365);
     actor.ship.rotation = Math.atan2(365, 475) + Math.PI / 2;
     const plan = planPirate(actor, sim.ship, sim.star, [], sim.settings.ion);

@@ -1,4 +1,4 @@
-import { Vec2 } from "@void-drift/core";
+import { ARENA_RADIUS, Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { createStar } from "./game-loop";
 import { pirateLoadout } from "./gauntlet";
@@ -137,7 +137,7 @@ describe("ranked pirate encounters", () => {
     sim.step(idle);
     expect(sim.opponent).toBeNull();
     while (!sim.opponent && sim.ticks < destroyed + Math.round(60 / STEP)) {
-      sim.ship.pos.set(500, 540);
+      sim.ship.pos.set(-290, 540);
       sim.ship.vel.set(0, 0);
       sim.state.resources.power = 100;
       sim.step(idle);
@@ -157,7 +157,7 @@ describe("ranked pirate encounters", () => {
     const pirate = sim.opponent;
     if (!pirate) throw new Error("Expected first ranked Scout");
     pirate.lifecycle = "active";
-    pirate.ship.pos.set(960, 1739);
+    pirate.ship.pos.set(960, 540 + ARENA_RADIUS - 1);
     pirate.ship.vel.set(0, 600);
     sim.step(idle);
     expect(pirate.ship.pos.y).toBeLessThan(540);
@@ -212,7 +212,7 @@ describe("ranked pirate encounters", () => {
     sim.salvage.weapons.length = 0;
     sim.start();
     const tick = () => {
-      sim.ship.pos.set(500, 540);
+      sim.ship.pos.set(-290, 540);
       sim.ship.vel.set(0, 0);
       sim.state.resources.power = 100;
       sim.step(idle);
@@ -243,12 +243,12 @@ describe("ranked pirate encounters", () => {
     };
     sim.droneFlight.waves.push(wave);
     carrier.resources.power = 0;
-    carrier.ship.pos.set(2159, 540);
+    carrier.ship.pos.set(960 + ARENA_RADIUS - 1, 540);
     carrier.ship.vel.set(100, 0);
     expect(sim.opponents).toEqual([carrier]);
     tick();
     expect(carrier.lifecycle).toBe("departed");
-    expect(carrier.ship.pos.x).toBeGreaterThan(2160);
+    expect(carrier.ship.pos.x).toBeGreaterThan(960 + ARENA_RADIUS);
     expect(sim.droneFlight.drones).not.toContain(drone);
     expect(sim.droneFlight.waves).toContain(wave);
     expect(sim.opponents).toHaveLength(0);

@@ -78,7 +78,8 @@ describe("flight contract", () => {
   );
   it("dies from depletion and freezes time", () => {
     const s = new Simulation();
-    s.ship.pos.set(2000, 540);
+    s.planets.length = 0;
+    s.ship.pos.set(4200, 540);
     s.start();
     s.replay([{ ...idle, ticks: 10000 }]);
     expect(s.state.status).toBe("GAME_OVER");
@@ -113,9 +114,9 @@ describe("flight contract", () => {
 describe("integrated gravity flight", () => {
   it("coasts without drag or a speed cap", () => {
     const s = new Simulation(stockSettings("scout"));
-    applyYellowFamilyProfile(s.star, 70, GRAVITY_TUNING);
+    applyYellowFamilyProfile(s.star, 245, GRAVITY_TUNING);
     s.planets.length = 0;
-    s.ship.pos.set(1500, 540);
+    s.ship.pos.set(3000, 540);
     s.ship.vel.set(1500, 0);
     s.start();
     s.step(idle);

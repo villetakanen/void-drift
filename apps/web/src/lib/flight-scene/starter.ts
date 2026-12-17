@@ -11,10 +11,10 @@ loadout.hull[0] = "light-ion-cannon";
 
 export const STARTER_FLIGHT_SCENE = {
   loadout,
-  start: { x: 460, y: 540, rotation: -Math.PI / 2 },
+  start: { x: -2240, y: 540, rotation: -Math.PI / 2 },
   targets: [
-    { x: 460, y: 340 },
-    { x: 520, y: 120 },
+    { x: -2240, y: 340 },
+    { x: -2180, y: 120 },
   ],
   held: { distance: 140, shardLife: 2 },
   opening: { burn: "course", view: "2x", tick: 180 },

@@ -3,23 +3,23 @@
   "practice": {
     "phaseSeed": 2026,
     "star": {
-      "radius": 70
+      "radius": 245
     },
     "mercury": {
-      "radius": 27,
-      "orbitRadius": 258,
+      "radius": 59.4,
+      "orbitRadius": 758.75,
       "travelSpeed": 4
     },
     "venus": {
-      "radius": 40.32752613240418,
-      "orbitRadius": 482.13471502590676,
+      "radius": 88.7205574912892,
+      "orbitRadius": 1306.1,
       "travelSpeed": 2.9535864978902953,
       "spinSeconds": 60,
       "color": "#f6c371"
     },
     "cradle": {
-      "radius": 41.49959016393443,
-      "orbitRadius": 666.6113989637305,
+      "radius": 91.29909836065575,
+      "orbitRadius": 1756.7,
       "travelSpeed": 2.5130801687763715,
       "cloudSpinSeconds": 46.95,
       "spinSeconds": 93.9,
@@ -39,10 +39,10 @@
     "planetMass": {
       "rock": 2250,
       "gas": 3500,
-      "venus": 2844.850580940663
+      "venus": 3868.996790079302
     },
     "practicePlanetMass": {
-      "cradle": 3186.6710241427595
+      "cradle": 4333.872592834153
     },
     "habitable": {
       "referenceRadius": 41.49959016393443,
@@ -52,11 +52,11 @@
   },
   "atmosphere": {
     "cradle": {
-      "depth": 10,
+      "depth": 22,
       "drag": 0.8
     },
     "habitable": {
-      "depth": 10,
+      "depth": 22,
       "drag": 0.8
     }
   }
