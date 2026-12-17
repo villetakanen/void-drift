@@ -162,7 +162,7 @@ interface PendingPlasmaVent {
   intensity: number;
 }
 /** A body's linear start pose and velocity for one combat substep. */
-function plasmaBodyMotion(body: SalvageBody, dt: number) {
+function plasmaBodyMotion(body: SalvageBody, dt: number, arenaRadius: number) {
   let x = body.previousX,
     y = body.previousY,
     vx = body.vx,
@@ -175,7 +175,7 @@ function plasmaBodyMotion(body: SalvageBody, dt: number) {
   ) {
     const dx = body.sweepEndX - x,
       dy = body.sweepEndY - y;
-    if (Math.hypot(dx, dy) > 1200) {
+    if (Math.hypot(dx, dy) > arenaRadius) {
       x = body.sweepEndX - vx * dt;
       y = body.sweepEndY - vy * dt;
     } else {
@@ -190,8 +190,9 @@ function plasmaBodyPose(
   dt: number,
   offset: number,
   integrated: boolean,
+  arenaRadius: number,
 ) {
-  const motion = plasmaBodyMotion(body, dt);
+  const motion = plasmaBodyMotion(body, dt, arenaRadius);
   return {
     ...motion,
     x: motion.x + motion.vx * offset,
@@ -214,11 +215,12 @@ function mountedPoseAt(
   previous: { x: number; y: number; rotation: number } | undefined,
   dt: number,
   elapsed: number,
+  arenaRadius: number,
 ) {
   if (!previous) return ship;
   const fraction = dt > 0 ? elapsed / dt : 1;
   const wrapped =
-    Math.hypot(ship.pos.x - previous.x, ship.pos.y - previous.y) > 1200;
+    Math.hypot(ship.pos.x - previous.x, ship.pos.y - previous.y) > arenaRadius;
   const x = wrapped ? ship.pos.x - ship.vel.x * dt : previous.x;
   const y = wrapped ? ship.pos.y - ship.vel.y * dt : previous.y;
   return {
@@ -231,10 +233,10 @@ function mountedPoseAt(
       angleDifference(ship.rotation, previous.rotation) * fraction,
   };
 }
-function outside(x: number, y: number) {
+function outside(x: number, y: number, encounter: EncounterConfig) {
   return (
-    Math.hypot(x - ENCOUNTER.centerX, y - ENCOUNTER.centerY) >
-    ENCOUNTER.radius + 1e-7
+    Math.hypot(x - encounter.centerX, y - encounter.centerY) >
+    encounter.radius + 1e-7
   );
 }
 
@@ -961,7 +963,13 @@ export class SalvageSystem {
             this.energySpent += PLASMA_RIFLE.releasePower;
             this.plasmaReleases++;
             const elapsed = dt - left;
-            const releaseShip = mountedPoseAt(ship, previousShip, dt, elapsed);
+            const releaseShip = mountedPoseAt(
+              ship,
+              previousShip,
+              dt,
+              elapsed,
+              this.encounter.radius,
+            );
             const pose = weaponPose(releaseShip, weapon.mount);
             const head = PlasmaStreamSchema.parse({
               mountKey: weapon.mount.key,
@@ -991,16 +999,29 @@ export class SalvageSystem {
         const elapsed = Math.min(left, state.remaining);
         if (phase === "venting" && elapsed > 0) {
           const midpoint = dt - left + elapsed / 2;
-          const sample = mountedPoseAt(ship, previousShip, dt, midpoint);
+          const sample = mountedPoseAt(
+            ship,
+            previousShip,
+            dt,
+            midpoint,
+            this.encounter.radius,
+          );
           vents.push({
             mount: weapon.mount,
             sample,
-            startSample: mountedPoseAt(ship, previousShip, dt, dt - left),
+            startSample: mountedPoseAt(
+              ship,
+              previousShip,
+              dt,
+              dt - left,
+              this.encounter.radius,
+            ),
             endSample: mountedPoseAt(
               ship,
               previousShip,
               dt,
               dt - left + elapsed,
+              this.encounter.radius,
             ),
             start: midpoint - elapsed / 2,
             duration: elapsed,
@@ -1385,7 +1406,7 @@ export class SalvageSystem {
         }
         if (
           t < earliest &&
-          !outside(pose.muzzleX + vx * t, pose.muzzleY + vy * t)
+          !outside(pose.muzzleX + vx * t, pose.muzzleY + vy * t, this.encounter)
         ) {
           earliest = t;
           target = body;
@@ -1520,7 +1541,13 @@ export class SalvageSystem {
       bodies,
       shooterId,
       (body, offset, registerNewborn) => {
-        const pose = plasmaBodyPose(body, dt, offset, integrated);
+        const pose = plasmaBodyPose(
+          body,
+          dt,
+          offset,
+          integrated,
+          this.encounter.radius,
+        );
         const end = { x: body.x, y: body.y, rotation: body.rotation };
         Object.assign(body, { x: pose.x, y: pose.y, rotation: pose.rotation });
         const oldCount = this.bodies.length;
@@ -1543,7 +1570,8 @@ export class SalvageSystem {
         }
         if (body.hull > 0) Object.assign(body, end);
       },
-      (body, offset) => plasmaBodyPose(body, dt, offset, integrated),
+      (body, offset) =>
+        plasmaBodyPose(body, dt, offset, integrated, this.encounter.radius),
       (body) => ({ birth: births.get(body) ?? 0, end: terminal?.(body) ?? dt }),
     );
   }
@@ -1610,7 +1638,13 @@ export class SalvageSystem {
         const begin = Math.max(offset, birthOffsets.get(body) ?? 0);
         const delay = begin - offset;
         if (delay > horizon) continue;
-        const pose = plasmaBodyPose(body, dt, begin, integrated);
+        const pose = plasmaBodyPose(
+          body,
+          dt,
+          begin,
+          integrated,
+          this.encounter.radius,
+        );
         const headX = head.x + head.vx * delay,
           headY = head.y + head.vy * delay;
         const remaining = horizon - delay;
@@ -1766,6 +1800,7 @@ export class SalvageSystem {
             dt,
             burstOffset,
             integrated,
+            this.encounter.radius,
           );
           const centre = Math.hypot(x - head.x, y - head.y);
           let distance: number;
@@ -1973,7 +2008,7 @@ export class SalvageSystem {
         if (hitTarget)
           this.damage(hitTarget, WEAPONS.rail.damage, this.time - dt + first);
         if (first !== Infinity) this.emit("collision", shot.x, shot.y);
-        return first === Infinity && !outside(shot.x, shot.y);
+        return first === Infinity && !outside(shot.x, shot.y, this.encounter);
       });
       for (const weapon of this.weapons) {
         if (!weapon.recoil) continue;
@@ -2018,9 +2053,9 @@ export class SalvageSystem {
       existingBodies,
       hazards,
       endTime,
-      ENCOUNTER.centerX,
-      ENCOUNTER.centerY,
-      ENCOUNTER.radius,
+      this.encounter.centerX,
+      this.encounter.centerY,
+      this.encounter.radius,
     );
     return existingBodies;
   }
@@ -2099,8 +2134,9 @@ export class SalvageSystem {
       dt,
       star,
       planets,
-      ENCOUNTER.centerX,
-      ENCOUNTER.centerY,
+      this.encounter.centerX,
+      this.encounter.centerY,
+      this.encounter.radius,
     );
     const { terminal, shipTime } = derelictTimes(
       this.physical,
@@ -2109,9 +2145,9 @@ export class SalvageSystem {
       ship,
       startX,
       startY,
-      ENCOUNTER.centerX,
-      ENCOUNTER.centerY,
-      ENCOUNTER.radius,
+      this.encounter.centerX,
+      this.encounter.centerY,
+      this.encounter.radius,
     );
 
     const births = new Map<SalvageBody, number>();
@@ -2210,7 +2246,7 @@ export class SalvageSystem {
         if (hit.hull > 0) Object.assign(hit, end);
       }
       if (first !== Infinity) this.emit("collision", shot.x, shot.y);
-      return first === Infinity && !outside(shot.x, shot.y);
+      return first === Infinity && !outside(shot.x, shot.y, this.encounter);
     });
     resolveDerelictContacts(
       this.physical,

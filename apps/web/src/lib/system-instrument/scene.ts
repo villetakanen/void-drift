@@ -1,5 +1,4 @@
 import {
-  CAMERA_ARENA_RADIUS,
   Camera,
   createRockMaterial,
   massWellReach,
@@ -126,9 +125,11 @@ export class SystemInstrumentScene {
     if (this.disposed) return;
     const star = this.sim.star;
     const reach = (well: typeof star.massWell) =>
-      well ? massWellReach(well.mass, well.cutoff, well.falloff) : 0;
+      well
+        ? massWellReach(well.mass, well.cutoff, well.falloff, well.radiusDelta)
+        : 0;
     const extent = Math.max(
-      CAMERA_ARENA_RADIUS,
+      this.sim.arenaRadius,
       star.radius,
       star.collectionField?.reach ?? 0,
       star.damageField?.reach ?? 0,

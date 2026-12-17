@@ -3,22 +3,22 @@
   "practice": {
     "phaseSeed": 2026,
     "star": {
-      "radius": 70
+      "radius": 166.301775147929
     },
     "mercury": {
-      "radius": 27,
+      "radius": 40.5,
       "orbitRadius": 258,
       "travelSpeed": 4
     },
     "venus": {
-      "radius": 40.32752613240418,
+      "radius": 60.49128919860627,
       "orbitRadius": 482.13471502590676,
       "travelSpeed": 2.9535864978902953,
       "spinSeconds": 60,
       "color": "#f6c371"
     },
     "cradle": {
-      "radius": 41.49959016393443,
+      "radius": 62.24938524590164,
       "orbitRadius": 666.6113989637305,
       "travelSpeed": 2.5130801687763715,
       "cloudSpinSeconds": 46.95,

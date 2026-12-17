@@ -1,4 +1,9 @@
-import { ARENA_RADIUS, FxPass, fxRetention, Vec2 } from "@void-drift/core";
+import {
+  CURRENT_ARENA_RADIUS,
+  FxPass,
+  fxRetention,
+  Vec2,
+} from "@void-drift/core";
 import { describe, expect, it, vi } from "vitest";
 import { weaponPose } from "./build-renderer";
 import { createStar } from "./game-loop";
@@ -269,26 +274,28 @@ describe("paired plasma vents", () => {
     f.ticks(21);
     expect(f.rifle.plasma?.charge).toBeCloseTo(0.5);
     f.system.bodies.length = 0;
-    f.sim.ship.pos.set(960 + ARENA_RADIUS - 1.2, 540);
+    f.sim.ship.pos.set(960 + CURRENT_ARENA_RADIUS - 1.2, 540);
     f.sim.ship.vel.set(50, 0);
     f.ticks(1);
-    expect(f.sim.ship.pos.x).toBeGreaterThan(960 + ARENA_RADIUS - 2);
+    expect(f.sim.ship.pos.x).toBeGreaterThan(960 + CURRENT_ARENA_RADIUS - 2);
     const initial = f.system.plasmaVentEvents.map((event) =>
       structuredClone(event),
     );
     expect(initial).toHaveLength(4);
     f.ticks(1);
-    expect(f.sim.ship.pos.x).toBeLessThan(960 - ARENA_RADIUS + 20);
+    expect(f.sim.ship.pos.x).toBeLessThan(960 - CURRENT_ARENA_RADIUS + 20);
     expect(f.system.plasmaVentEvents.slice(0, initial.length)).toEqual(initial);
     const samples = f.system.plasmaVentEvents.slice(initial.length);
     expect(samples).toHaveLength(4);
     const positions = samples.flatMap(({ outlets }) =>
       outlets.map(({ x }) => x),
     );
-    expect(positions.some((x) => x < 960 - ARENA_RADIUS + 32)).toBe(true);
-    expect(positions.every((x) => Math.abs(x - 960) > ARENA_RADIUS - 32)).toBe(
+    expect(positions.some((x) => x < 960 - CURRENT_ARENA_RADIUS + 32)).toBe(
       true,
     );
+    expect(
+      positions.every((x) => Math.abs(x - 960) > CURRENT_ARENA_RADIUS - 32),
+    ).toBe(true);
   });
 
   it("deals equal vent entry damage for every trigger without repeating hits during continuous contact", () => {

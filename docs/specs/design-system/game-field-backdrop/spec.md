@@ -28,7 +28,7 @@ backdrop; the component does not take its system from an active game.
   page lists the component sources and demonstrates the same composition used
   by all four consumers.
 - Each time it mounts, it gets a newly seeded, separate generated system from the same
-  [seeded solar-system generator](../../game/world/systems/spec.md) used by
+  [seeded solar-system generator](../../core/world/systems/spec.md) used by
   Survival, Derelicts and Gauntlet. The generator determines the Sun, planet
   roster, body identities and sizes, appearance, and generated orbit data. The
   decorative instance remains separate from every active game's state and

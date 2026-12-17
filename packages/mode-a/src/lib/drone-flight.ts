@@ -1,5 +1,6 @@
 import {
   antipodalWrap,
+  CURRENT_ARENA_RADIUS,
   type GameObject,
   type Planet,
   planetPull,
@@ -73,9 +74,15 @@ type DroneEvent = {
   originY: number;
 };
 
-function circleHit(drone: Drone, body: SalvageBody, reach: number, from = 0) {
-  const a = positionAt(body, from),
-    b = positionAt(body, 1);
+function circleHit(
+  drone: Drone,
+  body: SalvageBody,
+  reach: number,
+  from: number,
+  arenaRadius: number,
+) {
+  const a = positionAt(body, from, arenaRadius),
+    b = positionAt(body, 1, arenaRadius);
   const dx = drone.x - drone.previousX,
     dy = drone.y - drone.previousY;
   const f = contactTime(
@@ -90,6 +97,8 @@ function circleHit(drone: Drone, body: SalvageBody, reach: number, from = 0) {
 }
 
 export class DroneFlight {
+  constructor(readonly arenaRadius = CURRENT_ARENA_RADIUS) {}
+
   readonly drones: Drone[] = [];
   readonly waves: Wave[] = [];
   readonly events: DroneEvent[] = [];
@@ -189,7 +198,13 @@ export class DroneFlight {
       if (powered > 1e-12)
         this.advancePowered(drone, roster, carrier, powered, dt, star, planets);
       const landing = drone.released
-        ? antipodalWrap(drone.x, drone.y, ENCOUNTER.centerX, ENCOUNTER.centerY)
+        ? antipodalWrap(
+            drone.x,
+            drone.y,
+            ENCOUNTER.centerX,
+            ENCOUNTER.centerY,
+            this.arenaRadius,
+          )
         : null;
       if (landing) {
         drone.x = drone.previousX = landing.x;
@@ -245,7 +260,9 @@ export class DroneFlight {
       drone.rotation = drone.rail.angle + rotationDelta * fraction;
       const travelled = Math.min(length, 70 * (start + dt * fraction));
       // Interpolate the translating carrier and rotate the local seat offset at clearance.
-      const previous = carrier ? positionAt(carrier, 0) : drone.carrier.pos;
+      const previous = carrier
+        ? positionAt(carrier, 0, this.arenaRadius)
+        : drone.carrier.pos;
       const current = drone.carrier.pos;
       const delta = rotationDelta * fraction;
       const startX = carrier?.previousX ?? previous.x;
@@ -375,10 +392,11 @@ export class DroneFlight {
       target,
       target.radius + FUSE_CLEARANCE,
       Math.max(from, drone.armedFrom),
+      this.arenaRadius,
     );
     if (!carrier || !Number.isFinite(hit)) return hit;
     const clearOfCarrier = (t: number) => {
-      const position = positionAt(carrier, t);
+      const position = positionAt(carrier, t, this.arenaRadius);
       const x = drone.previousX + (drone.x - drone.previousX) * t;
       const y = drone.previousY + (drone.y - drone.previousY) * t;
       return (
@@ -396,7 +414,13 @@ export class DroneFlight {
       if (clearOfCarrier(middle)) outside = middle;
       else inside = middle;
     }
-    return circleHit(drone, target, target.radius + FUSE_CLEARANCE, outside);
+    return circleHit(
+      drone,
+      target,
+      target.radius + FUSE_CLEARANCE,
+      outside,
+      this.arenaRadius,
+    );
   }
   private nextDroneContact(
     drone: Drone,
@@ -413,7 +437,7 @@ export class DroneFlight {
     );
     const recover =
       carrier && !target && drone.destination === carrier.id
-        ? circleHit(drone, carrier, carrier.radius + 3, from)
+        ? circleHit(drone, carrier, carrier.radius + 3, from, this.arenaRadius)
         : Infinity;
     let detonate = Infinity;
     if (drone.armed) {
@@ -483,7 +507,7 @@ export class DroneFlight {
             continue;
           const birth =
             ageAt(from) < 1e-10 &&
-            sweptFront(body, wave, from, from, 14, 14, true);
+            sweptFront(body, wave, from, from, 14, 14, true, this.arenaRadius);
           const hit =
             birth ||
             sweptFront(
@@ -493,6 +517,8 @@ export class DroneFlight {
               to,
               droneWaveRadius(ageAt(from)),
               droneWaveRadius(ageAt(to)),
+              false,
+              this.arenaRadius,
             );
           if (hit && (!next || hit.t < next.t))
             next = { kind: "contact", wave, body, ...hit };
@@ -555,6 +581,7 @@ export class DroneFlight {
             RADIATION_RADIUS,
             RADIATION_RADIUS,
             true,
+            this.arenaRadius,
           )
         )
           damage(body, DRONE_RADIATION_DAMAGE, wave.carrierId);

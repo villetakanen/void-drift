@@ -37,6 +37,7 @@ export * from "./lib/point-defence-art";
 export * from "./lib/potential-well-art";
 export * from "./lib/practice-cradle";
 export * from "./lib/practice-venus";
+export * from "./lib/ranked-run";
 export * from "./lib/salvage";
 export * from "./lib/salvage-renderer";
 export * from "./lib/schemas/build-link";

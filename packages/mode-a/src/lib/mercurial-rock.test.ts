@@ -7,7 +7,7 @@ import { GRAVITY_TUNING } from "./tuning";
 
 describe("core-led mercurial gravity", () => {
   it("rejects radii outside the family and any separate moon mass", () => {
-    for (const radius of [15.9, 36.1, NaN, Infinity])
+    for (const radius of [23.9, 54.1, NaN, Infinity])
       expect(() => mercurialMass(radius)).toThrow();
     for (const field of ["planetMass", "practicePlanetMass"] as const) {
       expect(
@@ -19,7 +19,7 @@ describe("core-led mercurial gravity", () => {
     }
   });
 
-  it("gives every generated mode Practice Mercury's planet pull at 27u", () => {
+  it("gives every generated mode Practice Mercury's planet pull at its reference radius", () => {
     const mercury = new Simulation({
       ...stockSettings(),
       mode: "practice",
@@ -31,7 +31,7 @@ describe("core-led mercurial gravity", () => {
         mode,
       }).planets.find((p) => p.id === "moon");
       if (!planet) throw new Error("Mercurial missing");
-      planet.radius = 27;
+      planet.radius = mercury.radius;
       applyMercurialGravity(planet);
       expect(planet.mass).toBe(mercury.mass);
       expect(planet.massWell).toEqual(mercury.massWell);

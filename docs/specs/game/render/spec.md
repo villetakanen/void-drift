@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-23T13:11:45+02:00"
+  at: "2026-12-17T12:06:57Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-23"
+    at: "2026-12-17T12:24:54Z"
 ---
 
 # Render
@@ -23,7 +23,7 @@ Sharing this model lets the Lab reproduce the look and cost of play.
 
 [Flight frame](../../../../packages/mode-a/src/lib/flight-frame.ts) declares the
 canvas layers (`FLIGHT_LAYERS`) and ordered passes (`FLIGHT_PASSES`). Each pass
-names its layer and draws either in world units under the [camera](../camera/spec.md)
+names its layer and draws either in world units under the [Core camera](../../core/camera/spec.md)
 transform or in logical stage pixels without it. The [game screen](../game-screen/spec.md)
 fits the stage to browser CSS pixels. Backing resolution is a layer setting,
 independent of pass coordinates.
@@ -32,6 +32,11 @@ FlightDeck draws through the [shared game field](game-field/spec.md), which
 selects the background policy before dispatching passes. With a prepared sky,
 World clears to transparency and the stock void and starfield passes are skipped.
 The Lab can select, time or substitute passes without changing production defaults.
+
+The arena boundary pass draws the [selected world's](../world/spec.md) warp
+circle at its system center and radius, using the same geometry as simulation.
+World-body and field passes read prepared body radii and field edges rather than
+applying another scale.
 
 The flight stage isolates the composition from the page behind it. [Arcade effects](effects/spec.md) use FX and LFX:
 

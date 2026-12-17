@@ -134,6 +134,8 @@ interface Front {
 }
 
 export class FissionFlight {
+  constructor(private readonly arenaRadius?: number) {}
+
   private fronts: Front[] = [];
   private readonly tickContacts: FissionContact[] = [];
   get contacts(): readonly FissionContact[] {
@@ -184,7 +186,7 @@ export class FissionFlight {
         )
           continue;
         // The shared contact pose uses the destination at both ends of a ship wrap.
-        const startPose = positionAt(body, 0);
+        const startPose = positionAt(body, 0, this.arenaRadius);
         const dx = (body.sweepEndX ?? body.x) - startPose.x;
         const dy = (body.sweepEndY ?? body.y) - startPose.y;
         const x = startPose.x - ignition.x + dx * phase;

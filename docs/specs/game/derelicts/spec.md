@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T05:12:11Z"
+  at: "2026-12-17T12:06:57Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T05:19:20Z"
+    at: "2026-12-17T12:24:54Z"
 ---
 
 # Derelicts
@@ -33,15 +33,10 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
 - **Arrivals.** `ENCOUNTER` in `packages/mode-a/src/lib/schemas/salvage.ts`
   holds this mode's arrival tuning, validated by its schema and separate from
   Survival's. It is runtime configuration.
-- **Star.** `packages/mode-a/src/lib/yellow-star-family.ts` selects a yellow-family
-  size from the run seed and derives the star's gravity, collection and damage
-  fields. Core consumes those independent fields for flight physics and the
-  shared star renderer supplies its appearance.
-- **System.** Derelicts uses `packages/mode-a/src/lib/solar-system.ts` to
-  generate its system. [Seeded Solar System](../world/systems/spec.md#generator-identity)
+- **System.** Derelicts uses the current world profile under [Mode A world
+  selection](../world/spec.md). Core's [Seeded Solar System](../../core/world/systems/spec.md)
   defines generator identity and when generated systems match.
-- **Screen.** `apps/web/src/components/FlightDeck.svelte` provides flight,
-  pause, game over and the return.
+- **Screen.** Mode A's `FlightDeck` provides flight, pause, game over and the return.
 - **Neighbours.**
   - The [derelict contract](../../core/derelict/spec.md) owns what a derelict,
     a piece and an energy cell are.
@@ -56,14 +51,11 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
 
 - **Entry.** Derelicts starts from the Hangar and flies the active ship in its
   fitting. Every launch gets a fresh seed and a generated system. The ship
-  enters at a seed-selected point on the system edge, moving inward, with the
-  shared [Survival arrival countdown](../survival/spec.md#constraints) before GO.
-  The seed selects one yellow-family star size from 36–140 u for the whole run;
-  its colour, gravity reach, collection reach and danger reach follow that size.
-  The World HUD labels the star `G4`–`G14`, with the 70 u reference star labeled
-  `G7`. The seed also selects the mercurial radius and sets the retained
-  planets' starting orbital phase under the
-  [Seeded Solar System contract](../world/systems/spec.md).
+  enters on an inward course from a seed-selected bearing under [Mode A ship
+  arrival](../spec.md#scenarios), with the shared [Survival arrival countdown](../survival/spec.md#constraints)
+  before GO. Core's [system generator](../../core/world/systems/spec.md) uses
+  the seed to select the star and Mercurial sizes and the retained planets'
+  starting orbital phase.
 - **Nothing shoots back.** Nothing in the mode attacks the player. The ship is
   lost only through its own contact with something, or by running out of
   energy.
@@ -111,8 +103,8 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
   generator rules and configuration and validated generation inputs match.
   With those conditions held fixed, different seeds can select different sizes.
   The star remains constant for the run.
-- M9: Derelicts uses the [yellow-family star profile](../world/star/spec.md),
-  including its appearance and size-linked gravity, collection and danger fields.
+- M9: Derelicts uses the [yellow-family star profile](../../core/world/star/spec.md),
+  including its appearance, HUD identity and gravity, collection and danger fields.
 
 ### Regression guardrails
 

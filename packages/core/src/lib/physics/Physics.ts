@@ -99,6 +99,7 @@ export const MassWellSchema = z.object({
   mass: z.number().finite().positive(),
   cutoff: z.number().finite().positive(),
   falloff: z.enum(["inverse-square", "inverse"]),
+  radiusDelta: z.number().finite().optional(),
 });
 export type MassWell = z.infer<typeof MassWellSchema>;
 
@@ -195,6 +196,7 @@ export function getPlanetInfluenceRadius(
       planet.massWell.mass,
       planet.massWell.cutoff,
       planet.massWell.falloff,
+      planet.massWell.radiusDelta,
     );
   if (planet.well) return planet.well.reach;
   const massInfluence = Math.sqrt(planet.mass) * rule.massScale;
@@ -253,10 +255,13 @@ export function massWellReach(
   mass: number,
   cutoff: number,
   falloff: MassWellFalloff = "inverse-square",
+  radiusDelta = 0,
 ): number {
-  return falloff === "inverse"
-    ? (MASS_WELL_G_2D * mass) / cutoff
-    : Math.sqrt((MASS_WELL_G * mass) / cutoff);
+  const reach =
+    falloff === "inverse"
+      ? (MASS_WELL_G_2D * mass) / cutoff
+      : Math.sqrt((MASS_WELL_G * mass) / cutoff);
+  return reach + radiusDelta;
 }
 
 /**
@@ -270,10 +275,16 @@ export function massWellAcceleration(
   mass: number,
   cutoff: number,
   falloff: MassWellFalloff = "inverse-square",
+  radiusDelta = 0,
 ): number {
-  if (distance <= 0 || distance >= massWellReach(mass, cutoff, falloff))
+  const effectiveDistance = distance - radiusDelta;
+  if (
+    distance <= 0 ||
+    effectiveDistance <= 0 ||
+    distance >= massWellReach(mass, cutoff, falloff, radiusDelta)
+  )
     return 0;
-  return massWellPull(distance, mass, falloff);
+  return massWellPull(effectiveDistance, mass, falloff);
 }
 
 /** Study comparison: both curves have acceleration strength / 2 at reach / 2. */
@@ -359,13 +370,22 @@ export function starPull(
 ): Vec2 {
   const distVec = star.pos.clone().sub(new Vec2(at.x, at.y));
   const dist = distVec.mag();
-  if (!(dist < star.influenceRadius && dist > star.radius))
-    return new Vec2(0, 0);
-  distVec.normalize();
   const well = star.massWell;
+  const reach =
+    well?.radiusDelta !== undefined
+      ? massWellReach(well.mass, well.cutoff, well.falloff, well.radiusDelta)
+      : star.influenceRadius;
+  if (!(dist < reach && dist > star.radius)) return new Vec2(0, 0);
+  distVec.normalize();
   return distVec.mult(
     well
-      ? massWellAcceleration(dist, well.mass, well.cutoff, well.falloff)
+      ? massWellAcceleration(
+          dist,
+          well.mass,
+          well.cutoff,
+          well.falloff,
+          well.radiusDelta,
+        )
       : wellAcceleration(dist, star.influenceRadius, star.mass, curve),
   );
 }
@@ -389,7 +409,13 @@ export function planetPull(
     return { x: 0, y: 0 };
   const mass = planet.massWell;
   const strength = mass
-    ? massWellAcceleration(dist, mass.mass, mass.cutoff, mass.falloff)
+    ? massWellAcceleration(
+        dist,
+        mass.mass,
+        mass.cutoff,
+        mass.falloff,
+        mass.radiusDelta,
+      )
     : planet.well
       ? wellAcceleration(
           dist,
@@ -438,6 +464,8 @@ export function bounceOffSurface(
 
 /** The system radius: past it, the ship wraps and salvage bodies leave or wrap. */
 export const ARENA_RADIUS = 1200;
+/** Radius under current world rules; ranked seasonal runs retain ARENA_RADIUS. */
+export const CURRENT_ARENA_RADIUS = 1600;
 /** Wrapped objects land slightly inside the circle so they do not wrap again. */
 export const ARENA_WRAP_RADIUS = 1190;
 
@@ -451,14 +479,16 @@ export function antipodalWrap(
   y: number,
   centerX: number,
   centerY: number,
+  arenaRadius = ARENA_RADIUS,
 ): { x: number; y: number } | null {
   const dx = x - centerX;
   const dy = y - centerY;
-  if (dx * dx + dy * dy <= ARENA_RADIUS * ARENA_RADIUS) return null;
+  if (dx * dx + dy * dy <= arenaRadius * arenaRadius) return null;
   const distance = Math.hypot(dx, dy);
+  const wrapRadius = arenaRadius - (ARENA_RADIUS - ARENA_WRAP_RADIUS);
   return {
-    x: centerX - (dx / distance) * ARENA_WRAP_RADIUS,
-    y: centerY - (dy / distance) * ARENA_WRAP_RADIUS,
+    x: centerX - (dx / distance) * wrapRadius,
+    y: centerY - (dy / distance) * wrapRadius,
   };
 }
 
@@ -486,6 +516,7 @@ export function updateShip(
   engineCutoff: number | null = null,
   advancePlanetOrbits = true,
   onBoundary?: (ship: GameObject) => boolean,
+  arenaRadius = ARENA_RADIUS,
 ) {
   // 1. Rotation & Variable Thrust (Differential)
   // Left Engine -> Rotate Right + 50% Thrust
@@ -615,7 +646,13 @@ export function updateShip(
   ship.acc.set(0, 0);
 
   // 7. Wrapping (Circular Arena)
-  const wrapped = antipodalWrap(ship.pos.x, ship.pos.y, width / 2, height / 2);
+  const wrapped = antipodalWrap(
+    ship.pos.x,
+    ship.pos.y,
+    width / 2,
+    height / 2,
+    arenaRadius,
+  );
   if (wrapped && !onBoundary?.(ship)) {
     ship.pos.x = wrapped.x;
     ship.pos.y = wrapped.y;

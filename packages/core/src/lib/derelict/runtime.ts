@@ -295,6 +295,7 @@ export function advanceDerelicts(
   planets: readonly Planet[],
   centerX: number,
   centerY: number,
+  arenaRadius?: number,
 ) {
   for (const body of existingBodies) {
     if (body.hull <= 0) continue;
@@ -321,7 +322,7 @@ export function advanceDerelicts(
       // A shard stays in the system: it reappears opposite, velocity and
       // heading kept, as the ship does. The previous pose continues the
       // motion so no sweep crosses the system.
-      const wrap = antipodalWrap(body.x, body.y, centerX, centerY);
+      const wrap = antipodalWrap(body.x, body.y, centerX, centerY, arenaRadius);
       if (wrap) {
         body.x = wrap.x;
         body.y = wrap.y;

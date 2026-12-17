@@ -29,7 +29,7 @@ dispose results that finish after teardown.
 
 The `planets` pass draws each body's parts back to front on World. Ground has
 the body's radius, a partly transparent upper surface may extend beyond it,
-and haze and rims use native shapes or gradients. The [planet contract](../../world/planets/spec.md)
+and haze and rims use native shapes or gradients. The [planet contract](../../../core/world/planets/spec.md)
 owns family-specific compositions. Each turning surface uses a prepared map and
 its own simulation-time period. Ground samples even ticks and an upper surface
 samples odd ticks; unchanged projections can be reused at repeated or paused

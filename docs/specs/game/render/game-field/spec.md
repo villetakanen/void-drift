@@ -22,7 +22,7 @@ can be understood together.
 
 The field composes the scene using the rendering machinery defined in the
 [Render spec](../spec.md). In play, the [flight contact SVG](../flight-contacts/spec.md) sits above the composed field.
-It takes scene state, a [camera viewpoint](../../camera/spec.md), dimensions
+It takes scene state, a [camera viewpoint](../../../core/camera/spec.md), dimensions
 and prepared materials, and composes these parts from back to front:
 
 | Part                                 | Contents                                                                                                           |

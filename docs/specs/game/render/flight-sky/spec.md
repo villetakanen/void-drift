@@ -19,7 +19,7 @@ The distant Milky Way gives a pilot a landmark during a coast. Dark dust cuts in
 
 The system selects the sightline. Core prepares a periodic image containing diffuse light, dust and distant stars. The stage places that image over the void, inside the isolated blend group beneath World. World clears to transparency over the prepared sky. FX, LFX and the Deck compose above it. A field consumer supplies the system and camera pose through the
 [shared game field](../game-field/spec.md), which owns resource lifetime and
-coordinates browser presentation with the frame background policy. A Lab experiment that studies the sky itself may substitute its declared sky material. [Render](../spec.md) · [Camera](../../camera/spec.md) · [Seeded systems](../../world/systems/spec.md)
+coordinates browser presentation with the frame background policy. A Lab experiment that studies the sky itself may substitute its declared sky material. [Render](../spec.md) · [Camera](../../../core/camera/spec.md) · [Seeded systems](../../../core/world/systems/spec.md)
 
 The shape coordinate runs continuously from 0 (Narrows) through 0.5 (Practice) to 1 (Broad reach). Interpolate breadth, internal contrast and exposure between these anchor triples: (0.76, 1.35, 1), (1, 1, 1) and (1.42, 0.83, 0.82). A separate dust seed determines crest and lane details. Use a stream gain of 45% with independently drawn star marks during preparation. The closed study supplies the sightline references. [Three forms and the Practice departure](../../../../../apps/web/src/content/lab/studies/milky-way-sky-2026-11-19.mdx)
 

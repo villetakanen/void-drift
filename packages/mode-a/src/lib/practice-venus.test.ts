@@ -1,4 +1,4 @@
-import { SURVIVAL_CONFIG } from "@void-drift/core";
+import { SURVIVAL_CONFIG, YELLOW_FAMILY_RADIUS } from "@void-drift/core";
 import { expect, it } from "vitest";
 import { gameSettings, Simulation, stockSettings } from "./simulation";
 
@@ -9,6 +9,18 @@ it("keeps the Practice roster isolated, repeatable and clear over entire orbits"
   for (const mode of ["survival", "derelicts", "gauntlet"] as const) {
     const other = new Simulation({ ...gameSettings("wasp"), mode });
     expect(other.planets.some((p) => p.id === "venus")).toBe(false);
+  }
+  expect(a.star.radius).toBe(YELLOW_FAMILY_RADIUS.reference);
+  expect(a.star.denomination).toBe("G7");
+  for (const [id, radius] of [
+    ["moon", 40.5],
+    ["venus", 60.49128919860627],
+    ["cradle", 62.24938524590164],
+  ] as const) {
+    const planet = a.planets.find((p) => p.id === id);
+    expect(planet?.radius).toBeCloseTo(radius);
+    if (id !== "moon")
+      expect(planet?.massWell?.radiusDelta).toBeCloseTo(radius / 3);
   }
   for (const p of a.planets) {
     expect(p.orbitRadius - p.radius).toBeGreaterThan(a.star.radius);

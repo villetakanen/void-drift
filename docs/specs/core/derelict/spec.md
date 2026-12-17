@@ -25,7 +25,7 @@ collision consume one material geometry definition.
 own arrivals, slot occupancy, results and scoring.
 [Parts](../../game/parts/spec.md) governs weapon fire and energy expenditure;
 [Targeting](../../game/targeting/spec.md#architecture) governs discharge order;
-the [gravity contract](../../game/world/gravity-field/spec.md#constraints) defines
+the [gravity contract](../world/gravity-field/spec.md#constraints) defines
 well eligibility and pull; the [effects contract](../../game/render/effects/spec.md)
 governs light and impact cues.
 

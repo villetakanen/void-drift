@@ -1,4 +1,4 @@
-import { CAMERA_ARENA_RADIUS } from "@void-drift/core";
+import { CURRENT_ARENA_RADIUS, YELLOW_FAMILY_RADIUS } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { createStar } from "./game-loop";
 import {
@@ -19,14 +19,18 @@ describe("Habitable generated worlds", () => {
       HABITABLE_RADIUS.reference,
       HABITABLE_RADIUS.max,
     ]) {
-      for (const sunRadius of [36, 70, 140]) {
+      for (const sunRadius of [
+        YELLOW_FAMILY_RADIUS.min,
+        YELLOW_FAMILY_RADIUS.reference,
+        YELLOW_FAMILY_RADIUS.max,
+      ]) {
         const star = createStar("G", 0, 0);
         applyYellowFamilyProfile(star, sunRadius, GRAVITY_TUNING);
         const orbit = habitableOrbit(star, radius, 10);
         expect(orbit - radius - 10).toBeGreaterThanOrEqual(
           (star.collectionField?.reach ?? Infinity) + 1 - 1e-9,
         );
-        expect(orbit + radius + 10).toBeLessThan(CAMERA_ARENA_RADIUS);
+        expect(orbit + radius + 10).toBeLessThan(CURRENT_ARENA_RADIUS);
       }
     }
     for (const radius of [
@@ -39,7 +43,7 @@ describe("Habitable generated worlds", () => {
       expect(() => habitableMass(radius)).toThrow();
     const impossible = createStar("G", 0, 0);
     impossible.collectionField = {
-      reach: 1200,
+      reach: CURRENT_ARENA_RADIUS,
       shoulder: 1,
       peak: 1,
       outerFraction: 0,
@@ -71,7 +75,7 @@ describe("Habitable generated worlds", () => {
       expect(world.orbitRadius - extent).toBeGreaterThanOrEqual(
         (system.star.collectionField?.reach ?? Infinity) + 1 - 1e-9,
       );
-      expect(world.orbitRadius + extent).toBeLessThan(CAMERA_ARENA_RADIUS);
+      expect(world.orbitRadius + extent).toBeLessThan(CURRENT_ARENA_RADIUS);
       for (const p of mercurials.filter(
         (p) => p.orbitRadius < world.orbitRadius,
       ))

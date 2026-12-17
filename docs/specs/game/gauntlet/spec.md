@@ -34,9 +34,9 @@ appear in [flight contacts](../render/flight-contacts/spec.md).
 
 Launching from the Hangar uses the selected player build and resets the clock,
 roster and combat state. Every ship starts with full normal hull and energy.
-The run seed selects the [solar system](../world/systems/spec.md), including
+The run seed selects the [solar system](../../core/world/systems/spec.md), including
 its yellow-family star, mercurial radius and retained planets’ starting orbital
-phases. The [star profile](../world/star/spec.md) governs the size-dependent
+phases. The [star profile](../../core/world/star/spec.md) governs the size-dependent
 appearance, fields and World HUD denomination.
 
 The shared countdown shows `3`, `2`, `1`, then `FIGHT` in space purple.

@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-sol
-  at: "2026-11-30T05:15:34Z"
+  at: "2026-12-17T12:06:57Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-30T05:53:05Z"
+    at: "2026-12-17T12:24:54Z"
 ---
 
 # Web
@@ -44,6 +44,7 @@ flowchart LR
 | Boundary | Rule |
 | --- | --- |
 | Dependency direction | `apps/web` may import workspace packages; workspace packages do not import from `apps/web`. The shell supplies live documentation examples at configuration time, for example through `designSystemDocs({ examples })`. |
+| Game boundary | The shell mounts the game; it sets no world profile, arrival rules or geometry. [Mode A](../game/world/spec.md) selects the run profile and applies [ship arrivals](../game/spec.md#scenarios) to [Core geometry](../core/world/systems/spec.md). |
 | Ownership | `apps/web` holds no developer-application or game-engine source. Removing a developer application's integration, collection registration, and cross-app discovery or collection references omits its published routes and pages from the build without breaking unrelated mounted routes. |
 | Player isolation | Player-facing routes and game packages bundle no code or assets from `ship-cad`, `design-system-docs`, `lab` or `studies`, and request no developer-application media such as `/studies/...` at runtime. |
 | Source resolution | The shell consumes workspace packages directly as source through public package entry points, resolved consistently by Astro and Vite in development, builds and verification, with no intermediate package builds, separate deployments or runtime module federation. |

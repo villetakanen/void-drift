@@ -3,6 +3,7 @@ import {
   solarField,
   starPull,
   updateHull,
+  YELLOW_FAMILY_RADIUS,
 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { updateEnemyObjectiveForCapacity } from "./enemy-ai";
@@ -20,9 +21,10 @@ import { applyYellowFamilyProfile } from "./yellow-star-family";
 function flyRecovery(
   radius: number,
   start: "orbit" | "outward" | "rest" | "rest-side",
+  seasonal: boolean,
 ) {
   const star = createStar("G", 960, 540);
-  applyYellowFamilyProfile(star, radius, GRAVITY_TUNING);
+  applyYellowFamilyProfile(star, radius, GRAVITY_TUNING, seasonal);
   const actor = createPirate(0);
   actor.lifecycle = "active";
   actor.objective = "recover";
@@ -88,11 +90,16 @@ function flyRecovery(
 }
 
 describe("solar recovery in mounted flight", () => {
-  for (const radius of [36, 140]) {
+  for (const [radius, seasonal] of [
+    [36, true],
+    [140, true],
+    [YELLOW_FAMILY_RADIUS.min, false],
+    [YELLOW_FAMILY_RADIUS.max, false],
+  ] as const) {
     for (const start of ["orbit", "outward", "rest", "rest-side"] as const) {
-      it(`charges and resumes from ${start} at radius ${radius}`, () => {
+      it(`charges and resumes from ${start} at radius ${radius} (seasonal: ${seasonal})`, () => {
         const { actor, capacity, recoveredPower, minClearance, enteredField } =
-          flyRecovery(radius, start);
+          flyRecovery(radius, start, seasonal);
         expect(enteredField).toBe(true);
         expect(minClearance).toBeGreaterThan(0);
         expect(actor.resources.hull).toBeGreaterThan(0);
@@ -105,7 +112,7 @@ describe("solar recovery in mounted flight", () => {
 
 it("prefers a clear departure when a planet blocks forward thrust", () => {
   const star = createStar("G", 960, 540);
-  applyYellowFamilyProfile(star, 36, GRAVITY_TUNING);
+  applyYellowFamilyProfile(star, YELLOW_FAMILY_RADIUS.min, GRAVITY_TUNING);
   const actor = createPirate(0);
   actor.objective = "recover";
   actor.resources.power = 19;

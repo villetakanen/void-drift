@@ -410,7 +410,7 @@ export const ENCOUNTER = EncounterConfigSchema.parse({
   groups: 16,
   centerX: 960,
   centerY: 540,
-  radius: 1200,
+  radius: 1600,
   speedMin: 50,
   speedMax: 400,
   headingSpread: Math.PI / 3,
@@ -425,7 +425,7 @@ export const SURVIVAL_ENCOUNTER = EncounterConfigSchema.parse({
   groups: 1,
   centerX: 960,
   centerY: 540,
-  radius: 1200,
+  radius: 1600,
   speedMin: 50,
   speedMax: 150,
   entryAngle: { min: (40 * Math.PI) / 180, max: (50 * Math.PI) / 180 },
@@ -434,6 +434,7 @@ export const SURVIVAL_ENCOUNTER = EncounterConfigSchema.parse({
 });
 export const RANKED_SURVIVAL_ENCOUNTER = EncounterConfigSchema.parse({
   ...SURVIVAL_ENCOUNTER,
+  radius: 1200,
   firstPass: { min: 5, max: 40 },
   intervalMin: 5,
   intervalMax: 40,

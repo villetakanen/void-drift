@@ -1,6 +1,6 @@
 import {
-  ARENA_RADIUS,
   antipodalWrap,
+  CURRENT_ARENA_RADIUS,
   type GameObject,
   type Planet,
   planetPull,
@@ -71,16 +71,18 @@ function wrapFlightSegment(
   endX: number,
   endY: number,
   dt: number,
+  arenaRadius: number,
 ) {
-  if (!antipodalWrap(endX, endY, 960, 540)) return undefined;
+  if (!antipodalWrap(endX, endY, 960, 540, arenaRadius)) return undefined;
   const dx = endX - x,
     dy = endY - y;
   const rx = x - 960,
     ry = y - 540;
   const lengthSquared = dx * dx + dy * dy;
-  if (!lengthSquared) return antipodalWrap(endX, endY, 960, 540) ?? undefined;
+  if (!lengthSquared)
+    return antipodalWrap(endX, endY, 960, 540, arenaRadius) ?? undefined;
   const dot = rx * dx + ry * dy;
-  const distanceError = rx * rx + ry * ry - ARENA_RADIUS * ARENA_RADIUS;
+  const distanceError = rx * rx + ry * ry - arenaRadius * arenaRadius;
   const crossing =
     (-dot + Math.sqrt(Math.max(0, dot * dot - lengthSquared * distanceError))) /
     lengthSquared;
@@ -90,7 +92,13 @@ function wrapFlightSegment(
     1,
     Math.max(0, Math.floor(crossing * substeps) + 1) / substeps,
   );
-  const wrapped = antipodalWrap(x + dx * fraction, y + dy * fraction, 960, 540);
+  const wrapped = antipodalWrap(
+    x + dx * fraction,
+    y + dy * fraction,
+    960,
+    540,
+    arenaRadius,
+  );
   return (
     wrapped && {
       x: wrapped.x + dx * (1 - fraction),
@@ -106,6 +114,7 @@ export function planScout(
   star: Star,
   planets: Planet[],
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
+  arenaRadius = CURRENT_ARENA_RADIUS,
 ) {
   const predictionHorizon = 1.2;
   const steps = 12;
@@ -184,7 +193,14 @@ export function planScout(
       const afterY = beforeY + (ship.vel.y + (gravity.y * dt) / 2) * dt;
       ship.vel.x += gravity.x * dt;
       ship.vel.y += gravity.y * dt;
-      const wrapped = wrapFlightSegment(beforeX, beforeY, afterX, afterY, dt);
+      const wrapped = wrapFlightSegment(
+        beforeX,
+        beforeY,
+        afterX,
+        afterY,
+        dt,
+        arenaRadius,
+      );
       ship.pos.set(wrapped?.x ?? afterX, wrapped?.y ?? afterY);
       if (step % 2 === 1) path.push({ x: ship.pos.x, y: ship.pos.y });
 

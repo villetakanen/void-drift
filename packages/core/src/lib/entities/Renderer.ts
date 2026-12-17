@@ -1,7 +1,8 @@
 import { COLOR } from "@void-drift/design-system/canvas";
+import { starReferenceRadius } from "../../world/yellow-star-family";
 import { drawPlanet } from "../assets/planet";
 import { drawShip } from "../assets/ship";
-import { drawStar } from "../assets/star";
+import { drawStar, yellowStarPalette } from "../assets/star";
 import { getParticleAlpha, type Particle } from "../effects/particles";
 import type { Camera } from "../physics/Camera";
 import type { GameObject, Planet, Star } from "../physics/Physics";
@@ -140,6 +141,11 @@ export class Renderer {
           x: star.pos.x + offX,
           y: star.pos.y + offY,
           radius: star.radius,
+          ...(star.appearance === "yellow-family"
+            ? {
+                yellowPalette: yellowStarPalette(starReferenceRadius(star)),
+              }
+            : {}),
           color: star.color,
           glowColor: star.glowColor,
           time: time,

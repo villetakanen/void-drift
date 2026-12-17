@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-16T19:50:07Z"
+  at: "2026-12-17T12:06:57Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T05:19:20Z"
+    at: "2026-12-17T12:24:54Z"
 ---
 
 # Game
@@ -64,14 +64,18 @@ with one meaning each.
 - Shared contracts: [Ships](../core/ships/spec.md), [Ship voice model](../core/sound/spec.md), [Derelict](../core/derelict/spec.md).
 - This contract maps the game and defines its shared launch, return, replay,
   results and score-submission boundaries:
-  - **Flight screen:** [game screen](game-screen/spec.md) governs Mode A coverage and recovery using Core's [flight suitability](../core/flight-suitability/spec.md) assessment and the design system's [viewport notice](../design-system/viewport-notice/spec.md). See also [render](render/spec.md), [camera](camera/spec.md), [controls](controls/spec.md), [dialogs](dialogs/spec.md) and [game over](game-over/spec.md).
+  - **Flight screen:** [game screen](game-screen/spec.md) governs Mode A coverage and recovery using Core's [flight suitability](../core/flight-suitability/spec.md) assessment and the design system's [viewport notice](../design-system/viewport-notice/spec.md). See also [render](render/spec.md), [camera](../core/camera/spec.md), [controls](controls/spec.md), [dialogs](dialogs/spec.md) and [game over](game-over/spec.md).
   - **Current Mode A modes:** [Survival](survival/spec.md) is the main game;
     [Practice](test-flight/spec.md), [Derelicts](derelicts/spec.md) and
     [Gauntlet](gauntlet/spec.md) are distinct modes. Gauntlet is an experimental
     combat encounter, not a template for other modes. See
     [Controls](controls/spec.md#automatic-weapons-command) for weapons command availability in flight.
   - **Launch and ships:** [title screen](landing-page/spec.md), [Hangar](hangar/spec.md), [active ship](active-ship/spec.md), [Playground](playground/spec.md), [parts](parts/spec.md)
-  - **World:** [star](world/star/spec.md), [gravity](world/gravity-field/spec.md)
+  - **World:** Mode A's [world contract](world/spec.md) selects the run's world
+    profile and defines the Practice preset. Core defines shared arena geometry
+    and [system generation](../core/world/systems/spec.md), including [stars](../core/world/star/spec.md),
+    [planets](../core/world/planets/spec.md) and [gravity](../core/world/gravity-field/spec.md).
+    Mode A applies its own arrival and encounter rules to the selected geometry.
   - **Scores and options:** [scores](scores/spec.md), [options](options/spec.md), [browser error reporting](browser-error-reporting/spec.md)
   - **Effects:** [FX](render/effects/spec.md)
 
@@ -157,6 +161,18 @@ Scenario: Missing mode
   Given flight settings with neither mode nor testFlight
   When they are validated
   Then the mode is Survival
+
+Scenario: Ship arrival uses the selected warp boundary
+  Given Mode A starts a player or hostile ship arrival
+  When it places the arriving ship in the selected system
+  Then the ship starts 20 u inside the warp boundary at 600 u/s on an inward course
+
+Scenario: Activate an arriving hostile
+  Given a hostile ship is arriving in the selected system
+  When it reaches the position 50 u inside the warp boundary
+  Then it remains arriving
+  When it moves closer to the center than that position
+  Then it becomes active
 
 Scenario: PRESS START
   Given the player chose a ship eligible to launch in the Hangar and returned to the title screen

@@ -11,6 +11,7 @@ import {
   type RockBodyLighting,
   RockBodyLightingSchema,
   StripSphericalSurface,
+  starReferenceRadius,
   updatePlanetOrbit,
 } from "@void-drift/core";
 import {
@@ -34,6 +35,7 @@ import {
   Simulation,
   STEP,
   stockSettings,
+  YELLOW_FAMILY_RADIUS,
 } from "@void-drift/mode-a";
 import { HabitableMaterials } from "../assets/habitable-materials";
 import { planetAppearances } from "../assets/planet-appearances";
@@ -164,7 +166,11 @@ export class PlanetInspectorScene {
       Object.assign(sim.star, system.star);
       sim.star.name = system.star.name;
       sim.planets.splice(0, sim.planets.length, ...system.planets);
-      applyYellowFamilyProfile(sim.star, 70, GRAVITY_TUNING);
+      applyYellowFamilyProfile(
+        sim.star,
+        YELLOW_FAMILY_RADIUS.reference,
+        GRAVITY_TUNING,
+      );
     }
     const planet = sim.planets.find((p) => p.id === this.reference.id);
     if (!planet)
@@ -176,8 +182,12 @@ export class PlanetInspectorScene {
     );
     if (this.stagedAppearance) planet.habitable = { ...this.stagedAppearance };
     sim.planets.splice(0, sim.planets.length, planet);
-    if (family) {
-      this.stageRadius(sim, planet, this.stagedRadius ?? 27);
+    if (this.doc.planet.kind === "family") {
+      this.stageRadius(
+        sim,
+        planet,
+        this.stagedRadius ?? this.doc.planet.radius,
+      );
     } else planet.displayName = this.reference.label;
     sim.start();
     return sim;
@@ -208,7 +218,7 @@ export class PlanetInspectorScene {
     });
     const travel = planet.orbitSpeed * planet.orbitRadius;
     const distance = mercurialOrbit(
-      sim.star.radius,
+      starReferenceRadius(sim.star),
       sim.star.damageField?.reach ?? NaN,
       sim.star.collectionField?.reach ?? NaN,
       parsed.radius,

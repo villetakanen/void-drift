@@ -15,7 +15,7 @@ A pilot needs room ahead while travelling and a closer view when pacing an enemy
 
 ## Blueprint
 
-Target Camera is the default flight camera. It follows the ship and may frame one contact. The [camera](../spec.md) owns world transforms and simulation independence. The [game screen](../../game-screen/spec.md) supplies the fitting box and HUD arrow radius, R, in logical screen units. HUD visibility affects only the cues.
+Target Camera is the default flight camera. It follows the ship and may frame one contact. The [camera](../../../core/camera/spec.md) owns world transforms and simulation independence. The [game screen](../../game-screen/spec.md) supplies the fitting box and HUD arrow radius, R, in logical screen units. HUD visibility affects only the cues.
 
 ### Choosing and following a contact
 
