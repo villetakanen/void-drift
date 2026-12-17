@@ -1,16 +1,24 @@
 ---
 title: "World scale"
-question: "How much larger should stars, planets and the arena boundary be outside ranked Survival, and how should fields, orbits, cameras and combat adapt?"
-phase: "exploration"
-status: "open"
+question: "What is the smallest change to world scale that lets Sirius B fit the intended planet and star sizes while keeping the system navigable and learnable?"
+phase: "scope"
+status: "accepted"
 ---
-
-import InstrumentBand from "../../../components/lab/instrument/InstrumentBand.astro";
-import WorldScale022 from "../../../components/studies/world-scale-2026-12-16/WorldScale022.svelte";
 
 <section>
 
 ## 01 / Develop the problem
+
+**Accepted direction, 17 December 2026:** Enlarge the bodies, keep field
+thickness above the surface and allow a 1400 u warp radius for orbital
+variation. [03](#accepted-scale) gives the sizing rule and its limits.
+This is a study result, not a change to the live game.
+
+[White dwarfs](/lab/studies/white-dwarfs-2026-12-16) needs a scale reference
+before it can tune the D family and Sirius B for Gauntlet. The largest planet
+must be smaller than the smallest white dwarf, which must be smaller than
+the smallest G star. Ships need room to navigate the resulting fields and
+learn how each body affects their course over repeated encounters.
 
 Void Drift's current world scale grew around the original Follow Camera, which
 had to fit both the player's ship and the central star inside a single 1200 u
@@ -20,16 +28,11 @@ cramped to that whole-system frame.
 
 At the current scale, stars and worlds feel too small and cramped:
 
-- Stars do not feel big and burning—neither the smallest (`G4`, 72 u diameter)
-  nor the largest (`G14`, 280 u diameter). Stars do not need to fit as a whole
-  disc inside a `1×` view.
+- The `G4` is only 72 u across. Even the `G14` at 280 u lacks the intended
+  sense of scale.
 - In world units, the Corvette Mk.1 is ~60 u long (~65 u contact
   diameter)—wider than Practice Mercury (54 u diameter), nearly twice a 16 u
   Mercurial (32 u diameter) and close to a `G4` star (72 u diameter).
-- The [White dwarfs](/lab/studies/white-dwarfs-2026-12-16) study is blocked on
-  world scale: tuning compact `D` / `DA` radii, steep gravity wells, debris
-  belts and Sirius B placement in Gauntlet depends on how large normal stars,
-  planets and the warp boundary become.
 - Under the 1200 u boundary, a `G14` star's gravity already reaches 885 u, and
   an outer Mercurial placed beyond Habitable lands at ~1049 u orbit (~1085 u
   outer edge), leaving ~115 u to the warp edge.
@@ -37,15 +40,24 @@ At the current scale, stars and worlds feel too small and cramped:
 Ranked Survival (`Playground Off`) stays frozen to the seasonal `CHALLENGE`
 world ruleset (`the-nuclear-family`); Gauntlet, Derelicts, Practice and
 `Playground On` Survival run the evolving world rules
-([02.1](#021-seasonal-freeze-and-playground-rules)). This study examines how
-much grander stars, planets and the arena can become relative to existing ships
-in that evolving world without making flight feel empty, gravity inescapable,
-or combat and system generation break down.
+([02.1](#021-seasonal-freeze-and-playground-rules)).
 
-### Starting direction
+### Current direction · 17 December 2026
 
-Starting direction, 16 December 2026. Each row is a proposal to explore, not a
-rule of the game.
+After [02.4](#024-design-diary), keep each existing dimension unless a
+specific constraint rules it out. Start with today's planets, orbits and
+1200 u boundary. Identify the smallest necessary increases, distinguish
+body size from field reach, and state what still needs a flight judgement.
+A credible reference for Sirius B is enough; tuning the D family belongs
+to White dwarfs.
+
+Camera behaviour, perceptual cues and ship handling stay fixed. More
+imposing stars, larger planets, a fourth orbit and more room to accelerate
+remain opportunities, not conditions for unblocking Sirius B.
+
+### Starting direction · 16 December 2026
+
+These proposals describe the starting point for 02.2, not current targets.
 
 | Subject | Direction |
 | --- | --- |
@@ -56,21 +68,14 @@ rule of the game.
 | Open combat & encounter margins | Keep weapon ranges (currently tight for the 1200 u arena) and derelict speed/lifetime open rather than locked to the old scale. |
 | Downstream unblocking | Produce scale bounds concrete enough to unblock [White dwarfs](/lab/studies/white-dwarfs-2026-12-16) (including Sirius B in Gauntlet) and [Mars-like worlds](/lab/studies/mars-2026-12-16). |
 
-**Direction revision, 17 December 2026:** The live-flight trial in
-[02.3](#023-live-flight-poc-35x-22x) ruled out chasing a generic open-space feel
-at `3.5×` star / `2.2×` planet / `4500 u` scale—gravity becomes unreadable and
-wells become too easy to fall into deeply. Enlargement now targets the minimum
-change needed to unblock Sirius-type stars
-([White dwarfs](/lab/studies/white-dwarfs-2026-12-16)) while keeping gravity
-legible and flight playable.
+### Constraints · 17 December 2026
 
-### Constants held fixed vs. open to change
-
-Agreed framing, 16 December 2026.
+The right column records the original degrees of freedom. Only changes needed
+for the size hierarchy, field clearance and orbital fit are in scope now.
 
 | Held constant | Open to change |
 | --- | --- |
-| World unit (`u`) and camera zoom ladder (`1×` = 0.5, `2×` = 1, `4×` = 2, `8×` = 4 CSS px/u; speed demand `400 / 300 / 200 / ≤100 u/s`) | Star radii (`G4`–`G14`, `G7` reference), planet radii (Mercurial, Venus, Habitable) and arena / warp boundary (`1400 u+` or larger) |
+| World unit (`u`), camera entrance framing, tracking, speed response and zoom ladder (`1×` = 0.5, `2×` = 1, `4×` = 2, `8×` = 4 CSS px/u; speed demand `400 / 300 / 200 / ≤100 u/s`), existing HUD, guides and visual cues | Star radii (`G4`–`G14`, `G7` reference); later, planet radii and warp boundary |
 | Ship world sizes (~15 u Bug to ~60 u Corvette Mk.1), chassis masses, hull & energy pools, thrust/turn, cruise ceilings (`312–427 u/s`), life support (`0.8 E/s`), engine draws and contact rules | Field reaches (gravity, collection, hazard) and the `50 u/s²` gravity hard cutoff |
 | Arrival speed (`600 u/s`, anchored to ship speed rather than arena size) | Atmosphere depth (`10 u`, `drag 0.8`), orbital spacing and planet travel speeds (`2.5–4 u/s`) |
 | Core physics equations & baseline rates (inverse-square gravity law, solar `7.5 → 0.75 E/s` collection, `1.5 → 0 hull/s` exposure, exponential air drag without damage, circular orbits, antipodal warp) | Weapon & combat ranges (`130–350 u` weapons, `700 u` drone seek) |
@@ -135,17 +140,13 @@ Agreed framing, 16 December 2026.
   (`1150 u`), encounter radii (`1200 u`), `drawArenaBoundary(1200)` and wrap
   jump checks (`> 1200`) are hardcoded across Core and Mode A.
 
-### Unknown
+### Open questions for the wider system
 
-- **Target body-to-ship and star-to-planet ratios:** How large stars (`G4`–`G14`,
-  `G7` reference) must be to feel big and burning (around 2×–3× or beyond), how
-  large planets (Mercurials, Venus, Habitable) should be (around 1.6× or
-  otherwise), and whether small Mercurials need to dwarf large ships like the
-  Corvette Mk.1 or not.
-- **System spacing and emptiness ceiling:** Given the current three-planet
-  roster, what orbital spacing keeps the planets feeling connected to the star
-  and to each other while giving room between them—and what outer warp boundary
-  avoids dead space or empty waiting at 312–427 u/s cruise and 600 u/s arrival.
+- **Planet size:** How large should planets feel beside the Corvette Mk.1?
+  Should even the smallest Mercurials dwarf it?
+- **System spacing:** How much room keeps three planets connected to the
+  star without crowding them? Could a fourth fit without long stretches of
+  empty flight at `312–427 u/s` cruise or `600 u/s` arrival?
 - **Gravity, collection, hazard and atmosphere scaling:** Whether enlarging
   body radius rescales field reaches proportionally (raising `R_ref` or
   retuning mass/cutoff), keeps field thickness measured from the surface rather
@@ -155,9 +156,6 @@ Agreed framing, 16 December 2026.
   larger arena and wider star fields, whether planet travel speeds (currently
   2.5–4 u/s) stay slow landmarks or speed up, and whether inner-pair vs.
   outer-Mercurial placement rules survive at the new scale.
-- **Camera framing at larger scale:** With `1×` (`0.5 CSS px/u`) held fixed,
-  how entrance framing behaves across a wider arena and whether planets need
-  offscreen bearings once orbits sit farther out.
 - **Weapon and combat ranges:** Whether a roomier arena invites longer weapon
   or drone engagement ranges relative to ship speed, or whether close combat
   stays desirable around larger bodies.
@@ -175,55 +173,8 @@ Agreed framing, 16 December 2026.
 
 ### 02.1 / Seasonal freeze and Playground rules
 
-This step clarifies whether enlarging world scale outside ranked play creates a
-mode-scope decision across Survival, Gauntlet, Derelicts, Practice and
-Playground.
-
-#### Known from existing specs and repository context
-
-- `AGENTS.md` forbids changing `CHALLENGE` or `firestore.rules` challenge names
-  outside a production release cycle, so arbitrary edits do not invent new
-  challenge codes, but it does not state which modes are frozen by that
-  seasonal ruleset.
-- `docs/specs/game/world/systems/spec.md`, `world/star/spec.md`,
-  `derelicts/spec.md` and `gauntlet/spec.md` state that Survival, Derelicts and
-  Gauntlet share the exact same seeded system contract *"without an
-  experimental setting"*.
-- `docs/specs/game/playground/spec.md` allows Playground-only ship tuning
-  across all four modes, yet its **World features** paragraph states that
-  Playground does not change the default system profile or enable world
-  experiments.
-- In code (`apps/web/src/lib/ranked-run.ts`), ranked eligibility is strictly
-  `mode === "survival" && experimental === "Off" && isScoredEligible(loadout)`.
-
-#### Learned
-
-There is no mode-scope question for world changes outside ranked play. Play
-rules follow two orthogonal axes—**Mode** and **Playground**:
-
-| Mode | Playground Off *(sanctioned ships, ship rules & equipment)* | Playground On *(unreleased ships, ship rules & equipment — always unranked)* |
-| --- | --- | --- |
-| **Survival** | **Frozen seasonal world rules** (`CHALLENGE`) — **ranked** *(only frozen cell)* | **Current evolving world rules** (same as other modes) — **unranked** |
-| **Gauntlet, Derelicts, Practice** | **Current evolving world rules** — **unranked** | **Current evolving world rules** — **unranked** |
-
-- **Survival (`Playground Off`)** is the single cell frozen while a season
-  (`CHALLENGE`) lasts: its physics, world population, random sets, scoring and
-  sanctioned ships/parts stay stable until the next release cycle starts a new
-  challenge.
-- **Gauntlet, Derelicts and Practice** are not bound by the seasonal freeze and
-  can adopt evolving world rules on any minor version.
-- **Playground (`On`)** does two things: (1) activates unreleased ships, ship
-  rules and ship equipment across modes, and (2) switches Survival from the
-  frozen seasonal world model to the same evolving world rules that Gauntlet,
-  Derelicts and Practice use (making Survival unranked).
-- **Spec ownership:** World, star, planet and derelict specs define shared
-  mechanics and cannot censor what modes or Playground enable; `game/spec.md`
-  and `playground/spec.md` own the two-axis policy above.
-
-Because the repository's specs and harness currently contradict this model, the
-required specification and context amendments are recorded as
-[04 collateral](#collateral-seasonal-ruleset-and-playground-boundaries) rather
-than changed inside this study.
+The [Survival ruleset boundary](#collateral-seasonal-ruleset-and-playground-boundaries)
+applies. This study proposes no change to mode or Playground scope.
 
 <a id="022-visual-scale-and-layout"></a>
 
@@ -251,9 +202,7 @@ scales beside the Wasp, Fighter Mk.2, and Corvette Mk.1.
   static ship poses are provisional study apparatus for spatial and transit
   comparison, not simulated flight or tuned system rules.
 
-<InstrumentBand>
-  <WorldScale022 client:load />
-</InstrumentBand>
+<img className="evidence" src="/studies/world-scale-2026-12-16/02-2-entry.png" alt="Entry reconstruction of the G14 trial with three enlarged planets and a 4500 u warp radius" loading="lazy" />
 
 #### Learned
 
@@ -316,30 +265,223 @@ Practice—with multiple ships, using a temporary unranked proof-of-concept buil
 Observed on 17 December 2026 across Survival, Gauntlet, Derelicts and Practice
 with multiple ships.
 
-- **Observed:**
-  - **Visuals hold strongly:** Enlarged stars, planets, orbits and open gaps
-    look compelling across all modes and ships.
-  - **Gravity becomes unreadable:** At this scale, judging where gravity begins,
-    how steeply pull is building, and what trajectory avoids capture is nearly
-    impossible in live flight.
-  - **Capture is too unforgiving:** Ships fall too easily and too deep into
-    gravity wells to recover reliably.
-- **Interpretation and design conclusion:**
-  - **Ruled out for playable flight:** Enlarging to `3.5×` stars / `2.2×`
-    planets / `4500 u` with proportionally scaled wells makes the game fly
-    poorly. Aesthetic grandeur alone cannot justify breaking gravity readability
-    and recovery.
-  - **Why the failure occurs:** When stellar gravity wells stretch to
-    `1134–3099 u` against unchanged ship cruise (`312–427 u/s`) and `1×`
-    framing, a ship spends long stretches inside an unseen or off-frame well
-    slope before the star or boundary provides spatial cues, turning gentle
-    approach errors into deep, inescapable falls.
-  - **Feasible scope going forward:** World enlargement at this stage must stay
-    focused on what is required to unblock Sirius-type / white-dwarf stars
-    ([White dwarfs](/lab/studies/white-dwarfs-2026-12-16)), not on creating a
-    generic feeling of vast space. Next exploration should seek the smallest
-    scale and field-law adjustments that accommodate Sirius B while preserving
-    legible, escapable gravity.
+**The physical landscape became hard to learn throughout the system.** At
+the original scale, the curvature of a star or planet and the ship's motion
+usually give enough context across zoom levels to judge depth in a gravity
+well. With experience, the pilot can relate a body's visible shape and size
+to its pull, energy collection region, danger zone or atmosphere and anticipate
+how a pass will unfold.
+
+At the enlarged scale, repeated encounters no longer built that reliable
+intuition. It was hard to tell what was acting on the ship, whether it was
+falling deeper or escaping, and which course would avoid capture. Ships often
+fell too deep to recover. Flight felt arbitrary around planets as well as
+stars. The trial didn't isolate any one body size, field reach or pull as
+the cause.
+
+**More room made heavier ships more enjoyable to fly.** Small, light ships
+already feel nimble in the original arena. Heavier ships with lower
+acceleration can run out of room before they build up speed, making them
+feel clumsy. Longer runs in the enlarged arena gave them room to accelerate,
+carry speed, manoeuvre and slow down. Those parts of flight felt better
+without changing ship handling. More room could support a wider range of
+heavy, slow ships.
+
+**Open space was enjoyable; long empty stretches were boring.** The PoC's
+orbit generation often clustered all three planets near the centre, leaving
+much of the outer system empty. That distribution makes it hard to judge how
+much of the `4500 u` radius was excessive. Longer flight itself was a benefit.
+
+**The ship no longer dominated the view.** The larger stars and planets felt
+convincing beside the ship in motion. Even larger planets remained appealing;
+`2.2×` was not a visual ceiling.
+
+**Implications, not trial results:** The priority is to preserve a landscape
+that rewards practice and supports mastery. Immediate readability matters for
+onboarding but comes second here. More room might also accommodate faster
+hyperspace arrivals (`700–1000 u/s`); the trial kept `600 u/s`, and arrival
+speed remains outside this study.
+
+**Initial interpretation, 17 December 2026 · revised in [02.4](#024-design-diary).**
+The initial interpretation was that the extended wells made capture too
+unforgiving. With `1134–3099 u` of gravity reach, the star or the edge of its
+well could stay outside the frame for much of an approach. The proposed
+response was to seek the smallest scale and field changes needed for Sirius B
+rather than pursue open space for its own sake.
+
+<a id="024-design-diary"></a>
+
+### 02.4 / Design diary: From visual scale to minimum change
+
+17 December 2026. [02.2](#022-visual-scale-and-layout) asked how grand the
+system could look. [02.3](#023-live-flight-poc-35x-22x) showed why that
+question cannot settle the scale Sirius B needs. The larger world gave
+heavy ships room to fly, yet the landscape stopped rewarding experience.
+Recovering that quality across a redesigned system is a much larger problem
+than unblocking one stellar family.
+
+The initial conclusion about unforgiving wells was too narrow. What matters
+is the relationship between visible body size, the reach and strength of
+the surrounding fields, and the movement visible through the flight camera.
+A star can fill the frame without making its surroundings impossible to
+learn. The trial ruled out the tested combination, not each dimension in
+isolation.
+
+**Keep the minimum-change goal.** Start with the relationships that cannot
+hold today. A diagram can show which radii conflict and where an orbit
+cannot fit. Only repeated flight through the existing cameras can establish
+whether the resulting landscape still rewards practice.
+
+<a id="025-dimensional-constraints"></a>
+
+### 02.5 / A visible difference in size
+
+17 December 2026. A 49.8 u planet technically fits below a 50 u dwarf and
+a 51 u G star, but the differences barely register. Allowing 20–33% more
+radius for the smallest D and trying the same step again for the smallest G
+shows how quickly the hierarchy grows.
+
+| Largest Terran | Smallest D | Smallest G |
+| --- | --- | --- |
+| Current · 49.8 u | ~60–66 u | ~72–89 u |
+| 50% larger · 74.7 u | ~90–100 u | ~108–133 u |
+
+Planets already feel small beside ships. Enlarging them by half puts even
+the smallest G near today's largest (140 u). These are illustrative ranges,
+not selected sizes.
+
+The separate orbit constraint remains: the provisional Sirius B charging
+band is 37.5 u wide. Keeping the current inner Mercurial rule for all sizes
+would need 74 u including clearance. A wider arena cannot close that gap.
+
+<a id="026-body-lineup"></a>
+
+### 02.6 / Cradle and the stellar families
+
+Compare Cradle and both stellar families beside the Wasp and Corvette Mk.1.
+D uses the G artwork in white. Labels give surface radii.
+
+<img className="evidence" src="/studies/world-scale-2026-12-16/02-6-proportional.png" alt="Wasp and Corvette beside Cradle and proportional D and G extremes at maximum sizing" loading="lazy" />
+
+The comparison used today's G stars and provisional D specimens as a
+baseline. Taking the next whole radius twice gave the minimum ordering.
+The 25% trial instead set D at 62–100 u and G at 78–140 u. Of the three
+ways to vary the minima, proportional scaling preserves each family's
+ratio rather than its absolute spread or maximum.
+
+The strongest visual candidate uses proportional scaling with all three
+sliders at maximum: 150% Terran size and two 33% steps. That gives D radii
+of 99–159.7 u and G radii of 132–236.9 u. Visual preference alone does not
+establish that the fields or orbits fit.
+
+<a id="027-field-growth"></a>
+
+### 02.7 / How much must the fields grow?
+
+Keep the preferred bodies from 02.6. Compare unchanged fields, 20% of the
+body's relative growth and full proportional growth. If a body grows by 50%,
+`0.2×` grows the measured distance by 10%. **Surface** measures thickness
+above the body. **Centre** measures the whole field radius. Both give the
+same result at `1×` growth.
+
+<img className="evidence" src="/studies/world-scale-2026-12-16/02-7-G14.png" alt="Current and enlarged G14 with zero surface growth, two inner rocks and the Terran outside charging" loading="lazy" />
+
+The diagrams share a ruler, not a flight camera. G labels identify the
+original reference stars. G7 and Sirius B keep their relative positions
+between the respective family endpoints by linear interpolation. Sirius B
+uses provisional fields from [White dwarfs](/lab/studies/white-dwarfs-2026-12-16)
+and tries the G orbit rules without debris.
+
+Reference planets use two 27 u rocks and a 41.5 u Terran; Maximum uses
+36 u rocks and a 49.8 u Terran before enlargement. Only the Terran grows
+by 50%. Air stays 10 u deep. The same growth share applies to stellar
+hazard, collection and gravity, and to Terran gravity.
+
+The comparison checks the inner charging band, tries the two-rock inner
+placement and otherwise places the second rock beyond the Terran. An
+invalid inner orbit appears at its nearest attempted position. Warp clearance
+measures the outermost body including air, not its gravity well. These are
+sample layouts, not a bound over all seeds or a test of pull and recovery.
+
+#### Learned
+
+**The G examples need no extra field thickness.** With Maximum planets,
+unchanged surface thickness fits all three G examples inside 1200 u.
+Holding centre reaches fixed instead buries the hazard inside each star.
+Even 20% growth from the centre leaves those hazards buried.
+
+**Sirius B distinguishes zero from 20%.** Its provisional 37.5 u charging
+band needs 74 u for the largest rock and clearance. At the interpolated
+123.3 u radius, 20% of the relative growth from the 20 u specimen roughly
+doubles the band to 76.2 u. That leaves only 2.2 u of orbit placement
+latitude, not manoeuvring room.
+
+With 20% growth from the surface, all four Maximum examples fit the
+existing boundary. G14 fits both rocks inside charging; the other three
+put one beyond the Terran. The smallest remaining body-to-warp gap is
+61.8 u. Those checks stop at the body or atmosphere.
+
+#### Selected comparison · zero surface growth
+
+With 36 u rocks and a 74.7 u Terran, the proposed 1400 u boundary leaves
+room for the **whole outer gravity well**. The captures report clearance
+to the body or air. The last column below instead adds the outer planet's
+gravity reach to its orbit radius, rounded to the nearest unit.
+
+| G reference | Outermost planet | Body or air edge | Outer well edge |
+| --- | --- | ---: | ---: |
+| G4 | Rock | 1117.2 u | ~1225 u |
+| G7 | Rock | 1117.2 u | ~1225 u |
+| G14 | Terran | 915.4 u | ~1116 u |
+
+<img className="evidence" src="/studies/world-scale-2026-12-16/02-7-G4.png" alt="G4 with zero surface growth: the outer rock fits inside 1200 u but its well crosses that radius and stays inside 1400 u" loading="lazy" />
+
+The G examples fit inside 1200 u under the existing body rule. Containing
+the entire outer well is a **new** constraint. The G4 and G7 examples
+leave about 175 u at 1400 u under that rule, before varying orbital radii.
+
+<img className="evidence" src="/studies/world-scale-2026-12-16/02-7-Sirius.png" alt="Provisional Sirius B at zero surface growth misses the required inner orbit width by 36.5 u" loading="lazy" />
+
+<img className="evidence" src="/studies/world-scale-2026-12-16/02-7-band.png" alt="Sirius B at 20% surface growth fits the same inner rock with 2.2 u of placement latitude" loading="lazy" />
+
+Sirius B still needs its own charging and planet decision. A wider warp
+boundary cannot fix a narrow inner band. The 20% comparison demonstrates
+one way to fit the rock, not a field selection for D stars.
+
+</section>
+
+<section>
+
+<a id="accepted-scale"></a>
+
+## 03 / Fit the game
+
+**Accepted as a design direction, 17 December 2026.** The visual hierarchy
+from 02.6 and the surface-relative geometry from 02.7 give
+[White dwarfs](/lab/studies/white-dwarfs-2026-12-16) a reference without
+requiring a general redesign of flight.
+
+| Subject | Selected direction |
+| --- | --- |
+| Planets | Scale Terran surface radii by 1.5, including Cradle (~62.2 u). Maximum ~74.7 u. Keep Mercurial sizes and 10 u air depth. |
+| Stellar minima | Multiply the Terran maximum by 1.33 and round to whole units for D (99 u). Repeat from D for G (132 u). |
+| Stellar maxima | Preserve the 25% trial ratios: D `99 × 100 / 62 ≈ 159.7 u`; G `132 × 140 / 78 ≈ 236.9 u`. Families overlap. The ordering applies to their minima. |
+| Fields | Start at zero growth in thickness. For each existing edge, add the change in body radius to its distance from centre. This preserves distances above the surface, not pull or escape difficulty. |
+| Warp and orbits | Propose 1400 u for manoeuvring room and variation, not as a proven minimum. Vary generated orbital radii by seed within valid intervals. Keep the entire outermost gravity well inside warp at every phase. |
+| Flight | Keep ship handling, 600 u/s arrival speed, cameras, HUD and visual cues unchanged. A fourth planet is not required. |
+
+The intended gain is a world that looks larger beside the ship without
+losing the familiar distances between field edges. The longer runs in
+02.3 particularly helped heavy ships. Whether the smaller increase to
+1400 u retains that benefit, and whether repeated passes still build
+intuition, remain flight questions. The 4500 u trial did not test this
+combination.
+
+The D range is a size reference, not a requirement to copy G physics.
+The interpolated 123.3 u Sirius B is an example, not a selected radius.
+White dwarfs owns its field profile, debris, planet roster and Gauntlet
+encounter. Its dimensional dependency is resolved even though its copied
+G placement rule fails at zero growth.
 
 </section>
 
@@ -347,24 +489,25 @@ with multiple ships.
 
 ## 04 / Map the implications
 
-*(Main world-scale adoption map pending 01–03.)*
+No production change follows automatically. Adoption needs a scope decision
+and changes to the owning specs first. Paths below are relative to
+`docs/specs/`.
+
+| Owner | What adoption must resolve |
+| --- | --- |
+| `game/world/star/spec.md` | Today's 36–140 u radius drives class labels, palette and fields. Map the new radii to class identity, including the fixed Practice Sun. The diagram's G7 interpolation is not a class rule. |
+| `game/world/gravity-field/spec.md` | Mass and cutoff determine reach. Resolve how to obtain the target edge and assess resulting surface pull and recovery. Zero thickness growth is not zero change in gravity. |
+| `game/world/planets/spec.md` and `game/world/planets/habitable/spec.md` | Reconcile Cradle, Habitable radius limits, mass, atmosphere and placement guards with the enlarged Terrans. Leave the rock range intact. |
+| `game/world/systems/spec.md` | Define deterministic sampling of valid orbital radii, inner pair eligibility, charging clearance, swept conflicts and outer well containment. Check all supported combinations and define what happens when no interval exists. The aligned examples do not establish generator coverage. |
+| `game/camera/spec.md`, Core physics and Mode A flight | Reconcile the 1200 u reference with wrap, arrivals, activation, encounters, pilot prediction and the drawn boundary. Keep camera behaviour unchanged. Current consumers include `Camera.ts`, `Physics.ts`, `simulation.ts`, `gauntlet.ts`, `scout-pilot.ts` and `flight-frame.ts`. |
+| `game/render/spec.md`, `design-system/game-field-backdrop/spec.md` | Check enlarged surface projection at high zoom, star colour anchors and the seeded backdrop. The projection cap in 02.2 was a study substitution. |
+| `lab/system-instrument/spec.md`, `lab/gravity-tuning/spec.md`, `lab/planet-inspector/spec.md` | Keep seed previews, field reach readouts and planet size ranges consistent with the adopted profiles. |
 
 <a id="collateral-seasonal-ruleset-and-playground-boundaries"></a>
 
-### Collateral: seasonal ruleset and Playground boundaries
-
-Not caused by world scale; surfaced in
-[02.1](#021-seasonal-freeze-and-playground-rules) and tracked separately for a
-dedicated spec/harness pass so future studies do not re-open mode and
-Playground scope.
-
-| File | Current gap or contradiction | Proposed amendment |
-| --- | --- | --- |
-| `AGENTS.md` | Guards `CHALLENGE` / `firestore.rules` during non-release work, but omits the seasonal freeze and Playground rule. | Keep the `CHALLENGE` guard intact and add the concise 2×2 rule: only ranked Survival (`Playground Off`) is frozen for a season; Gauntlet, Derelicts, Practice and `Playground On` Survival run the evolving world rules. |
-| `docs/specs/game/playground/spec.md` | **World features** paragraph states Playground does not change the system profile or enable world experiments. | Define Playground's two explicit effects: (1) unreleased ships, ship rules and ship equipment across modes, and (2) switching unranked Survival onto the same evolving world model/rules used by Gauntlet, Derelicts and Practice. |
-| `docs/specs/game/spec.md` | Defines `Ruleset`, `Playground` and the four modes without stating the 2×2 split between frozen seasonal world rules and evolving world rules. | State under `Rulesets` / `Modes` that the seasonal world-ruleset freeze binds only ranked Survival (`Playground Off`), linking to `playground/spec.md`. |
-| `docs/specs/game/world/systems/spec.md`, `world/star/spec.md`, `derelicts/spec.md`, `gauntlet/spec.md`, `survival/spec.md` | Require Survival, Derelicts and Gauntlet to share one identical seeded system *"without an experimental setting"*, censoring modes and Playground. | Remove cross-mode and Playground censorship; keep each spec scoped to its own mechanics and defer mode/Playground world selection to `game/spec.md` and `playground/spec.md`. *(Optional later reorganisation: world, star, planet and derelict specs belong closer to `core/` than a single mode.)* |
-| `docs/ARCHITECTURE.md` | Hardcodes stale `fires-in-the-sky` challenge name at line 130. | Point to `CHALLENGE` / `docs/development.md#release` instead of repeating a release's literal name. |
+**Ruleset boundary.** Only ranked Survival (Playground Off) stays on the
+seasonal ruleset under `game/survival/spec.md`. Other runs use current
+world rules.
 
 <a id="collateral-build-flight-scale"></a>
 
