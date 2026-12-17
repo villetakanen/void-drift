@@ -56,6 +56,14 @@ rule of the game.
 | Open combat & encounter margins | Keep weapon ranges (currently tight for the 1200 u arena) and derelict speed/lifetime open rather than locked to the old scale. |
 | Downstream unblocking | Produce scale bounds concrete enough to unblock [White dwarfs](/lab/studies/white-dwarfs-2026-12-16) (including Sirius B in Gauntlet) and [Mars-like worlds](/lab/studies/mars-2026-12-16). |
 
+**Direction revision, 17 December 2026:** The live-flight trial in
+[02.3](#023-live-flight-poc-35x-22x) ruled out chasing a generic open-space feel
+at `3.5×` star / `2.2×` planet / `4500 u` scale—gravity becomes unreadable and
+wells become too easy to fall into deeply. Enlargement now targets the minimum
+change needed to unblock Sirius-type stars
+([White dwarfs](/lab/studies/white-dwarfs-2026-12-16)) while keeping gravity
+legible and flight playable.
+
 ### Constants held fixed vs. open to change
 
 Agreed framing, 16 December 2026.
@@ -276,6 +284,62 @@ visually compelling across zoom levels:
   `6.7–10.6 s` cross-system travel, combat/weapon ranges, and rendering frame
   rate (including spherical planet projection at large diameters) have not been
   tested in live flight yet.
+
+<a id="023-live-flight-poc-35x-22x"></a>
+
+### 02.3 / Live-flight PoC: 3.5× stars, 2.2× planets, 4500 u arena
+
+This step tested the [02.2](#022-visual-scale-and-layout) visual candidate in
+live flight across all four game modes—Survival, Gauntlet, Derelicts and
+Practice—with multiple ships, using a temporary unranked proof-of-concept build
+(not adopted into the game).
+
+| Parameter | Tested PoC configuration |
+| --- | --- |
+| Stars (`G4`–`G14`, `G7` Practice) | `3.5×` radii (`126–490 u`, `G7 = 245 u`), `3.5×` yellow-family palette anchors, `Rescaled ref` field law (`G7`: `350 / 1134 / 1134 u` H/C/G; `G14`: `700 / 2268 / 3099 u` H/C/G, `~1999 u/s²` limb pull) |
+| Planets & air | `2.2×` radii (`35.2–79.2 u` Mercurials, `73.0–109.6 u` Habitable; Practice Mercury `59.4 u`, Venus `88.7 u`, Cradle `91.3 u`), `22 u` scaled Habitable/Cradle atmosphere, extended core-heavy Mercurial and Habitable gravity curves |
+| Orbits & arena | `2.5×` three-planet spacing (`P1 @ 1518 u`, `Hab @ 2515 u`, `P3 @ 3420 u` at `G14`; Practice `759 / 1306 / 1757 u`), `4500 u` arena radius (`4490 u` wrap, `4480 u` arrival, `4450 u` hostile activation), `120 s` derelict wreck lifetime |
+| Rendering & guardrails | `512 px` cap on `StripSphericalSurface` projection buffers; ranked play disabled across all modes (`CHALLENGE` and `firestore.rules` unchanged) |
+
+#### Known before the trial
+
+- [02.2](#022-visual-scale-and-layout) established that `3.5×` stars, `2.2×`
+  planets and a `4500 u` boundary hold visually across `Entry`, `1×`, `2×` and
+  `4×` zooms, but left live flight, gravity legibility and combat feel untested.
+- Under `Rescaled ref`, star surface pull stays invariant to `starScale`, while
+  gravity well reach grows linearly (`1134 u` at `G7`, up to `3099 u` at
+  `G14`)—matching or exceeding the full `1×` flight viewport width
+  (`~1328–3120 u`).
+
+#### Learned
+
+Observed on 17 December 2026 across Survival, Gauntlet, Derelicts and Practice
+with multiple ships.
+
+- **Observed:**
+  - **Visuals hold strongly:** Enlarged stars, planets, orbits and open gaps
+    look compelling across all modes and ships.
+  - **Gravity becomes unreadable:** At this scale, judging where gravity begins,
+    how steeply pull is building, and what trajectory avoids capture is nearly
+    impossible in live flight.
+  - **Capture is too unforgiving:** Ships fall too easily and too deep into
+    gravity wells to recover reliably.
+- **Interpretation and design conclusion:**
+  - **Ruled out for playable flight:** Enlarging to `3.5×` stars / `2.2×`
+    planets / `4500 u` with proportionally scaled wells makes the game fly
+    poorly. Aesthetic grandeur alone cannot justify breaking gravity readability
+    and recovery.
+  - **Why the failure occurs:** When stellar gravity wells stretch to
+    `1134–3099 u` against unchanged ship cruise (`312–427 u/s`) and `1×`
+    framing, a ship spends long stretches inside an unseen or off-frame well
+    slope before the star or boundary provides spatial cues, turning gentle
+    approach errors into deep, inescapable falls.
+  - **Feasible scope going forward:** World enlargement at this stage must stay
+    focused on what is required to unblock Sirius-type / white-dwarf stars
+    ([White dwarfs](/lab/studies/white-dwarfs-2026-12-16)), not on creating a
+    generic feeling of vast space. Next exploration should seek the smallest
+    scale and field-law adjustments that accommodate Sirius B while preserving
+    legible, escapable gravity.
 
 </section>
 
