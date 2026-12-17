@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "agent"
-  at: "2026-12-03T06:44:00+00:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-17T05:16:22Z"
 verified:
   - by: "human:ville.takanen"
     at: "2026-12-11T09:02:43Z"
@@ -29,6 +29,7 @@ Voice-led space shooter inspired by Star Control 2: Super Melee and 1990s indie 
 
 **ALWAYS**
 - Print the exact diff when an agent edits this file.
+- Apply the [seasonal ruleset freeze](docs/specs/game/survival/spec.md#constraints) only to ranked Survival (Playground Off). Other runs use current world rules; do not extend the freeze or reopen mode or Playground scope in studies or specs unless the work explicitly calls for an exception.
 - Use `agentScope: "project"` when invoking repository agents in `.pi/agents/`.
 - Flag spec changes made during implementation. Pending human re-verification blocks the commit, not ongoing work. A human may explicitly waive this gate for a commit and its push. A waiver does not verify the spec: leave `verified` unchanged and report which specs still need review. Automated checks still apply.
 - Route new or substantive `docs/specs/` changes to `spec-writer` (report a blocker if unavailable, never downgrade); do formatting/link fixes directly and validate with `pnpm check:specs`.

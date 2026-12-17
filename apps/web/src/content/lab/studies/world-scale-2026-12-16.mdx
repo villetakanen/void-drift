@@ -1,0 +1,316 @@
+---
+title: "World scale"
+question: "How much larger should stars, planets and the arena boundary be outside ranked Survival, and how should fields, orbits, cameras and combat adapt?"
+phase: "exploration"
+status: "open"
+---
+
+import InstrumentBand from "../../../components/lab/instrument/InstrumentBand.astro";
+import WorldScale022 from "../../../components/studies/world-scale-2026-12-16/WorldScale022.svelte";
+
+<section>
+
+## 01 / Develop the problem
+
+Void Drift's current world scale grew around the original Follow Camera, which
+had to fit both the player's ship and the central star inside a single 1200 u
+arena frame. With Target Camera (default) and Speed Camera following the ship
+directly, celestial bodies and the system boundary no longer need to stay
+cramped to that whole-system frame.
+
+At the current scale, stars and worlds feel too small and cramped:
+
+- Stars do not feel big and burning—neither the smallest (`G4`, 72 u diameter)
+  nor the largest (`G14`, 280 u diameter). Stars do not need to fit as a whole
+  disc inside a `1×` view.
+- In world units, the Corvette Mk.1 is ~60 u long (~65 u contact
+  diameter)—wider than Practice Mercury (54 u diameter), nearly twice a 16 u
+  Mercurial (32 u diameter) and close to a `G4` star (72 u diameter).
+- The [White dwarfs](/lab/studies/white-dwarfs-2026-12-16) study is blocked on
+  world scale: tuning compact `D` / `DA` radii, steep gravity wells, debris
+  belts and Sirius B placement in Gauntlet depends on how large normal stars,
+  planets and the warp boundary become.
+- Under the 1200 u boundary, a `G14` star's gravity already reaches 885 u, and
+  an outer Mercurial placed beyond Habitable lands at ~1049 u orbit (~1085 u
+  outer edge), leaving ~115 u to the warp edge.
+
+Ranked Survival (`Playground Off`) stays frozen to the seasonal `CHALLENGE`
+world ruleset (`the-nuclear-family`); Gauntlet, Derelicts, Practice and
+`Playground On` Survival run the evolving world rules
+([02.1](#021-seasonal-freeze-and-playground-rules)). This study examines how
+much grander stars, planets and the arena can become relative to existing ships
+in that evolving world without making flight feel empty, gravity inescapable,
+or combat and system generation break down.
+
+### Starting direction
+
+Starting direction, 16 December 2026. Each row is a proposal to explore, not a
+rule of the game.
+
+| Subject | Direction |
+| --- | --- |
+| Fixed world scale & ships | Hold the world unit (`u`), the camera zoom ladder (`1×–8×` = `0.5 / 1 / 2 / 4 CSS px/u`), current ship world sizes, ship handling/endurance and arrival speed (`600 u/s`) constant so larger bodies read larger directly inside the existing scale. |
+| Grandeur vs. density | Make stars read as big and burning (without requiring a star to fit as a whole disc at `1×`) and enlarge planets and the system so the three planets feel connected to the star yet spaced far enough apart, capped by an emptiness ceiling. |
+| Starting scale hypothesis | Explore around **~1.6× planet radii** (~26–58 u Mercurials, ~53–80 u Habitable) and **~2×–3× star radii** (`G4`–`G14` around ~72–420 u) with system orbits and warp boundary adjusted to match—purely as a starting point to test, not an assumption. |
+| Field, orbit & cutoff laws | Keep core physics laws and rates as the baseline, while testing whether field reaches (gravity, collection, hazard, atmosphere), the `50 u/s²` gravity hard cutoff, orbital spacing and planet travel speeds scale with body size or follow independent rules. |
+| Open combat & encounter margins | Keep weapon ranges (currently tight for the 1200 u arena) and derelict speed/lifetime open rather than locked to the old scale. |
+| Downstream unblocking | Produce scale bounds concrete enough to unblock [White dwarfs](/lab/studies/white-dwarfs-2026-12-16) (including Sirius B in Gauntlet) and [Mars-like worlds](/lab/studies/mars-2026-12-16). |
+
+### Constants held fixed vs. open to change
+
+Agreed framing, 16 December 2026.
+
+| Held constant | Open to change |
+| --- | --- |
+| World unit (`u`) and camera zoom ladder (`1×` = 0.5, `2×` = 1, `4×` = 2, `8×` = 4 CSS px/u; speed demand `400 / 300 / 200 / ≤100 u/s`) | Star radii (`G4`–`G14`, `G7` reference), planet radii (Mercurial, Venus, Habitable) and arena / warp boundary (`1400 u+` or larger) |
+| Ship world sizes (~15 u Bug to ~60 u Corvette Mk.1), chassis masses, hull & energy pools, thrust/turn, cruise ceilings (`312–427 u/s`), life support (`0.8 E/s`), engine draws and contact rules | Field reaches (gravity, collection, hazard) and the `50 u/s²` gravity hard cutoff |
+| Arrival speed (`600 u/s`, anchored to ship speed rather than arena size) | Atmosphere depth (`10 u`, `drag 0.8`), orbital spacing and planet travel speeds (`2.5–4 u/s`) |
+| Core physics equations & baseline rates (inverse-square gravity law, solar `7.5 → 0.75 E/s` collection, `1.5 → 0 hull/s` exposure, exponential air drag without damage, circular orbits, antipodal warp) | Weapon & combat ranges (`130–350 u` weapons, `700 u` drone seek) |
+| 60 Hz / 240 Hz clock, `1024 × 640` minimum viewport, browser-composited render stack, and ranked Survival (`Playground Off`) frozen on `the-nuclear-family` | Derelict speed (`50–150` / `50–400 u/s`) and lifetime (`30 s`) |
+
+### Known from the game and earlier studies
+
+#### Current world and ship scale
+
+| Body or boundary | Current size (world units) | Notes |
+| --- | --- | --- |
+| Arena / warp boundary | 1200 u radius (2400 u diameter) | Antipodal wrap lands at 1190 u; player and hostile arrivals enter at 1180 u at 600 u/s; hostiles activate below 1150 u. |
+| Yellow-family star (`G4`–`G14`) | 36–140 u radius (72–280 u diameter) | Practice fixed at `G7 Sun` (70 u radius). Corona extends to `2.25 R`, LFX pulse rings to `2.4 R`. |
+| Mercurial (`moon`, `outer-mercurial`) | 16–36 u radius (32–72 u diameter) | Practice Mercury 27 u radius at 258 u orbit; travel speed 4 u/s; gravity reach 121–144 u. |
+| Practice Venus | 40.3 u radius (80.7 u diameter) | Orbit 482 u; travel speed 2.95 u/s; gravity reach 239 u; visual arc only. |
+| Habitable / Practice Cradle | 33.2–49.8 u radius (66.4–99.6 u diameter) | Cradle 41.5 u at 667 u orbit; travel speed 2.51 u/s; gravity reach 245–260 u; 10 u air depth (`drag 0.8`). |
+| Player ships (world units) | ~15–60 u hull length | Bug ~14.5 u, Wasp ~16.3 u long (23.4 u wingspan), Scout ~18 u, Fighter Mk.1/Mk.2 ~47–49 u, Corvette Mk.1 ~60 u long (~65 u contact diameter). |
+| Cruise and combat ranges | 312–427 u/s cruise; 130–350 u weapons | Plasma Rifle 130 u, Point Defence 200 u (300 u track), Light Ion Cannon 300 u, Drone Launcher 350 u (700 u seek). |
+
+#### Physics, camera, AI and rendering constraints
+
+- **Star field scaling:** With `s = radius / 70`, yellow-family hazard reaches
+  `100s` (51–200 u), collection reaches `324s` (167–648 u), mass scales as
+  `5250 s^2.9` and gravity reaches `324 s^1.45` (124–885 u, hard cutoff
+  50 u/s²). Because surface gravity grows as `s^0.9` and reach as `s^1.45`,
+  scaling star radii up without changing the reference radius or exponent
+  rapidly produces overwhelming limb pull (at 280 u under the unscaled law:
+  ~3730 u/s² pull and ~2418 u gravity reach, versus ~1071 u/s² at `G7`).
+- **Planet gravity and bounds:** Mercurial mass uses a core-heavy law
+  (`870 × [0.75 + 0.25(R/27)²]`) and Habitable uses
+  `ME × [0.70 + 0.30(R/RE)]`; both schemas/guards reject radii above their
+  current ranges (36 u and 49.8 u). Both `solar-system.ts` and
+  `habitable-world.ts` throw if a planet or its atmosphere reaches the 1200 u
+  `CAMERA_ARENA_RADIUS`.
+- **Cameras:** Target Camera (default) and Speed Camera run from `1×`
+  (`0.5 CSS px/u`) to `8×` (`4 CSS px/u`), fixed in CSS pixels independently of
+  arena size. On a 1920 × 1080 CSS viewport, `1×` shows ~3120 × 1968 u in the
+  active area; on the minimum 1024 × 640 viewport, `1×` shows ~1328 × 1088 u.
+  Both cameras open new runs on an entrance view fitting ship and star; a wider
+  arena starts farther below `1×` and extends Target Camera's zoom-in (`×2/s`).
+  Follow Camera (legacy/Lab) computes its widest zoom directly from
+  `CAMERA_ARENA_RADIUS`.
+- **Offscreen contacts and sky:** Flight Contacts scale arc length over
+  600–3400 u separation and track the Sun, living enemies, intact wrecks and
+  free cells—planets have no offscreen cues. Distant Flight Sky wraps a
+  3072-logical-px periodic tile at 0.65 px/u (repeating every 4726 u), and the
+  stock starfield is unbounded.
+- **Derelicts and AI:** Wrecks live 30 s at 50–150 u/s in Survival (1500–4500 u
+  total travel) and 50–400 u/s in Derelicts; slow wrecks can expire before
+  reaching the centre of a much wider system. Scouts recover energy at the star
+  and A/H-K Mk.1 carriers hold 201–350 u standoff and retreat to planetary
+  gravity wells; neither pilot has an arena leash, though both hardcode
+  `ARENA_RADIUS` (1200 u) for wrap prediction.
+- **Planet surface projection cost:** `StripSphericalSurface` dynamically sizes
+  its projection buffers to `2 × radius × zoom` (and `map.width = 3 × atlas`)
+  with no upper cap. Source atlases are 384 × 192 (Mercury), 768 × 384
+  (Cradle / Habitable / clouds) and 1774 × 887 (outer Mercurial). Large planets
+  viewed at `4×–8×` zoom can upscale low-res maps and spike per-frame strip
+  redraws unless projection resolution is bounded.
+- **Hardcoded 1200 u boundary assumptions:** `ARENA_RADIUS` (1200 u),
+  `ARENA_WRAP_RADIUS` (1190 u), arrival radii (1180 u), hostile activation
+  (`1150 u`), encounter radii (`1200 u`), `drawArenaBoundary(1200)` and wrap
+  jump checks (`> 1200`) are hardcoded across Core and Mode A.
+
+### Unknown
+
+- **Target body-to-ship and star-to-planet ratios:** How large stars (`G4`–`G14`,
+  `G7` reference) must be to feel big and burning (around 2×–3× or beyond), how
+  large planets (Mercurials, Venus, Habitable) should be (around 1.6× or
+  otherwise), and whether small Mercurials need to dwarf large ships like the
+  Corvette Mk.1 or not.
+- **System spacing and emptiness ceiling:** Given the current three-planet
+  roster, what orbital spacing keeps the planets feeling connected to the star
+  and to each other while giving room between them—and what outer warp boundary
+  avoids dead space or empty waiting at 312–427 u/s cruise and 600 u/s arrival.
+- **Gravity, collection, hazard and atmosphere scaling:** Whether enlarging
+  body radius rescales field reaches proportionally (raising `R_ref` or
+  retuning mass/cutoff), keeps field thickness measured from the surface rather
+  than the centre, or decouples visual/collision radius from gravity pull so
+  slingshots and escapes remain playable.
+- **Orbital spacing and speeds:** Whether planet orbits stretch to match a
+  larger arena and wider star fields, whether planet travel speeds (currently
+  2.5–4 u/s) stay slow landmarks or speed up, and whether inner-pair vs.
+  outer-Mercurial placement rules survive at the new scale.
+- **Camera framing at larger scale:** With `1×` (`0.5 CSS px/u`) held fixed,
+  how entrance framing behaves across a wider arena and whether planets need
+  offscreen bearings once orbits sit farther out.
+- **Weapon and combat ranges:** Whether a roomier arena invites longer weapon
+  or drone engagement ranges relative to ship speed, or whether close combat
+  stays desirable around larger bodies.
+- **Rendering and asset ceiling:** At what planet radius existing 384–768 px
+  spherical maps and `StripSphericalSurface` redraw budgets degrade visibly or
+  lose frame rate under `4×–8×` zoom.
+
+</section>
+
+<section>
+
+## 02 / Explore together
+
+<a id="021-seasonal-freeze-and-playground-rules"></a>
+
+### 02.1 / Seasonal freeze and Playground rules
+
+This step clarifies whether enlarging world scale outside ranked play creates a
+mode-scope decision across Survival, Gauntlet, Derelicts, Practice and
+Playground.
+
+#### Known from existing specs and repository context
+
+- `AGENTS.md` forbids changing `CHALLENGE` or `firestore.rules` challenge names
+  outside a production release cycle, so arbitrary edits do not invent new
+  challenge codes, but it does not state which modes are frozen by that
+  seasonal ruleset.
+- `docs/specs/game/world/systems/spec.md`, `world/star/spec.md`,
+  `derelicts/spec.md` and `gauntlet/spec.md` state that Survival, Derelicts and
+  Gauntlet share the exact same seeded system contract *"without an
+  experimental setting"*.
+- `docs/specs/game/playground/spec.md` allows Playground-only ship tuning
+  across all four modes, yet its **World features** paragraph states that
+  Playground does not change the default system profile or enable world
+  experiments.
+- In code (`apps/web/src/lib/ranked-run.ts`), ranked eligibility is strictly
+  `mode === "survival" && experimental === "Off" && isScoredEligible(loadout)`.
+
+#### Learned
+
+There is no mode-scope question for world changes outside ranked play. Play
+rules follow two orthogonal axes—**Mode** and **Playground**:
+
+| Mode | Playground Off *(sanctioned ships, ship rules & equipment)* | Playground On *(unreleased ships, ship rules & equipment — always unranked)* |
+| --- | --- | --- |
+| **Survival** | **Frozen seasonal world rules** (`CHALLENGE`) — **ranked** *(only frozen cell)* | **Current evolving world rules** (same as other modes) — **unranked** |
+| **Gauntlet, Derelicts, Practice** | **Current evolving world rules** — **unranked** | **Current evolving world rules** — **unranked** |
+
+- **Survival (`Playground Off`)** is the single cell frozen while a season
+  (`CHALLENGE`) lasts: its physics, world population, random sets, scoring and
+  sanctioned ships/parts stay stable until the next release cycle starts a new
+  challenge.
+- **Gauntlet, Derelicts and Practice** are not bound by the seasonal freeze and
+  can adopt evolving world rules on any minor version.
+- **Playground (`On`)** does two things: (1) activates unreleased ships, ship
+  rules and ship equipment across modes, and (2) switches Survival from the
+  frozen seasonal world model to the same evolving world rules that Gauntlet,
+  Derelicts and Practice use (making Survival unranked).
+- **Spec ownership:** World, star, planet and derelict specs define shared
+  mechanics and cannot censor what modes or Playground enable; `game/spec.md`
+  and `playground/spec.md` own the two-axis policy above.
+
+Because the repository's specs and harness currently contradict this model, the
+required specification and context amendments are recorded as
+[04 collateral](#collateral-seasonal-ruleset-and-playground-boundaries) rather
+than changed inside this study.
+
+<a id="022-visual-scale-and-layout"></a>
+
+### 02.2 / Visual scale and three-planet layout
+
+This step compares star classes (`G4`, `G7`, `G14`), star scale (`1.0×`–`3.5×`),
+planet scale (`1.0×`–`2.5×`), orbital spacing (`0.8×`–`2.5×`), warp boundary
+radius (`1200`–`4500 u`), and three stellar field-scaling laws (`Current law`,
+`Rescaled ref`, `Surface offset`) along one horizontal radial axis. The stage
+pairs **Entry** framing (fitting the whole star and arriving border ship with
+`16 px` clearance, matching Target and Speed Camera entrance zoom) with fixed
+`1×` (`0.5 CSS px/u`), `2×` (`1.0 CSS px/u`), and `4×` (`2.0 CSS px/u`) flight
+scales beside the Wasp, Fighter Mk.2, and Corvette Mk.1.
+
+- **Production stack:** Rendering uses the shared layer stack (Distant sky,
+  World, FX, derived CSS FX glow, and LFX), production `yellow-family` star
+  presentation, prepared planet materials (`mercury`, `habitable` archipelago
+  ground with `fronts` clouds and atmospheric rim/haze, `outer-mercurial`
+  highlands) with sun-facing LFX light stamps, `drawSunFields` and planet
+  orbit/gravity HUD guides, and `drawBuild` ship artwork at exact world scale.
+- **Study substitutions:** Scaled star and planet radii above the production
+  `36 u` / `49.8 u` guards, extended Mercurial and Habitable mass curves,
+  `Rescaled ref` and `Surface offset` star-field laws, aligned radial planet
+  placement (`angle = 0`), capped `512 px` spherical projection buffers, and
+  static ship poses are provisional study apparatus for spatial and transit
+  comparison, not simulated flight or tuned system rules.
+
+<InstrumentBand>
+  <WorldScale022 client:load />
+</InstrumentBand>
+
+#### Learned
+
+Observed on 16 December 2026 across `Entry`, `1×`, `2×` and `4×` zooms. Pushing
+the scale near the top of the comparator's range—**`3.5×` star, `2.2×` planets
+(with scaled air), `Rescaled ref` field rule, and `4500 u` arena radius**—produces
+the desired feeling of open, empty space while keeping star, planets and ships
+visually compelling across zoom levels:
+
+| Metric | Candidate readout (`G14`, `3.5×` star, `2.2×` planets, `4500 u` arena) |
+| --- | --- |
+| Star (`G14`, `3.5×`) | `980 u Ø` (`490 u` radius) · `1999 u/s²` limb pull |
+| Star fields (`H / C / G`) | `700 / 2268 / 3099 u` |
+| Mercurial 1 | `118.8 u Ø` (`59.4 u` radius) @ `1518 u` orbit |
+| Habitable (`+22.0 u` air) | `182.6 u Ø` (`91.3 u` radius) @ `2515 u` orbit |
+| Mercurial 2 | `118.8 u Ø` (`59.4 u` radius) @ `3420 u` orbit |
+| Surface gaps (`375 u/s` cruise) | Star → P1 `968 u` (`2.6 s`) · P1 → Hab `825 u` (`2.2 s`) · Hab → P3 `732 u` (`2.0 s`) · P3 → Warp `1021 u` (`2.7 s`) |
+| Edge → Star transit | `3990 u` (`6.7 s` at `600 u/s` arrival / `10.6 s` at `375 u/s` cruise) |
+| Life support (`0.8 E/s`) | `9.6 E` per radius at `375 u/s` |
+
+- **What holds visually:** Large celestial bodies paired with `~730–1020 u`
+  surface gaps (`~2.0–2.7 s` between neighbours at cruise) read as genuine
+  space rather than cramped arena furniture, and the `980 u Ø` star reads as
+  big and burning across zoom levels.
+- **Unverified / open for next step:** Visual proportion alone does not verify
+  live flight. Gravity wells (e.g. a `3099 u` star well with `1999 u/s²` limb
+  pull), `2268 u` collection reach, `22 u` scaled air, planetary orbital motion,
+  `6.7–10.6 s` cross-system travel, combat/weapon ranges, and rendering frame
+  rate (including spherical planet projection at large diameters) have not been
+  tested in live flight yet.
+
+</section>
+
+<section>
+
+## 04 / Map the implications
+
+*(Main world-scale adoption map pending 01–03.)*
+
+<a id="collateral-seasonal-ruleset-and-playground-boundaries"></a>
+
+### Collateral: seasonal ruleset and Playground boundaries
+
+Not caused by world scale; surfaced in
+[02.1](#021-seasonal-freeze-and-playground-rules) and tracked separately for a
+dedicated spec/harness pass so future studies do not re-open mode and
+Playground scope.
+
+| File | Current gap or contradiction | Proposed amendment |
+| --- | --- | --- |
+| `AGENTS.md` | Guards `CHALLENGE` / `firestore.rules` during non-release work, but omits the seasonal freeze and Playground rule. | Keep the `CHALLENGE` guard intact and add the concise 2×2 rule: only ranked Survival (`Playground Off`) is frozen for a season; Gauntlet, Derelicts, Practice and `Playground On` Survival run the evolving world rules. |
+| `docs/specs/game/playground/spec.md` | **World features** paragraph states Playground does not change the system profile or enable world experiments. | Define Playground's two explicit effects: (1) unreleased ships, ship rules and ship equipment across modes, and (2) switching unranked Survival onto the same evolving world model/rules used by Gauntlet, Derelicts and Practice. |
+| `docs/specs/game/spec.md` | Defines `Ruleset`, `Playground` and the four modes without stating the 2×2 split between frozen seasonal world rules and evolving world rules. | State under `Rulesets` / `Modes` that the seasonal world-ruleset freeze binds only ranked Survival (`Playground Off`), linking to `playground/spec.md`. |
+| `docs/specs/game/world/systems/spec.md`, `world/star/spec.md`, `derelicts/spec.md`, `gauntlet/spec.md`, `survival/spec.md` | Require Survival, Derelicts and Gauntlet to share one identical seeded system *"without an experimental setting"*, censoring modes and Playground. | Remove cross-mode and Playground censorship; keep each spec scoped to its own mechanics and defer mode/Playground world selection to `game/spec.md` and `playground/spec.md`. *(Optional later reorganisation: world, star, planet and derelict specs belong closer to `core/` than a single mode.)* |
+| `docs/ARCHITECTURE.md` | Hardcodes stale `fires-in-the-sky` challenge name at line 130. | Point to `CHALLENGE` / `docs/development.md#release` instead of repeating a release's literal name. |
+
+<a id="collateral-build-flight-scale"></a>
+
+### Collateral: `BUILD_FLIGHT_SCALE = 0.65` (separate CAD/builder units)
+
+Not caused by world scale; surfaced during 01. ShipCAD, ship chassis geometry,
+weapon drawings and `packages/mode-a/src/lib/build-renderer.ts` currently
+author ships in separate CAD/builder units and multiply by
+`BUILD_FLIGHT_SCALE = 0.65` to convert into world units (`u`). Everything—including
+ShipCAD (using fractional world units)—should author and render directly in
+world units (`u`) without an intermediate 0.65 scale factor.
+
+</section>

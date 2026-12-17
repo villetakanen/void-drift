@@ -2,47 +2,34 @@
 title: "Spec: Seeded Solar System"
 status: draft
 generated:
-  by: "codex/gpt-6"
-  at: "2026-11-19T21:13:02+02:00"
-verified: [{ by: "codex/gpt-6", at: "2026-11-19T21:04:09+02:00" }, { by: "codex/gpt-6", at: "2026-11-19T21:14:06+02:00" }]
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-16T19:57:53Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-17T05:19:20Z"
 ---
 
 # Seeded Solar System
 
+## Context
+
+Seeded generation varies the G-class system while allowing replay and comparison
+under matching generation conditions. See [Survival](../../survival/spec.md#scenarios)
+for selection of ranked seasonal rules versus current world rules.
+
 ## Blueprint
 
-### Context
+### Generator identity
 
-Survival, Derelicts and Gauntlet start in the same kind of seeded G-class solar
-system. The run seed selects the yellow-family Sun size, mercurial planet radius
-and planets' starting orbital phase. Keeping one system contract makes replay,
-comparison and mode behavior consistent. Practice retains its fixed reference system.
+The same seed, effective generator rules and configuration, and validated
+inputs (including the resolved center) reproduce the full generated system.
+Equal seeds alone do not require equal systems under different effective rules
+or configuration. Versioned rules or configuration can express generator identity.
 
-### Architecture
+### G-class generation mechanics
 
-- `packages/mode-a/src/lib/solar-system.ts` creates the default gameplay system.
-- `packages/mode-a/src/lib/schemas/solar-system.ts` validates generator inputs.
-- `packages/mode-a/src/lib/simulation.ts` chooses the generated system for
-  Survival, Derelicts and Gauntlet, and the fixed reference system for Practice.
-- `packages/core/src/lib/physics/planets.ts` supplies the fixed planet definitions
-  used by the default gameplay system and Practice.
-- The [star spec](../star/spec.md) owns the yellow-family size and field profile;
-  the [planet spec](../planets/spec.md) owns planet physics and presentation.
-
-### Constraints
-
-- Generation parses finite inputs and keeps mandatory worlds in their safe regions.
-
-## Contract
-
-### Definition of Done
-
-- Equal seeds reproduce the full generated roster across generated modes.
-
-### Regression guardrails
-
-- Practice keeps its fixed reference roster.
-
+The [star spec](../star/spec.md) owns the yellow-family size and field profile;
+the [planet spec](../planets/spec.md) owns planet physics and presentation.
 
 - Gameplay generation defaults to center `(960, 540)`; validated finite center
   overrides translate the star, orbit centers and planet positions together.
@@ -112,28 +99,34 @@ comparison and mode behavior consistent. Practice retains its fixed reference sy
   `(seed mod 360) / 180 × π`. Orbits remain circular. Initial positions use the
   final orbit radii. Full-system outward HUD ordinals are assigned after removal
   and are contiguous from 1; source order breaks equal-radius ties.
-- Survival, Derelicts and Gauntlet use this contract without an experimental
-  setting. Equal seeds produce equal star profiles, mercurial radii, retained
-  rosters, masses, motion and starting positions across all three modes. The same seed independently selects a repeatable [distant sky](../../render/flight-sky/spec.md).
-- Practice keeps its fixed G7 star and named reference planets, including
-  Mercury's 27u radius and 258u orbit, independent of the supplied run seed.
-- Inputs are parsed with `SolarSystemGenerationSchema` before use: integer seed
-  1–2147483647 and finite centers. Invalid inputs fail explicitly. Any new
-  external data contract is defined in Zod before consumers change.
 
-### Scenarios
+### Input validation
+
+Inputs are parsed with `SolarSystemGenerationSchema` before use: integer seed
+1–2147483647 and finite centers. Invalid inputs fail explicitly. Any new
+external data contract is defined in Zod before consumers change.
+
+### Related contracts
+
+The seed selects the generated [distant sky](../../render/flight-sky/spec.md)
+independently of the system generator's rules, configuration and center.
+[Practice](../../test-flight/spec.md#constraints) defines the fixed reference preset.
+
+## Scenarios
 
 ```gherkin
-Scenario: Reproducing a generated system
-  Given two Survival, Derelicts or Gauntlet runs with the same seed
-  When their systems are created
-  Then their star profiles, mercurial radii, retained planets and positions match
+Feature: Seeded Solar System
 
-Scenario: Sharing system generation across modes
-  Given Survival, Derelicts and Gauntlet runs with the same seed
-  When their systems are created
-  Then their star profiles, mercurial radii, retained planets and positions match
-  And their distant sky has the same dust contours and placement at the same camera pose
+Scenario: Reproducing a generated system
+  Given two generation requests with the same seed and effective generator rules and configuration
+  And their validated generation inputs match, including the resolved center
+  When both systems are generated
+  Then their star profiles, mercurial radii, retained rosters, masses, orbital motion and starting positions match
+
+Scenario: Reproducing the independently selected sky
+  Given two generated sky selections with the same seed
+  When both skies are shown at the same camera pose
+  Then their dust contours and placement match
 
 Scenario: Largest body around the smallest Sun
   Given a generated Sun with radius 36u and a mercurial body with radius 36u
@@ -175,8 +168,9 @@ Scenario: Invalid seed
   When generation is requested
   Then input validation rejects the request
 
-Scenario: Practice keeps its reference system
-  Given two Practice flights with different seeds
+Scenario: The Practice reference preset stays fixed
+  Given two flights using the Practice reference preset with different run seeds
   When their systems are created
   Then both use the fixed G7 star and named reference planets
+  And Mercury has a 27u radius and a 258u orbit in both
 ```

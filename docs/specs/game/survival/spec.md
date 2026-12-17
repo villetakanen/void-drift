@@ -1,19 +1,20 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-16T09:27:47Z"
+  at: "2026-12-16T19:46:11Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-16T11:00:44Z"
+    at: "2026-12-17T05:19:20Z"
 ---
 
 # Survival
 
 ## Context
 
-Survival is the mode for ranked play. The pilot competes for a score under
-the client's ruleset, with time alive contributing to that score. Ranking
-eligibility and the Playground exception belong to the [game contract](../spec.md).
+Survival offers ranked competition under fixed seasonal rules and unranked
+play where the world rules can evolve without changing that competition.
+[Playground](../playground/spec.md) owns the switch, catalog and ship tuning;
+[Scores](../scores/spec.md) owns the ranked board and score persistence.
 
 The pilot arrives in a star system and manages hull and energy. The star
 provides energy, pulls the ship and can destroy it. Drifting derelicts offer
@@ -29,39 +30,36 @@ and, for a ranked run, its score.
 in fixed steps and calculates resources, endings, time and score. Rendering
 and effects display that state without changing it. The simulation exposes the total through `survivalScore`.
 
-Survival, Derelicts and Gauntlet use the same
-[seeded solar-system generator](../../../../packages/mode-a/src/lib/solar-system.ts).
 The [Core derelict contract](../../core/derelict/spec.md) governs wrecks,
 shards and cells. Survival's [derelict configuration](../../../../packages/mode-a/src/lib/schemas/salvage.ts#L421)
-sets arrival windows and occupancy independently of Derelicts mode.
-Ranked runs use `RANKED_SURVIVAL_ENCOUNTER`. Unranked runs use
-`SURVIVAL_ENCOUNTER`, with its longer repeat interval and salvage-group limit.
+sets its own arrival windows and occupancy. Ranked runs use
+`RANKED_SURVIVAL_ENCOUNTER`. Unranked runs use `SURVIVAL_ENCOUNTER`, with its
+longer repeat interval and salvage-group limit.
 
 The hostile arrival configuration sets the first delay after GO, the
-replacement delay range, the hostile roster and its selection odds. In ranked
-Survival it forms part of the board's fixed ruleset under the
-[Game ruleset contract](../spec.md#constraints). A change to this configuration
-takes effect in ranked play only on a new challenge with a new board, never on
-an existing board. Clients carrying the old ruleset keep its configuration and
-use its board.
+replacement delay range, the hostile roster and its selection odds. It is
+part of the frozen ruleset for ranked Survival. Current world rules can use
+the same hostile arrival configuration where it is unchanged.
 
-Playground can reuse a ranked arrival configuration or use its own. Neither
-choice changes a ranked board or makes a run eligible for ranking under the
-[Game contract](../spec.md#constraints).
-
-The flight screen, run complete and submission use the same simulation score.
-The same seed and inputs reproduce it. Changes to scoring events or awards
-require a decision on the `CHALLENGE` board under the [game contract](../spec.md).
+For ranked runs, the flight screen, run complete and submission use the same
+simulation score. With the same ruleset, run settings, seed and inputs, replay
+reproduces that score.
 
 ### Constraints
 
 - [Controls](../controls/spec.md#automatic-weapons-command) owns Weapons toggle
   availability by mode; [Game Screen](../game-screen/spec.md) owns the readout.
 
-- **A fresh system.** Every Survival launch gets a fresh seed. The seed decides
-  the yellow-family star profile, mercurial radius, retained planets' starting
-  orbital phase and where the ship enters the shared default system. No arrival
-  is aimed at or placed relative to the player.
+- **Seasonal ruleset.** [`CHALLENGE`](../../../../packages/mode-a/src/schemas/highscore.ts)
+  names the client's frozen ranked ruleset: physics, world population and
+  random sets, scoring, and sanctioned ships and parts. Changes that affect
+  ranked play take effect only when a production release starts a new
+  `CHALLENGE` with a new ruleset and board, subject only to the
+  [one-time 0.7.5 exception](../scores/spec.md#constraints) owned by Scores.
+- **A fresh system.** Every Survival launch gets a fresh seed. In the default
+  system selected for the run, the seed decides the yellow-family star profile,
+  mercurial radius, retained planets' starting orbital phase and the ship's
+  entry point. No arrival is aimed at or placed relative to the player.
 - **Arrival.** The ship arrives at the edge of the system, already moving
   inward at speed. The world is shown and held still for a 3, 2, 1 count, and
   GO releases play. Time, resources and score do not advance during the count;
@@ -103,10 +101,10 @@ require a decision on the `CHALLENGE` board under the [game contract](../spec.md
   separation, destruction by another actor or the environment, expiry and
   permanent departure earn zero points. For a ranked run, the running score
   shows during flight and the final score on run complete, as the
-  [game screen](../game-screen/spec.md) and the [game contract](../spec.md)
+  [game screen](../game-screen/spec.md) and [game over](../game-over/spec.md)
   state.
-- **Same run everywhere.** Survival is the same from the title screen and from
-  the Hangar, and for every ship.
+- **Same play contract.** The same ruleset selection applies from the title
+  screen and the Hangar, regardless of which eligible ship launches.
 
 ## Scenarios
 
@@ -155,7 +153,7 @@ Feature: Survival
 
   Scenario: Change ranked hostile arrival odds
     Given a ranked board with a fixed hostile arrival configuration
-    When a client introduces different hostile selection odds for ranked Survival
+    When a production release starts a new challenge with different hostile selection odds
     Then ranked runs with the new odds count only on the new challenge's board
     And clients carrying the old ruleset still use the old odds and board
 
@@ -189,8 +187,17 @@ Feature: Survival
   Scenario: Ranked competition
     Given Playground is Off and my fitting is eligible for ranked play
     When I launch Survival from the title screen or Hangar
-    Then the run is ranked under my client's ruleset
+    Then the run is ranked and uses my client's frozen seasonal CHALLENGE ruleset
     And its running score and final score use the ranked Survival awards
+
+  Scenario: Unranked play with Playground On
+    Given Playground is On
+    When I launch Survival from the title screen or Hangar
+    Then the run is unranked and uses the current world rules, which evolve independently of the seasonal CHALLENGE ruleset
+    And the run earns and displays no score
+    When the run ends
+    Then run complete shows the time survived and Unranked
+    And it offers no Save Score action and no score is submitted
 
   Scenario: Whole gameplay seconds contribute to score
     Given a ranked Survival run with no scoring events except time alive
@@ -235,7 +242,7 @@ Feature: Survival
     And the ship receives no thrust at GO unless I press it again
 
   Scenario: Score comes from the simulation
-    Given a Survival run with a known seed and inputs
-    When the run is replayed
+    Given a ranked Survival run with known settings, seed and inputs
+    When the run is replayed under the same ruleset with those settings, seed and inputs
     Then the score is the same
 ```
