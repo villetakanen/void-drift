@@ -1,0 +1,56 @@
+schemaVersion: "0.2.0"
+name: Void Drift
+repositories: []
+workerDefaults:
+  harness:
+    type: pi
+    model: openai-codex/gpt-6.1-terra
+blueprint:
+  worker: foreman
+  start:
+    to: assemble
+  stages:
+    assemble:
+      worker: router
+      start:
+        to: plan
+      stages:
+        plan:
+          worker: foreman
+          prompt: Break the request into ordered subtasks with acceptance checks.
+          to:
+            - stage: build
+              when: The plan is complete and has no findings.
+        build:
+          worker: developer
+          prompt: Implement all planned subtasks sequentially. On retry, address the latest findings and recheck affected subtasks.
+          to: review
+        review:
+          worker: reviewer
+          prompt: Review each planned subtask against the request, scoped changes and governing specifications.
+          to:
+            - stage: build
+              when: The review has findings.
+            - stage: integrate
+              when: The review completed with no findings.
+        integrate:
+          worker: coordinator
+          prompt: Verify the assembled changes and report the evidence for the critic.
+          to:
+            - stage: build
+              when: Integration has findings.
+            - stage: critique
+              when: Integration completed with no findings.
+        critique:
+          worker: critic
+          prompt: Assess the assembled result against the original request, independently of the plan and review verdict.
+          to:
+            - stage: build
+              when: The critique has findings.
+            - stage: end
+              when: The critique completed with no findings.
+      gates:
+        acceptance:
+          prompt: Approve the assembled Void Drift changes?
+          outputs: Scoped changes, review, integration checks and final critique
+      to: end

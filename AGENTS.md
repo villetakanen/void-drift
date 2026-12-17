@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T05:16:22Z"
+  by: "openai-codex/gpt-6.3-astra"
+  at: "2026-12-17T20:44:49Z"
 verified:
   - by: "human:ville.takanen"
-    at: "2026-12-11T09:02:43Z"
+    at: "2026-12-17T20:46:46Z"
 ---
 
 # Void Drift
@@ -37,6 +37,14 @@ Voice-led space shooter inspired by Star Control 2: Super Melee and 1990s indie 
 - Use Svelte 5 Runes, native CSS, shared tokens, procedural Canvas (authored raster allowed for planet surfaces) and the render model in `docs/specs/game/render/spec.md`.
 - Retain keyboard and iPad landscape touch controls connected to the game loop.
 - Follow `docs/WRITING.md` for technical writing. Track planned work in [GitHub Issues](https://github.com/villetakanen/void-drift/issues).
+
+## Factory
+
+First mates and agents looking for subagents: prefer Assemble for a scoped build that needs implementation, review and integration. It runs subtasks sequentially, then critiques the combined result before human acceptance. For a single specialist task, use a project agent instead. If the user has not requested factory execution, propose Assemble before starting it.
+
+Run `fab-run plan` from the checkout root to inspect the workflow, stages and assigned workers without starting a run. `fab-run list` shows past and current runs, not available capabilities.
+
+When the user requests factory execution, run `fab-run run --task "<task>" --scope "<path>"` with the narrowest applicable checkout-relative scope. This starts the whole workflow, not an individual worker. Follow the rules above, never dispatch recursively from a factory worker, and leave human approval gates to the user.
 
 ## Context map
 

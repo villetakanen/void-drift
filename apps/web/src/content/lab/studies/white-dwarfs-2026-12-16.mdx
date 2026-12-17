@@ -5,24 +5,8 @@ phase: "exploration"
 status: "open"
 ---
 
-import WhiteDwarfLook021 from "../../../components/studies/white-dwarfs-2026-12-16/WhiteDwarfLook021.svelte";
-
-<section id="status">
-
-## Scale reference · 17 December 2026
-
-[World scale 03](/lab/studies/world-scale-2026-12-16#accepted-scale) resolves
-the dimensional dependency that paused this study on 16 December. Its proposed
-D radii are 99–159.7 u with a 1400 u warp boundary. The 123.3 u Sirius B
-example is an interpolation, not a selection.
-
-Keeping the provisional field thickness leaves 37.5 u between hazard and
-collection. A 36 u inner rock needs 74 u including clearance. The D charging
-profile, planet roster, debris and Gauntlet placement remain open here.
-The [02.1 specimen](#021-look-and-feel) retains its original 12–32 u radii
-for historical visual comparison.
-
-</section>
+import InstrumentBand from "../../../components/lab/instrument/InstrumentBand.astro";
+import WhiteDwarfSolarInspector026 from "../../../components/studies/white-dwarfs-2026-12-16/WhiteDwarfSolarInspector026.svelte";
 
 <section>
 
@@ -46,10 +30,25 @@ physics laws.
 As a side quest, the family should produce a named **Sirius B** reference star
 that could anchor a Gauntlet encounter, much as `G7 Sun` anchors Practice.
 
-### Starting direction
+### Current direction · 17 December 2026
 
-Starting direction, 16 December 2026. Each row is a proposal to explore, not a
-rule of the game.
+After [02.2](#022-design-diary), the world-scale dependency is resolved in
+current world rules. White dwarfs now work inside the `99–159.7 u` dimensional
+reference (`99 × 100 / 62`), strictly larger than the `74.7 u` Habitable maximum
+while keeping `D` minima below `G4` (`132 u`), inside the shared `1600 u`
+current arena.
+
+The four dangers and the Sirius B Gauntlet side quest remain the core design
+target. Because current Mercurials also enlarged `1.5×` to `24–54 u` (requiring
+`50–110 u` of safe charging width under G placement), a tight `D` charging band
+cannot inherit the G inner-Mercurial rule without widening its safe ring. The
+`D` charging profile, gravity feel, debris role, planet roster and Gauntlet
+placement remain open to design here.
+
+### Starting direction · 16 December 2026
+
+Historical starting proposals from 16 December 2026, before world scale landed.
+Each row is a proposal to explore, not a rule of the game.
 
 | Subject | Direction |
 | --- | --- |
@@ -59,59 +58,63 @@ rule of the game.
 | Danger 2 · Harsh charging bargain | Exposure crowds or overlaps the useful collection band, or ramps up more steeply. Charging becomes a fast grazing pass or a hull-for-energy trade rather than loitering in a safe ring. |
 | Danger 3 · Physical debris | Optional or family-wide orbiting debris belt from tidally shredded inner material, forcing live navigation across curved approach and escape vectors. |
 | Danger 4 · Conditional arena pressure | Across the `D` range, heavier members claim more of the system—parallel to how `G14` is far more demanding than `G4`—while lighter members leave wider neutral space. |
-| System space | Ship-following cameras allow pushing the system warp boundary outward (for example toward ~1400 u from 1200 u) so wider wells, debris belts and outer planets have room. |
+| System space | Ship-following cameras allow pushing the system warp boundary outward (originally proposed toward ~1400 u from 1200 u; current world rules now use 1600 u). |
 | Side quest | Place **Sirius B** (`DA2`, ~1.02 M☉, ~25,000 K) on the family curve as a candidate Gauntlet star. |
 
 ### Known from the game and earlier studies
 
-- **Current yellow family:** Seeded runs select a `G4`–`G14` star (surface
-  radius 36–140 u; Practice fixed at `G7 Sun`, 70 u). With `s = radius / 70`,
-  hazard reaches `100s`, collection reaches `324s` (7.5 E/s peak, 0.75 E/s at
-  the outer edge), and gravity reaches `324s^1.45` (mass `5250s^2.9`).
-  Presentation splits across World (body), persistent FX (corona) and LFX
-  (outward rings).
-- **Gravity law:** Pull is `1000 × mass / d²` inside a hard cutoff radius and
-  zero at and beyond it, applied outside the star surface. Changing mass and
-  surface radius changes both reach and peak pull without changing the force
-  law.
-- **Cameras and arena space:** Target Camera (default) and Speed Camera follow
-  the ship rather than pinning ship and star inside one whole-system frame. The
-  current warp boundary is 1200 u; a `G14` star’s gravity already reaches 885 u,
-  leaving tight margins for outer planets.
-- **System placement:** Seeded systems place an inner Mercurial planet strictly
-  between hazard and collection (`[H + R + 1, C − R − 1]`). A star without a
-  safe inner charging band cannot host an inner Mercurial under that rule.
-- **Earlier star studies:** [Suns](/lab/studies/suns-2026-11-07) established the
+#### Current world rules (outside ranked Survival)
+
+Only ranked Survival (`Playground Off`) stays frozen on the seasonal `1200 u`
+unscaled world ruleset. Unranked Survival, Gauntlet, Derelicts and Practice run
+current world rules.
+
+| Subject | Current world rules | Notes |
+| --- | --- | --- |
+| Arena / warp boundary | `1600 u` radius (`1590 u` wrap landing) | Contains complete outer planet gravity wells at every orbital phase across 6 seeded three-planet layouts. |
+| Yellow-family star (`G4`–`G14`) | Reference `S ∈ [36, 140] u` → actual `R ∈ [132, 236.9] u` | Denomination and warm colour use `S`, not `R`. Body draws on World, corona on FX, outward rings on LFX. |
+| Practice `G7 Sun` (`S = 70 u`) | Actual `R ≈ 166.3 u`, mass `5250`, surface pull `~1071 u/s²` | Hazard `196.3 u`, collection `420.3 u`, extended `1.4×` gravity `522.0 u` (star-specific cutoff `~28.98`). |
+| `D` dimensional reference | `99 u` to `99 × 100 / 62 ≈ 159.7 u` | Reserved in the star contract as a dimensional reference only; defines no `D` gameplay mechanics. |
+| Altitude-translated gravity | `1000 × M / e²` at `e = r + (d − R)` inside hard cutoff | Translates reaches outward by `radiusDelta = R − r` while preserving pull at equal altitude above the surface. |
+| Solar gravity extension | `S + 1.4 × (Lb − S)`, translated by `R − S` | Current yellow-family stars lower their per-star cutoff for `1.4×` above-surface gravity reach without strengthening inner pull or changing collection/hazard. |
+| Mercurial planets | `24–54 u` actual (`1.5×` of `16–36 u` reference) | Practice Mercury `40.5 u` (mass `870`). Inner placement requires `[H + R + 1, C − R − 1]` (`50–110 u` charging gap). |
+| Habitable planets | `49.8–74.7 u` actual (`1.5×` of `33.2–49.8 u` reference) | Practice Cradle `62.2 u`; physical air stays `10 u` deep (`drag 0.8`); reference mass evaluated at `R / 1.5`. |
+| Gauntlet | Unranked combat (`1 A/H-K Mk.1` + `7 Scouts`) | Runs on current world rules (`1600 u` arena) in a seeded procedural system. |
+
+- **Earlier studies:** [Suns](/lab/studies/suns-2026-11-07) established the
   standard `G` collection, exposure and HUD language.
   [Stellar characters](/lab/studies/stellar-characters-2026-11-11) delivered the
   yellow family and deferred both a low-yield, broad-danger second family and a
   debris-bearing white dwarf (*“A hard light among the remains”*).
-- **Gauntlet:** Gauntlet is an unranked combat encounter (one A/H-K Mk.1 and
-  seven Scouts) currently hosted in the seeded yellow-family system.
+  [World scale](/lab/studies/world-scale-2026-12-16) established the enlarged body
+  hierarchy and surface-relative field translation that unblocked this study.
 
 ### Unknown
 
-- **Family axis and denomination:** Inverted mass–radius compactness
-  (smaller = heavier) vs. cooling/temperature sequence (`DA1`–`DA9`) vs. a
-  coupled single gradient—and how far compactness can shrink at arcade scale
-  before a tiny disc loses flight readability.
+- **Family axis and denomination:** How the `99–159.7 u` range maps to inverted
+  mass–radius compactness (smaller = heavier) vs. cooling/temperature sequence
+  (`DA1`–`DA7`) vs. a coupled single gradient, and how much visual size spread
+  reads clearly beside `G4`–`G14` (`132–236.9 u`).
 - **Why approach (avoiding a dead zone):** What draws pilots near a white dwarf
-  rather than hugging the outer rim—tight slingshot turns around a compact
-  well, a short-range high-intensity collection spike inside hazard, or tactical
-  terrain and cover against pursuers.
-- **Visual honesty:** How a small white body communicates heavy mass, broad
-  radiation and family position at flight scale before World HUD rings appear.
-- **Debris ownership and mechanics:** Whether debris belongs to all white
-  dwarfs, a seeded subset, or replaces the inner Mercurial planet; what
-  fragments are mechanically (solid bouncing hazards, shootable rocks, or dense
-  streams) and how weapons and AI interact with them.
-- **System geometry and boundary:** Whether a white-dwarf system needs a wider
-  warp boundary (such as ~1400 u) by itself or only when paired with wide wells,
-  debris belts and outer planets—and whether an expanded boundary would belong
-  to `D` systems alone or to systems generally.
-- **Sirius B in Gauntlet:** Using Sirius B in a ~1400 u Gauntlet arena
-  (A/H-K Mk.1 + 7 Scouts) as the concrete combat testbed, and which spot on the
-  `D` curve anchors that encounter.
+  rather than hugging the outer rim—tight slingshot turns around a steep
+  translated well, a short-range high-intensity collection spike inside hazard,
+  or tactical terrain and cover against pursuers.
+- **Visual honesty at `99–159.7 u`:** How a compact, blazing white body
+  communicates heavy mass, intense radiation and family position at `1×`–`4×`
+  flight scale before World HUD rings appear—especially where the cool end of
+  `D` (`~160 u`) overlaps `G4`–`G6` in diameter.
+- **Gravity calibration:** Whether `D` uses the base `50 u/s²` cutoff or a
+  star-specific extension like `G`'s `1.4×`, and what reference radii keep
+  surface pull demanding yet flyable under `radiusDelta` translation.
+- **Debris and inner-planet ownership:** With `24–54 u` Mercurials requiring
+  `50–110 u` of safe charging width, whether `D` systems replace inner
+  Mercurials with a Keplerian debris belt, host outer-only planets, or split
+  across cool vs. hot `D` members—and what fragments are mechanically (solid
+  bouncing hazards, shootable rocks, or dense streams) and how weapons and AI
+  interact with them.
+- **Sirius B in Gauntlet:** Which point on the `D` curve anchors Sirius B inside
+  the `1600 u` Gauntlet arena (`A/H-K Mk.1` + `7 Scouts`), and how its fields
+  and debris shape that encounter.
 
 </section>
 
@@ -121,26 +124,202 @@ rule of the game.
 
 <a id="021-look-and-feel"></a>
 
-### 02.1 / Look and feel at flight scale
+### 02.1 / Look and feel at pre-scale flight proportions (16 December 2026)
 
-This step examines three procedural visual languages for a `D` / `DA` white
+This step tested three procedural visual languages for a `D` / `DA` white
 dwarf—**A · Hard Glare** (compact UV halo, 4+4 diffraction spikes, flash ring),
 **B · Shear Corona** (stepped limb, asymmetric shearing FX ellipses, flickering
 LFX magnetic arcs), and **C · Inward Lens** (dark limb contrast ring,
-inward-contracting LFX rings, Einstein refraction halo)—beside `G7 Sun` and the
-starter Wasp across the inverted `DA7`–`DA1` size/temperature range, with `Off`,
-`Sparse`, or `Dense` Keplerian debris.
+inward-contracting LFX rings, Einstein refraction halo)—across provisional
+pre-scale radii (`32 u` at `DA7`, `20 u` at `DA2 · Sirius B`, `12 u` at `DA1`),
+masses (`3600`–`8800`), and `Off / Sparse / Dense` Keplerian debris beside the
+pre-scale `70 u` `G7 Sun` and starter Wasp.
 
-- **Production stack:** Rendering uses the shared layer stack (Distant sky,
-  World, FX, derived CSS FX glow, and LFX) and production `G7 Sun`
-  (`yellow-family`) and starter Wasp artwork at exact world scale (`1×` = 0.5,
-  `2×` = 1.0, `4×` = 2.0 CSS px/u).
-- **Study substitutions:** White-dwarf radii (`32 u` at `DA7` to `12 u` at
-  `DA1`, `20 u` at `DA2` Sirius B), masses (`3600`–`8800`), provisional hazard
-  and collection reaches, Keplerian debris geometry (`ω ∝ r^−1.5`), and the
-  static Wasp pose are study substitutions for visual and spatial comparison,
-  not simulated flight or tuned balance.
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-1-vs-g7.png" alt="Pre-scale 70 u G7 Sun beside 20 u Sirius B in A · Hard Glare with sparse debris and starter Wasp at 2x zoom" loading="lazy" />
 
-<WhiteDwarfLook021 client:load />
+*Pre-scale comparison (`2×` = `1.0 CSS px/u`, `Sparse` debris): `G7 Sun` at
+`70 u` radius vs. `A · Hard Glare · DA2 · Sirius B` at `20.0 u` radius beside
+the starter Wasp (`23.4 u` wingspan).*
+
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-1-concepts.png" alt="All three pre-scale white-dwarf concepts—A Hard Glare, B Shear Corona, and C Inward Lens—at 20 u Sirius B radius and 2x zoom" loading="lazy" />
+
+*All three visual languages at `20.0 u` (`DA2 · Sirius B`, `2×` = `1.0 CSS px/u`,
+`Sparse` debris): **A · Hard Glare**, **B · Shear Corona**, and **C · Inward
+Lens**.*
+
+#### Learned
+
+- **Size hierarchy blocked visual selection:** At `12–32 u` radius, white dwarfs
+  sat smaller than existing Habitable planets (`33.2–49.8 u`) and barely wider
+  than the starter Wasp (`23.4 u` wingspan). Judging limb presence, corona reach
+  and debris readability at `20 u` could not carry over once bodies enlarged.
+- **Visual differentiation worked at small scale:** All three languages
+  separated immediately from the steady yellow `G7` silhouette and from each
+  other, warranting a re-evaluation at true flight scale before selecting or
+  combining them.
+
+<a id="022-design-diary"></a>
+
+### 02.2 / Design diary: World scale landed (17 December 2026)
+
+17 December 2026. This study paused after [02.1](#021-look-and-feel) so
+[World scale](/lab/studies/world-scale-2026-12-16#accepted-scale) could resolve
+the planet–dwarf–star size hierarchy. Current world rules now implement the
+enlarged scale across Core and Mode A (leaving only ranked Survival frozen on
+the `1200 u` seasonal profile), with three adjustments beyond the closed
+world-scale study proposal:
+
+| Dimension | World scale study proposal | Current world rules |
+| --- | --- | --- |
+| `G` stars (`G4`–`G14`) | `132–236.9 u` (`G7 ≈ 166.3 u`), zero field-thickness growth | `132–236.9 u` (`G7 ≈ 166.3 u`), `radiusDelta` translation **plus `1.4×` above-surface gravity reach** (`G7` gravity `522.0 u`) |
+| `D` dimensional reference | `99–159.7 u` (`Sirius B` interpolated example `123.3 u`) | `99–159.7 u` dimensional placeholder in star contract; no `D` gameplay rules |
+| Planets | Scale Terrans `1.5×` (`49.8–74.7 u`); keep Mercurials `16–36 u` | **All** planets scaled `1.5×`: Mercurials `24–54 u`, Habitable `49.8–74.7 u`; reference masses preserved at `R / 1.5`, `10 u` air |
+| Arena & layouts | Proposed `1400 u` warp radius | **`1600 u` warp radius** (`1590 u` wrap) containing full outer planet gravity wells across 6 seeded three-planet layouts |
+
+**What this changes for White dwarfs:**
+
+1. **The dimensional blocker is gone.** At `99–159.7 u`, every white dwarf is
+   unmistakably larger than the largest Habitable planet (`74.7 u`) and the
+   Corvette Mk.1 (`~60 u`), while `D` starts visibly smaller than `G4` (`132 u`)
+   and overlaps `G4`–`G6` at the cool end (`159.7 u`).
+2. **Visual scale shifts by ~5–8×.** A `123.3 u` Sirius B is no longer a tiny
+   spark beside the Wasp; its body fills a substantial arc of the viewport at
+   `1×`–`2×`. Effect proportions from `02.1` (halo radii, spike lengths, shear
+   ellipses, lens stroke widths and debris orbits) cannot scale linearly by `6×`
+   without bloating past the ship and frame—the visual step must be redone at
+   `99–159.7 u` beside the live `166.3 u` `G7 Sun`.
+3. **The inner-Mercurial rule is even less compatible with a tight `D` band.**
+   With `24–54 u` Mercurials needing `50–110 u` between hazard and collection
+   (including `1 u` clearances), the provisional `37.5 u` Sirius B charging gap
+   cannot fit even the smallest Mercurial. Rather than inflating `D` into a
+   second `G` ring, the study can treat debris belts, overlapping hazard/charge
+   bands, or outer-only planets as first-class `D` traits.
+4. **Arena room is already solved.** The `1600 u` current arena (including
+   Gauntlet) provides ample room for wide `D` gravity wells, debris belts and
+   outer planets without requiring a `D`-specific warp boundary.
+
+<a id="023-look-and-feel-current-scale"></a>
+
+### 02.3 / Size and colour range at current flight scale (17 December 2026)
+
+Re-evaluated the `99–159.7 u` white-dwarf range (with the `123.3 u` Sirius B
+interpolation) and cool-white to ice-blue palette beside the live current-world
+`G7 Sun` (`166.3 u`, `S = 70 u` warm palette) and starter Wasp across `1×`,
+`2×`, and `4× (Limb)` zooms.
+
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-3-scale-colour.png" alt="Current-scale 166.3 u G7 Sun beside 123.3 u Sirius B in A Hard Glare with sparse debris and starter Wasp at 1x zoom" loading="lazy" />
+
+*Current-scale comparison (`1×` = `0.5 CSS px/u`, `Sparse` debris): live
+current-world `G7 Sun` (`166.3 u`, `ref. 70 u` palette) vs. `DA2 · Sirius B`
+(`123.3 u` interpolation) beside the starter Wasp.*
+
+#### Learned
+
+- **Size and colour baseline holds:** The `99–159.7 u` dimensional range and
+  warm-white (`DA7`) → blinding ice-white (`Sirius B`) → cool blue-white (`DA1`)
+  colour gradient read convincingly beside `G7 Sun` (`166.3 u`) and the Wasp.
+- **Core visual language needs volumetric depth and isolation:** The initial
+  three `02.1` effects still carried flat 2D assumptions and missed both
+  Void Drift's shared `G`-star ring grammar and 3D/spherical hostile activity
+  (matching the game's shaded planets and planar ships, where stars read
+  disc-like only from overexposure). Halo, FX/LFX visual language, and
+  hazard/charging/gravity zones need isolated development before reintroducing
+  debris.
+
+<a id="024-halo-visual-language-and-zones"></a>
+
+### 02.4 / Seven volumetric concepts in the Solar Inspector (17 December 2026)
+
+Tested seven mutually exclusive `World / FX / LFX` star concepts—**1 · G-Grammar**,
+**2 · Inward Lens**, **3 · Hard Glare**, **4 · Magnetosphere**, **5 · Coronal Wind**,
+**6 · Pulsating Flare**, and **7 · Accretion Vortex**—in a 1:1 DS **Solar Inspector**
+beside a split-layer `G7 Sun` (`World` + `FX` + `LFX`), with debris `Off` by
+default and live halo/zone sliders.
+
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-4-hard-glare.png" alt="02.4 Solar Inspector showing 3 Hard Glare beside split-layer G7 Sun with Field HUD enabled and debris off" loading="lazy" />
+
+*`3 · Hard Glare` (`1×`, Field HUD on, debris off): closest to an optical star
+presence, treating overexposure as light rather than drawn outlines.*
+
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-4-accretion-vortex.png" alt="02.4 Solar Inspector showing 7 Accretion Vortex beside G7 Sun with HUD off" loading="lazy" />
+
+*`7 · Accretion Vortex` (`1×`, HUD off): representative of the drawn hostile
+concepts alongside `4 · Magnetosphere` and `6 · Pulsating Flare`.*
+
+#### Learned
+
+- **The 1:1 DS Solar Inspector works well** for comparing split-layer `G7` and
+  `D` bodies, halo scale and zones directly without debris clutter.
+- **Drawn motifs feel early-alpha (`0.3.0`), not like a world with depth:**
+  Explicitly drawn magnetic loops, flare arches and plasma swooshes sit over the
+  void like graphic overlays. **Hard Glare** felt closest because it read as
+  optical overexposure; **Coronal Wind** also appealed visually, though real
+  white dwarfs emit intense ionizing EUV / soft X-ray flux rather than dense
+  supergiant winds.
+- **Real white-dwarf hazards narrow the target:** Hard UV/X-ray flux, steep
+  compact gravity, and tidally shredded dust/debris ground `D/DA` stars (like
+  Sirius B) far better than red-dwarf flare loops or binary-only novae.
+- **Mutually exclusive presets hide layer interaction:** Exploring star presence
+  needs independent toggles so optical and physical cues can be stacked and
+  judged together rather than chosen from a rigid list.
+
+<a id="025-design-diary-light-first"></a>
+
+### 02.5 / Design diary: Revealing a star through light (17 December 2026)
+
+17 December 2026. [Air around rock worlds](/lab/studies/rock-atmospheres-2026-11-15#02-9)
+(`02.8`–`02.9`) showed why Void Drift's planets suddenly **"feel there"**
+without noisy procedural textures: dropping drawn lines and translucent bubbles
+in favour of restrained light—ultra-low-alpha radial scatter (`0.03 → 0.22 → 0`),
+angular brightness variation (`createConicGradient`), razor-thin two-pass limb
+edges (`core + soft halo`), and live `LFX` contrast.
+
+Stars need that same optical restraint rather than drawn cartoon effects:
+
+- **Let `FX` (`blur(12px)` screen glow) and `LFX` (`hard-light`) carry the
+  presence:** Overexposed limb bleeding, wide seamless light scatter into the
+  surrounding void, and slow-drifting angular corona pockets create depth and
+  heat without a single wireframe loop.
+- **Reframe radial outflow as ionizing light:** Replacing chunky wind strokes
+  with whisper-thin, translucent radial UV / X-ray light shafts stays physically
+  grounded for hot `DA` dwarfs (~25,000 K) while keeping an optical feel.
+- **Compose instead of picking one skin:** Break the star's visual language into
+  seven independent optical/physical toggles—from bare overexposed sphere up
+  through limb bloom, scatter veil, asymmetric corona, delicate glare, UV flux,
+  fine wavefront rings (`Inward` / `Outward`), and backlit tidal haze—so each
+  contribution can be evaluated alone and in combination against the HUD zones.
+
+<a id="026-composable-optical-layers"></a>
+
+### 02.6 / Composable optical layers and zones
+
+Compose a white dwarf's visual language from **7 independently toggleable
+light-first layers** inside the 1:1 **Solar Inspector** (debris `Off` by
+default), alongside live `Halo scale`, `Hazard depth`, `Charging depth`, and
+`Gravity reach` controls and a split-layer `G7 Sun`.
+
+| # | Toggleable layer | Layer(s) | Optical role |
+| --- | --- | --- | --- |
+| **1** | **Blazing limb** | `W · FX` | Overexposed core + razor-thin two-pass chromatic rim and tight inner bloom bleeding slightly past the limb. |
+| **2** | **Deep scatter veil** | `FX` | Seamless ultra-low-alpha (`0.02 → 0.16`) wide scatter illuminating the space around the star with no hard edge. |
+| **3** | **Asymmetric corona** | `FX` | Counter-drifting `createConicGradient` angular brightness pockets melted through CSS `blur(12px)`—turbulent light without drawn loops. |
+| **4** | **Optical glare** | `LFX` | Hair-thin multi-layer diffraction shafts and subtle scintillation emerging from core overexposure. |
+| **5** | **UV / X-ray flux** | `LFX` | Whisper-thin, gradient-faded radial ionizing rays streaming outward across the hazard depth. |
+| **6** | **Wavefront rings** | `LFX` | Ultra-fine concentric wavefronts toggleable between **Inward** (gravity pull) and **Outward** (`G`-style) cadence. |
+| **7** | **Tidal dust & lensing** | `W · FX · LFX` | Subtle dark lensing contrast edge + whisper-thin tilted backlit dust haze occluded behind the sphere and catching glare in front. |
+
+- **Production stack:** Shared `GameField` layer stack (Distant sky, World, FX,
+  derived CSS FX glow, LFX), live current-world `G7 Sun` field profile from
+  `applyYellowFamilyProfile` with its `S = 70 u` warm palette, production
+  starter Wasp artwork at exact world scale (`0.5 / 1.0 / 2.0 CSS px/u`), and
+  shared `drawSunFields` World HUD.
+- **Study substitutions:** Split-layer `G7` helper mirrors production `star.ts`
+  across `World / FX / LFX`; the seven composable `D` optical layers (opening on
+  layers `1–4` with `Clear` / `Default` actions), the `99–159.7 u` inverted
+  curve, live halo/zone controls, optional Keplerian debris (`Off` by default),
+  and the static Wasp pose are study apparatus for visual and zone exploration,
+  not tuned game rules.
+
+<InstrumentBand><WhiteDwarfSolarInspector026 client:visible /></InstrumentBand>
 
 </section>

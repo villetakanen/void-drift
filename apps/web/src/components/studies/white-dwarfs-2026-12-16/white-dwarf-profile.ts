@@ -1,4 +1,12 @@
-import { massWellReach } from "@void-drift/core";
+import {
+  applyYellowFamilyProfile,
+  massWellPull,
+  massWellReach,
+  type Star,
+  starReferenceRadius,
+  Vec2,
+  YELLOW_FAMILY_RADIUS,
+} from "@void-drift/core";
 import { GRAVITY_TUNING } from "@void-drift/mode-a";
 
 export type WhiteDwarfPresetId = "da7" | "sirius-b" | "da1";
@@ -10,6 +18,8 @@ export interface WhiteDwarfPreset {
 }
 
 export const SIRIUS_B_T = 0.55;
+export const D_RADIUS_MIN = 99;
+export const D_RADIUS_MAX = (99 * 100) / 62;
 
 export const WHITE_DWARF_PRESETS: readonly WhiteDwarfPreset[] = [
   { id: "da7", label: "DA7 Cool", t: 0 },
@@ -20,6 +30,8 @@ export const WHITE_DWARF_PRESETS: readonly WhiteDwarfPreset[] = [
 export interface StarReferenceProfile {
   denomination: string;
   radius: number;
+  referenceRadius: number;
+  radiusDelta: number;
   mass: number;
   gravityReach: number;
   hazardReach: number;
@@ -27,21 +39,44 @@ export interface StarReferenceProfile {
   surfacePull: number;
 }
 
-const G7_GRAVITY_REACH = massWellReach(
-  GRAVITY_TUNING.sunMass,
-  GRAVITY_TUNING.cutoff,
-  GRAVITY_TUNING.falloff,
-);
+function buildCurrentG7Reference(): StarReferenceProfile {
+  const star: Star = {
+    pos: new Vec2(0, 0),
+    radius: YELLOW_FAMILY_RADIUS.reference,
+    influenceRadius: 0,
+    mass: GRAVITY_TUNING.sunMass,
+    color: "#ffaa00",
+    glowColor: "#ffaa00",
+    type: "G",
+    powerMultiplier: 1,
+    burnMultiplier: 1,
+    pulseSpeed: 1,
+  };
+  applyYellowFamilyProfile(
+    star,
+    YELLOW_FAMILY_RADIUS.reference,
+    GRAVITY_TUNING,
+    false,
+  );
+  const referenceRadius = starReferenceRadius(star);
+  return {
+    denomination: star.denomination ?? "G7",
+    radius: star.radius,
+    referenceRadius,
+    radiusDelta: star.massWell?.radiusDelta ?? 0,
+    mass: star.mass,
+    gravityReach: star.influenceRadius,
+    hazardReach: star.damageField?.reach ?? 0,
+    collectionReach: star.collectionField?.reach ?? 0,
+    surfacePull: massWellPull(
+      referenceRadius,
+      star.mass,
+      GRAVITY_TUNING.falloff,
+    ),
+  };
+}
 
-export const G7_REFERENCE: StarReferenceProfile = {
-  denomination: "G7",
-  radius: 70,
-  mass: GRAVITY_TUNING.sunMass,
-  gravityReach: G7_GRAVITY_REACH,
-  hazardReach: 100,
-  collectionReach: G7_GRAVITY_REACH,
-  surfacePull: (1000 * GRAVITY_TUNING.sunMass) / (70 * 70),
-};
+export const G7_REFERENCE: StarReferenceProfile = buildCurrentG7Reference();
 
 export interface WhiteDwarfPalette {
   core: string;
@@ -122,31 +157,41 @@ function whiteDwarfPalette(t: number): WhiteDwarfPalette {
 
 /**
  * Computes the provisional D/DA white-dwarf profile for `t` in `[0, 1]`.
- * Inverted mass-radius relation:
- * - `t = 0` (`DA7`): radius `32 u`, mass `3600`
- * - `t = 0.55` (`DA2 Sirius B`): radius `20 u`, mass `5600`
- * - `t = 1` (`DA1`): radius `12 u`, mass `8800`
- * Hazard and collection reaches are provisional study curves.
+ * Inverted mass-radius relation on the 99–159.7 u dimensional reference:
+ * - `t = 0` (`DA7`): ref. radius `32 u` -> `~159.7 u`, mass `3600`
+ * - `t = 0.55` (`DA2 Sirius B`): ref. radius `20 u` -> `~123.3 u`, mass `5600`
+ * - `t = 1` (`DA1`): ref. radius `12 u` -> `99.0 u`, mass `8800`
+ * Hazard and collection reaches are altitude-translated provisional study curves.
  */
 export function whiteDwarfProfile(rawT: number): WhiteDwarfProfile {
   const t = clamp01(rawT);
 
   // Smooth C-infinity quadratic curves fitting (0, 32), (0.55, 20), (1, 12)
   // and (0, 3600), (0.55, 5600), (1, 8800).
-  const radius = 32 - (2380 / 99) * t + (400 / 99) * t * t;
+  const referenceRadius = 32 - (2380 / 99) * t + (400 / 99) * t * t;
   const mass = 3600 + (170800 / 99) * t + (344000 / 99) * t * t;
+
+  const radius =
+    D_RADIUS_MIN +
+    ((referenceRadius - 12) / (32 - 12)) * (D_RADIUS_MAX - D_RADIUS_MIN);
+  const radiusDelta = radius - referenceRadius;
 
   const gravityReach = massWellReach(
     mass,
     GRAVITY_TUNING.cutoff,
     GRAVITY_TUNING.falloff,
+    radiusDelta,
   );
-  const surfacePull = (1000 * mass) / (radius * radius);
+  const surfacePull = massWellPull(
+    referenceRadius,
+    mass,
+    GRAVITY_TUNING.falloff,
+  );
 
-  // Provisional study reaches: collection shrinks gently with emitting area,
-  // while temperature-driven hazard grows until it overtakes collection.
-  const collectionReach = 240 - 60 * t;
-  const hazardReach = 120 + 90 * t;
+  // Altitude-translated provisional study reaches: collection shrinks gently
+  // with emitting area, while temperature-driven hazard overtakes it.
+  const collectionReach = 240 - 60 * t + radiusDelta;
+  const hazardReach = 120 + 90 * t + radiusDelta;
 
   const temperatureK =
     t <= SIRIUS_B_T
@@ -167,6 +212,8 @@ export function whiteDwarfProfile(rawT: number): WhiteDwarfProfile {
     label: isSiriusB ? "DA2 · Sirius B" : denomination,
     temperatureK: Math.round(temperatureK),
     radius,
+    referenceRadius,
+    radiusDelta,
     mass,
     gravityReach,
     surfacePull,
@@ -196,8 +243,8 @@ export interface DebrisShard {
   vertices: readonly DebrisVertex[];
 }
 
-/** Keplerian constant giving ~0.45 rad/s at r = 60 u. */
-const KEPLER_K = 209;
+/** Keplerian constant giving ~0.35 rad/s at r = 150 u. */
+const KEPLER_K = 650;
 
 const SHARD_BODY_TONES = ["#242934", "#2c323f", "#343b49", "#1e232d"] as const;
 
@@ -239,8 +286,8 @@ export function createDebrisBelt(
   if (density === "off") return [];
 
   const count = density === "sparse" ? 26 : 64;
-  const minOrbit = Math.max(starRadius + 24, 52);
-  const maxOrbit = Math.max(minOrbit + 40, 155);
+  const minOrbit = starRadius + 28;
+  const maxOrbit = starRadius + 150;
   const rand = mulberry32(density === "sparse" ? 0x51a07c29 : 0x8f34d211);
 
   // Clustered arc centres leave deliberate open lanes rather than a uniform ring.
@@ -262,7 +309,7 @@ export function createDebrisBelt(
     const omega = KEPLER_K * orbitRadius ** -1.5;
 
     const vertexCount = 5 + Math.floor(rand() * 3); // 5, 6, or 7 vertices
-    const radius = 2.2 + rand() * 4.3; // 2.2 - 6.5 u
+    const radius = 3.0 + rand() * 5.5; // 3.0 - 8.5 u
     const tumble0 = rand() * Math.PI * 2;
     const tumbleSpeed = (rand() < 0.5 ? -1 : 1) * (0.25 + rand() * 0.95);
     const metallic = rand() < 0.3;
