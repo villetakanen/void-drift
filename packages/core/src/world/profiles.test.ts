@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { massWellReach, type Planet, type Star } from "../lib/physics/Physics";
+import {
+  massWellPull,
+  massWellReach,
+  type Planet,
+  type Star,
+} from "../lib/physics/Physics";
+import { solarCollectionRate, solarDamageRate } from "../lib/solar";
 import { GravityTuningSchema } from "./gravity";
 import {
   applyHabitableGravity,
@@ -38,9 +44,28 @@ describe("shared world profiles", () => {
     expect(star.denomination).toBe("G7");
     expect(star.damageField?.reach).toBeCloseTo(100 + delta);
     expect(star.collectionField?.shoulder).toBeCloseTo(55 + delta);
-    expect(star.influenceRadius).toBeCloseTo(
-      massWellReach(5250, 50, "inverse-square") + delta,
+    const baseReach = massWellReach(5250, 50, "inverse-square");
+    const extendedReach = 70 + 1.4 * (baseReach - 70);
+    expect(star.influenceRadius).toBeCloseTo(extendedReach + delta, 9);
+    expect(star.massWell?.cutoff).toBeCloseTo(
+      massWellPull(extendedReach, 5250, "inverse-square"),
+      9,
     );
+    const current = star;
+    const seasonal = {} as Star;
+    applyYellowFamilyProfile(seasonal, 70, tuning, true);
+    for (const distance of [55, 75, 100, baseReach, baseReach + 1]) {
+      expect(solarCollectionRate(distance + delta, current)).toBeCloseTo(
+        solarCollectionRate(distance, seasonal),
+        9,
+      );
+      expect(solarDamageRate(distance + delta, current)).toBeCloseTo(
+        solarDamageRate(distance, seasonal),
+        9,
+      );
+    }
+    expect(seasonal.influenceRadius).toBeCloseTo(baseReach, 9);
+    expect(seasonal.massWell?.cutoff).toBe(50);
     expect(star.massWell?.radiusDelta).toBeCloseTo(delta);
     applyYellowFamilyProfile(star, 70, tuning, true);
     expect(star.damageField?.reach).toBe(100);

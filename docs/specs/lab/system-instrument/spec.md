@@ -1,26 +1,28 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T12:06:57Z"
+  at: "2026-12-17T13:57:21Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T12:24:54Z"
+    at: "2026-12-17T14:10:05Z"
 ---
 
 # System instrument
 
 ## Context
 
-The Lab's System instrument shows the current seeded solar system at tick zero
-so designers can inspect the Sun's fields, Mercurial placement and retained
-planet roster. It previews current generation, not the frozen ranked Survival
-profile or the fixed Practice preset.
+The Lab's System instrument shows the live procedurally generated solar system
+at tick zero so designers can inspect the Sun's fields, orbital placement and
+seeded roster. It previews current flight generation, not the frozen ranked
+Survival profile, the fixed Practice preset or the Planet Inspector's specimen
+system.
 
 ## Blueprint
 
 - The Lab provides the page at `/lab/system-instrument` in its wide layout and
-  navigation. It supplies a seed to Core's [system generator](../../core/world/systems/spec.md)
-  using the current [world profile](../../game/world/spec.md).
+  navigation. It supplies a seed to the Derelicts simulation so
+  [Mode A](../../game/world/spec.md) selects the current profile for Core's
+  [system generator](../../core/world/systems/spec.md).
   `SolarSystemGenerationSchema` governs the seed. Browser randomness chooses a
   seed only; world generation is deterministic.
 - The preview uses `FlightLayers`, `drawFlightFrame` and the shared body
@@ -72,9 +74,14 @@ Feature: System instrument
   Scenario: Show the selected geometry
     Given a generated preview
     When the instrument draws the system
-    Then it shows the Sun and every retained planet with production materials, body light, orbit, name and gravity HUD, and Sun danger and charging boundaries
+    Then it shows the Sun and every generated planet with production materials, body light, orbit, name and gravity HUD, and Sun danger and charging boundaries
     And it draws the warp circle at the selected profile's radius
-    And removed planets, ships and gameplay effects are absent and no time or score advances
+    And bodies outside the generated roster, ships and gameplay effects are absent and no time or score advances
+
+  Scenario: Show two planets of the same family
+    Given a seed generates two Habitable planets
+    When the instrument draws the system with materials ready
+    Then both planets appear with their own generated ground and cloud choices, orbit and HUD identity
 
   Scenario: Preserve the system through resize
     Given a generated preview

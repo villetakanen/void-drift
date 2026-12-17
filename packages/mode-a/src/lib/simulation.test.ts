@@ -119,7 +119,9 @@ describe("flight contract", () => {
     const s = new Simulation();
     s.planets.length = 0;
     s.star.massWell = undefined;
+    s.star.influenceRadius = 0;
     s.ship.pos.set(2000, 540);
+    s.ship.vel.set(0, 0);
     s.start();
     s.replay([{ ...idle, ticks: 10000 }]);
     expect(s.state.status).toBe("GAME_OVER");

@@ -111,46 +111,29 @@ describe("shared solar system", () => {
 });
 
 describe("generated roster invariants", () => {
-  it("retains placement, field, roster and branch guarantees across current seeds", () => {
-    let removed = false,
-      fallback = 0,
-      paired = 0;
-    const radii = new Set<number>();
+  it("samples all six layouts within the specified orbital constraints", () => {
+    const layouts = new Set<string>();
+    const innerSamples = new Set<number>();
+    const outsideSamples = new Set<number>();
+    let repeatedMercurials = 0;
     for (let seed = 1; seed <= 1000; seed++) {
       const { star, planets } = generateSolarSystem(
         { seed, centerX: -50, centerY: 73 },
         config,
       );
-      const inner = planets.find((p) => p.id === "moon");
-      const outer = planets.find((p) => p.id === "outer-mercurial");
-      const habitable = planets.find((p) => p.id === "habitable");
-      assert.isDefined(inner);
-      assert.isDefined(outer);
-      assert.isDefined(habitable);
       assert.isDefined(star.damageField);
       assert.isDefined(star.collectionField);
-      expect(planets.filter((p) => p.id === "moon")).toHaveLength(1);
-      expect(planets.filter((p) => p.id === "outer-mercurial")).toHaveLength(1);
-      expect(inner.radius).toBeGreaterThanOrEqual(24);
-      expect(inner.radius).toBeLessThan(54);
-      radii.add(inner.radius);
-      expect(inner.displayName).toBeUndefined();
-      for (const p of [inner, outer]) {
-        expect(p.mass).toBe(mercurialMass(p.radius, gravity.mercurial));
-        expect(p.massWell?.mass).toBe(p.mass);
-        expect(p.orbitSpeed * p.orbitRadius).toBeCloseTo(4);
-        expect(p.orbitCenter).toMatchObject({ x: -50, y: 73 });
-        expect(p.pos.clone().sub(p.orbitCenter).mag()).toBeCloseTo(
-          p.orbitRadius,
-        );
-      }
-      expect(inner.orbitRadius - inner.radius).toBeGreaterThanOrEqual(
-        star.damageField.reach + 1 - 1e-9,
+      expect(planets).toHaveLength(3);
+      const sorted = [...planets].sort((a, b) => a.orbitRadius - b.orbitRadius);
+      expect(sorted.map((p) => p.systemPosition)).toEqual([1, 2, 3]);
+      const chargingReach = star.collectionField.reach;
+      const inner = sorted.filter((p) => p.orbitRadius < chargingReach);
+      const outside = sorted.slice(inner.length);
+      expect([1, 2]).toContain(inner.length);
+      layouts.add(
+        `${inner.length}:${outside.map((p) => (p.type === "habitable" ? "H" : "M")).join("")}`,
       );
-      expect(inner.orbitRadius + inner.radius + 1).toBeLessThanOrEqual(
-        star.collectionField.reach + 1e-9,
-      );
-      const reach = (p: typeof inner) => {
+      const reach = (p: (typeof planets)[number]) => {
         assert.isDefined(p.massWell);
         return massWellReach(
           p.massWell.mass,
@@ -159,66 +142,100 @@ describe("generated roster invariants", () => {
           p.massWell.radiusDelta,
         );
       };
-      if (outer.orbitRadius < habitable.orbitRadius) {
-        paired++;
-        expect(outer.orbitRadius + outer.radius + 1).toBeLessThanOrEqual(
+      const envelope = (p: (typeof planets)[number]) =>
+        p.radius + (p.atmosphere?.depth ?? 0);
+      for (const p of sorted) {
+        expect(p.orbitCenter).toMatchObject({ x: -50, y: 73 });
+        expect(p.pos.clone().sub(p.orbitCenter).mag()).toBeCloseTo(
+          p.orbitRadius,
+        );
+        expect(p.orbitRadius + Math.max(reach(p), envelope(p))).toBeLessThan(
+          1600,
+        );
+        expect(p.orbitSpeed * p.orbitRadius).toBeCloseTo(
+          p.type === "habitable" ? (4 * 29.78) / 47.4 : 4,
+        );
+        if (p.type !== "habitable") {
+          expect(p.mass).toBe(mercurialMass(p.radius, gravity.mercurial));
+          expect(p.massWell?.mass).toBe(p.mass);
+        }
+      }
+      expect(inner[0].radius).toBe(mercurialRadius(seed));
+      innerSamples.add(inner[0].orbitRadius);
+      for (const p of inner) {
+        expect(p.orbitRadius - p.radius).toBeGreaterThanOrEqual(
+          star.damageField.reach + 1 - 1e-9,
+        );
+        expect(p.orbitRadius + p.radius + 1).toBeLessThanOrEqual(
           star.collectionField.reach + 1e-9,
         );
-        expect(outer.orbitRadius + reach(outer)).toBeLessThanOrEqual(
-          star.influenceRadius + 1e-9,
-        );
-      } else {
-        fallback++;
-        expect(outer.systemPosition).toBe(3);
-        expect(outer.orbitRadius).toBe(
-          Math.max(...planets.map((p) => p.orbitRadius)),
-        );
-        expect(outer.orbitRadius - outer.radius).toBeGreaterThan(
-          star.collectionField.reach,
-        );
-        expect(outer.orbitRadius + outer.radius).toBeLessThan(1600);
-        const separation = outer.orbitRadius - habitable.orbitRadius;
-        expect(reach(habitable) + reach(outer) - separation).toBeCloseTo(
-          0.1 * Math.min(reach(habitable), reach(outer)),
-          9,
-        );
-        expect(separation).toBeGreaterThan(
-          habitable.radius +
-            (habitable.atmosphere?.depth ?? 0) +
-            outer.radius +
-            1,
-        );
-        expect(outer.orbitAngle).toBe(habitable.orbitAngle);
-        expect(
-          Math.hypot(
-            outer.pos.x - habitable.pos.x,
-            outer.pos.y - habitable.pos.y,
-          ),
-        ).toBeCloseTo(separation);
       }
-      const mandatory = [inner, outer, habitable];
-      const stock = planets.filter((p) => !mandatory.includes(p));
-      for (const p of stock) {
-        expect(p.orbitRadius).toBeGreaterThan(habitable.orbitRadius);
-        for (const m of mandatory)
-          expect(Math.abs(p.orbitRadius - m.orbitRadius)).toBeGreaterThan(
-            p.radius + m.radius + (m.atmosphere?.depth ?? 0) + 1,
+      if (inner.length === 2) {
+        expect(inner[1].radius).toBe(mercurialRadius(seed ^ 0x4f1bbcdc));
+        const separation = inner[1].orbitRadius - inner[0].orbitRadius;
+        expect(separation + 1e-9).toBeGreaterThanOrEqual(
+          Math.max(
+            inner[0].radius + reach(inner[1]),
+            inner[1].radius + reach(inner[0]),
+          ) + 1,
+        );
+        expect(separation).toBeLessThan(reach(inner[0]) + reach(inner[1]));
+        for (const p of inner)
+          expect(p.orbitRadius + reach(p)).toBeLessThanOrEqual(
+            star.influenceRadius + 1e-9,
           );
       }
-      if (stock.length < initializePlanets(-50, 73).length - 2) removed = true;
-      const outward = [...planets].sort(
-        (a, b) => a.orbitRadius - b.orbitRadius,
-      );
-      expect(outward.map((p) => p.systemPosition)).toEqual(
-        outward.map((_, i) => i + 1),
-      );
-      const last = outward[outward.length - 1];
-      expect(last.orbitRadius + reach(last)).toBeLessThan(1600);
+      for (const p of outside) {
+        expect(p.orbitRadius).toBeGreaterThanOrEqual((258 * 149.6) / 57.9);
+        expect(p.orbitRadius - envelope(p)).toBeGreaterThanOrEqual(
+          star.collectionField.reach + 1 - 1e-9,
+        );
+        outsideSamples.add(p.orbitRadius);
+        for (const q of inner)
+          expect(p.orbitRadius - q.orbitRadius).toBeGreaterThan(
+            envelope(p) + envelope(q) + 1,
+          );
+      }
+      if (outside.length === 2) {
+        const [a, b] = outside;
+        expect(b.orbitRadius - a.orbitRadius + 1e-9).toBeGreaterThanOrEqual(
+          Math.max(envelope(a) + reach(b), envelope(b) + reach(a)) + 1,
+        );
+        if (a.type !== "habitable" && b.type !== "habitable") {
+          repeatedMercurials++;
+          expect(a.radius).not.toBe(b.radius);
+        }
+      }
     }
-    expect(radii.size).toBeGreaterThan(1);
-    expect(removed).toBe(true);
-    expect(fallback).toBeGreaterThan(0);
-    expect(paired).toBeGreaterThan(0);
+    expect([...layouts].sort()).toEqual([
+      "1:HH",
+      "1:HM",
+      "1:MH",
+      "1:MM",
+      "2:H",
+      "2:M",
+    ]);
+    expect(repeatedMercurials).toBeGreaterThan(0);
+    expect(innerSamples.size).toBeGreaterThan(100);
+    expect(outsideSamples.size).toBeGreaterThan(100);
+  });
+  it("retains the seasonal roster and radius streams", () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const { star, planets } = generateSolarSystem({ seed }, config, true);
+      const inner = planets.find((p) => p.id === "moon");
+      const outer = planets.find((p) => p.id === "outer-mercurial");
+      const habitable = planets.find((p) => p.id === "habitable");
+      assert.isDefined(inner);
+      assert.isDefined(outer);
+      assert.isDefined(habitable);
+      expect(inner.radius).toBe(mercurialRadius(seed, true));
+      expect(outer.radius).toBe(mercurialRadius(seed ^ 0x4f1bbcdc, true));
+      expect(star.massWell?.cutoff).toBe(gravity.cutoff);
+      expect(star.massWell?.radiusDelta).toBeUndefined();
+      expect(inner.massWell?.radiusDelta).toBeUndefined();
+      expect(outer.massWell?.radiusDelta).toBeUndefined();
+      expect(habitable.massWell?.radiusDelta).toBeUndefined();
+    }
   });
   it("rejects invalid stock placement before replacement or pruning in both profiles", () => {
     for (const seasonal of [false, true]) {

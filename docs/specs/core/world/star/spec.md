@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T12:08:57Z"
+  at: "2026-12-17T13:57:20Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T12:24:54Z"
+    at: "2026-12-17T14:10:05Z"
 ---
 
 # Standard Sun
@@ -73,15 +73,15 @@ Feature: Standard Sun
     Scenario: Prepare the fixed G7 reference
       Given the Practice preset under current world rules
       When its Sun is prepared with S = 70u
-      Then its actual radius is about 166.3u and its fields use the G7 reference tuning
+      Then its actual radius is about 166.3u and its fields follow the current yellow-family rules at that reference radius
       And the separate name Sun and denomination G7 produce the display label G7 Sun
 
     Scenario: Derive the reference fields from reference size
       Given a yellow-family Sun with reference radius S and s = S / 70u
-      And L₀ is the reference gravity reach at s = 1 (about 324u under default tuning)
+      And L₀ is the reach for the configured reference Sun mass, cutoff and selected falloff (about 324u under default tuning)
       When its reference fields are prepared
       Then body and well mass are the configured reference Sun mass times s^2.9 (5250 × s^2.9 under default tuning)
-      And the shared mass-well law gives reference gravity reach L₀ × s^1.45 for inverse-square falloff
+      And the reference gravity reach at the configured cutoff is L₀ × s^1.45 for inverse-square falloff
       And the reference collection reach is L₀ × s and the reference hazard reach is 100u × s
       And both reference shoulders are 55u × s
 
@@ -101,17 +101,35 @@ Feature: Standard Sun
         | between the hazard shoulder and edge           | linear from 1.5 to zero hull/s exposure    |
         | at or beyond the hazard edge                   | zero exposure                              |
 
-    Scenario: Compare G7 field boundaries under default tuning
-      Given a G7 reference radius of 70u and its enlarged surface at about 166.3u
-      When the field boundaries are prepared
-      Then every shoulder and outer edge is about 96.3u farther from the centre than its reference boundary
-      And the hazard edge is about 196.3u and the collection and gravity edges are about 420.3u
-
     Scenario: Keep D dimensional only
       Given the enlarged dimensional reference for D
       When the range is quoted in world units
       Then it runs from 99u to 99u × 100 / 62
       And it defines no D gameplay mechanics
+
+  Rule: Current yellow-family gravity reaches farther without strengthening pull
+
+    Scenario: Set the gravity cutoff for a current yellow-family Sun
+      Given a yellow-family Sun of reference radius S under current world rules, including the fixed Practice G7
+      And Lb is its reference reach for its well mass and selected falloff at the configured cutoff
+      When its fields are prepared
+      Then its reference gravity reach is S + 1.4 × (Lb − S)
+      And the cutoff for this star alone equals the shared mass-well pull at that reference distance under the selected falloff
+      And the shared altitude law translates that reach to the actual surface
+      And pull stays the same at every eligible point strictly inside the well defined by the configured cutoff
+      And the gravity extension does not change the collection or hazard fields
+
+    Scenario: Compare current G7 field boundaries under default tuning
+      Given a G7 reference radius of 70u and its actual surface at about 166.3u
+      When the field boundaries are prepared
+      Then gravity extends about 355.7u above the surface instead of the configured-cutoff thickness of about 254.0u
+      And the actual gravity edge is about 522.0u from the centre with a star-specific cutoff of about 28.98
+      And the actual collection edge is about 420.3u, the hazard edge is about 196.3u and both shoulders are about 151.3u
+
+    Scenario: Keep the seasonal yellow-family well in ranked Survival
+      Given ranked Survival (Playground Off) selects the frozen seasonal profile
+      When its yellow-family Sun is prepared
+      Then gravity uses the seasonal configured cutoff and unscaled reference surface without the current-rules extension
 
   Rule: The legacy radius-35 Sun remains the fallback
 

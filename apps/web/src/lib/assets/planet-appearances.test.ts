@@ -6,7 +6,7 @@ import {
   Simulation,
 } from "@void-drift/mode-a";
 import { describe, expect, it, vi } from "vitest";
-import { planetAppearances } from "./planet-appearances";
+import { habitableMaterialKey, planetAppearances } from "./planet-appearances";
 
 function pass(id: string) {
   const result = FLIGHT_PASSES.find((item) => item.id === id);
@@ -80,6 +80,105 @@ describe("shared body appearance adapter", () => {
 });
 
 describe("generated planet material binding", () => {
+  it.each([false, true])(
+    "draws repeated families with %s distinct Habitable pairs",
+    (distinct) => {
+      const first = { ground: "archipelago", clouds: "fronts" } as const;
+      const second = distinct
+        ? ({ ground: "violet", clouds: "cover-40" } as const)
+        : first;
+      const worlds = [
+        {
+          ...planet("h1", 5, 20),
+          type: "habitable",
+          habitable: first,
+          radius: 10,
+        },
+        { ...planet("o1", 8, 40), type: "outer-mercurial", radius: 12 },
+        {
+          ...planet("h2", 3, 60),
+          type: "habitable",
+          habitable: second,
+          radius: 14,
+        },
+        { ...planet("o2", 11, 80), type: "outer-mercurial", radius: 16 },
+      ];
+      const rock = () => ({
+        painter: {
+          body: vi.fn(),
+          light: vi.fn(),
+        } as unknown as RockBodyPainter,
+        surface: { draw: vi.fn() },
+      });
+      const clouded = () => ({
+        ...rock(),
+        clouds: { draw: vi.fn(), canvas: {} as CanvasImageSource },
+      });
+      const a = clouded();
+      const b = distinct ? clouded() : a;
+      const outer = rock();
+      const materials = new Map([
+        [habitableMaterialKey(first), a],
+        [habitableMaterialKey(second), b],
+      ]);
+      const appearances = planetAppearances(worlds, {
+        habitable: materials,
+        outerMercurial: outer,
+      });
+      expect([...appearances.keys()].sort((x, y) => x - y)).toEqual([
+        3, 5, 8, 11,
+      ]);
+      const frame = {
+        camera: { zoom: 2 },
+        sim: { ticks: 10, star: { pos: new Vec2(100, 200) } },
+      } as FlightFrame;
+      const ctx = { drawImage: vi.fn() } as unknown as CanvasRenderingContext2D;
+      for (const world of worlds) {
+        const appearance = appearances.get(world.systemPosition);
+        expect(appearance).toBeDefined();
+        appearance?.drawWorld(frame, ctx, world);
+        appearance?.light?.draw(frame, ctx, world);
+      }
+      expect(a.painter.body).toHaveBeenCalledWith(ctx, 0, 20, 50, 10);
+      expect(b.painter.body).toHaveBeenCalledWith(ctx, 0, 60, 50, 14);
+      expect(a.surface.draw).toHaveBeenCalledWith(expect.any(Number), 40);
+      expect(b.clouds.draw).toHaveBeenCalledWith(expect.any(Number), 56);
+      expect(ctx.drawImage).toHaveBeenCalledWith(
+        a.clouds.canvas,
+        10,
+        40,
+        20,
+        20,
+      );
+      expect(ctx.drawImage).toHaveBeenCalledWith(
+        b.clouds.canvas,
+        46,
+        36,
+        28,
+        28,
+      );
+      expect(outer.painter.body).toHaveBeenCalledTimes(2);
+      expect(outer.painter.body).toHaveBeenCalledWith(ctx, 0, 40, 50, 12);
+      expect(outer.painter.body).toHaveBeenCalledWith(ctx, 0, 80, 50, 16);
+      expect(outer.painter.light).toHaveBeenCalledWith(
+        ctx,
+        80,
+        50,
+        16,
+        100,
+        200,
+      );
+    },
+  );
+
+  it("rejects duplicate identities and positions even without materials", () => {
+    expect(() =>
+      planetAppearances([planet("same", 1, 0), planet("same", 2, 0)], {}),
+    ).toThrow(/identity.*ambiguous/);
+    expect(() =>
+      planetAppearances([planet("a", 1, 0), planet("b", 1, 0)], {}),
+    ).toThrow(/unique full-system positions/);
+  });
   it("binds the mercurial identity across modes, replacement runs and changing ordinals", () => {
     const material = {
       painter: { body: vi.fn(), light: vi.fn() } as unknown as RockBodyPainter,

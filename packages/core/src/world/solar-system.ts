@@ -99,11 +99,221 @@ export interface SolarSystemConfig {
   initializePlanets?: (x: number, y: number) => Planet[];
 }
 
+function sampleOrbit(
+  seed: number,
+  salt: number,
+  min: number,
+  max: number,
+): number {
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min > max)
+    throw new Error("No room for procedural orbit");
+  let value = (seed ^ salt) >>> 0;
+  value = Math.imul(value ^ (value >>> 16), 0x85ebca6b) >>> 0;
+  value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35) >>> 0;
+  return min + (((value ^ (value >>> 16)) >>> 0) / 4294967296) * (max - min);
+}
+
+/** Current-rules procedural layout. */
+function proceduralSystem(
+  seed: number,
+  centerX: number,
+  centerY: number,
+  config: SolarSystemConfig,
+): SolarSystem {
+  const tuning = config.gravity;
+  const arena = config.arenaRadius ?? CURRENT_ARENA_RADIUS;
+  if (!Number.isFinite(arena) || arena <= 10)
+    throw new Error("Invalid warp radius");
+  const star = config.createStar(centerX, centerY);
+  applyYellowFamilyProfile(star, yellowFamilyRadius(seed), tuning);
+  const stock = (config.initializePlanets ?? initializePlanets)(
+    centerX,
+    centerY,
+  );
+  for (const planet of stock) StockPlanetPlacementSchema.parse(planet);
+  const moon = stock.find((planet) => planet.id === "moon");
+  const source = stock.find((planet) => planet.id === "gas");
+  if (!moon || !source) throw new Error("Missing procedural planet source");
+  moon.radius = mercurialRadius(seed);
+  delete moon.displayName;
+  applyMercurialGravity(moon, tuning);
+  const outer: Planet = {
+    ...moon,
+    id: OUTER_MERCURIAL_ID,
+    pos: new Vec2(centerX, centerY),
+    orbitCenter: new Vec2(centerX, centerY),
+    radius: outerMercurialRadius(seed, false),
+    color: PLANET_TYPES.outerMercurial.color,
+    type: "outer-mercurial",
+  };
+  applyMercurialGravity(outer, tuning);
+  const reach = (planet: Planet) => {
+    const well = planet.massWell;
+    if (!well) throw new Error("Missing gravity well");
+    return massWellReach(
+      well.mass,
+      well.cutoff,
+      well.falloff,
+      well.radiusDelta,
+    );
+  };
+  const innerReach = reach(moon);
+  const outerReach = reach(outer);
+  const danger = star.damageField?.reach ?? NaN;
+  const charge = star.collectionField?.reach ?? NaN;
+  const minInner = danger + moon.radius + 1;
+  const maxInner = charge - moon.radius - 1;
+  // Reuse the existing validation for the single-inner interval.
+  mercurialOrbit(starReferenceRadius(star), danger, charge, moon.radius);
+  const minSeparation =
+    Math.max(moon.radius + outerReach, outer.radius + innerReach) + 1;
+  const maxOuter = Math.min(
+    charge - outer.radius - 1,
+    star.influenceRadius - outerReach,
+  );
+  const maxPairInner = Math.min(maxInner, star.influenceRadius - innerReach);
+  const maxSeparation = Math.min(
+    innerReach + outerReach - 1e-6,
+    maxOuter - minInner,
+  );
+  const pair =
+    Number.isFinite(maxPairInner) &&
+    maxPairInner >= minInner &&
+    maxSeparation >= minSeparation &&
+    sampleOrbit(seed, 0x7d39a10b, 0, 1) < 0.5;
+  const planets: Planet[] = [moon];
+  if (pair) {
+    const separation = sampleOrbit(
+      seed,
+      0xb621c48d,
+      minSeparation,
+      maxSeparation,
+    );
+    moon.orbitRadius = sampleOrbit(
+      seed,
+      0xf32a7195,
+      minInner,
+      Math.min(maxPairInner, maxOuter - separation),
+    );
+    outer.orbitRadius = moon.orbitRadius + separation;
+    planets.push(outer);
+  } else {
+    moon.orbitRadius = sampleOrbit(seed, 0x924ea37b, minInner, maxInner);
+  }
+  let mercurials = pair ? 1 : 0;
+  let habitables = 0;
+  const outside: Planet[] = [];
+  for (let slot = 0; slot < (pair ? 1 : 2); slot++) {
+    const drawSeed = Math.floor(
+      sampleOrbit(seed, slot === 0 ? 0x38ec671a : 0x9c215db7, 0, 4294967296),
+    );
+    const useHabitable =
+      sampleOrbit(seed, slot === 0 ? 0x2d0bfa49 : 0x5ca4b83f, 0, 1) < 0.5;
+    let planet: Planet;
+    if (useHabitable) {
+      habitables++;
+      planet = {
+        ...source,
+        id: habitables === 1 ? "habitable" : `habitable-${habitables}`,
+        pos: new Vec2(centerX, centerY),
+        orbitCenter: new Vec2(centerX, centerY),
+        displayName: undefined,
+        type: "habitable",
+        color: PLANET_TYPES.habitable.color,
+        radius: habitableRadius(drawSeed),
+        atmosphere: { ...config.atmosphere },
+        habitable: habitableAppearance(drawSeed),
+      };
+      applyHabitableGravity(planet, tuning);
+    } else {
+      mercurials++;
+      planet = {
+        ...moon,
+        id:
+          mercurials === 1
+            ? OUTER_MERCURIAL_ID
+            : `${OUTER_MERCURIAL_ID}-${mercurials}`,
+        pos: new Vec2(centerX, centerY),
+        orbitCenter: new Vec2(centerX, centerY),
+        radius: outerMercurialRadius(drawSeed, false),
+        color: PLANET_TYPES.outerMercurial.color,
+        type: "outer-mercurial",
+      };
+      applyMercurialGravity(planet, tuning);
+    }
+    outside.push(planet);
+  }
+  const envelope = (planet: Planet) =>
+    planet.radius + (planet.atmosphere?.depth ?? 0);
+  const bounds = outside.map((planet) => ({
+    min: Math.max((258 * 149.6) / 57.9, charge + envelope(planet) + 1),
+    max: arena - Math.max(reach(planet), envelope(planet)) - 1e-6,
+  }));
+  const spacing =
+    outside.length === 2
+      ? Math.max(
+          envelope(outside[0]) + reach(outside[1]),
+          envelope(outside[1]) + reach(outside[0]),
+        ) + 1
+      : 0;
+  outside[0].orbitRadius = sampleOrbit(
+    seed,
+    0xa01b32e7,
+    bounds[0].min,
+    Math.min(
+      bounds[0].max,
+      outside.length === 2 ? bounds[1].max - spacing : bounds[0].max,
+    ),
+  );
+  if (outside.length === 2)
+    outside[1].orbitRadius = sampleOrbit(
+      seed,
+      0xe71456d3,
+      Math.max(bounds[1].min, outside[0].orbitRadius + spacing),
+      bounds[1].max,
+    );
+  planets.push(...outside);
+  const phase = ((seed % 360) / 180) * Math.PI;
+  for (const [index, planet] of planets.entries()) {
+    planet.orbitSpeed =
+      (planet.type === "habitable"
+        ? HABITABLE_TRAVEL_SPEED
+        : GENERATED_MERCURIAL_TRAVEL_SPEED) / planet.orbitRadius;
+    planet.orbitAngle +=
+      phase +
+      (index === 0 ? 0 : sampleOrbit(seed, 0x71a60000 + index, 0, 2 * Math.PI));
+    planet.pos.set(
+      centerX + Math.cos(planet.orbitAngle) * planet.orbitRadius,
+      centerY + Math.sin(planet.orbitAngle) * planet.orbitRadius,
+    );
+  }
+  assignPlanetSystemPositions(planets);
+  return { star, planets };
+}
+
 /** Builds the shared seeded system for Survival, Derelicts and Gauntlet. */
 export function generateSolarSystem(
   input: unknown,
   config: SolarSystemConfig,
   seasonal = false,
+): SolarSystem {
+  if (seasonal) return fixedRosterSystem(input, config, true);
+  const { seed, centerX, centerY } = SolarSystemGenerationSchema.parse(input);
+  return proceduralSystem(seed, centerX, centerY, config);
+}
+
+/** Complete current-rules family roster for isolated inspection. */
+export function generateSolarSystemSpecimens(
+  input: unknown,
+  config: SolarSystemConfig,
+): SolarSystem {
+  return fixedRosterSystem(input, config, false);
+}
+
+function fixedRosterSystem(
+  input: unknown,
+  config: SolarSystemConfig,
+  seasonal: boolean,
 ): SolarSystem {
   const { seed, centerX, centerY } = SolarSystemGenerationSchema.parse(input);
   const GRAVITY_TUNING = config.gravity;

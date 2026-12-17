@@ -1,4 +1,5 @@
 import {
+  massWellPull,
   massWellReach,
   type Star,
   StarWorldHudIdentitySchema,
@@ -55,20 +56,24 @@ export function applyYellowFamilyProfile(
     tuning.falloff,
   );
 
+  const oldReferenceReach = massWellReach(mass, tuning.cutoff, tuning.falloff);
+  const cutoff = seasonal
+    ? tuning.cutoff
+    : massWellPull(
+        reference + 1.4 * (oldReferenceReach - reference),
+        mass,
+        tuning.falloff,
+      );
+
   star.radius = radius;
   star.mass = mass;
   star.massWell = {
     mass,
-    cutoff: tuning.cutoff,
+    cutoff,
     falloff: tuning.falloff,
     ...(seasonal ? {} : { radiusDelta: delta }),
   };
-  star.influenceRadius = massWellReach(
-    mass,
-    tuning.cutoff,
-    tuning.falloff,
-    delta,
-  );
+  star.influenceRadius = massWellReach(mass, cutoff, tuning.falloff, delta);
   star.appearance = "yellow-family";
   star.denomination = StarWorldHudIdentitySchema.parse({
     denomination: `G${yellowFamilyNumber(radius, seasonal)}`,

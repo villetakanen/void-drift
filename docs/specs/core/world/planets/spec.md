@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T12:16:20Z"
+  at: "2026-12-17T13:57:35Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T12:24:54Z"
+    at: "2026-12-17T14:10:05Z"
 ---
 
 # Planets
@@ -120,6 +120,17 @@ Feature: Planets
       When the ship is outside every atmosphere
       Then air leaves its motion unchanged and the heat cue is absent
 
+  Rule: Generated family members remain distinct bodies
+
+    Scenario: Assign identity and motion in a procedural roster
+      Given a current procedural system of three planets, with one or two inner Mercurials and each remaining outer slot independently selected as Habitable or Mercurial
+      When the roster is placed and simulation advances
+      Then every body has a distinct internal identity and full-system position even when families repeat
+      And the innermost Mercurial has id moon, and additional Mercurials use outer-mercurial then outer-mercurial-2 in outward order
+      And Habitable bodies use habitable then habitable-2 in outward order
+      And each body moves independently on its own prescribed orbit from its own starting phase
+      And each body carries its own gravity well, using its own radius and the shared family mass profile
+
   Rule: The World HUD uses full-system identity independently of material readiness
 
     Scenario: Name and number the retained system
@@ -154,6 +165,14 @@ Feature: Planets
       And the outer uses the complete 2:1 longitude-latitude map rather than a reprojection of one visible globe
       And both use the shared spherical painter and Sun-facing LFX light with an independent 31.3-second surface turn
       And neither material replaces the other or the appearances of other rock planets
+
+    Scenario: Bind each body to its prepared appearance
+      Given a retained roster that may repeat visual types
+      When prepared appearances are bound to the roster
+      Then each appearance binds to its body's unique full-system position, not its type, label or draw order
+      And duplicate internal identities or duplicate full-system positions make binding fail explicitly
+      And bodies of type outer-mercurial reuse the prepared highlands material regardless of their individual ids
+      And each shared material draws with the target body's own position and extent, lit toward the star
 
     Scenario: Draw the Venus cloud appearance
       Given a body bound to the Venus material

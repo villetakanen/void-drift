@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T12:08:05Z"
+  at: "2026-12-17T14:03:45Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T12:24:54Z"
+    at: "2026-12-17T14:10:05Z"
 ---
 
 # Mode A world
@@ -18,11 +18,11 @@ while other runs use current world rules.
 ## Blueprint
 
 Mode A selects the effective world profile and either the fixed preset or the
-shared [seeded generator](../../core/world/systems/spec.md). Core contains the
+shared seeded generator. [Core systems](../../core/world/systems/spec.md) owns
+procedural layouts, orbital placement, the warp radius and containment of the
+complete outermost gravity well. Core also owns the
 [star profile](../../core/world/star/spec.md), [planet mechanics and appearances](../../core/world/planets/spec.md)
-and [gravity field](../../core/world/gravity-field/spec.md). The generator
-contract defines orbital placement, the provisional warp radius and containment
-of the complete outermost gravity well. The [Web spec](../../web/spec.md) defines
+and [gravity field](../../core/world/gravity-field/spec.md). The [Web spec](../../web/spec.md) defines
 the app shell; it does not select the simulation's world profile or preset.
 
 [Survival](../survival/spec.md#constraints) defines the seasonal freeze and its
@@ -44,12 +44,12 @@ Feature: Mode A world
       Then it selects <rules> and <setup>
 
       Examples:
-        | run                              | rules                           | setup                     |
-        | ranked Survival (Playground Off) | the frozen seasonal world rules | a seeded seasonal system  |
-        | unranked Survival                | the current world rules         | a seeded current system   |
-        | Derelicts                        | the current world rules         | a seeded current system   |
-        | Gauntlet                         | the current world rules         | a seeded current system   |
-        | Practice                         | the current world rules         | the fixed Practice preset |
+        | run                              | rules                           | setup                      |
+        | ranked Survival (Playground Off) | the frozen seasonal world rules | a seeded seasonal system   |
+        | unranked Survival                | the current world rules         | a seeded procedural system |
+        | Derelicts                        | the current world rules         | a seeded procedural system |
+        | Gauntlet                         | the current world rules         | a seeded procedural system |
+        | Practice                         | the current world rules         | the fixed Practice preset  |
 
   Rule: Practice keeps a fixed Sun, Mercury, Venus and The Cradle
 
@@ -57,6 +57,7 @@ Feature: Mode A world
       Given a Practice launch with any run seed
       When Mode A builds the fixed preset under current world rules
       Then it selects the Core G7 reference, mapped from 70u to about 166.3u, with HUD label G7 Sun
+      And the Sun uses the current star profile's extended above-surface gravity reach
       And the stock inner entry keeps id moon and shows Mercury with the shared inner Mercurial material
       And the stock middle gas entry becomes id venus and shows Venus with the shared amber cloud material and visual-only arc
       And the stock outer rock entry becomes id cradle and shows The Cradle with shared post-war Earth ground, Cirrus and physical air

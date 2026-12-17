@@ -3,20 +3,20 @@ title: "Spec: Habitable worlds"
 status: draft
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T12:06:35Z"
+  at: "2026-12-17T13:57:35Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T12:24:54Z"
+    at: "2026-12-17T14:10:05Z"
 ---
 
 # Habitable worlds
 
 ## Context
 
-Habitable is the generated Earth-reference archetype. Its air envelope sits
-outside stellar charging, beyond the inner Mercurials. Independent ground and
-cloud choices vary its appearance without changing either the earlier seed
-streams or the named [Practice preset](../../../../game/world/spec.md).
+Habitable is the generated Earth-reference archetype. A current procedural
+system can have zero, one or two Habitable worlds beyond the inner Mercurials.
+Independent ground and cloud choices vary their appearance without changing
+other families' radius streams or the named [Practice preset](../../../../game/world/spec.md).
 
 ## Blueprint
 
@@ -58,12 +58,25 @@ Feature: Habitable worlds
 
     Scenario: Choose a repeatable world and its surfaces
       Given the same validated seed, effective generation rules and configuration across current-world consumers
-      When the default system and its materials are prepared
-      Then a dedicated stream chooses radius uniformly from 0.8 RE to 1.2 RE (about 49.799508–74.699262u)
+      When the procedural system produces one or more Habitable worlds
+      Then each Habitable slot samples its own radius and surface choices
+      And a dedicated stream chooses radius uniformly from 0.8 RE to 1.2 RE (about 49.799508–74.699262u)
       And independent streams choose uniformly one ground (archipelago or violet) and one cloud map (fronts, cover-20 or cover-40)
-      And these choices stay fixed for the world and reproduce geometry, materials, physics and starting phase
+      And each world's choices stay fixed and the matching generation inputs reproduce its geometry, materials, physics and starting phase
       And all six surface combinations are available across seeds
-      And the existing Sun and Mercurial seed streams are unchanged
+      And the Habitable draws do not consume the Sun or Mercurial radius streams
+
+    Scenario Outline: Bind two Habitable worlds to their chosen surfaces
+      Given two Habitable worlds with <choices> ground and cloud pairs
+      When one consumer prepares and draws both appearances
+      Then each body draws its own selected pair at its own position and scale
+      And the consumer prepares <materials> for the two bodies
+      And prepared atlases for the same source map are reusable across pairs and consumers
+
+      Examples:
+        | choices   | materials                      |
+        | identical | one shared material            |
+        | different | one material per distinct pair |
 
     Scenario: Draw two independent surfaces
       Given a Habitable world with its prepared ground and cloud maps
@@ -74,12 +87,12 @@ Feature: Habitable worlds
 
   Rule: Generation places the complete air envelope outside charging
 
-    Scenario: Place the mandatory world
-      Given a supported generated Sun with one or two inner Mercurials
-      When its default system is generated for flight or a preview
-      Then exactly one body of id and type habitable replaces stock gas and displays its star/ordinal name
-      And the generator uses its full air envelope in the shared placement and swept-orbit conflict rules
-      And its body and air stay inside warp and clear of charging and the preceding Mercurial bodies throughout the orbit
+    Scenario: Place a selected Habitable world
+      Given an outer slot selected as Habitable for flight or a preview
+      When the generator places that world
+      Then the generator uses its full air envelope in the shared placement and swept-orbit clearance rules
+      And its body and air stay inside warp and clear of charging and neighboring planet bodies and air envelopes throughout the orbit
+      And the world has type habitable and displays its star/ordinal name
 
     Scenario: Reject invalid or impossible placement
       Given invalid placement inputs or no orbit meeting system clearance and containment

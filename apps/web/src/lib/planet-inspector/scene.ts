@@ -22,7 +22,7 @@ import {
   FlightFx,
   type FlightLayerContexts,
   GRAVITY_TUNING,
-  generateSolarSystem,
+  generateSolarSystemSpecimens,
   HABITABLE_SPIN_SECONDS,
   HABITABLE_TRAVEL_SPEED,
   habitableOrbit,
@@ -162,7 +162,7 @@ export class PlanetInspectorScene {
       seed: 2026,
     });
     if (family) {
-      const system = generateSolarSystem({ seed: sim.settings.seed });
+      const system = generateSolarSystemSpecimens({ seed: sim.settings.seed });
       Object.assign(sim.star, system.star);
       sim.star.name = system.star.name;
       sim.planets.splice(0, sim.planets.length, ...system.planets);

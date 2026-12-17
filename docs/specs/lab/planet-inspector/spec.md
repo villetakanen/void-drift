@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T12:06:57Z"
+  at: "2026-12-17T14:03:45Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T12:24:54Z"
+    at: "2026-12-17T14:10:05Z"
 ---
 
 # Planet Inspector
@@ -39,9 +39,11 @@ belong to the [Flight instrument](../flight-scene-instrument/spec.md).
 - Each instance owns its simulation, clock, material projection, measurements
   and render resources.
 - Named references resolve the [Practice preset](../../game/world/spec.md)
-  under current world rules. Family specimens use Core's current
-  [system generation](../../core/world/systems/spec.md) and [planet profiles](../../core/world/planets/spec.md),
-  not the frozen ranked Survival profile.
+  under current world rules. Family selections use Mode A's specimen generator
+  at seed 2026 with Core's current [planet profiles](../../core/world/planets/spec.md).
+  This generator supplies the full family roster for staging, independently of
+  live [system generation](../../core/world/systems/spec.md) and without using
+  the frozen ranked Survival profile.
 - `mercury` maps to internal
   identity `moon`; `venus` maps to `venus`; `cradle` maps to `cradle`. `earth`
   stages Practice's `cradle` body, air, clouds and turns unchanged, named Earth,
@@ -50,15 +52,15 @@ belong to the [Flight instrument](../flight-scene-instrument/spec.md).
   materials and atmosphere remain production-owned. They are read from the
   game's definitions and factories, without a copied Lab preset.
 - The `mercurial` family selection stages the generated `moon` body beside a
-  reference G7 Sun, using production system generation, the yellow-family
-  profile and `mercurialOrbit` placement. It uses the shared core-led family mass at its staged radius,
+  reference G7 Sun, using the current yellow-family profile and
+  `mercurialOrbit` placement. It uses the shared core-led family mass at its staged radius,
   normal star/ordinal HUD identity and the fixed mineral material. It has
   no atmosphere or ring; it turns every 31.3 seconds. Family inspection does
   not modify named Practice Mercury or production world generation. The scene
   uses Practice's nonlethal inspection clock with the generated bodies, so an
   unshown ship's death cannot halt playback or seeking.
 - The `outer-mercurial` family selection stages the distinct generated
-  `outer-mercurial` body from production system generation. It exposes the same
+  `outer-mercurial` specimen. It exposes the same
   radius control and shared Mercurial gravity profile. Its production
   material is the complete highlands atlas generated from the Mercury study
   prompt and rendered by shared body and light passes.
@@ -77,13 +79,13 @@ belong to the [Flight instrument](../flight-scene-instrument/spec.md).
 
 #### Configuration
 
-The Lab's `PlanetInspectorDocumentSchema` parses strict Zod objects before
+The Lab's [`PlanetInspectorDocumentSchema`](../../../../apps/web/src/lib/planet-inspector/config.ts) parses strict Zod objects before
 consumption. Unknown fields, unsupported references and invalid numbers render
 field-specific issues in place of the scene; they never silently select Mercury.
 
 | Field                     | Contract                                                                                                                                                                                                                     |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `planet`                  | `{ kind: "named", name }` with `name` `mercury`, `venus`, `cradle` or `earth`; default Mercury. Alternatively `{ kind: "family", name }` with `name` `mercurial` or `outer-mercurial` and finite radius within the current Mercurial range, defaulting to current Practice Mercury's radius. |
+| `planet`                  | `{ kind: "named", name }` with `name` `mercury`, `venus`, `cradle` or `earth`; default Mercury. For `kind: "family"`, `name` is `mercurial`, `outer-mercurial` or `habitable`. Both Mercurial families accept a finite radius within the current Mercurial range, defaulting to current Practice Mercury's radius. See [Habitable family](#habitable-family) for that branch's fields. |
 | `opening.orbitDegrees`    | Optional finite 0–360; absent uses the selected planet's production starting angle (seed 2026 for the family specimen).                                                                                                      |
 | `opening.rotationDegrees` | Finite 0–360, default 0. Selects a tick within the selected planet's first spin period of scene time.                                                                                                                        |
 | `opening.zoom`            | `1`, `2`, `4`, `8` or `16`, default `1`.                                                                                                                                                                                     |
@@ -92,9 +94,9 @@ field-specific issues in place of the scene; they never silently select Mercury.
 `opening` is optional and defaults each field as above. Additional named planets
 and a validated custom-definition branch are extensions; unsupported custom
 selections are rejected. Configuration replacement opens at the new document's
-initial state and releases the old scene. The named-planet and planet-family
-choices in the pane select Mercury, Venus, The Cradle, Earth or Mercurial at that document's opening
-settings. Either Mercurial family opens at Practice Mercury's radius unless
+initial state and releases the old scene. The choices in the pane select a
+named reference or any family specimen at that document's opening settings.
+Either Mercurial family opens at Practice Mercury's radius unless
 its host document supplies a family radius. Selecting a named planet does not
 carry the staged family radius into it. Interaction state is local; the
 document, game settings, persistence and Firestore are unchanged.
@@ -332,6 +334,18 @@ Scenario: Inspect the mercurial family without changing Mercury
   When I select named Mercury
   Then it has its fixed 40.5u radius, Practice orbit and mass 870
 
+Scenario Outline: Stage a family independently of the live roster
+  Given a live generated system without a Habitable planet
+  When I select <family> in Planet Inspector
+  Then the Inspector stages that family from the current-rules specimen system for seed 2026
+  And the live system is unchanged
+
+  Examples:
+    | family          |
+    | Mercurial       |
+    | Outer Mercurial |
+    | Habitable       |
+
 Scenario: Reject an invalid family radius
   Given a Mercurial family document with radius below 24u or above 54u
   When the document is parsed
@@ -374,9 +388,10 @@ Scenario: Reject an unsupported selection
 
 Habitable is an adjustable generated family alongside Mercurials, following its
 [production contract](../../core/world/planets/habitable/spec.md). Its validated
-family document has `name: habitable`, a radius in the current production range
-(defaulting to the current family reference), ground `archipelago | violet` and
-clouds `fronts | cover-20 | cover-40`. Controls expose radius and both material
+family document has `kind: "family"` and `name: "habitable"`. It accepts a finite
+`radius` in the current production range (defaulting to the current family
+reference), `ground` of `archipelago` (default) or `violet`, and `clouds` of
+`fronts` (default), `cover-20` or `cover-40`. Controls expose radius and both material
 choices. Edits pause; radius updates the reference-derived mass, gravity edge
 and safe orbit through the production profile. Material edits retain time and
 pose. Backward seek preserves staged values; Reset restores the opening document.

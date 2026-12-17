@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T12:08:57Z"
+  at: "2026-12-17T14:03:45Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T12:24:54Z"
+    at: "2026-12-17T14:10:05Z"
 ---
 
 # Gravity field
@@ -13,8 +13,8 @@ verified:
 
 Gravity gives open space terrain. A close pass can bend a ship onto a useful
 path, but a slower or deeper approach can turn the same well into a trap.
-Pilots can learn that pull by altitude: a larger body keeps the same gravity
-at the same distance above its surface.
+Within a well, pilots can learn the pull by altitude: translating to a larger
+surface preserves the pull at the same distance above it.
 
 ## Blueprint
 
@@ -27,8 +27,8 @@ keeps its seasonal profile unchanged; the enlarged profile describes current wor
 
 [Core physics](../../../../../packages/core/src/lib/physics/Physics.ts) defines
 mass wells and applies their pull. The [star profile](../star/spec.md) supplies
-the Sun's reference radius and well mass. The [system spec](../systems/spec.md)
-owns the generated roster and orbits.
+the Sun's reference radius, well mass and star-specific cutoff. The
+[system spec](../systems/spec.md) owns the generated roster and orbits.
 
 ### Constraints
 
@@ -44,10 +44,11 @@ and validated by the [gravity schema](../../../../../packages/mode-a/src/lib/sch
 
 ### Mercurial family mass
 
-The Mercurial profile applies to `moon`, `outer-mercurial`,
-[Practice Mercury](../../../game/test-flight/spec.md) and Planet Inspector
-Mercurial specimens. Its reference mass, reference radius and core fraction
-come from Mercurial tuning. The [Habitable spec](../planets/habitable/spec.md#scenarios)
+The Mercurial profile applies to every generated Mercurial, including the
+innermost rock and all additional Mercurials even when the family repeats.
+It also applies to [Practice Mercury](../../../game/test-flight/spec.md) and
+both Mercurial specimens in Planet Inspector. Its reference mass, reference
+radius and core fraction come from Mercurial tuning. The [Habitable spec](../planets/habitable/spec.md#scenarios)
 owns that family's reference mass law.
 
 ## Scenarios
@@ -58,7 +59,7 @@ Feature: Gravity field
   Rule: A mass well pulls by altitude and cuts off at its translated reach
 
     Scenario Outline: Sample a mass well outside contact
-      Given a star or planet with reference radius r, actual radius R, positive well mass M and positive cutoff c
+      Given a star or planet with reference radius r, actual radius R, positive well mass M and positive effective cutoff c for that well
       And its selected falloff is <falloff>
       When gravity is sampled at actual centre distance d outside the body's gravity exclusion boundary
       Then its effective distance e is r + (d − R)

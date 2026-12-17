@@ -161,9 +161,9 @@ export function planetMass(
   radius: number = tuning.mercurial.referenceRadius * 1.5,
   seasonal = false,
 ): number {
-  if (id === "moon" || id === "outer-mercurial")
+  if (id === "moon" || id === "outer-mercurial" || id === "outer-mercurial-2")
     return mercurialMass(radius, tuning.mercurial, seasonal);
-  if (id === "habitable")
+  if (id === "habitable" || id === "habitable-2")
     return habitableMass(radius, tuning.habitable, seasonal);
   const mass = id === undefined ? undefined : tuning.planetMass[id];
   if (mass === undefined)
@@ -184,11 +184,16 @@ export function applyGravityTuning(
       : {}),
   });
   for (const planet of planets) {
-    if (planet.id === "moon" || planet.id === "outer-mercurial")
+    if (
+      planet.id === "moon" ||
+      planet.id === "outer-mercurial" ||
+      planet.id === "outer-mercurial-2"
+    )
       applyMercurialGravity(planet, tuning, seasonal);
     else {
       const mass = planetMass(planet.id, tuning, planet.radius, seasonal);
-      if (planet.id === "habitable") planet.mass = mass;
+      if (planet.id === "habitable" || planet.id === "habitable-2")
+        planet.mass = mass;
       planet.massWell = {
         ...tunedMassWell(mass, tuning),
         ...(seasonal ? {} : { radiusDelta: planet.radius / 3 }),
