@@ -48,6 +48,18 @@ app-wide meaning through logical/render/CSS scaling; do not add per-study near/f
 values or a hidden fit multiplier. Keep burn, selected time and replay history
 consistent with the [Flight scene contract](../../../docs/specs/lab/flight-scene-instrument/spec.md).
 
+When moving an active study instrument to a new exploration step or phase:
+
+- Put the new controls under consideration at the top of any sidetray or side
+  sheet.
+- Collapse previously chosen defaults inside a closed `<details>` disclosure so
+  they stay inspectable without crowding the active inquiry.
+- Preserve established view defaults (zoom, layout, HUD visibility, play state)
+  and working controls unless the step explicitly changes them; do not silently
+  flip view defaults or strip controls when pivoting.
+- Do not carry obsolete placeholder apparatus forward from earlier steps as an
+  assumed design direction.
+
 When replacing an instrument API, migrate active consumers. Compact retired or
 superseded historical examples into Markdown and useful static captures, recording
 the conditions needed to read them. Do not retain a legacy runtime merely to keep

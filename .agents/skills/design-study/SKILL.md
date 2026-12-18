@@ -19,13 +19,15 @@ changes and assumptions.
 Develop a shared understanding of the next design move. A clear request is enough
 to act: build and verify the requested step without repeated permission questions.
 When the designer delegates creative choices, exercise judgment within that scope.
-When direction is unclear, contribute reasoning and a recommendation for discussion.
+When direction is unclear, conditional, or rests on an unsettled assumption,
+contribute reasoning and a recommendation in conversation before building.
 
 Feedback may invite refinement, a different instrument, further discussion or a
-change of question. Understand it before acting. Preserve accepted qualities and
-their reasons; acceptance of one quality does not settle the whole design. Offer
-alternatives and challenge assumptions when useful, while leaving design direction
-with the designer.
+change of question. Understand it before acting. Do not over-correct on a short
+remark by rewriting an entire apparatus or discarding working controls in one
+jump. Preserve accepted qualities and their reasons; acceptance of one quality
+does not settle the whole design. Offer alternatives and challenge assumptions
+when useful, while leaving design direction with the designer.
 
 The designer steers movement between the four parts. Follow explicit instructions
 and substantive agreements without a separate approval ritual. Return to earlier
@@ -61,7 +63,10 @@ there is no obligation to archive every attempt or immediately replace a rejecti
 
 Keep live examples in the active step. Before changing or moving an instrument,
 capture useful results in the previous step, with conditions needed to interpret
-them. Use recordings when motion matters. Keep older steps compact and accessible.
+them. When the moved instrument advances to a new step, place the new controls
+under consideration at the top of its sidetray and collapse previously chosen
+defaults into a closed `<details>` (see [lab-instruments](../lab-instruments/SKILL.md#compose)).
+Use recordings when motion matters. Keep older steps compact and accessible.
 A later reconstruction must be identified as such. Preserve reusable instruments;
 remove obsolete experimental code after checking its consumers.
 

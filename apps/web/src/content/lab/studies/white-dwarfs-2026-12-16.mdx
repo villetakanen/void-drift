@@ -6,7 +6,7 @@ status: "open"
 ---
 
 import InstrumentBand from "../../../components/lab/instrument/InstrumentBand.astro";
-import WhiteDwarfSolarInspector026 from "../../../components/studies/white-dwarfs-2026-12-16/WhiteDwarfSolarInspector026.svelte";
+import WhiteDwarfSolarInspector027 from "../../../components/studies/white-dwarfs-2026-12-16/WhiteDwarfSolarInspector027.svelte";
 
 <section>
 
@@ -291,12 +291,11 @@ Stars need that same optical restraint rather than drawn cartoon effects:
 
 <a id="026-composable-optical-layers"></a>
 
-### 02.6 / Composable optical layers and zones
+### 02.6 / Composable optical layers and zones (18 December 2026)
 
-Compose a white dwarf's visual language from **7 independently toggleable
-light-first layers** inside the 1:1 **Solar Inspector** (debris `Off` by
-default), alongside live `Halo scale`, `Hazard depth`, `Charging depth`, and
-`Gravity reach` controls and a split-layer `G7 Sun`.
+Evaluated **7 independently toggleable light-first layers** (`1`–`7`) in the
+1:1 **Solar Inspector** beside a split-layer `G7 Sun` (`166.3 u`, `S = 70 u`
+warm palette) and starter Wasp, with debris `Off` and live halo/zone controls.
 
 | # | Toggleable layer | Layer(s) | Optical role |
 | --- | --- | --- | --- |
@@ -308,18 +307,46 @@ default), alongside live `Halo scale`, `Hazard depth`, `Charging depth`, and
 | **6** | **Wavefront rings** | `LFX` | Ultra-fine concentric wavefronts toggleable between **Inward** (gravity pull) and **Outward** (`G`-style) cadence. |
 | **7** | **Tidal dust & lensing** | `W · FX · LFX` | Subtle dark lensing contrast edge + whisper-thin tilted backlit dust haze occluded behind the sphere and catching glare in front. |
 
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-6-layers-1-5.png" alt="02.6 Solar Inspector showing DA2 Sirius B at 123.3 u with optical layers 1 to 5 active beside G7 Sun with Field HUD on and debris off" loading="lazy" />
+
+*Selected `1–5` optical stack (`1×` = `0.5 CSS px/u`, `DA2 · Sirius B` at
+`123.3 u`, `Halo scale 1.00×`, Field HUD on, debris `Off`) beside live
+current-world `G7 Sun` (`166.3 u`) and starter Wasp.*
+
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-6-layers-1-5-stage.png" alt="Unobstructed 1x stage comparison of G7 Sun and DA2 Sirius B with optical layers 1 to 5 active and Field HUD off" loading="lazy" />
+
+*Unobstructed stage view (`1×`, Field HUD off, debris `Off`, layers `1–5` on):
+blazing limb, seamless blue-white scatter, asymmetric corona, delicate glare and
+radial UV/X-ray rays without wavefront rings or tidal haze.*
+
+#### Learned
+
+- **Layers `1–5` establish the white-dwarf optical baseline:** Enabling `1 · Blazing limb`, `2 · Deep scatter veil`, `3 · Asymmetric corona`, `4 · Optical glare`, and `5 · UV / X-ray flux` together gives the star a bright, hostile, physically grounded presence beside `G7 Sun` without graphic outlines.
+- **Layers `6` and `7` stay off for the base star:** Omitting `6 · Wavefront rings` and `7 · Tidal dust & lensing` keeps the overexposed silhouette clean and avoids competing decorative rings before the physical debris field is designed.
+- **Still open:** Final hazard/charging/gravity zone depths and `DA7`–`DA1` scaling across `99–159.7 u` remain provisional until the debris field and flight feel are settled.
+
+<a id="027-debris-field"></a>
+
+### 02.7 / Debris field (framing open)
+
+Next question for this study: what a white-dwarf debris field should be at
+Void Drift's flight scale (`123.3 u` `Sirius B`, `23.4 u` Wasp, `24–54 u`
+Mercurials)—whether object-sized bodies, dust/optical rings, or another
+treatment—and how its visual craft and gameplay role fit alongside existing
+planets, derelicts, weapons and AI.
+
 - **Production stack:** Shared `GameField` layer stack (Distant sky, World, FX,
   derived CSS FX glow, LFX), live current-world `G7 Sun` field profile from
   `applyYellowFamilyProfile` with its `S = 70 u` warm palette, production
   starter Wasp artwork at exact world scale (`0.5 / 1.0 / 2.0 CSS px/u`), and
   shared `drawSunFields` World HUD.
 - **Study substitutions:** Split-layer `G7` helper mirrors production `star.ts`
-  across `World / FX / LFX`; the seven composable `D` optical layers (opening on
-  layers `1–4` with `Clear` / `Default` actions), the `99–159.7 u` inverted
-  curve, live halo/zone controls, optional Keplerian debris (`Off` by default),
-  and the static Wasp pose are study apparatus for visual and zone exploration,
-  not tuned game rules.
+  across `World / FX / LFX`; the `D` optical stack opens on the `02.6` baseline
+  (layers `1–5` on, collapsed under `<details>`) across the `99–159.7 u`
+  inverted curve, with provisional zone controls and the `02.1` placeholder
+  debris toggle (`Off` by default, collapsed under `<details>`) retained until
+  the debris direction is framed.
 
-<InstrumentBand><WhiteDwarfSolarInspector026 client:visible /></InstrumentBand>
+<InstrumentBand><WhiteDwarfSolarInspector027 client:visible /></InstrumentBand>
 
 </section>

@@ -460,7 +460,7 @@ function drawFrame(): void {
       drawYellowStarLfx(lfxCtx, g7Options);
     });
 
-    // Right panel: selected white dwarf + Keplerian debris + Wasp outside the limb.
+    // Right panel: selected white dwarf + Wasp outside the limb.
     drawWhiteDwarfPanel(panelWidth, panelWidth);
 
     // Subtle vertical divider between equal-scale viewport panels.
@@ -658,64 +658,6 @@ $effect(() => {
     label="Solar inspector controls"
     bind:open={sheetOpen}
   >
-    <SideSheetSection
-      title="Optical layers"
-      titleId={`${instanceId}-optical-layers`}
-    >
-      {#snippet meta()}
-        <div class="layer-meta">
-          <span class="layer-count">{activeLayerCount}/7</span>
-          <ToolButton
-            label="Default"
-            disabled={isDefaultLayers}
-            onActivate={restoreDefaultLayers}
-          >
-            Default
-          </ToolButton>
-          <ToolButton
-            label="Clear"
-            disabled={activeLayerCount === 0}
-            onActivate={clearOpticalLayers}
-          >
-            Clear
-          </ToolButton>
-        </div>
-      {/snippet}
-
-      <div class="layer-list">
-        {#each OPTICAL_LAYERS as entry (entry.id)}
-          <div class="layer-row">
-            <label class="layer-label" for={`${instanceId}-opt-${entry.id}`}>
-              <span>{entry.label}</span>
-              <span class="layer-passes">{entry.passes}</span>
-            </label>
-            <Switch
-              id={`${instanceId}-opt-${entry.id}`}
-              bind:checked={opticalLayers[entry.id]}
-            />
-          </div>
-
-          {#if entry.id === WAVEFRONT_LAYER_ID &&
-            opticalLayers[WAVEFRONT_LAYER_ID]}
-            <div class="layer-subcontrol">
-              <SegmentedControl
-                label="Wavefront direction"
-                options={[...WAVEFRONT_OPTIONS]}
-                stretch
-                bind:value={
-                  () =>
-                    wavefrontDirection === "outward" ? "Outward" : "Inward",
-                  (next) => {
-  wavefrontDirection = next === "Outward" ? "outward" : "inward";
-}
-                }
-              />
-            </div>
-          {/if}
-        {/each}
-      </div>
-    </SideSheetSection>
-
     <SideSheetSection title="D / DA presets" titleId={`${instanceId}-presets`}>
       <SideSheetList
         labelledby={`${instanceId}-presets`}
@@ -790,14 +732,86 @@ $effect(() => {
       />
     </SideSheetSection>
 
-    <SideSheetSection title="Debris belt">
-      <SegmentedControl
-        label="Debris belt"
-        options={[...DEBRIS_OPTIONS]}
-        bind:value={debrisLabel}
-        stretch
-      />
-    </SideSheetSection>
+    <details class="settled-defaults">
+      <summary class="settled-summary">
+        <span class="settled-heading">
+          <span class="settled-chevron" aria-hidden="true"></span>
+          <span>Optical layers · 1–5</span>
+        </span>
+        <span class="layer-count">{activeLayerCount}/7</span>
+      </summary>
+
+      <div class="settled-body">
+        <div class="layer-meta">
+          <ToolButton
+            label="Default"
+            disabled={isDefaultLayers}
+            onActivate={restoreDefaultLayers}
+          >
+            Default
+          </ToolButton>
+          <ToolButton
+            label="Clear"
+            disabled={activeLayerCount === 0}
+            onActivate={clearOpticalLayers}
+          >
+            Clear
+          </ToolButton>
+        </div>
+
+        <div class="layer-list">
+          {#each OPTICAL_LAYERS as entry (entry.id)}
+            <div class="layer-row">
+              <label class="layer-label" for={`${instanceId}-opt-${entry.id}`}>
+                <span>{entry.label}</span>
+                <span class="layer-passes">{entry.passes}</span>
+              </label>
+              <Switch
+                id={`${instanceId}-opt-${entry.id}`}
+                bind:checked={opticalLayers[entry.id]}
+              />
+            </div>
+
+            {#if entry.id === WAVEFRONT_LAYER_ID &&
+              opticalLayers[WAVEFRONT_LAYER_ID]}
+              <div class="layer-subcontrol">
+                <SegmentedControl
+                  label="Wavefront direction"
+                  options={[...WAVEFRONT_OPTIONS]}
+                  stretch
+                  bind:value={
+                    () =>
+                      wavefrontDirection === "outward" ? "Outward" : "Inward",
+                    (next) => {
+  wavefrontDirection = next === "Outward" ? "outward" : "inward";
+}
+                  }
+                />
+              </div>
+            {/if}
+          {/each}
+        </div>
+      </div>
+    </details>
+
+    <details class="settled-defaults">
+      <summary class="settled-summary">
+        <span class="settled-heading">
+          <span class="settled-chevron" aria-hidden="true"></span>
+          <span>Placeholder debris</span>
+        </span>
+        <span class="layer-count">{debrisLabel}</span>
+      </summary>
+
+      <div class="settled-body">
+        <SegmentedControl
+          label="Debris belt"
+          options={[...DEBRIS_OPTIONS]}
+          bind:value={debrisLabel}
+          stretch
+        />
+      </div>
+    </details>
 
     <SideSheetSection title="Telemetry">
       <div class="telemetry-head" aria-hidden="true">
@@ -851,8 +865,8 @@ $effect(() => {
       </dl>
       <p class="note">
         G7 Sun uses live current-world rules (World + FX + LFX split), while
-        Active D/DA combines composable optical layers on the 99–159.7 u
-        dimensional reference.
+        Active D/DA opens on the 02.6 optical baseline (layers 1–5) across the
+        99–159.7 u dimensional reference.
       </p>
     </SideSheetSection>
   </SideSheet>
@@ -944,9 +958,74 @@ $effect(() => {
   white-space: nowrap;
 }
 
+.settled-defaults {
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.settled-summary {
+  list-style: none;
+  min-height: 28px;
+  padding: 0 var(--spacing-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-eyebrow);
+  user-select: none;
+}
+
+.settled-summary::-webkit-details-marker {
+  display: none;
+}
+
+.settled-summary:hover {
+  color: var(--color-text);
+}
+
+.settled-summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset-inset);
+}
+
+.settled-defaults[open] > .settled-summary {
+  border-bottom: 1px solid var(--color-border-faint);
+}
+
+.settled-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.settled-chevron {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-block: 3.5px solid transparent;
+  border-inline-start: 5px solid currentColor;
+  transition: transform 120ms ease;
+}
+
+.settled-defaults[open] .settled-chevron {
+  transform: rotate(90deg);
+}
+
+.settled-body {
+  padding: var(--spacing-sm) var(--spacing-md);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-sm);
+}
+
 .layer-meta {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--spacing-xs);
 }
 

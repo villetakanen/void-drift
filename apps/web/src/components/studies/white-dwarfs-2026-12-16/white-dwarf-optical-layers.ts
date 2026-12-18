@@ -38,7 +38,7 @@ export const DEFAULT_OPTICAL_LAYERS: OpticalLayerFlags = {
   "scatter-veil": true,
   "asymmetric-corona": true,
   "optical-glare": true,
-  "uv-flux": false,
+  "uv-flux": true,
   "wavefront-rings": false,
   "tidal-haze": false,
 };
