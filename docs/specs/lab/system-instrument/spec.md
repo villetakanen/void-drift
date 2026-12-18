@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T13:57:21Z"
+  at: "2026-12-18T13:32:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T14:10:05Z"
+    at: "2026-12-18T14:14:07Z"
 ---
 
 # System instrument
@@ -13,9 +13,9 @@ verified:
 
 The Lab's System instrument shows the live procedurally generated solar system
 at tick zero so designers can inspect the Sun's fields, orbital placement and
-seeded roster. It previews current flight generation, not the frozen ranked
-Survival profile, the fixed Practice preset or the Planet Inspector's specimen
-system.
+seeded roster. It previews current procedural generation, not the stamped
+Gauntlet star, frozen ranked Survival profile, fixed Practice preset or Planet
+Inspector's specimen system.
 
 ## Blueprint
 
@@ -77,6 +77,11 @@ Feature: System instrument
     Then it shows the Sun and every generated planet with production materials, body light, orbit, name and gravity HUD, and Sun danger and charging boundaries
     And it draws the warp circle at the selected profile's radius
     And bodies outside the generated roster, ships and gameplay effects are absent and no time or score advances
+
+  Scenario: Preview a white-dwarf seed
+    Given a seed that selects D under current procedural generation
+    When I generate the preview
+    Then it shows the generated white dwarf with its outer-only roster and no inner slots at tick zero
 
   Scenario: Show two planets of the same family
     Given a seed generates two Habitable planets

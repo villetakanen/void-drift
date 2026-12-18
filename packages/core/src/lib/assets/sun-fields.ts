@@ -56,7 +56,11 @@ export function drawSunFields(
     [1, 4],
     effects.damaging ? 0.11 : 0,
   );
-  if (star.designation) {
+  const label =
+    star.denomination || star.name
+      ? [star.denomination ?? star.type, star.name].filter(Boolean).join(" ")
+      : (star.designation ?? star.type);
+  if (label) {
     ctx.globalAlpha = 1;
     ctx.fillStyle = COLOR.countdown;
     ctx.font = canvasFont(14 / pixelsPerUnit, 700);
@@ -65,7 +69,7 @@ export function drawSunFields(
     ctx.shadowColor = COLOR.void;
     ctx.shadowBlur = 3 / pixelsPerUnit;
     ctx.fillText(
-      star.designation,
+      label,
       star.pos.x + star.radius + 6 / pixelsPerUnit,
       star.pos.y - star.radius - 4 / pixelsPerUnit,
     );

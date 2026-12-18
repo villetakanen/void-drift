@@ -5,8 +5,9 @@ import { generateSolarSystem } from "./solar-system";
 describe("Mode A solar system adapter", () => {
   it("reproduces current and seasonal systems independently", () => {
     for (const seasonal of [false, true]) {
-      const system = generateSolarSystem({ seed: 12345 }, seasonal);
-      expect(system).toEqual(generateSolarSystem({ seed: 12345 }, seasonal));
+      const input = { seed: 12345, starSelection: "yellow" };
+      const system = generateSolarSystem(input, seasonal);
+      expect(system).toEqual(generateSolarSystem(input, seasonal));
       const moon = system.planets.find((p) => p.id === "moon");
       expect(moon?.radius).toBeGreaterThanOrEqual(seasonal ? 16 : 24);
       expect(moon?.radius).toBeLessThan(seasonal ? 36 : 54);
@@ -131,7 +132,7 @@ it("preserves historical seasonal geometry for both roster branches", () => {
   }
 });
 
-it("uses the same generated system in all modes", () => {
+it("uses seeded systems for Survival and Derelicts and stamped Sirius B for Gauntlet", () => {
   const systems = (["survival", "derelicts", "gauntlet"] as const).map(
     (mode) => {
       const sim = new Simulation({
@@ -144,5 +145,7 @@ it("uses the same generated system in all modes", () => {
     },
   );
   expect(systems[1]).toEqual(systems[0]);
-  expect(systems[2]).toEqual(systems[0]);
+  expect(systems[2]).toEqual(
+    generateSolarSystem({ seed: 12345, starSelection: "sirius-b" }),
+  );
 });

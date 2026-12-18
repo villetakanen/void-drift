@@ -15,6 +15,7 @@ import {
   stepGauntletActor,
 } from "./gauntlet";
 import { buildStats } from "./schemas/loadout";
+import { generateSolarSystem } from "./solar-system";
 import { GRAVITY_TUNING } from "./tuning";
 import { applyYellowFamilyProfile } from "./yellow-star-family";
 
@@ -22,9 +23,12 @@ function flyRecovery(
   radius: number,
   start: "orbit" | "outward" | "rest" | "rest-side",
   seasonal: boolean,
+  dwarf = false,
 ) {
-  const star = createStar("G", 960, 540);
-  applyYellowFamilyProfile(star, radius, GRAVITY_TUNING, seasonal);
+  const star = dwarf
+    ? generateSolarSystem({ seed: 1, starSelection: "sirius-b" }).star
+    : createStar("G", 960, 540);
+  if (!dwarf) applyYellowFamilyProfile(star, radius, GRAVITY_TUNING, seasonal);
   const actor = createPirate(0);
   actor.lifecycle = "active";
   actor.objective = "recover";
@@ -39,7 +43,14 @@ function flyRecovery(
     (star.damageField?.reach ?? 0) + actor.ship.radius + 15,
     field.reach * 0.7,
   );
-  const distance = start === "orbit" ? orbitRadius : field.reach + 10;
+  if (dwarf && !star.damageField)
+    throw new Error("White dwarf requires a damage field");
+  const distance =
+    start === "orbit"
+      ? dwarf && star.damageField
+        ? (field.reach + star.damageField.reach) / 2
+        : orbitRadius
+      : field.reach + 10;
   actor.ship.pos.set(star.pos.x + distance, star.pos.y);
   const circularSpeed = Math.sqrt(
     starPull(actor.ship.pos, star, "inverse-square").mag() * distance,
@@ -90,6 +101,18 @@ function flyRecovery(
 }
 
 describe("solar recovery in mounted flight", () => {
+  it.each(["orbit", "outward", "rest", "rest-side"] as const)(
+    "recovers around Sirius B from %s",
+    (start) => {
+      const { actor, capacity, recoveredPower, minClearance, enteredField } =
+        flyRecovery(0, start, false, true);
+      expect(enteredField).toBe(true);
+      expect(minClearance).toBeGreaterThan(0);
+      expect(actor.resources.hull).toBeGreaterThan(0);
+      expect(recoveredPower).toBeGreaterThanOrEqual(capacity * 0.8);
+      expect(actor.objective).toBe("pursue");
+    },
+  );
   for (const [radius, seasonal] of [
     [36, true],
     [140, true],

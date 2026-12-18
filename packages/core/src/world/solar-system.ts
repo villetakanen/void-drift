@@ -27,6 +27,7 @@ import {
   SolarSystemGenerationSchema,
   StockPlanetPlacementSchema,
 } from "./solar-system-schema";
+import { applyWhiteDwarfProfile } from "./white-dwarf-family";
 import {
   applyYellowFamilyProfile,
   starReferenceRadius,
@@ -119,6 +120,7 @@ function proceduralSystem(
   centerX: number,
   centerY: number,
   config: SolarSystemConfig,
+  starSelection: "seeded" | "sirius-b" | "yellow",
 ): SolarSystem {
   const tuning = config.gravity;
   const arena = config.arenaRadius ?? CURRENT_ARENA_RADIUS;
@@ -163,8 +165,6 @@ function proceduralSystem(
   const charge = star.collectionField?.reach ?? NaN;
   const minInner = danger + moon.radius + 1;
   const maxInner = charge - moon.radius - 1;
-  // Reuse the existing validation for the single-inner interval.
-  mercurialOrbit(starReferenceRadius(star), danger, charge, moon.radius);
   const minSeparation =
     Math.max(moon.radius + outerReach, outer.radius + innerReach) + 1;
   const maxOuter = Math.min(
@@ -181,8 +181,23 @@ function proceduralSystem(
     maxPairInner >= minInner &&
     maxSeparation >= minSeparation &&
     sampleOrbit(seed, 0x7d39a10b, 0, 1) < 0.5;
-  const planets: Planet[] = [moon];
-  if (pair) {
+  const dwarf =
+    starSelection === "sirius-b" ||
+    (starSelection === "seeded" && sampleOrbit(seed, 0x116c482d, 0, 1) < 0.5);
+  const planets: Planet[] = [];
+  if (dwarf) {
+    applyWhiteDwarfProfile(
+      star,
+      starSelection === "sirius-b" ? 0.55 : sampleOrbit(seed, 0x83a957ef, 0, 1),
+      tuning,
+    );
+    if (starSelection === "sirius-b") star.name = "Sirius B";
+  } else {
+    // Validate and place the inner slots only for the actual G system.
+    mercurialOrbit(starReferenceRadius(star), danger, charge, moon.radius);
+    planets.push(moon);
+  }
+  if (!dwarf && pair) {
     const separation = sampleOrbit(
       seed,
       0xb621c48d,
@@ -197,7 +212,7 @@ function proceduralSystem(
     );
     outer.orbitRadius = moon.orbitRadius + separation;
     planets.push(outer);
-  } else {
+  } else if (!dwarf) {
     moon.orbitRadius = sampleOrbit(seed, 0x924ea37b, minInner, maxInner);
   }
   let mercurials = pair ? 1 : 0;
@@ -246,7 +261,10 @@ function proceduralSystem(
   const envelope = (planet: Planet) =>
     planet.radius + (planet.atmosphere?.depth ?? 0);
   const bounds = outside.map((planet) => ({
-    min: Math.max((258 * 149.6) / 57.9, charge + envelope(planet) + 1),
+    min: Math.max(
+      (258 * 149.6) / 57.9,
+      (star.collectionField?.reach ?? NaN) + envelope(planet) + 1,
+    ),
     max: arena - Math.max(reach(planet), envelope(planet)) - 1e-6,
   }));
   const spacing =
@@ -298,8 +316,9 @@ export function generateSolarSystem(
   seasonal = false,
 ): SolarSystem {
   if (seasonal) return fixedRosterSystem(input, config, true);
-  const { seed, centerX, centerY } = SolarSystemGenerationSchema.parse(input);
-  return proceduralSystem(seed, centerX, centerY, config);
+  const { seed, centerX, centerY, starSelection } =
+    SolarSystemGenerationSchema.parse(input);
+  return proceduralSystem(seed, centerX, centerY, config, starSelection);
 }
 
 /** Complete current-rules family roster for isolated inspection. */

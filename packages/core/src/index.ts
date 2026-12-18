@@ -59,4 +59,5 @@ export * from "./world/habitable-world";
 export * from "./world/mercurial-rock";
 export * from "./world/solar-system";
 export * from "./world/solar-system-schema";
+export * from "./world/white-dwarf-family";
 export * from "./world/yellow-star-family";

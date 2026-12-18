@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { FlightLayerId } from "@void-drift/mode-a";
+import type { FlightLayerCanvases } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import { systemBackground } from "../../../lib/game-field";
 import {
@@ -18,7 +18,7 @@ let error = $state("");
 let status = $state("Loading planet materials…");
 let ready = $state(false);
 let stage: HTMLDivElement;
-let canvases = $state<Partial<Record<FlightLayerId, HTMLCanvasElement>>>({});
+let canvases = $state<FlightLayerCanvases>({});
 let scene: SystemInstrumentScene | undefined;
 let skyX = $state(960),
   skyY = $state(540),
@@ -58,9 +58,13 @@ onMount(() => {
     return;
   }
   try {
-    scene = new SystemInstrumentScene({ world, fx, lfx }, activeSeed, () => {
-      status = scene?.status ?? "";
-    });
+    scene = new SystemInstrumentScene(
+      { world, fx, lfx, fxGlow: canvases.fxGlow },
+      activeSeed,
+      () => {
+        status = scene?.status ?? "";
+      },
+    );
   } catch {
     error = "Could not generate the opening system.";
     return;
@@ -126,7 +130,6 @@ onMount(() => {
       <p id={`${id}-error`} class="message" role="alert">{error}</p>
     {/if}
     <GameField
-      showFxGlow={false}
       bind:canvases
       background={systemBackground(activeSeed)}
       cameraX={skyX}

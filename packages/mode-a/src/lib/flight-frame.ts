@@ -188,8 +188,11 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
     space: "world",
     draws: "The sun's body and glow",
     source: "packages/core/src/lib/assets/star.ts",
-    draw: ({ renderer, sim }) =>
-      renderer.drawStar(sim.star, sim.ticks * STEP * 1000),
+    draw: ({ renderer, sim, camera }, ctx) => {
+      if (sim.star.appearance === "white-dwarf")
+        renderer.drawDwarf("World", sim.star, sim.ticks * STEP, ctx, camera);
+      else renderer.drawStar(sim.star, sim.ticks * STEP * 1000);
+    },
   },
   {
     id: "sun-fields",
@@ -251,6 +254,18 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
         if (boundsInView(camera, light.bounds(frame, planet)))
           light.draw(frame, ctx, planet);
       }
+    },
+  },
+  {
+    id: "star-lfx",
+    name: "Star live light",
+    layer: "lfx",
+    space: "world",
+    draws: "White dwarf optical glare",
+    source: "packages/core/src/lib/assets/star.ts",
+    draw: ({ renderer, sim, camera }, ctx) => {
+      if (sim.star.appearance === "white-dwarf")
+        renderer.drawDwarf("Lfx", sim.star, sim.ticks * STEP, ctx, camera);
     },
   },
   {
@@ -419,6 +434,18 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
     source: "packages/core/src/lib/effects/fx-surface.ts",
     draw: ({ sim, fx, lightTime, lightOverlay }, ctx) =>
       fx.draw(ctx, sim, true, true, lightTime, lightOverlay),
+  },
+  {
+    id: "star-fx",
+    name: "Star scatter",
+    layer: "fx",
+    space: "world",
+    draws: "White dwarf scatter and corona",
+    source: "packages/core/src/lib/assets/star.ts",
+    draw: ({ renderer, sim, camera }, ctx) => {
+      if (sim.star.appearance === "white-dwarf")
+        renderer.drawDwarf("Fx", sim.star, sim.ticks * STEP, ctx, camera);
+    },
   },
   {
     id: "aperture-cut",

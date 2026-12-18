@@ -102,6 +102,12 @@ describe("shared solar system", () => {
     expect(mercurialRadius(42)).toBeCloseTo(mercurialRadius(42, true) * 1.5);
     expect(() => generateSolarSystem({ seed: 0 }, config)).toThrow();
     expect(() =>
+      generateSolarSystem({ seed: 1, starSelection: "invalid" }, config),
+    ).toThrow();
+    expect(() =>
+      generateSolarSystem({ seed: 1, extra: true }, config),
+    ).toThrow();
+    expect(() =>
       generateSolarSystem({ seed: 1 }, { ...config, arenaRadius: 10 }),
     ).toThrow();
     expect(() =>
@@ -111,6 +117,53 @@ describe("shared solar system", () => {
 });
 
 describe("generated roster invariants", () => {
+  it("retains the would-be yellow outer roster for drawn and stamped dwarfs", () => {
+    const families = { G: 0, D: 0 };
+    const dwarfRadii = new Set<number>();
+    const outerCounts = new Set<number>();
+    for (let seed = 1; seed <= 1000; seed++) {
+      const yellow = generateSolarSystem(
+        { seed, starSelection: "yellow" },
+        config,
+      );
+      const dwarf = generateSolarSystem(
+        { seed, starSelection: "sirius-b" },
+        config,
+      );
+      const drawn = generateSolarSystem({ seed }, config);
+      expect(dwarf.star.type).toBe("D");
+      expect(dwarf.star.name).toBe("Sirius B");
+      expect(dwarf.star.denomination).toBe("DA2");
+      const collection = yellow.star.collectionField;
+      if (!collection)
+        throw new Error("Yellow star requires a collection field");
+      const outside = yellow.planets.filter(
+        (p) => p.orbitRadius > collection.reach,
+      );
+      outerCounts.add(outside.length);
+      expect(
+        dwarf.planets.map((p) => [p.id, p.type, p.radius, p.habitable]),
+      ).toEqual(outside.map((p) => [p.id, p.type, p.radius, p.habitable]));
+      expect(dwarf.planets.map((p) => p.systemPosition)).toEqual(
+        outside.map((_, index) => index + 1),
+      );
+      expect(["G", "D"]).toContain(drawn.star.type);
+      if (drawn.star.type === "D") {
+        families.D++;
+        dwarfRadii.add(drawn.star.radius);
+        expect(
+          drawn.planets.map((p) => [p.id, p.type, p.radius, p.habitable]),
+        ).toEqual(outside.map((p) => [p.id, p.type, p.radius, p.habitable]));
+      } else {
+        families.G++;
+        expect(drawn).toEqual(yellow);
+      }
+    }
+    expect(outerCounts).toEqual(new Set([1, 2]));
+    expect(families.G).toBeGreaterThan(400);
+    expect(families.D).toBeGreaterThan(400);
+    expect(dwarfRadii.size).toBeGreaterThan(400);
+  });
   it("samples all six layouts within the specified orbital constraints", () => {
     const layouts = new Set<string>();
     const innerSamples = new Set<number>();
@@ -118,7 +171,7 @@ describe("generated roster invariants", () => {
     let repeatedMercurials = 0;
     for (let seed = 1; seed <= 1000; seed++) {
       const { star, planets } = generateSolarSystem(
-        { seed, centerX: -50, centerY: 73 },
+        { seed, centerX: -50, centerY: 73, starSelection: "yellow" },
         config,
       );
       assert.isDefined(star.damageField);

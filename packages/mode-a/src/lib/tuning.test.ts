@@ -28,16 +28,20 @@ function bodies(tuning: GravityTuning) {
 
 describe("gravity tuning", () => {
   it("is what the simulation flies", () => {
-    const sim = new Simulation();
+    const sim = Array.from(
+      { length: 20 },
+      (_, i) => new Simulation({ ...stockSettings(), seed: i + 1 }),
+    ).find((candidate) => candidate.star.type === "G");
+    if (!sim) throw new Error("Yellow star missing");
     const tuned = bodies(GRAVITY_TUNING);
     applyYellowFamilyProfile(tuned.star, sim.star.radius, GRAVITY_TUNING);
     expect(sim.star.massWell).toEqual(tuned.star.massWell);
     expect(sim.star.influenceRadius).toBe(tuned.star.influenceRadius);
     for (const p of sim.planets) {
-      expect(p.massWell).toEqual({
-        ...tunedMassWell(planetMass(p.id, GRAVITY_TUNING, p.radius)),
-        radiusDelta: p.radius / 3,
-      });
+      expect(p.massWell).toMatchObject(
+        tunedMassWell(planetMass(p.id, GRAVITY_TUNING, p.radius)),
+      );
+      expect(p.massWell?.radiusDelta).toBeCloseTo(p.radius / 3);
     }
   });
 

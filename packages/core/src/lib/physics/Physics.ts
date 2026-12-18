@@ -71,7 +71,9 @@ export interface Star {
   burnMultiplier: number;
   pulseSpeed: number;
   /** Optional flight presentation and field overrides for stellar families. */
-  appearance?: "yellow-family";
+  appearance?: "yellow-family" | "white-dwarf";
+  /** Effective stellar temperature in kelvin, when supplied by the profile. */
+  temperature?: number;
   designation?: string;
   collectionField?: EnergyField;
   damageField?: EnergyField;

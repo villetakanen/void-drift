@@ -33,13 +33,17 @@ describe("flight world selection", () => {
   });
 
   it.each(["derelicts", "gauntlet"] as const)(
-    "uses current seeded rules for %s",
+    "uses current rules for %s",
     (mode) => {
       const settings = gameSettings("wasp");
       const sim = new Simulation({ ...settings, mode });
       expect(sim.star.radius).toBe(
-        generateSolarSystem({ seed: settings.seed, centerX: 960, centerY: 540 })
-          .star.radius,
+        generateSolarSystem({
+          seed: settings.seed,
+          centerX: 960,
+          centerY: 540,
+          starSelection: mode === "gauntlet" ? "sirius-b" : "seeded",
+        }).star.radius,
       );
       expect(sim.arenaRadius).toBe(1600);
     },

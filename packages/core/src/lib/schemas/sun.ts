@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const SunTypeSchema = z.enum(["O", "B", "A", "F", "G", "K", "M"]);
+export const SunTypeSchema = z.enum(["O", "B", "A", "F", "G", "K", "M", "D"]);
 export type SunType = z.infer<typeof SunTypeSchema>;
 
 export const SunConfigSchema = z.object({
@@ -23,12 +23,29 @@ export const EnergyFieldShape = z
     shoulder: z.number().finite().nonnegative(),
     peak: z.number().finite().nonnegative(),
     outerFraction: z.number().finite().min(0).max(1),
+    /** Optional intermediate knot between shoulder and reach, as a fraction of peak. */
+    midpoint: z
+      .object({
+        distance: z.number().finite().nonnegative(),
+        fraction: z.number().finite().min(0).max(1),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
-export const validFieldReach = (field: { shoulder: number; reach: number }) =>
-  field.shoulder < field.reach;
+export const validFieldReach = (field: {
+  shoulder: number;
+  reach: number;
+  outerFraction?: number;
+  midpoint?: { distance: number; fraction: number };
+}) =>
+  field.shoulder < field.reach &&
+  (!field.midpoint ||
+    (field.midpoint.distance > field.shoulder &&
+      field.midpoint.distance < field.reach &&
+      field.midpoint.fraction >= (field.outerFraction ?? 0)));
 export const EnergyFieldSchema = EnergyFieldShape.refine(validFieldReach, {
-  message: "Shoulder must end inside field reach",
+  message: "Field knots must be ordered within reach",
   path: ["shoulder"],
 });
 export type EnergyField = z.infer<typeof EnergyFieldSchema>;
@@ -40,5 +57,5 @@ export const PositionedEnergyFieldSchema = EnergyFieldShape.extend({
   .strict()
   .refine(validFieldReach, {
     path: ["shoulder"],
-    message: "Shoulder must end inside field reach",
+    message: "Field knots must be ordered within reach",
   });

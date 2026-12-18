@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-16T19:46:11Z"
+  at: "2026-12-18T13:32:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T05:19:20Z"
+    at: "2026-12-18T14:14:07Z"
 ---
 
 # Survival
@@ -56,10 +56,10 @@ reproduces that score.
   ranked play take effect only when a production release starts a new
   `CHALLENGE` with a new ruleset and board, subject only to the
   [one-time 0.7.5 exception](../scores/spec.md#constraints) owned by Scores.
-- **A fresh system.** Every Survival launch gets a fresh seed. In the default
-  system selected for the run, the seed decides the yellow-family star profile,
-  mercurial radius, retained planets' starting orbital phase and the ship's
-  entry point. No arrival is aimed at or placed relative to the player.
+- **A fresh system.** Every Survival launch gets a fresh seed for the system
+  and ship entry point. Under the effective [Mode A world rules](../world/spec.md),
+  the seed selects the star profile, generated planet sizes and starting orbital
+  phases. No arrival is aimed at or placed relative to the player.
 - **Arrival.** The ship arrives at the edge of the system, already moving
   inward at speed. The world is shown and held still for a 3, 2, 1 count, and
   GO releases play. Time, resources and score do not advance during the count;
@@ -188,12 +188,13 @@ Feature: Survival
     Given Playground is Off and my fitting is eligible for ranked play
     When I launch Survival from the title screen or Hangar
     Then the run is ranked and uses my client's frozen seasonal CHALLENGE ruleset
+    And its seeded star remains in the seasonal G4–G14 yellow family
     And its running score and final score use the ranked Survival awards
 
   Scenario: Unranked play with Playground On
     Given Playground is On
     When I launch Survival from the title screen or Hangar
-    Then the run is unranked and uses the current world rules, which evolve independently of the seasonal CHALLENGE ruleset
+    Then the run is unranked and uses the current seeded procedural system, which can select a G or D star independently of the seasonal CHALLENGE ruleset
     And the run earns and displays no score
     When the run ends
     Then run complete shows the time survived and Unranked

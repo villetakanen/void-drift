@@ -68,7 +68,12 @@ onMount(() => {
     const fx = canvases.fx?.getContext("2d");
     const lfx = canvases.lfx?.getContext("2d");
     if (!world || !fx || !lfx) return;
-    const layers: FlightLayerContexts = { world, fx, lfx };
+    const layers: FlightLayerContexts = {
+      world,
+      fx,
+      lfx,
+      fxGlow: canvases.fxGlow,
+    };
     const currentSeed =
       seed ?? (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
     localSeed = currentSeed;
@@ -89,6 +94,7 @@ onMount(() => {
     };
     overrideOutermostOrbit();
     const renderer = new Renderer(world.canvas);
+    renderer.prepareStar(sim.star);
     resizeFlightLayers(layers, renderer, 1920, 1080);
     const camera = new Camera();
     camera.viewportWidth = 1920;
@@ -120,6 +126,7 @@ onMount(() => {
         seed: nextSeed,
       });
       overrideOutermostOrbit();
+      renderer.prepareStar(sim.star);
       elapsed = 0;
       refreshAppearances();
       void habitable
@@ -171,7 +178,7 @@ onMount(() => {
       ...FLIGHT_PASSES.filter((pass) => pass.id === "star"),
       orbitPass,
       ...FLIGHT_PASSES.filter((pass) =>
-        ["planets", "body-light"].includes(pass.id),
+        ["planets", "body-light", "star-fx", "star-lfx"].includes(pass.id),
       ),
     ];
     const draw = (time: number) => {
@@ -217,17 +224,7 @@ onMount(() => {
   class:decorative
   aria-hidden={decorative ? "true" : undefined}
 >
-  <!-- Decorative passes paint World and LFX. -->
-  <GameField
-    bind:canvases
-    {background}
-    {cameraX}
-    {cameraY}
-    {width}
-    {label}
-    visibility={{ fx: !decorative }}
-    showFxGlow={!decorative}
-  />
+  <GameField bind:canvases {background} {cameraX} {cameraY} {width} {label} />
   {#if decorative}
     <div class="dialog-scrim"></div>
   {/if}
@@ -248,7 +245,8 @@ onMount(() => {
   width: 100%;
   height: 100%;
 }
-.field-backdrop.decorative :global(canvas[data-layer]) {
+.field-backdrop.decorative :global(canvas[data-layer]),
+.field-backdrop.decorative :global(canvas[data-fx-glow]) {
   object-fit: contain;
 }
 .field-backdrop > :global(.dialog-scrim) {

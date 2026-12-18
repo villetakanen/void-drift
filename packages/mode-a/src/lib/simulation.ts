@@ -447,7 +447,16 @@ export class Simulation {
       this.planets = initializePlanets(960, 540);
     } else {
       const system = generateSolarSystem(
-        { seed: this.settings.seed, centerX: 960, centerY: 540 },
+        {
+          seed: this.settings.seed,
+          centerX: 960,
+          centerY: 540,
+          starSelection: seasonal
+            ? "yellow"
+            : this.settings.mode === "gauntlet"
+              ? "sirius-b"
+              : "seeded",
+        },
         seasonal,
       );
       this.star = system.star;
@@ -546,7 +555,7 @@ export class Simulation {
         600 * Math.sin(this.ship.rotation),
       );
     }
-    this.state.sunType = "G";
+    this.state.sunType = this.star.type;
     this.opponents = [];
     const rankedSurvival = this.settings.encounters && seasonal;
     const playgroundSurvival =

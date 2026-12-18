@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T14:03:45Z"
+  at: "2026-12-18T13:32:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T14:10:05Z"
+    at: "2026-12-18T14:14:07Z"
 ---
 
 # Mode A world
@@ -44,12 +44,18 @@ Feature: Mode A world
       Then it selects <rules> and <setup>
 
       Examples:
-        | run                              | rules                           | setup                      |
-        | ranked Survival (Playground Off) | the frozen seasonal world rules | a seeded seasonal system   |
-        | unranked Survival                | the current world rules         | a seeded procedural system |
-        | Derelicts                        | the current world rules         | a seeded procedural system |
-        | Gauntlet                         | the current world rules         | a seeded procedural system |
-        | Practice                         | the current world rules         | the fixed Practice preset  |
+        | run                              | rules                           | setup                                         |
+        | ranked Survival (Playground Off) | the frozen seasonal world rules | a seeded seasonal system                      |
+        | unranked Survival                | the current world rules         | a seeded procedural system                    |
+        | Derelicts                        | the current world rules         | a seeded procedural system                    |
+        | Gauntlet                         | the current world rules         | stamped DA2 Sirius B with seeded surroundings |
+        | Practice                         | the current world rules         | the fixed Practice preset                     |
+
+    Scenario: Build Gauntlet around the stamped star
+      Given a Gauntlet launch with any valid run seed
+      When Mode A initializes the system
+      Then it uses the named Sirius B anchor rather than drawing a star family or profile from the seed
+      And the generator uses the run seed for Sirius B's outer planets under the Core D roster and placement rules
 
   Rule: Practice keeps a fixed Sun, Mercury, Venus and The Cradle
 

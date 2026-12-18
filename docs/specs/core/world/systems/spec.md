@@ -3,19 +3,19 @@ title: "Spec: Seeded Solar System"
 status: draft
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T14:03:45Z"
+  at: "2026-12-18T13:32:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T14:10:05Z"
+    at: "2026-12-18T14:14:07Z"
 ---
 
 # Seeded Solar System
 
 ## Context
 
-Seeded generation varies the G-class system's roster, orbital distances and
-starting phases while allowing replay and comparison under matching generation
-conditions. Placement uses actual body and field sizes: the arena must contain
+Seeded generation varies the star and its surroundings while allowing replay
+and comparison under matching generation conditions. White dwarfs keep the
+seeded outer worlds without filling the narrow safe charging band. Placement uses actual body and field sizes: the arena must contain
 the moving outer wells, not just the orbits or planet surfaces.
 
 ## Blueprint
@@ -39,9 +39,9 @@ and center.
 
 ### Profile inputs
 
-- The [star contract](../star/spec.md) owns the continuous yellow-family
-  size and field mapping. Placement uses its actual damage reach `H`, charging
-  reach `C` and gravity reach `I`. The actual `I` includes the
+- The [star contract](../star/spec.md) owns the stellar size and field profiles.
+  The profile supplies actual damage reach `H`, charging reach `C` and gravity
+  reach `I`. Under current rules the actual `I` includes the
   [solar gravity extension](../star/spec.md#scenarios); `H`, `C` and planet
   wells do not.
 - [Planets](../planets/spec.md) owns family identities, appearance and the
@@ -62,8 +62,10 @@ boundary. A complete orbiting envelope or well of radius `X` at orbit radius
 
 `sample(lo, hi)` scales a dedicated uniform seeded draw in `[0, 1)` to the
 specified interval. Equal bounds give the sole possible value; nonfinite or
-inverted bounds are invalid. The equations use actual profile reaches. For the
-inner candidates, `R1`, `R2` are body radii and `G1`, `G2` are well reaches:
+inverted bounds are invalid. Inner slot eligibility uses the current G profile
+for the seed, even when the actual star is D. Inner orbit sampling applies only
+when those slots are placed in a G system. For the inner candidates, `R1`, `R2`
+are body radii and `G1`, `G2` are well reaches:
 
 ```text
 L = H + R1 + 1
@@ -85,7 +87,7 @@ if the pair is selected:
 
 For each outside slot `j`, `Ej` is body radius plus any air depth and `Wj` is
 its well reach. Subscripts `a` and `b` refer to the first and second outside
-slots, in outward order:
+slots, in outward order. `C` here is the actual star's charging edge:
 
 ```text
 lo[j] = max(258 × 149.6 / 57.9, C + Ej + 1)
@@ -119,16 +121,35 @@ Feature: Seeded Solar System
       Then star profiles, planets, masses, orbits and starting positions match
       And changing only the center translates the star, orbit centers and planet positions together
 
-    Scenario: Select a three-planet roster
-      Given a valid seed and placeable profiles
-      When the procedural generator selects the roster
-      Then it always selects one inner Mercurial and adds a second only if the pair is eligible and its dedicated draw is below 0.5
+    Scenario: Draw a star family for current procedural generation
+      Given a valid seed under current procedural rules without a stamped star
+      When the generator selects the stellar family
+      Then a deterministic seeded draw gives G and D equal 50% odds
+      And that draw does not change the existing yellow-family profile or planet roster draws for that seed
+
+    Scenario: Select the current yellow-family roster
+      Given a valid seed and placeable current yellow-family profiles
+      When the procedural generator determines the G roster for that seed
+      Then it selects one inner Mercurial and adds a second only if the pair is eligible and its dedicated draw is below 0.5
       And an eligible pair has a 50% chance while an ineligible pair always leaves one inner Mercurial
       And each remaining slot outside charging independently draws Habitable or Mercurial with equal odds
-      And only the three selected planets enter the system
+      And with G as the actual star only the three selected planets enter the system
 
-    Scenario Outline: Populate all six ordered layouts across seeds
-      Given the seeded selection yields <inner> inner Mercurials and outside slots <outside>
+    Scenario Outline: Retain only the seeded outer slots for a white dwarf
+      Given the current G roster for the same seed has <inner> inner Mercurials and <outer> outer planets
+      When the generator builds a D system, whether the star is drawn or stamped
+      Then it omits all <inner> inner slots without replacement, regardless of whether an inner body could fit around the dwarf
+      And it retains the <outer> seeded outer slots in order with their seeded families, sizes and materials
+      And their seeded orbits are placed against the actual D profile using the outside placement rules
+      And there is no stellar orbital debris field
+
+      Examples:
+        | inner | outer |
+        | 1     | 2     |
+        | 2     | 1     |
+
+    Scenario Outline: Populate all six ordered G layouts across seeds
+      Given the seeded G selection yields <inner> inner Mercurials and outside slots <outside>
       When the generator places the selected roster
       Then the three planets appear in that order from the Sun outward
 
@@ -167,13 +188,13 @@ Feature: Seeded Solar System
   Rule: Place complete bodies against actual field boundaries
 
     Scenario: Sample a single inner orbit at the tightest current profile
-      Given S = 36 u and an inner Mercurial radius of 54 u under default tuning
+      Given a G star with S = 36 u and an inner Mercurial radius of 54 u under default tuning
       When the generator places the single inner planet
       Then it samples between about 202.43 u and 207.65 u
       And the whole body clears both damage and charging boundaries by at least 1 u throughout the orbit
 
     Scenario: Place the selected inner pair
-      Given an eligible pair and a seed that selects it
+      Given a G system with an eligible pair and a seed that selects it
       When the generator samples the separation and then the inner orbit
       Then each whole body stays at least 1 u outside damage and inside charging at every phase
       And each complete well stays within the Sun's gravity sphere at every phase
@@ -204,7 +225,7 @@ Feature: Seeded Solar System
 
     Scenario: Fit the supported profiles in the current arena
       Given the default profiles and a warp radius of 1600 u
-      When the generator places any of the six layouts within the supported size ranges
+      When the generator places any supported G or D layout within the supported size ranges
       Then the full body envelopes and gravity wells stay strictly inside warp at every phase
       And the sampled upper bound for each outside orbit reserves its entire well and body envelope plus 0.000001 u
 
@@ -237,7 +258,7 @@ Feature: Seeded Solar System
       Then it fails explicitly and returns no system
 
     Scenario Outline: Check the single inner interval at its limit
-      Given otherwise valid profiles and room for the selected outside planets
+      Given otherwise valid G profiles and room for the selected outside planets
       And charging reach minus damage reach is <gap> twice the inner body radius plus 2 u
       When generation attempts placement
       Then <result>

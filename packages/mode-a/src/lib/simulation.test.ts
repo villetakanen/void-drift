@@ -47,6 +47,70 @@ describe("flight contract", () => {
     for (const mode of ["practice", "derelicts", "gauntlet"] as const)
       expect(new Simulation({ ...settings, mode }).arenaRadius).toBe(1600);
   });
+  it("selects seeded worlds or stamped Sirius B at launch and reports the actual type", () => {
+    const settings = gameSettings("wasp");
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const gauntlet = new Simulation({ ...settings, seed, mode: "gauntlet" });
+      const stamped = generateSolarSystem({ seed, starSelection: "sirius-b" });
+      expect(gauntlet.star).toEqual(stamped.star);
+      expect(gauntlet.planets).toEqual(stamped.planets);
+      expect(gauntlet.star.name).toBe("Sirius B");
+      expect(gauntlet.state.sunType).toBe("D");
+      for (const mode of ["derelicts", "survival"] as const) {
+        const sim = new Simulation({
+          ...settings,
+          seed,
+          mode,
+          experimental: "On",
+        });
+        const seeded = generateSolarSystem({ seed });
+        expect(sim.star).toEqual(seeded.star);
+        expect(sim.state.sunType).toBe(sim.star.type);
+        seen.add(sim.star.type);
+      }
+      const ranked = new Simulation({
+        ...settings,
+        seed,
+        mode: "survival",
+        experimental: "Off",
+      });
+      expect(ranked.star).toEqual(generateSolarSystem({ seed }, true).star);
+      expect(ranked.state.sunType).toBe("G");
+    }
+    expect(seen).toEqual(new Set(["G", "D"]));
+    const practice = new Simulation({ ...settings, mode: "practice" });
+    expect(practice.state.sunType).toBe("G");
+  });
+  it("crosses Sirius B's collection and damage fields in gameplay", () => {
+    const sim = new Simulation({ ...gameSettings(), mode: "gauntlet" });
+    sim.planets.length = 0;
+    sim.opponents.length = 0;
+    sim.start();
+    sim.state.resources.power = 50;
+    const { collectionField, damageField } = sim.star;
+    if (!collectionField || !damageField)
+      throw new Error("Sirius B requires collection and damage fields");
+    const c = collectionField.reach;
+    const h = damageField.reach;
+    const sample = (radius: number) => {
+      sim.ship.pos.set(sim.star.pos.x + radius, sim.star.pos.y);
+      sim.ship.vel.set(0, 0);
+      const before = { ...sim.state.resources };
+      sim.step(idle);
+      return {
+        power: sim.state.resources.power - before.power,
+        hull: sim.state.resources.hull - before.hull,
+      };
+    };
+    const outside = sample(c + 10);
+    const safe = sample((c + h) / 2);
+    const hazardous = sample((h + sim.star.radius) / 2);
+    expect(safe.power).toBeGreaterThan(outside.power);
+    expect(safe.hull).toBe(0);
+    expect(hazardous.power).toBeGreaterThan(outside.power);
+    expect(hazardous.hull).toBeLessThan(0);
+  });
   it("numbers a generated system's planets outward and contiguously from 1", () => {
     const survival = new Simulation(gameSettings("wasp"));
     const outward = [...survival.planets].sort(

@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T12:06:57Z"
+  at: "2026-12-18T13:32:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T12:24:54Z"
+    at: "2026-12-18T14:14:07Z"
 ---
 
 # Derelicts
@@ -53,9 +53,7 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
   fitting. Every launch gets a fresh seed and a generated system. The ship
   enters on an inward course from a seed-selected bearing under [Mode A ship
   arrival](../spec.md#scenarios), with the shared [Survival arrival countdown](../survival/spec.md#constraints)
-  before GO. Core's [system generator](../../core/world/systems/spec.md) uses
-  the seed to select the star and Mercurial sizes and the retained planets'
-  starting orbital phase.
+  before GO.
 - **Nothing shoots back.** Nothing in the mode attacks the player. The ship is
   lost only through its own contact with something, or by running out of
   energy.
@@ -99,11 +97,10 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
   over return to the Hangar with the ship unchanged; no reset is offered.
 - M7: Changing this mode's arrival configuration leaves Survival's
   unchanged, and the reverse.
-- M8: The same seed reproduces the star size and fields when the effective
-  generator rules and configuration and validated generation inputs match.
-  With those conditions held fixed, different seeds can select different sizes.
-  The star remains constant for the run.
-- M9: Derelicts uses the [yellow-family star profile](../../core/world/star/spec.md),
+- M8: The same seed reproduces the star profile when the effective generator
+  rules and configuration and validated generation inputs match. The star
+  remains constant for the run.
+- M9: Derelicts uses the selected [star profile](../../core/world/star/spec.md),
   including its appearance, HUD identity and gravity, collection and danger fields.
 
 ### Regression guardrails
@@ -117,22 +114,22 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
 ### Scenarios
 
 ```gherkin
-Feature: Derelicts mode
+Feature: Derelicts
 
   Scenario: Starting from the Hangar
     Given a fitted active ship
     When I start Derelicts from the Hangar
     Then I fly that ship in a fresh system
-    And the seed selects one yellow-family star size and its associated fields
+    And the current procedural generator selects a G or D star and its associated fields from the seed
     And derelicts begin to arrive at the system edge
 
-  Scenario: Star size follows the run seed
+  Scenario: The star profile follows the run seed
     Given two Derelicts runs with the same seed and effective generator rules and configuration
     And their validated generation inputs match
     When their systems are generated
-    Then their star size, gravity, collection and danger fields match
+    Then their star family, size, gravity, collection and danger fields match
     When the systems are generated with different seeds and all other generation conditions held fixed
-    Then their selected sizes can differ across the 36–140 u range
+    Then the selected family and size can differ within the current stellar profiles
 
   Scenario: Arrivals do not follow me
     Given two Derelicts runs with the same seed and effective encounter configuration

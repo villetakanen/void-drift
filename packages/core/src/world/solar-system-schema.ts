@@ -6,6 +6,7 @@ export const SolarSystemGenerationSchema = z
     seed: z.number().int().min(1).max(2147483647),
     centerX: z.number().finite().default(960),
     centerY: z.number().finite().default(540),
+    starSelection: z.enum(["seeded", "sirius-b", "yellow"]).default("seeded"),
   })
   .strict();
 export type SolarSystemGeneration = z.infer<typeof SolarSystemGenerationSchema>;

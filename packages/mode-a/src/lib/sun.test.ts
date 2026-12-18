@@ -4,7 +4,11 @@ import { gameSettings, Simulation } from "./simulation";
 // Scenarios on the game sun (docs/specs/gravity-field.md), planets removed.
 const idle = { leftThruster: false, rightThruster: false, fire: false };
 function sunFlight(x: number, y: number, heading: number, speed: number) {
-  const sim = new Simulation(gameSettings());
+  const sim = new Simulation({
+    ...gameSettings("wasp"),
+    mode: "survival",
+    experimental: "Off",
+  });
   sim.planets.length = 0;
   const angle = (heading * Math.PI) / 180;
   sim.ship.pos.set(x, y);
@@ -21,13 +25,21 @@ function sunFlight(x: number, y: number, heading: number, speed: number) {
 
 describe("game sun scenarios", () => {
   it("ends the run with STAR when going too deep", () => {
-    const reach = new Simulation(gameSettings()).star.influenceRadius;
+    const reach = new Simulation({
+      ...gameSettings("wasp"),
+      mode: "survival",
+      experimental: "Off",
+    }).star.influenceRadius;
     const { sim } = sunFlight(960 - 0.9 * reach, 540, 0, 0);
     expect(sim.state.deathCause).toBe("STAR");
   });
 
   it("bends a fast close pass and lets it escape", () => {
-    const { star } = new Simulation(gameSettings());
+    const { star } = new Simulation({
+      ...gameSettings("wasp"),
+      mode: "survival",
+      experimental: "Off",
+    });
     const reach = star.influenceRadius;
     const { sim, path } = sunFlight(
       960 - reach - 20,

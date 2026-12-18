@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T13:57:20Z"
+  at: "2026-12-18T13:32:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T14:10:05Z"
+    at: "2026-12-18T14:14:07Z"
 ---
 
 # Standard Sun
@@ -12,13 +12,16 @@ verified:
 ## Context
 
 A steady G Sun offers collectable energy inside its gravitational well. The
-pilot trades income against the pull, exposure and terminal contact. The
+pilot trades income against the pull, exposure and terminal contact. White
+dwarfs concentrate that trade into a compact well and a narrow safe charging
+band; hotter members offer a greater yield for a deeper, hazardous pass. The
+[white dwarfs study](../../../../../apps/web/src/content/lab/studies/white-dwarfs-2026-12-16.mdx)
+records the design direction. The
 [stellar characters study](../../../../../apps/web/src/content/lab/studies/stellar-characters-2026-11-11.mdx#03)
 and the [Suns study](../../../../../apps/web/src/content/lab/studies/suns-2026-11-07.mdx)
 record the design explorations; the [Suns closure](https://github.com/villetakanen/void-drift/blob/fdc1772fbefef0394a386086ffd0f4eeb2f71b3d/docs/loop-evidence/2026-11-07-suns-closure.md)
 records acceptance, not production validation. The field profiles are gameplay
-tuning, not claims of balance. Low-yield stars, other stellar gameplay
-profiles and further Sun effect design are outside this contract.
+tuning, not claims of balance.
 
 ## Blueprint
 
@@ -51,8 +54,8 @@ profiles and further Sun effect design are outside this contract.
 - Decorative artwork and pulses are independent of all field radii and rates.
 - The [seeded system contract](../systems/spec.md#generator-identity)
   owns the conditions under which generated systems match. The [Practice preset](../../../game/test-flight/spec.md#constraints)
-  owns use of the fixed G7 reference. The [DS game field backdrop](../../../design-system/game-field-backdrop/spec.md)
-  consumes the shared seeded radius and appearance rules.
+  owns use of the fixed G7 reference. [Render](../../../game/render/spec.md#scenarios)
+  owns the white-dwarf optical composition.
 
 ## Scenarios
 
@@ -101,21 +104,49 @@ Feature: Standard Sun
         | between the hazard shoulder and edge           | linear from 1.5 to zero hull/s exposure    |
         | at or beyond the hazard edge                   | zero exposure                              |
 
-    Scenario: Keep D dimensional only
-      Given the enlarged dimensional reference for D
-      When the range is quoted in world units
-      Then it runs from 99u to 99u × 100 / 62
-      And it defines no D gameplay mechanics
+  Rule: The DA7–DA1 white-dwarf family gets more massive and hotter as its radius shrinks
 
-  Rule: Current yellow-family gravity reaches farther without strengthening pull
+    Scenario Outline: Prepare a calibrated white-dwarf profile
+      Given the white-dwarf anchor <denomination>
+      When its body and fields are prepared
+      Then it has star type D, white-dwarf appearance, denomination <denomination>, actual radius <radius> u, body and well mass <mass>, and temperature <temperature> K
+      And the actual charging edge C and hazard edge H are the actual radius plus <chargeDepth> u and <hazardDepth> u respectively
+      And the maximum safe collection at H is <safe> E/s per collector-equivalent
+      And collection at C is 10% of that maximum, or <outer> E/s per collector-equivalent
+      And the hazardous collection peak near the surface is <peak> E/s per collector-equivalent
 
-    Scenario: Set the gravity cutoff for a current yellow-family Sun
-      Given a yellow-family Sun of reference radius S under current world rules, including the fixed Practice G7
+      Examples:
+        | denomination | radius | mass | temperature | chargeDepth | hazardDepth | safe | outer | peak |
+        | DA7          | 159.7  | 3150 | 7500        | 200         | 150         | 5.5  | 0.55  | 7.5  |
+        | DA2          | 123.3  | 5350 | 25000       | 220         | 185         | 9    | 0.9   | 12   |
+        | DA1          | 99     | 7100 | 45000       | 240         | 220         | 11   | 1.1   | 15   |
+
+    Scenario: Display named Sirius B
+      Given the stamped Sirius B star
+      When its World HUD label is drawn
+      Then its separate DA2 denomination and Sirius B name produce the display label DA2 Sirius B
+
+    Scenario: Cross a white dwarf's charging and hazard boundaries
+      Given a ship outside contact flying inward toward a white dwarf
+      When its centre is beyond C
+      Then it receives no collection or exposure from the star
+      When its centre reaches C and moves inward to H
+      Then broadband collection, including ionizing radiation, rises toward its safe maximum at H
+      And exposure is zero throughout that band, including at H
+      When its centre moves inside H
+      Then it collects energy and takes ionizing radiation damage simultaneously while damage is enabled
+      And collection rises inward toward the hazardous peak
+      And exposure increases inward from zero toward a peak ranging across the family from 1.5 hull/s at DA7 to 3.5 hull/s at DA1
+
+  Rule: Current stellar gravity reaches farther without strengthening pull
+
+    Scenario: Set the gravity cutoff for a current star
+      Given a G or D star of reference radius S and actual radius R under current world rules, including the fixed Practice G7
       And Lb is its reference reach for its well mass and selected falloff at the configured cutoff
       When its fields are prepared
       Then its reference gravity reach is S + 1.4 × (Lb − S)
       And the cutoff for this star alone equals the shared mass-well pull at that reference distance under the selected falloff
-      And the shared altitude law translates that reach to the actual surface
+      And the shared altitude law translates that reach by R − S to the actual surface, using the star's compact well for D
       And pull stays the same at every eligible point strictly inside the well defined by the configured cutoff
       And the gravity extension does not change the collection or hazard fields
 
@@ -179,10 +210,4 @@ Feature: Standard Sun
       Then the label starts with the denomination or type, followed by the name if present
       And the yellow-family label is screen-readable Android green just above and to the right of the actual surface
       And planet fallback names use the stored star name, or the denomination or type if unnamed, without parsing the label
-
-    Scenario: Keep the decorative Sun separate from a run
-      Given an active run and the shared DS game field backdrop
-      When the backdrop presents a generated Sun
-      Then its Sun follows the shared seeded yellow-family radius and appearance rules in a separate generated system
-      And the active run's Sun, fields and simulation remain unchanged
 ```

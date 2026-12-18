@@ -1,3 +1,6 @@
+export type { WhiteDwarfAppearance } from "./white-dwarf";
+export { prepareWhiteDwarfAppearance, whiteDwarfPalette } from "./white-dwarf";
+
 export interface DrawStarOptions {
   x: number;
   y: number;
@@ -7,7 +10,7 @@ export interface DrawStarOptions {
   time: number; // millisecond timestamp to drive animation
   pulseSpeed?: number; // Optional scaling factor for speed (default 1)
   powerZoneRadius?: number; // Optional radius for power regen zone visualization
-  appearance?: "standard" | "yellow-family";
+  appearance?: "standard" | "yellow-family" | "white-dwarf";
   yellowPalette?: YellowStarPalette;
 }
 
@@ -71,6 +74,8 @@ export function drawStar(
     yellowPalette,
   } = options;
 
+  // White dwarfs require the prepared multi-layer renderer, not this painter.
+  if (appearance === "white-dwarf") return;
   if (appearance === "yellow-family") {
     drawYellowFamilyStar(ctx, {
       x,

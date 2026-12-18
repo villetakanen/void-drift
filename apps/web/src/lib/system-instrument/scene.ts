@@ -27,6 +27,8 @@ const PASSES = new Set([
   "world-hud",
   "planets",
   "body-light",
+  "star-fx",
+  "star-lfx",
 ]);
 
 /** Static production world; only the camera and prepared material belong to the Lab. */
@@ -61,6 +63,7 @@ export class SystemInstrumentScene {
     this.seed = doc.seed;
     this.sim = this.create(doc.seed);
     this.renderer = new Renderer(layers.world.canvas);
+    this.renderer.prepareStar(this.sim.star);
     void this.prepare(changed);
   }
   private create(seed: number) {
@@ -73,6 +76,7 @@ export class SystemInstrumentScene {
   generate(input: unknown) {
     const { seed } = SystemInstrumentDocumentSchema.parse(input);
     const next = this.create(seed);
+    this.renderer.prepareStar(next.star);
     this.sim = next;
     this.seed = seed;
     this.bindMaterials();

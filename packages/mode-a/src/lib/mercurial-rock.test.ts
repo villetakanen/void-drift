@@ -26,10 +26,18 @@ describe("core-led mercurial gravity", () => {
     }).planets.find((p) => p.id === "moon");
     if (!mercury?.massWell) throw new Error("Mercury missing");
     for (const mode of ["survival", "derelicts", "gauntlet"] as const) {
-      const planet = new Simulation({
-        ...gameSettings("wasp"),
-        mode,
-      }).planets.find((p) => p.id === "moon");
+      const planet = Array.from({ length: 100 }, (_, i) =>
+        new Simulation({
+          ...gameSettings("wasp"),
+          mode,
+          seed: i + 1,
+        }).planets.find(
+          (p) =>
+            p.id === "moon" ||
+            p.id === "outer-mercurial" ||
+            p.id === "outer-mercurial-2",
+        ),
+      ).find((p) => p !== undefined);
       if (!planet) throw new Error("Mercurial missing");
       planet.radius = mercury.radius;
       applyMercurialGravity(planet);

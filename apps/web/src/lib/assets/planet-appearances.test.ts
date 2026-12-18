@@ -193,7 +193,14 @@ describe("generated planet material binding", () => {
       for (const seed of [1, 12345]) {
         const sim = new Simulation({ ...gameSettings("wasp"), mode, seed });
         const moon = sim.planets.find((body) => body.id === "moon");
-        if (!moon?.systemPosition) throw new Error("Missing mercurial body");
+        // White dwarfs retain only outer slots, so there is no inner Moon.
+        if (!moon?.systemPosition) {
+          expect(sim.star.appearance).toBe("white-dwarf");
+          expect(
+            planetAppearances(sim.planets, { mercury: material }).size,
+          ).toBe(0);
+          continue;
+        }
         const map = planetAppearances(sim.planets, { mercury: material });
         expect([...map.keys()]).toEqual([moon.systemPosition]);
         expect(planetAppearances(sim.planets, {}).size).toBe(0);
