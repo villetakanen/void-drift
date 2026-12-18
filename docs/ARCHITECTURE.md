@@ -78,7 +78,7 @@ decisions to the camera, the renderer and the HUD, which draw what they receive.
   Decision of 2026-11-03: the [FX layer](specs/game/render/effects/spec.md) may use a different
   backend when its behavior, performance and experience justify it. Its dependency
   boundaries and simulation authority remain unchanged. Backend alternatives are
-  still proposals in the [FX investigation](plans/2026-11-03-fx-framework-triage.md).
+  documented as proposals in the [archived FX investigation](https://github.com/villetakanen/void-drift/blob/9a7fd79e90a7d30aa407ac149162d6b1d50c5d14/docs/plans/2026-11-03-fx-framework-triage.md).
 - The target simulation accepts explicit time, randomness, configuration, and input
   so scenarios can be replayed. Rendering consumes simulation state.
 - Lab and game consume the same simulation, camera, configuration, and drawing code.

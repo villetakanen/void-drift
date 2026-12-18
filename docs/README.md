@@ -9,16 +9,13 @@
 | Visual and experience principles | [Design](DESIGN.md) |
 | Setup, verification and publishing | [Development](development.md) |
 | Technical writing and representation | [Writing](WRITING.md) |
-| A focused approach or session handoff | [Dated plans](plans/), [briefs](briefs/) |
+| A session handoff | [Briefs](briefs/) |
 | Design explorations | [Lab studies](../apps/web/src/content/lab/studies/) |
 | Findings and investigations | [Reviews](reviews/), [reports](reports/), [audits](audits/) |
 | What changed and how it was checked | [Loop evidence (previous cycle)](https://github.com/villetakanen/void-drift/tree/fdc1772fbefef0394a386086ffd0f4eeb2f71b3d/docs/loop-evidence) |
 | What shipped | [Release records](releases/) |
 | Earlier thinking | [History](history/), [archive](archive/), [earlier project vision](project-vision.md) |
 
-Dated plans capture earlier thinking; check their age and the current specs
-before acting.
-An unfinished item in an old plan is not automatically future release scope.
 Release records establish what shipped; loop evidence records the work and its
 verification. Neither turns a finding into a standing requirement.
 

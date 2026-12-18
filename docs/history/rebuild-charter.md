@@ -4,7 +4,7 @@
 > produced the playable alpha, with a 0.4.0 ship-builder appendix. Its scope,
 > sequence, open decisions and instructions are not current requirements. Do not use
 > it to guide new work. Current intent is in [vision.md](../vision.md), and current
-> scope comes from the owner's latest decisions and the active [plans](../plans/).
+> scope comes from the owner's latest decisions and [GitHub Issues](https://github.com/villetakanen/void-drift/issues).
 > Feature behavior is in the [specs](../specs/), and agent authority is in
 > [AGENTS.md](../../AGENTS.md).
 
