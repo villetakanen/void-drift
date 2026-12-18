@@ -54,10 +54,19 @@ Choose the means around what the designer needs to judge or manipulate. Use
 [lab-instruments](../lab-instruments/SKILL.md) when choosing or building tools.
 A static specimen, editable instrument, simulation or discussion may each be right.
 
+Before coding a new visual or spatial prototype, state and align on two separate
+choices: what the simulation model tracks, and how the browser composites the
+picture (`World` / `FX` / `LFX`, prepared surfaces, masks, blending, scaling and
+filters—see [Hi-fi low-fi](../../../docs/DESIGN.md#hi-fi-low-fi)). Do not fall
+back to drawing many naive procedural shapes on Canvas to approximate a complex
+field or texture; when look and feel is still open, prefer static art-direction
+frames or a short rendering-model discussion before building an interactive
+apparatus.
+
 Inspect what you build before presenting it. Preserve the relevant game context
 and identify substitutions. Let the designer’s response guide the next step.
 Record what was learned: findings, selected values or variants, why they hold and
-+what remains uncertain.
+what remains uncertain.
 An unsuccessful experiment can be worth retaining when it taught something useful;
 there is no obligation to archive every attempt or immediately replace a rejection.
 

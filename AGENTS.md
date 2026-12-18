@@ -15,7 +15,7 @@ Voice-led space shooter inspired by Star Control 2: Super Melee and 1990s indie 
 - Edit this file without explicit human instruction.
 - Load `first-mate` unless explicitly requested.
 - Call Biome via `pnpm exec`; use `pnpm lint:fix` then `pnpm lint`.
-- Loop over pixels per frame or do off-screen work in flight.
+- Loop over pixels per frame, default to per-object procedural polygon loops for complex fields, or do off-screen work in flight.
 - Design, test or fix The Lab below 1280px.
 - Promote study code without planning, spec, architectural review and explicit instruction.
 - Change `CHALLENGE` or `firestore.rules` challenge names outside a production release.
@@ -34,7 +34,7 @@ Voice-led space shooter inspired by Star Control 2: Super Melee and 1990s indie 
 - Flag spec changes made during implementation. Pending human re-verification blocks the commit, not ongoing work. A human may explicitly waive this gate for a commit and its push. A waiver does not verify the spec: leave `verified` unchanged and report which specs still need review. Automated checks still apply.
 - Route new or substantive `docs/specs/` changes to `spec-writer` (report a blocker if unavailable, never downgrade); do formatting/link fixes directly and validate with `pnpm check:specs`.
 - Update Zod schemas before changing data shapes or validation rules; parse external inputs.
-- Use Svelte 5 Runes, native CSS, shared tokens, procedural Canvas (authored raster allowed for planet surfaces) and the render model in `docs/specs/game/render/spec.md`.
+- Use Svelte 5 Runes, native CSS, shared tokens, and the browser-composited render model in `docs/DESIGN.md` and `docs/specs/game/render/spec.md` (prepared surfaces, masks and Canvas compositing; authored raster for planet surfaces, or elsewhere only by explicit decision).
 - Retain keyboard and iPad landscape touch controls connected to the game loop.
 - Follow `docs/WRITING.md` for technical writing. Track planned work in [GitHub Issues](https://github.com/villetakanen/void-drift/issues).
 

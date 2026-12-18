@@ -1,12 +1,9 @@
 ---
 title: "White dwarfs"
 question: "How should a physics-based D/DA white-dwarf family—with or without debris fields—create a more dangerous stellar encounter alongside the G-class yellow family?"
-phase: "exploration"
-status: "open"
+phase: "scope"
+status: "accepted"
 ---
-
-import InstrumentBand from "../../../components/lab/instrument/InstrumentBand.astro";
-import WhiteDwarfSolarInspector027 from "../../../components/studies/white-dwarfs-2026-12-16/WhiteDwarfSolarInspector027.svelte";
 
 <section>
 
@@ -327,26 +324,126 @@ radial UV/X-ray rays without wavefront rings or tidal haze.*
 
 <a id="027-debris-field"></a>
 
-### 02.7 / Debris field (framing open)
+### 02.7 / Orbital hazard concepts (18 December 2026)
 
-Next question for this study: what a white-dwarf debris field should be at
-Void Drift's flight scale (`123.3 u` `Sirius B`, `23.4 u` Wasp, `24–54 u`
-Mercurials)—whether object-sized bodies, dust/optical rings, or another
-treatment—and how its visual craft and gameplay role fit alongside existing
-planets, derelicts, weapons and AI.
+This step evaluates **five mutually exclusive orbital hazard concepts** (`1`–`5`, alongside `Off`) across **Low**, **Medium**, and **High** risk levels at Void Drift's flight scale (`123.3 u` `DA2 · Sirius B`, `23.4 u` Wasp, `166.3 u` `G7 Sun`). Rather than hand-outlined polygons, each solid concept pairs neutral prepared `World` mineral/slag stamps with star-facing `LFX` hard-light shadow and glare masks plus sheared `FX` wakes or dust scatter.
 
-- **Production stack:** Shared `GameField` layer stack (Distant sky, World, FX,
-  derived CSS FX glow, LFX), live current-world `G7 Sun` field profile from
-  `applyYellowFamilyProfile` with its `S = 70 u` warm palette, production
-  starter Wasp artwork at exact world scale (`0.5 / 1.0 / 2.0 CSS px/u`), and
-  shared `drawSunFields` World HUD.
-- **Study substitutions:** Split-layer `G7` helper mirrors production `star.ts`
-  across `World / FX / LFX`; the `D` optical stack opens on the `02.6` baseline
-  (layers `1–5` on, collapsed under `<details>`) across the `99–159.7 u`
-  inverted curve, with provisional zone controls and the `02.1` placeholder
-  debris toggle (`Off` by default, collapsed under `<details>`) retained until
-  the debris direction is framed.
+| # | Concept | Layer(s) | Optical &amp; physical character |
+| --- | --- | --- | --- |
+| **1** | **Disintegrating planetesimals** | `W · FX · LFX` | Large fractured cores (`11–22 u`) shedding companion splinters and sheared vapour wakes across the charging corridor. |
+| **2** | **Shattered crust shoals** | `W · LFX · FX` | Clustered Keplerian boulder arcs with navigable open lanes, lit purely by star-facing hard-light contrast. |
+| **3** | **Roche dust + slag knots** | `W · FX · LFX` | Asymmetric backlit tidal dust filaments marking the hazard band around embedded vitrified slag knots. |
+| **4** | **Incandescent slag field** | `W · FX · LFX` | UV-baked remnants with obsidian shadow backsides, molten amber-white sunward faces and tight thermal wakes. |
+| **5** | **Ablating micro-streams** | `FX · LFX` | Non-boulder pole: sheared ionized dust sheets and directional ablation streaks flashing along orbital tangents. |
 
-<InstrumentBand><WhiteDwarfSolarInspector027 client:visible /></InstrumentBand>
+- **Production stack:** Shared `GameField` layer stack (Distant sky, World, FX, derived CSS FX glow, LFX), live current-world `G7 Sun` field profile from `applyYellowFamilyProfile` with its `S = 70 u` warm palette, production starter Wasp artwork at exact world scale (`0.5 / 1.0 / 2.0 CSS px/u`), and shared `drawSunFields` World HUD.
+- **Study substitutions:** Split-layer `G7` helper mirrors production `star.ts` across `World / FX / LFX`. The `02.1` placeholder shard renderer is removed; the `D` optical baseline (`1–5` on), `D / DA` presets, zone sliders, and telemetry are collapsed under `<details>` so the active sidetray foregrounds the hazard concepts and `Low / Medium / High` risk selector.
+
+#### Learned
+
+- **Gameplay abstraction holds:** Clustered, slow-moving orbital remnants reading as a shattered former planet—pulverizable hazards cleared by Ion Point Defence or Plasma rather than ship-sized multi-stage breakup bodies.
+- **Scale ceiling:** Maximum fragment extent of `16 u` (`8 CSS px` at `1×`), ranging down to `0.5–1 CSS px` specks.
+- **Graphical treatment rejected:** Procedural flat-faceted vector blobs read as crude icons outside Void Drift's world-body craft, and trailing `FX` wakes collided visually with ship engine plumes. Star-facing `LFX` lighting direction holds.
+
+<a id="028-visual-language-concepts"></a>
+
+### 02.8 / Visual language concepts for shattered planetary remnants (18 December 2026)
+
+Four static art-direction frames composited directly over the `1×` `DA2 · Sirius B` stage (`123.3 u`, optical layers `1–5`, production Wasp at flight scale, HUD off) establish contrasting visual targets at the `1–8 CSS px` remnant ceiling before selecting a rendering path.
+
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-8-a-cassini-rubble.png" alt="Concept A: Cassini-style backlit ring rubble and cold blue-grey dust wisps with dark silhouettes and crisp inner white rims around Sirius B" loading="lazy" />
+
+*Concept A · Cassini ring-rubble &amp; dark silhouettes: uneven cold blue-grey backlit dust wisps broken by wide void gaps, with dark planetary grains (`1–7 CSS px`) catching sharp inner white rim light against the star's scatter glow.*
+
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-8-b-pulverized-clusters.png" alt="Concept B: Three separated loose clusters of matte basalt fragments and fine pulverized mineral grit orbiting Sirius B" loading="lazy" />
+
+*Concept B · Pulverized planetoid clusters: three distinct separated pockets of matte basalt stone (`4–8 CSS px`) and `1–3 CSS px` mineral grit along a shared orbit, leaving wide dark lanes and emphasizing a shattered-world origin.*
+
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-8-c-vitreous-splinters.png" alt="Concept C: Sheared orbital arcs of dark vitrified slag and crystalline splinters catching cold cyan-white specular glints around Sirius B" loading="lazy" />
+
+*Concept C · Vitreous metallic &amp; crystalline splinters: thin sheared arcs of dark vitrified slag and crystalline shards (`1–8 CSS px`) catching sparse, razor-sharp cyan-white specular glints on flat starward cleavages.*
+
+<img className="evidence" src="/studies/white-dwarfs-2026-12-16/02-8-d-scorched-cinders.png" alt="Concept D: Broken orbital clusters of dark obsidian cinders with restrained molten amber-orange star-facing edges beside Sirius B" loading="lazy" />
+
+*Concept D · UV-scorched dark cinders: broken curved clusters of obsidian cinders (`2–8 CSS px`) and `1–2 CSS px` grit whose star-facing edges glow restrained molten amber-to-white against Sirius B's cold blue-white halo without trailing smoke.*
+
+- **Status:** Static art-direction reference frames only (not live Canvas renderers), presented to settle visual direction and material character before designing the production rendering path.
+
+#### Learned
+
+- **Concept C (`Vitreous metallic & crystalline splinters`) stood out initially:** Slender, razor-edged shards (`≤ 16 u` / `8 CSS px` at `1×`, down to `1–3 u` specks) with dark shadow backsides and sparse cold cyan-white specular cleavage glints fit Void Drift's serious sci-fi tone, while all four `02.8` frames (`A`–`D`) remain valid visual references once evaluated under browser-composited rendering rather than per-object polygons.
+- **Broken-planet spatial structure (from Concept B):** Non-360° clusters and partial sheared belts keep wide navigable lanes open and communicate a shattered former planet rather than a continuous ring.
+- **Orbital speed:** Production Mercurials orbit at `4 u/s`; splinter drift belongs in the planetary `~4–10 u/s` regime rather than `02.7`'s `~42 u/s` arcs.
+
+<a id="029-vitreous-splinters"></a>
+
+### 02.9 / Vitreous splinters in broken-planet formations (18 December 2026 — parked)
+
+Live `World / FX / LFX` realization of the **Vitreous splinters** direction (`≤ 16 u`, `~7 u/s` reference orbital drift) across three non-360° broken-planet formations (**Broken-planet cluster**, **Cluster + partial belt**, and **Sheared partial belts**, alongside `Off`), `Low / Medium / High` risk levels, and a `Drift speed` multiplier.
+
+- **Production stack:** Shared `GameField` layer stack (Distant sky, World, FX, derived CSS FX glow, LFX), live current-world `G7 Sun` field profile (`166.3 u`), production starter Wasp artwork (`0.5 / 1.0 / 2.0 CSS px/u`), and shared `drawSunFields` World HUD.
+- **Study substitutions:** Split-layer `G7` helper mirrors production `star.ts` across `World / FX / LFX`. The `D` optical baseline (`1–5` on), `D / DA` presets, zone sliders, and telemetry stay collapsed under `<details>` below the active splinter controls.
+
+#### Learned
+
+- **Per-object procedural drawing failed (`02.1`, `02.7`, `02.9`):** Looping over dozens of procedural vertex shapes—and stroking round-cap `FX` belt arcs behind them—produced naive silhouettes, excessive object complexity, and visuals foreign to Void Drift.
+- **Root cause—forgotten engine model:** Void Drift treats the browser as a demoscene compositor, faking high-fidelity graphics efficiently through prepared surfaces, native blending, scaling, and filters rather than drawing per-object vertices.
+- **Decoupled model established:** Shootable/clearable hazards belong in a separate simulation representation (such as clearable spatial cells rather than discrete polygon game objects), leaving presentation free to explore multiple browser-composited rendering approaches across the `02.8` (`A`–`D`) reference directions.
+
+<a id="0210-debris-deferral"></a>
+
+### 02.10 / Design diary: Deferring the orbital debris field (18 December 2026)
+
+18 December 2026. Physical orbital debris fields are split out and deferred to a separate future design study. White dwarfs already establish a distinct encounter without debris—through their `02.6` optical identity, compact `99–159.7 u` inverted mass–radius gravity traps, and a narrow or overlapping charging bargain—while a clearable orbital field introduces a standalone simulation and rendering primitive with its own scope.
+
+When that future debris study resumes, the synthesis from `02.7`–`02.9` provides its starting point:
+
+| Layer | Starting direction for future debris study |
+| --- | --- |
+| **Simulation model** | Decoupled polar cells anchored along the danger-zone border (`hazardReach`) in non-360° broken-planet pockets and partial arcs (`~4–10 u/s` planetary drift)—supporting `O(1)` ship contact, Ion Point Defence lane-clearing, and Plasma Rifle `42 u` pocket-clearing without discrete polygon objects. |
+| **Visual target** | `02.8` **Concept A + C**: uneven cold blue-grey backlit dust waves carrying razor-fine dark vitreous/crystalline splinters (`≤ 16 u` / `8 CSS px` at `1×`, down to `0.5–1 CSS px` specks). |
+| **Browser compositing** | Prepared procedural surfaces (`World` splinter silhouette + `FX` backlit dust waves), `destination-out` carving on cleared cells, and `LFX` (`hard-light`) radial scale-offset rim/shadow plus rotating interference glimmer/mote masks (`O(1)` blits per frame). |
+
+</section>
+
+<section>
+
+## 03 / Fit the game
+
+**Accepted as a design direction, 18 December 2026.** Selected design direction for the `D / DA` white-dwarf family (without orbital debris, deferred under [02.10](#0210-debris-deferral)):
+
+| Subject | Selected direction |
+| --- | --- |
+| **Optical identity** | `02.6` layers `1–5` (`Blazing limb`, `Deep scatter veil`, `Asymmetric corona`, `Optical glare`, `UV / X-ray flux`) across `99–159.7 u`; layers `6` and `7` stay off. Palette spans cool-white (`DA7`, `7,500 K`) through blinding white-blue (`DA2 · Sirius B`, `25,000 K`) to extreme blue-white (`DA1`, `45,000 K`). |
+| **Mass & gravity** | Inverted mass–radius on `99–159.7 u` spanning real white-dwarf masses `~0.60–1.35 M☉` (`~3150` at `DA7` → `~5350` at `DA2 · Sirius B` → `~7100` at `DA1`), using `G`'s exact `1.4×` above-surface gravity reach extension (`S + 1.4 × (Lb − S)`, altitude-translated by `R − S`). |
+| **Charging sliver & broadband rates** | Every `D` member keeps a positive radiation-free charging sliver (`C > H`), narrow even at `DA7` (`~45–50 u`) and razor-thin at `DA1` (`~15–20 u`). Assuming broadband radiative collection (`F ∝ T⁴`), provisional peak collection scales with temperature from `~5.5 E/s` (`DA7`) → `~9.5 E/s` (`Sirius B`) → `~12 E/s` (`DA1`), paired with ionizing UV exposure scaling from `1.5 hull/s` (`DA7`) → `3.5 hull/s` (`DA1`). |
+| **Planet roster** | Follow `G`'s roster rule while omitting in-field Mercurials inside the charging zone (outer planets only). |
+| **Mode scope & sampling** | `1:1` (`50/50`) seeded split between `G` and `D` across all current-world seeded procedural runs—Unranked Survival (`Playground On`), Gauntlet, Derelicts, Lab System instrument, and DS Game Field Backdrop—matching the solar-neighborhood Milky Way `G:D` census. Ranked Survival (`Playground Off`) stays frozen on seasonal `G4–G14`; Practice stays fixed on its stamped `G7 Sun`. **Sirius B** (`DA2`, `~1.02 M☉`, `~25,000 K`, `~123.3 u`) serves as a named reference anchor on the `DA` curve rather than overriding Gauntlet's seeded star. |
+| **Debris field** | Deferred to a separate future study ([02.10](#0210-debris-deferral)). |
+
+This establishes a clear contrast with the yellow family: `G` stars remain wide, steady `7.5 E/s` workhorses, cool `DA` stars act as compact dimmer remnants, and hot `DA` stars (`Sirius B` → `DA1`) behave as tight, lethal superchargers that reward disciplined grazing passes, steep slingshots, and future radiation-deflection fittings. Exact numeric curves for field widths, collection/exposure rates, and slingshot recovery remain provisional in simulation and have not yet been flown in a live `FlightScene`.
+
+</section>
+
+<section>
+
+## 04 / Map the implications
+
+No production change follows automatically. Adoption settles scope and updates owning specs first. Paths below are relative to `docs/specs/`.
+
+| Owner | What adoption must resolve |
+| --- | --- |
+| `core/world/star/spec.md` (`packages/core/src/world/yellow-star-family.ts`, `packages/core/src/lib/physics/Physics.ts`, `packages/core/src/lib/schemas/sun.ts`) | Promote `D` from its dimensional-only placeholder (`99–159.7 u`) to a full star family (`type: "D"`, `appearance`, `DA7–DA1` denomination, inverted mass–radius, `1.4×` gravity cutoff, temperature-scaled broadband collection/exposure fields, and the `Sirius B` anchor). |
+| `core/world/systems/spec.md` (`packages/core/src/world/solar-system.ts`) | Add deterministic `1:1` (`G` vs. `D`) seeded family selection under current world rules and omit in-field Mercurials for `D` systems. Resolve the surfaced generator rule coupling where `G`'s inner-pair eligibility check ties outer planet count (`1` vs. `2`) to inner Mercurial fit inside `[H, C]` (left unfixed here). |
+| `game/world/spec.md`, `game/gauntlet/spec.md`, `game/derelicts/spec.md`, `game/survival/spec.md`, `game/test-flight/spec.md` | Align Gauntlet and Derelicts contracts (which currently assume a *"yellow-family star"*) with `G`-or-`D` current-world seeded systems while preserving Ranked Survival's seasonal `G4–G14` freeze and Practice's stamped `G7 Sun`. |
+| `game/render/spec.md`, `game/render/fx.md`, `game/render/lfx.md`, `game/render/world-bodies/spec.md` (`packages/core/src/lib/assets/star.ts`, `packages/core/src/lib/entities/Renderer.ts`, `packages/mode-a/src/lib/flight-frame.ts`, `packages/core/src/lib/schemas/rock-body-lighting.ts`) | Dispatch `D`'s `02.6` optical layers `1–5` across `World / FX / LFX`, benchmark `createConicGradient` and FX/LFX frame cost under `lab/render-performance/spec.md`, and decide whether planets around `7,500–45,000 K` white dwarfs keep neutral `5800 K` `body-light` or extend `RockBodyLightingSchema` (`3500–10000 K`) for cool white-dwarf incident tint. |
+| `game/enemy-ai/spec.md` (`packages/mode-a/src/lib/scout-solar-recovery.ts`) | Verify Scout and `A/H-K Mk.1` solar recovery and navigation against `D`'s steeper compact wells, `3.5 hull/s` exposure, and narrow charging slivers. |
+| `design-system/game-field-backdrop/spec.md` (`packages/mode-a/src/lib/landing-system.ts`) | Resolve how `D` renders in the shared Title Screen / Settings / Top Scores backdrop (`landing-system.ts` draws via `drawStar` and `fx.md` allows backdrops to omit `fxGlow`, whereas `D`'s `02.6` presence depends on `FX` plus derived CSS glow). |
+| `lab/system-instrument/spec.md`, `lab/gravity-tuning/spec.md`, `lab/render-model/spec.md`, `lab/render-performance/spec.md` | Update System instrument tick-zero previews for `1:1` `G`/`D` seeds and outer-only `D` layouts; add `D` specimens/workloads where gravity or render cost is benchmarked. |
+
+### Open and deferred
+
+- **Live flight validation:** Exact `DA7–DA1` safe-sliver widths, broadband collection/exposure curves, and `1.4×` slingshot recovery have not yet been flown in `FlightScene`.
+- **Orbital debris fields:** Deferred to a separate future study ([02.10](#0210-debris-deferral)), starting from `02.8` **Concept A + C** over decoupled clearable polar cells along `hazardReach` with browser-composited `LFX` glimmer and `destination-out` carving.
 
 </section>
