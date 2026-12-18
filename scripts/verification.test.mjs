@@ -303,7 +303,7 @@ const stages = [
 test("changed paths select the checks that fit them", () => {
   const select = (...paths) => selectSteps(paths, stages);
   const documents = select("docs/specs/game/spec.md", "README.md");
-  const code = select("docs/roadmap.md", "packages/core/src/lib/physics.ts");
+  const code = select("docs/README.md", "packages/core/src/lib/physics.ts");
   const backend = select("firestore.rules");
   const browserTest = select("apps/web/src/example.browser.test.ts");
   const survivalBrowserTest = select(

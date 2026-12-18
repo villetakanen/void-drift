@@ -8,8 +8,10 @@ import type {
   Star,
 } from "@void-drift/core";
 import {
+  ARENA_RADIUS,
   assignPlanetSystemPositions,
   CONFIG,
+  CURRENT_ARENA_RADIUS,
   densestAirSample,
   ENGINE_CUTOFF,
   EnginePlume,
@@ -77,6 +79,7 @@ import {
   PRACTICE_VENUS_RADIUS,
   PRACTICE_VENUS_TRAVEL_SPEED,
 } from "./practice-venus";
+import { isRankedRun } from "./ranked-run";
 import type {
   SalvageBody,
   TargetingMetrics,
@@ -106,7 +109,6 @@ import {
   defaultLoadout,
   type FlightLoadout,
   type FlightParts,
-  isScoredEligible,
   PARTS,
   partIon,
   starterLoadout,
@@ -156,11 +158,13 @@ export function playerAirSample(
 export function planetMass(
   id: string | undefined,
   tuning: GravityTuning = GRAVITY_TUNING,
-  radius: number = tuning.mercurial.referenceRadius,
+  radius: number = tuning.mercurial.referenceRadius * 1.5,
+  seasonal = false,
 ): number {
-  if (id === "moon" || id === "outer-mercurial")
-    return mercurialMass(radius, tuning.mercurial);
-  if (id === "habitable") return habitableMass(radius, tuning.habitable);
+  if (id === "moon" || id === "outer-mercurial" || id === "outer-mercurial-2")
+    return mercurialMass(radius, tuning.mercurial, seasonal);
+  if (id === "habitable" || id === "habitable-2")
+    return habitableMass(radius, tuning.habitable, seasonal);
   const mass = id === undefined ? undefined : tuning.planetMass[id];
   if (mass === undefined)
     throw new Error(`No mass for planet ${id ?? "(no id)"} in the tuning file`);
@@ -171,22 +175,41 @@ export function applyGravityTuning(
   star: Star,
   planets: Planet[],
   tuning: GravityTuning = GRAVITY_TUNING,
+  seasonal = false,
 ) {
-  setStarMassWell(star, tunedMassWell(tuning.sunMass, tuning));
+  setStarMassWell(star, {
+    ...tunedMassWell(tuning.sunMass, tuning),
+    ...(!seasonal && star.massWell?.radiusDelta !== undefined
+      ? { radiusDelta: star.massWell.radiusDelta }
+      : {}),
+  });
   for (const planet of planets) {
-    if (planet.id === "moon" || planet.id === "outer-mercurial")
-      applyMercurialGravity(planet, tuning);
-    else if (planet.id === "habitable") {
-      planet.mass = habitableMass(planet.radius, tuning.habitable);
-      planet.massWell = tunedMassWell(planet.mass, tuning);
-    } else
-      planet.massWell = tunedMassWell(planetMass(planet.id, tuning), tuning);
+    if (
+      planet.id === "moon" ||
+      planet.id === "outer-mercurial" ||
+      planet.id === "outer-mercurial-2"
+    )
+      applyMercurialGravity(planet, tuning, seasonal);
+    else {
+      const mass = planetMass(planet.id, tuning, planet.radius, seasonal);
+      if (planet.id === "habitable" || planet.id === "habitable-2")
+        planet.mass = mass;
+      planet.massWell = {
+        ...tunedMassWell(mass, tuning),
+        ...(seasonal ? {} : { radiusDelta: planet.radius / 3 }),
+      };
+    }
   }
 }
 /** Gives the star a mass well and makes its reach follow it. */
 export function setStarMassWell(star: Star, well: MassWell) {
   star.massWell = well;
-  star.influenceRadius = massWellReach(well.mass, well.cutoff, well.falloff);
+  star.influenceRadius = massWellReach(
+    well.mass,
+    well.cutoff,
+    well.falloff,
+    well.radiusDelta,
+  );
 }
 export const CHALLENGE_SEED = 2026;
 
@@ -218,6 +241,7 @@ export class Simulation {
   solarCollectionRate = 0;
   solarDamageRate = 0;
   readonly settings: FlightSettings;
+  readonly arenaRadius: number;
   readonly ship: GameObject = {
     pos: new Vec2(460, 540),
     vel: new Vec2(0, 0),
@@ -249,7 +273,7 @@ export class Simulation {
   private nextSurvivalPirateTick = Infinity;
   private survivalPiratesIssued = 0;
   private playerWeaponsChoice: "auto" | "off" = "auto";
-  readonly droneFlight = new DroneFlight();
+  readonly droneFlight: DroneFlight;
   private readonly carrierIds = new WeakMap<GauntletActor, number>();
   private nextCarrierId = PLAYER_BODY_ID;
   private carrierId(actor: GauntletActor) {
@@ -375,7 +399,7 @@ export class Simulation {
         });
     this.propulsionIntervals.push({ start, duration, outlets });
   }
-  private readonly fissionFlight = new FissionFlight();
+  private readonly fissionFlight: FissionFlight;
   /** Resolved exhaust hits from the most recently simulated replay tick. */
   get fissionContacts(): readonly FissionContact[] {
     return this.fissionFlight.contacts;
@@ -410,15 +434,31 @@ export class Simulation {
   ) {
     this.hostileArrivals = HostileArrivalConfigSchema.parse(hostileArrivals);
     this.settings = FlightSettingsSchema.parse(settings);
+    const seasonal = isRankedRun(
+      this.settings.mode,
+      this.settings.loadout,
+      this.settings.experimental,
+    );
+    this.arenaRadius = seasonal ? ARENA_RADIUS : CURRENT_ARENA_RADIUS;
+    this.droneFlight = new DroneFlight(this.arenaRadius);
+    this.fissionFlight = new FissionFlight(this.arenaRadius);
     if (this.settings.mode === "practice") {
       this.star = createStar("G", 960, 540);
       this.planets = initializePlanets(960, 540);
     } else {
-      const system = generateSolarSystem({
-        seed: this.settings.seed,
-        centerX: 960,
-        centerY: 540,
-      });
+      const system = generateSolarSystem(
+        {
+          seed: this.settings.seed,
+          centerX: 960,
+          centerY: 540,
+          starSelection: seasonal
+            ? "yellow"
+            : this.settings.mode === "gauntlet"
+              ? "sirius-b"
+              : "seeded",
+        },
+        seasonal,
+      );
       this.star = system.star;
       this.planets = system.planets;
     }
@@ -429,6 +469,8 @@ export class Simulation {
       this.ship.radius = buildCollisionRadius(this.settings.loadout);
     // Venus replaces the middle gas world only in Practice, before mass lookup.
     if (this.settings.mode === "practice") {
+      const mercury = this.planets.find((planet) => planet.id === "moon");
+      if (mercury) mercury.radius = MERCURIAL_ROCK_RADIUS.practice;
       const venus = this.planets.find((planet) => planet.id === "gas");
       if (venus) {
         venus.id = "venus";
@@ -479,8 +521,6 @@ export class Simulation {
       const mercury = this.planets.find((planet) => planet.id === "moon");
       if (mercury) {
         mercury.displayName = "Mercury";
-        mercury.radius = MERCURIAL_ROCK_RADIUS.practice;
-        applyMercurialGravity(mercury, this.gravity);
         mercury.orbitRadius = PRACTICE_MERCURY_ORBIT;
         mercury.orbitSpeed =
           PRACTICE_MERCURY_TRAVEL_SPEED / PRACTICE_MERCURY_ORBIT;
@@ -506,8 +546,8 @@ export class Simulation {
     if (hasArrival) {
       const angle = arrivalBearing(this.settings.seed);
       this.ship.pos.set(
-        960 + 1180 * Math.cos(angle),
-        540 + 1180 * Math.sin(angle),
+        960 + (this.arenaRadius - 20) * Math.cos(angle),
+        540 + (this.arenaRadius - 20) * Math.sin(angle),
       );
       this.ship.rotation = angle + Math.PI + (37 * Math.PI) / 180;
       this.ship.vel.set(
@@ -515,14 +555,9 @@ export class Simulation {
         600 * Math.sin(this.ship.rotation),
       );
     }
-    this.state.sunType = "G";
+    this.state.sunType = this.star.type;
     this.opponents = [];
-    const rankedSurvival =
-      this.settings.mode === "survival" &&
-      this.settings.encounters &&
-      this.settings.experimental === "Off" &&
-      this.settings.loadout &&
-      isScoredEligible(this.settings.loadout);
+    const rankedSurvival = this.settings.encounters && seasonal;
     const playgroundSurvival =
       this.settings.mode === "survival" &&
       this.settings.encounters &&
@@ -561,11 +596,15 @@ export class Simulation {
         this.settings.loadout,
         this.settings.seed,
         this.settings.ion,
-        this.settings.mode === "derelicts" || this.settings.mode === "gauntlet"
-          ? ENCOUNTER
-          : rankedSurvival
-            ? RANKED_SURVIVAL_ENCOUNTER
-            : SURVIVAL_ENCOUNTER,
+        {
+          ...(this.settings.mode === "derelicts" ||
+          this.settings.mode === "gauntlet"
+            ? ENCOUNTER
+            : rankedSurvival
+              ? RANKED_SURVIVAL_ENCOUNTER
+              : SURVIVAL_ENCOUNTER),
+          radius: this.arenaRadius,
+        },
       );
     if (this.salvage?.weapons.some((w) => w.kind === "drone-launcher"))
       this.salvage.launchDrone = (ship, weapon, target) =>
@@ -610,8 +649,8 @@ export class Simulation {
     const angle = this.clearSpawnBearing(index, type);
     const actor =
       type === "ahk-mk1"
-        ? createAhk(angle, seed, this.settings.ion)
-        : createPirate(angle, seed, this.settings.ion, id);
+        ? createAhk(angle, seed, this.settings.ion, this.arenaRadius)
+        : createPirate(angle, seed, this.settings.ion, id, this.arenaRadius);
     this.opponents.push(actor);
     this.carrierId(actor);
   }
@@ -626,8 +665,8 @@ export class Simulation {
     let bestClearance = -Infinity;
     for (let candidate = 0; candidate < 32; candidate++) {
       const angle = seedAngle + candidate * ((Math.PI * 2) / 32);
-      const x = 960 + 1180 * Math.cos(angle);
-      const y = 540 + 1180 * Math.sin(angle);
+      const x = 960 + (this.arenaRadius - 20) * Math.cos(angle);
+      const y = 540 + (this.arenaRadius - 20) * Math.sin(angle);
       let clearance = Infinity;
       for (const actor of this.opponents) {
         if (!isLiveGauntletActor(actor)) continue;
@@ -756,6 +795,7 @@ export class Simulation {
           undefined,
           undefined,
           this.settings.experimental === "On",
+          this.arenaRadius,
         );
         this.engineOutput = actorState.engineOutput;
         if (collectPropulsion)
@@ -784,6 +824,9 @@ export class Simulation {
           "inverse-square",
           GRAVITY_FLIGHT.engineSpeedScale,
           ENGINE_CUTOFF,
+          true,
+          undefined,
+          this.arenaRadius,
         );
       }
       substeps++;
@@ -831,7 +874,10 @@ export class Simulation {
             pirate.ship.pos.x - 960,
             pirate.ship.pos.y - 540,
           );
-          if (pirate.lifecycle === "arriving" && centreDistance < 1150)
+          if (
+            pirate.lifecycle === "arriving" &&
+            centreDistance < this.arenaRadius - 50
+          )
             pirate.lifecycle = "active";
           if (
             pirate.lifecycle === "active" &&
@@ -846,6 +892,7 @@ export class Simulation {
                     this.star,
                     this.planets,
                     this.settings.ion,
+                    this.arenaRadius,
                   )
                 : planPirate(
                     pirate,
@@ -853,6 +900,7 @@ export class Simulation {
                     this.star,
                     this.planets,
                     this.settings.ion,
+                    this.arenaRadius,
                   );
             if (index === 0) this.opponentPlan = this.opponentPlans[index];
             this.opponentCommands[index] =
@@ -873,6 +921,7 @@ export class Simulation {
                   reserveSeconds: ((SUBSTEP_COUNT - 1) * STEP) / SUBSTEP_COUNT,
                 }
               : undefined,
+            this.arenaRadius,
           );
           if (pirate.lifecycle === "departed")
             this.droneFlight.removeCarrierDrones(this.carrierId(pirate));
@@ -889,15 +938,17 @@ export class Simulation {
               continue;
             const prior = opponentPrevious[index];
             if (
-              this.settings.mode === "gauntlet" &&
+              (this.settings.mode === "gauntlet" ||
+                (this.settings.mode === "survival" &&
+                  this.settings.experimental === "On")) &&
               (Math.hypot(
                 this.ship.pos.x - previousX,
                 this.ship.pos.y - previousY,
-              ) > 1200 ||
+              ) > this.arenaRadius ||
                 Math.hypot(
                   pirate.ship.pos.x - prior.x,
                   pirate.ship.pos.y - prior.y,
-                ) > 1200)
+                ) > this.arenaRadius)
             )
               continue;
             const relX = previousX - prior.x,
@@ -967,9 +1018,13 @@ export class Simulation {
               const pa = opponentPrevious[first],
                 pb = opponentPrevious[second];
               if (
-                this.settings.mode === "gauntlet" &&
-                (Math.hypot(a.ship.pos.x - pa.x, a.ship.pos.y - pa.y) > 1200 ||
-                  Math.hypot(b.ship.pos.x - pb.x, b.ship.pos.y - pb.y) > 1200)
+                (this.settings.mode === "gauntlet" ||
+                  (this.settings.mode === "survival" &&
+                    this.settings.experimental === "On")) &&
+                (Math.hypot(a.ship.pos.x - pa.x, a.ship.pos.y - pa.y) >
+                  this.arenaRadius ||
+                  Math.hypot(b.ship.pos.x - pb.x, b.ship.pos.y - pb.y) >
+                    this.arenaRadius)
               )
                 continue;
               const contact = contactTime(
@@ -1246,7 +1301,7 @@ export class Simulation {
           previousX,
           previousY,
           Math.hypot(this.ship.pos.x - previousX, this.ship.pos.y - previousY) >
-            1200,
+            this.arenaRadius,
           this.planets,
           previousRotation,
           survivalTarget,
@@ -1413,7 +1468,8 @@ export class Simulation {
       this.engineOutput.right = input.rightThruster ? delivered / substeps : 0;
     }
     if (
-      Math.hypot(this.ship.pos.x - beforeX, this.ship.pos.y - beforeY) > 1200
+      Math.hypot(this.ship.pos.x - beforeX, this.ship.pos.y - beforeY) >
+      this.arenaRadius
     ) {
       this.wraps++;
       this.plume.clear();

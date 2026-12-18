@@ -51,6 +51,30 @@ function record() {
 const ids = FLIGHT_PASSES.map((pass) => pass.id);
 afterEach(() => vi.restoreAllMocks());
 
+it("places dwarf light after body lighting and before the FX aperture cut", () => {
+  expect(ids.indexOf("star-lfx")).toBeGreaterThan(ids.indexOf("body-light"));
+  expect(ids.indexOf("star-fx")).toBeLessThan(ids.indexOf("aperture-cut"));
+  const drawDwarf = vi.fn();
+  const drawStar = vi.fn();
+  const sim = { star: { appearance: "white-dwarf" }, ticks: 120 };
+  const camera = {};
+  const frame = {
+    renderer: { drawDwarf, drawStar },
+    sim,
+    camera,
+  } as unknown as FlightFrame;
+  const ctx = {} as CanvasRenderingContext2D;
+  for (const id of ["star", "star-fx", "star-lfx"])
+    FLIGHT_PASSES.find((pass) => pass.id === id)?.draw(frame, ctx);
+  expect(drawDwarf.mock.calls.map((call) => call[0])).toEqual([
+    "World",
+    "Fx",
+    "Lfx",
+  ]);
+  expect(drawDwarf.mock.calls[0][2]).toBe(2);
+  expect(drawStar).not.toHaveBeenCalled();
+});
+
 function makePlanet(id: string | undefined, x: number, radius = 10): Planet {
   return {
     id,

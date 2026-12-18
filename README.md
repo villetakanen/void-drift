@@ -48,7 +48,7 @@ See the [release runbook](./docs/development.md#release) for ranked challenge na
 
 ## Documentation
 
-Start with the [Documentation index](./docs/README.md), [Roadmap](./docs/roadmap.md), [Writing](./docs/WRITING.md), and [Agent Guidelines](./AGENTS.md).
+Start with the [Documentation index](./docs/README.md), [GitHub Issues](https://github.com/villetakanen/void-drift/issues), [Writing](./docs/WRITING.md), and [Agent Guidelines](./AGENTS.md).
 
 Run `pnpm verify` for the combined checks and a local evidence report. The rebuild
 starts with known legacy lint/type debt; see the development guide for current coverage.

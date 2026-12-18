@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { createStar } from "./game-loop";
 import { type SalvageBody, SalvageSystem } from "./salvage";
 import { defaultLoadout } from "./schemas/loadout";
-import { ENCOUNTER, SALVAGE } from "./schemas/salvage";
+import {
+  ENCOUNTER,
+  RANKED_SURVIVAL_ENCOUNTER,
+  SALVAGE,
+  SURVIVAL_ENCOUNTER,
+} from "./schemas/salvage";
 
 function scene(seed = 2026) {
   const system = new SalvageSystem(defaultLoadout("fighter"), seed);
@@ -45,6 +50,23 @@ function fixed(group: number): SalvageBody {
   };
 }
 describe("boundary encounters", () => {
+  it("spawns at the selected boundary and preserves the ranked radius", () => {
+    expect(ENCOUNTER.radius).toBe(1600);
+    expect(SURVIVAL_ENCOUNTER.radius).toBe(1600);
+    expect(RANKED_SURVIVAL_ENCOUNTER.radius).toBe(1200);
+    for (const radius of [1200, 1500, 1600]) {
+      const config = { ...ENCOUNTER, radius };
+      const system = new SalvageSystem(
+        defaultLoadout("fighter"),
+        42,
+        undefined,
+        config,
+      );
+      system.prepareEncounter(3, createStar("G", 960, 540), []);
+      const body = system.bodies[0];
+      expect(Math.hypot(body.x - 960, body.y - 540)).toBeCloseTo(radius);
+    }
+  });
   it("skips arrivals while full, with no backlog and later paths unchanged", () => {
     const a = scene(),
       b = scene();

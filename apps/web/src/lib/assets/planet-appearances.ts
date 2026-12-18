@@ -45,7 +45,13 @@ export function planetAppearances(
   },
 ): ReadonlyMap<number, BodyAppearance> {
   const positions = new Set<number>();
+  const ids = new Set<string>();
   for (const planet of planets) {
+    if (planet.id !== undefined) {
+      if (ids.has(planet.id))
+        throw new Error(`Planet appearance identity ${planet.id} is ambiguous`);
+      ids.add(planet.id);
+    }
     const position = planet.systemPosition;
     if (position === undefined) continue;
     if (!Number.isInteger(position) || position <= 0 || positions.has(position))
@@ -56,37 +62,39 @@ export function planetAppearances(
   }
 
   const appearances = new Map<number, BodyAppearance>();
-  add("moon", materials.mercury, MERCURIAL_ROCK_SPIN_SECONDS, false);
-  add(
-    "outer-mercurial",
-    materials.outerMercurial,
-    MERCURIAL_ROCK_SPIN_SECONDS,
-    false,
-  );
-  add("venus", materials.venus, PRACTICE_VENUS_SPIN_SECONDS, true);
-  addClouded(
-    "cradle",
-    materials.cradle,
-    PRACTICE_CRADLE_SPIN_SECONDS,
-    PRACTICE_CRADLE_CLOUD_SPIN_SECONDS,
-    PRACTICE_CRADLE_CLOUD_HEIGHT,
-  );
-  const world = planets.find((p) => p.id === "habitable");
-  if (world?.habitable)
-    addClouded(
-      "habitable",
-      materials.habitable?.get(habitableMaterialKey(world.habitable)),
-      HABITABLE_SPIN_SECONDS,
-      HABITABLE_CLOUD_SPIN_SECONDS,
-      HABITABLE_CLOUD_HEIGHT,
-    );
+  for (const planet of planets) {
+    if (planet.id === "moon")
+      add(planet, materials.mercury, MERCURIAL_ROCK_SPIN_SECONDS, false);
+    else if (
+      planet.type === "outer-mercurial" ||
+      planet.id === "outer-mercurial"
+    )
+      add(planet, materials.outerMercurial, MERCURIAL_ROCK_SPIN_SECONDS, false);
+    else if (planet.id === "venus")
+      add(planet, materials.venus, PRACTICE_VENUS_SPIN_SECONDS, true);
+    else if (planet.id === "cradle")
+      addClouded(
+        planet,
+        materials.cradle,
+        PRACTICE_CRADLE_SPIN_SECONDS,
+        PRACTICE_CRADLE_CLOUD_SPIN_SECONDS,
+        PRACTICE_CRADLE_CLOUD_HEIGHT,
+      );
+    else if (
+      (planet.type === "habitable" || planet.id === "habitable") &&
+      planet.habitable
+    )
+      addClouded(
+        planet,
+        materials.habitable?.get(habitableMaterialKey(planet.habitable)),
+        HABITABLE_SPIN_SECONDS,
+        HABITABLE_CLOUD_SPIN_SECONDS,
+        HABITABLE_CLOUD_HEIGHT,
+      );
+  }
   return appearances;
 
-  function find(id: string) {
-    const matches = planets.filter((planet) => planet.id === id);
-    if (matches.length > 1)
-      throw new Error(`Planet appearance identity ${id} is ambiguous`);
-    const planet = matches[0];
+  function find(planet: Planet) {
     if (!planet?.systemPosition) return undefined;
     if (appearances.has(planet.systemPosition))
       throw new Error(
@@ -97,14 +105,14 @@ export function planetAppearances(
 
   /** Ground, then clouds above it, then haze and rim out to the air's edge. */
   function addClouded(
-    id: string,
+    planet: Planet,
     material: CloudedMaterial | undefined,
     groundSpin: number,
     cloudSpin: number,
     cloudHeight: number,
   ) {
     if (!material) return;
-    const position = find(id);
+    const position = find(planet);
     if (position === undefined) return;
     const depth = (target: Planet) => target.atmosphere?.depth ?? 0;
     const cloudRadius = (target: Planet) =>
@@ -178,20 +186,14 @@ export function planetAppearances(
   }
 
   function add(
-    id: string,
+    planet: Planet,
     material: RockMaterial | CloudMaterial | undefined,
     spinSeconds: number,
     clouds: boolean,
   ) {
     if (!material) return;
-    const matches = planets.filter((planet) => planet.id === id);
-    if (matches.length > 1)
-      throw new Error(`Planet appearance identity ${id} is ambiguous`);
-    const planet = matches[0];
-    if (!planet?.systemPosition) return;
-    const position = planet.systemPosition;
-    if (appearances.has(position))
-      throw new Error(`Planet appearance position ${position} is duplicated`);
+    const position = find(planet);
+    if (position === undefined) return;
 
     const body = material.painter;
     const appearance: BodyAppearance = {

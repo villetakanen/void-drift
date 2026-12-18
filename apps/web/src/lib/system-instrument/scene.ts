@@ -1,5 +1,4 @@
 import {
-  CAMERA_ARENA_RADIUS,
   Camera,
   createRockMaterial,
   massWellReach,
@@ -28,6 +27,8 @@ const PASSES = new Set([
   "world-hud",
   "planets",
   "body-light",
+  "star-fx",
+  "star-lfx",
 ]);
 
 /** Static production world; only the camera and prepared material belong to the Lab. */
@@ -62,6 +63,7 @@ export class SystemInstrumentScene {
     this.seed = doc.seed;
     this.sim = this.create(doc.seed);
     this.renderer = new Renderer(layers.world.canvas);
+    this.renderer.prepareStar(this.sim.star);
     void this.prepare(changed);
   }
   private create(seed: number) {
@@ -74,6 +76,7 @@ export class SystemInstrumentScene {
   generate(input: unknown) {
     const { seed } = SystemInstrumentDocumentSchema.parse(input);
     const next = this.create(seed);
+    this.renderer.prepareStar(next.star);
     this.sim = next;
     this.seed = seed;
     this.bindMaterials();
@@ -126,9 +129,11 @@ export class SystemInstrumentScene {
     if (this.disposed) return;
     const star = this.sim.star;
     const reach = (well: typeof star.massWell) =>
-      well ? massWellReach(well.mass, well.cutoff, well.falloff) : 0;
+      well
+        ? massWellReach(well.mass, well.cutoff, well.falloff, well.radiusDelta)
+        : 0;
     const extent = Math.max(
-      CAMERA_ARENA_RADIUS,
+      this.sim.arenaRadius,
       star.radius,
       star.collectionField?.reach ?? 0,
       star.damageField?.reach ?? 0,

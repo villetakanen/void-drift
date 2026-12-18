@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "ed505f75-0ffe-48d7-bdb0-5b7fd4af4283",
+  "recorded_at": "2026-12-17T14:09:57+00:00",
+  "loop": "World scale, solar gravity and procedural three-planet systems",
+  "worked": [
+    "Keeping a committed scale baseline made it possible to isolate the later experiments.",
+    "Comparing seasonal output and sampling thousands of seeds exposed roster changes and checked all six layouts."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially interpreted the choice of outer family as removing a planet.",
+      "effect": "The first experiment generated two planets in one branch and had to be revised.",
+      "interpretation": "I should have confirmed the total count and listed both slot patterns before implementing."
+    },
+    {
+      "area": "project",
+      "observation": "The generator uses the solar gravity edge to decide whether two inner planets fit.",
+      "effect": "Extending gravity changed orbital arrangements as well as pull coverage.",
+      "interpretation": "I overlooked a dependency between field tuning and roster selection."
+    },
+    {
+      "area": "project",
+      "observation": "Several unrelated flight fixtures depended on specific generated terrain.",
+      "effect": "Geometry changes altered expected encounter and propulsion outcomes.",
+      "interpretation": "Explicitly choosing isolation or live terrain for each fixture could make failures easier to interpret."
+    }
+  ]
+}

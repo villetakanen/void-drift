@@ -1,6 +1,6 @@
 ---
 name: fx-development
-description: Implement, tune or diagnose Void Drift game effects and their shared rendering pipeline. Use for engine light, gravity effects, trails, sparks, fire, impacts and effects performance in play or the Lab.
+description: Implement, tune or diagnose Void Drift game effects, environmental fields and their shared rendering pipeline. Use for engine light, gravity effects, trails, sparks, fire, impacts, world/field compositing and effects performance in play or the Lab.
 ---
 # FX development
 
@@ -16,7 +16,13 @@ Use [shared-components](../shared-components/SKILL.md) for ownership and composi
 Design the source mark together with the layer that presents it. Shapes, colour,
 opacity and falloff combine with accumulation, blending and filtering to make
 the visible effect. The source may look different from the finished picture.
+Follow [Hi-fi low-fi](../../../docs/DESIGN.md#hi-fi-low-fi): separate what the
+simulation tracks from what is drawn, and favour prepared surfaces, masks and
+native compositing over per-object procedural geometry loops.
 
+- **World** holds solid artwork and prepared surfaces. Do not simulate visual
+  richness by looping over dozens of naive procedural polygons when a prepared
+  surface, mask or composited pass carries stronger character in `O(1)`.
 - **FX** accumulates light in world space. Overlap, shared decay, screen blending
   and the shared bloom filter shape its appearance. Inspect repeated emission
   as well as a single mark.

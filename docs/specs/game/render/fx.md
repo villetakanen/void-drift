@@ -57,7 +57,7 @@ Each vent cycle emits paired, soft orange particles into FX from the rifle's act
 
 ## Atmospheric heat
 
-A ship inside a planet's [atmosphere](../world/planets/spec.md#atmosphere)
+A ship inside a planet's [atmosphere](../../core/world/planets/spec.md#scenarios)
 shows a heat cue in two parts, both driven by the simulation's air sample for
 that ship:
 

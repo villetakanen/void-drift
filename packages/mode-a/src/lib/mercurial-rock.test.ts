@@ -7,7 +7,7 @@ import { GRAVITY_TUNING } from "./tuning";
 
 describe("core-led mercurial gravity", () => {
   it("rejects radii outside the family and any separate moon mass", () => {
-    for (const radius of [15.9, 36.1, NaN, Infinity])
+    for (const radius of [23.9, 54.1, NaN, Infinity])
       expect(() => mercurialMass(radius)).toThrow();
     for (const field of ["planetMass", "practicePlanetMass"] as const) {
       expect(
@@ -19,19 +19,27 @@ describe("core-led mercurial gravity", () => {
     }
   });
 
-  it("gives every generated mode Practice Mercury's planet pull at 27u", () => {
+  it("gives every generated mode Practice Mercury's planet pull at its reference radius", () => {
     const mercury = new Simulation({
       ...stockSettings(),
       mode: "practice",
     }).planets.find((p) => p.id === "moon");
     if (!mercury?.massWell) throw new Error("Mercury missing");
     for (const mode of ["survival", "derelicts", "gauntlet"] as const) {
-      const planet = new Simulation({
-        ...gameSettings("wasp"),
-        mode,
-      }).planets.find((p) => p.id === "moon");
+      const planet = Array.from({ length: 100 }, (_, i) =>
+        new Simulation({
+          ...gameSettings("wasp"),
+          mode,
+          seed: i + 1,
+        }).planets.find(
+          (p) =>
+            p.id === "moon" ||
+            p.id === "outer-mercurial" ||
+            p.id === "outer-mercurial-2",
+        ),
+      ).find((p) => p !== undefined);
       if (!planet) throw new Error("Mercurial missing");
-      planet.radius = 27;
+      planet.radius = mercury.radius;
       applyMercurialGravity(planet);
       expect(planet.mass).toBe(mercury.mass);
       expect(planet.massWell).toEqual(mercury.massWell);

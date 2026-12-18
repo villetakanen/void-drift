@@ -4,7 +4,7 @@ generated:
   at: "2026-11-24T12:31:26+02:00"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-24"
+    at: "2026-12-16T12:17:04Z"
 ---
 
 # Derelict instrument
@@ -24,10 +24,10 @@ flight simulation. A Wasp with a single ion point defence starts beside a
 derelict; both start with zero linear velocity outside the gravity field, with thrusters
 off during the encounter. The weapon fires and the simulation governs the
 resulting motion, hits, breakup and ship contacts. Nothing is held in place.
-The instrument uses the game's shared [derelict](../../game/world/derelict/spec.md)
+The instrument uses Core's shared [derelict](../../core/derelict/spec.md)
 behaviour and rendering, and shared [Lab](../spec.md) and
 [Design system](../../design-system/spec.md) components. It owns the
-scenario, time control and local presentation; the game owns the behaviour.
+scenario, time control and local presentation.
 An existing instrument may be reused if it supports this scenario.
 
 ### Constraints

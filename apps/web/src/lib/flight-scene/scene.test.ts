@@ -1,4 +1,4 @@
-import { Camera } from "@void-drift/core";
+import { Camera, Renderer } from "@void-drift/core";
 import {
   drawFlightFrame,
   type FlightFrame,
@@ -51,6 +51,7 @@ function snapshot(frame: FlightFrame) {
 
 const emitted: ReturnType<typeof snapshot>[] = [];
 beforeEach(() => {
+  vi.spyOn(Renderer.prototype, "prepareStar").mockImplementation(() => {});
   emitted.length = 0;
   vi.mocked(drawFlightFrame).mockClear();
   vi.mocked(drawFlightFrame).mockImplementation((frame) => {

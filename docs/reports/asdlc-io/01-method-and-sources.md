@@ -4,7 +4,7 @@
 
 This is a qualitative assessment of ASDLC.io through Void Drift as a test subject. It covers the current factory and documented evolution, explaining use, differences, known reasons and implications for framework documentation. The designer confirmed this scope on 12 November and then instructed completion. It excludes project improvement needs, project change proposals and external publication. Findings and documentation proposals remain analyst work for later substantive review.
 
-The governing [plan](../../plans/2026-11-12-asdlc-assessment.md) separates evidence, interpretation, adoption and effectiveness. Its proposed in-process designer review was not treated as a requirement to solicit speculative explanations: unknown causes stay unknown, and substantive review remains available over the finished report. No designer endorsement of individual findings or proposals is claimed.
+The governing [plan](https://github.com/villetakanen/void-drift/blob/9a7fd79e90a7d30aa407ac149162d6b1d50c5d14/docs/plans/2026-11-12-asdlc-assessment.md) separates evidence, interpretation, adoption and effectiveness. Its proposed in-process designer review was not treated as a requirement to solicit speculative explanations: unknown causes stay unknown, and substantive review remains available over the finished report. No designer endorsement of individual findings or proposals is claimed.
 
 ## Baselines and cutoff
 

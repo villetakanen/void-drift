@@ -314,6 +314,8 @@ function reset(start = false, previousSeed?: number) {
     },
     runExperimental === "On" ? PLAYGROUND_HOSTILE_ARRIVALS : undefined,
   );
+  renderer?.prepareStar(simulation.star);
+  camera.arenaRadius = simulation.arenaRadius;
   phase = arrival ? "starting" : start ? "playing" : "menu";
   countTime = arrival ? 0 : -1;
   skySeed = arrival ? simulation.settings.seed : undefined;

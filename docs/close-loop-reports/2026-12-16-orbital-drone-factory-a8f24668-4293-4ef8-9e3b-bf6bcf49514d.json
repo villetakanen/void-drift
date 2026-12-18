@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "run_id": "a8f24668-4293-4ef8-9e3b-bf6bcf49514d",
+  "recorded_at": "2026-12-16T13:55:16Z",
+  "loop": "Orbital drone factory: a request to invent a new enemy and get it to playground/gauntlet, which became a design study (orbital-drone-factory-2026-12-16) and was closed as failed after 02.1",
+  "worked": [
+    "Reading the Gauntlet, Playground, enemy AI, Drone Launcher and A/H-K specs first gave concrete facts (350 u launch range, 700 u pursuit, 200 u turret reach) that shaped the questions put to the designer.",
+    "The spec-writer subagent surfaced real contradictions unprompted, such as the inner Mercurial orbit dipping into the Sun's damage field.",
+    "The premature spec edits were backed out cleanly: four amended specs restored and the draft spec removed, with the designer's own uncommitted work left alone.",
+    "Once the designer supplied their own words, the design question was reached by small edits to their line instead of rewrites of mine.",
+    "Running the page through headless agy on Gemini 4 Neon with a brief naming the specific mannerisms produced prose the designer called much better.",
+    "Checking the rendered page in the designer's already-running dev server after each edit, including the closed state and the Studies index."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The opening request, 'help me get this idea done, and to playground/gauntlet', was treated as a feature build. Two rounds of multiple-choice questions, a spec-writer run and four amended verified specs followed before the designer said they had meant a design study with no spec or code changes yet.",
+      "effect": "Roughly the first third of the loop produced work that had to be reverted. The study then inherited rule decisions and guessed numbers from that phase instead of an account from the designer.",
+      "interpretation": "Suspected: I resolved an ambiguous request towards implementation without asking what kind of work was wanted. The first questions asked about the factory's properties, not about the mode of work. Uncertain whether one earlier question would have caught it."
+    },
+    {
+      "area": "context",
+      "observation": "The study page was created immediately on the pivot, and its question was rewritten five times. My first two versions were called irrelevant and then stupid. The designer explained that a design question names a subject and a lens ('Windows, as a source of light'), not an interrogative sentence.",
+      "effect": "A long stretch of the conversation went to the wording of one line. The accepted line was the designer's own, lightly edited.",
+      "interpretation": "Suspected: I treated 'question' grammatically and kept abstracting the designer's rough sentences. The design-study skill warns against forcing a premature single-sentence brief and against a question replacing the designer's account; I did both."
+    },
+    {
+      "area": "project",
+      "observation": "The studies content schema requires a non-empty question string in frontmatter before a study page can exist. Most existing studies carry long interrogative questions.",
+      "effect": "A question had to be written at page creation, before the subject was understood, and the existing examples were imitated as a standard.",
+      "interpretation": "Suspected contributor to the drift, not the sole cause: the field made an early question necessary, but its wrong content was my doing. The designer asked whether the harness caused the drift; I answered 'partly'."
+    },
+    {
+      "area": "context",
+      "observation": "The designer called my part 01 prose 'very manneristic' and asked for it to be rewritten by another model. A sentence I had put into the brief for that rewrite, describing what the study looks at, survived into the output and was then called wrong by the designer.",
+      "effect": "One extra round to replace the sentence with the designer's own statement of the target.",
+      "interpretation": "The sentence was my invention, carried into the brief as if it were the designer's intent. I had read an earlier 'well formulated' remark as approval of that content; that reading is uncertain."
+    },
+    {
+      "area": "context",
+      "observation": "The study was closed as failed one step into exploration. The designer's stated reason: 'its too hard to isolate the matter here'. Step 02.1 was a sheet of four station concepts that I generated from simple geometry.",
+      "effect": "No concept was selected and nothing was seen in flight. The starting direction remains unadopted.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "The agy CLI could not start inside the command sandbox because it writes to its own folder under the home directory. Two agy commands were run with the sandbox disabled.",
+      "effect": "Small delay; the rewrite ran in plan mode from a scratch folder and only printed text.",
+      "interpretation": "Sandbox write allowlist does not include that folder. Not investigated further."
+    },
+    {
+      "area": "context",
+      "observation": "A shell command I wrote copied the sketch generator script into the repository root through a mistaken relative path. I noticed it in the next command and removed it.",
+      "effect": "No lasting effect that I know of. The file was untracked and present for one step.",
+      "interpretation": "My error: an unnecessary copy with an unchecked path, appended to a command that did something else."
+    },
+    {
+      "area": "project",
+      "observation": "Lint and the repository's check scripts were never run on the new study page or SVG. Verification was limited to rendering in the browser and console checks.",
+      "effect": "Unknown. The page may carry lint or contract findings.",
+      "interpretation": null
+    }
+  ]
+}

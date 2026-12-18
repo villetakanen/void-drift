@@ -2,7 +2,7 @@
 
 ## Steering at cruise
 
-**Project caveat, 2026-11-27.** Steering authority at cruise is a critical handling issue on the [0.8 roadmap](../roadmap.md#080). The review identifies a specific Fission mechanism: the speed ceiling clips a side-mounted nozzle’s push and reduces its torque by the same fraction. The release decision is broader. How straight and angled mounts steer at cruise is a flight rule across engine families, even though their implementations differ. Address it with release-wide tuning in 0.8 or the following release. Avoid a last-minute 0.7.x change.
+**Project caveat, 2026-11-27.** Steering authority at cruise is a critical handling issue on the [0.8 roadmap at the time](https://github.com/villetakanen/void-drift/blob/b2e9c5a6e62e43cfad68fcbd3fe09cd7e6f6795f/docs/roadmap.md#080). The review identifies a specific Fission mechanism: the speed ceiling clips a side-mounted nozzle’s push and reduces its torque by the same fraction. The release decision is broader. How straight and angled mounts steer at cruise is a flight rule across engine families, even though their implementations differ. Address it with release-wide tuning in 0.8 or the following release. Avoid a last-minute 0.7.x change.
 
 ## Fission exhaust timing
 

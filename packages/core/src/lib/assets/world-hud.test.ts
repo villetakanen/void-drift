@@ -177,6 +177,43 @@ describe("World HUD CSS sizing", () => {
     ).toBe(true);
   });
 
+  it("composes stellar identity without duplicating an existing designation", () => {
+    const labels: string[] = [];
+    const ctx = {
+      ...context(),
+      save() {},
+      restore() {},
+      setLineDash() {},
+      beginPath() {},
+      arc() {},
+      stroke() {},
+      fill() {},
+      fillText(text: string) {
+        labels.push(text);
+      },
+    } as unknown as CanvasRenderingContext2D;
+    const star = {
+      pos: new Vec2(0, 0),
+      radius: 123.3,
+      influenceRadius: 400,
+      type: "D",
+      denomination: "DA2",
+      name: "Sirius B",
+      designation: "DA2",
+    } as Star;
+    drawSunFields(ctx, star, { collecting: false, damaging: false });
+    Object.assign(star, {
+      type: "G",
+      denomination: "G7",
+      name: "Sun",
+      designation: "G7 Sun",
+    });
+    drawSunFields(ctx, star, { collecting: false, damaging: false });
+    delete star.name;
+    drawSunFields(ctx, star, { collecting: false, damaging: false });
+    expect(labels).toEqual(["DA2 Sirius B", "G7 Sun", "G7"]);
+  });
+
   it("keeps full-system numbering after filtering and uses explicit fallback names", () => {
     const labels: string[] = [];
     const ctx = {

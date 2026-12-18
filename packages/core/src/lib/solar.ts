@@ -13,8 +13,23 @@ export const STANDARD_SUN = {
 export function fieldRate(distance: number, field: EnergyField): number {
   if (distance > field.reach) return 0;
   if (distance <= field.shoulder) return field.peak;
-  const fraction = (distance - field.shoulder) / (field.reach - field.shoulder);
-  return field.peak * (1 - fraction * (1 - field.outerFraction));
+  const midpoint = field.midpoint;
+  const innerDistance =
+    midpoint && distance > midpoint.distance
+      ? midpoint.distance
+      : field.shoulder;
+  const innerFraction =
+    midpoint && distance > midpoint.distance ? midpoint.fraction : 1;
+  const outerDistance =
+    midpoint && distance <= midpoint.distance ? midpoint.distance : field.reach;
+  const outerFraction =
+    midpoint && distance <= midpoint.distance
+      ? midpoint.fraction
+      : field.outerFraction;
+  const fraction = (distance - innerDistance) / (outerDistance - innerDistance);
+  return (
+    field.peak * (innerFraction + fraction * (outerFraction - innerFraction))
+  );
 }
 export function solarField(star: Star): EnergyField {
   if (star.collectionField) return star.collectionField;

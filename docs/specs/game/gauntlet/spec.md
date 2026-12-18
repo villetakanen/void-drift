@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6"
-  at: "2026-12-12T18:38:32+00:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-18T13:32:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-12T18:40:03Z"
+    at: "2026-12-18T14:14:07Z"
 ---
 
 # Gauntlet
@@ -34,10 +34,8 @@ appear in [flight contacts](../render/flight-contacts/spec.md).
 
 Launching from the Hangar uses the selected player build and resets the clock,
 roster and combat state. Every ship starts with full normal hull and energy.
-The run seed selects the [solar system](../world/systems/spec.md), including
-its yellow-family star, mercurial radius and retained planets’ starting orbital
-phases. The [star profile](../world/star/spec.md) governs the size-dependent
-appearance, fields and World HUD denomination.
+[Mode A world selection](../world/spec.md#scenarios) supplies the stamped star
+and seeded surroundings.
 
 The shared countdown shows `3`, `2`, `1`, then `FIGHT` in space purple.
 The first simulation tick at `FIGHT` starts the encounter clock and admits
@@ -123,8 +121,9 @@ Feature: Gauntlet
     Then the encounter ends in mutual destruction
 
   Scenario: A fresh Hangar launch with the same seed
-    Given a completed encounter and the same roster settings
+    Given a completed encounter and matching roster settings and world generation conditions
     When the player launches again from the Hangar with the same seed
     Then the clock and combat state start fresh
+    And the seeded surroundings reproduce the previous layout around DA2 Sirius B
     And each arrival index reproduces its identity and entry configuration
 ```

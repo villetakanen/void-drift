@@ -1,91 +1,102 @@
+---
+generated:
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-18T13:32:24Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-18T14:14:07Z"
+---
+
 # System instrument
 
 ## Context
 
-The Lab's System instrument inspects the default seeded solar system used by
-Survival, Derelicts and Gauntlet. It shows the generated world at tick zero so
-the Sun fields, mercurial placement and retained planet roster can be judged.
-The [system contract](../../game/world/systems/spec.md) owns generation;
-this instrument supplies its seed and displays its result.
+The Lab's System instrument shows the live procedurally generated solar system
+at tick zero so designers can inspect the Sun's fields, orbital placement and
+seeded roster. It previews current procedural generation, not the stamped
+Gauntlet star, frozen ranked Survival profile, fixed Practice preset or Planet
+Inspector's specimen system.
 
-## Architecture
+## Blueprint
 
-- `apps/web/src/pages/lab/system-instrument.astro` hosts the Lab-only page in
-  wide `LabLayout`, registered in `apps/web/src/data/lab-pages.ts`.
-- `apps/web/src/components/lab/system-instrument/SystemInstrument.svelte`
-  composes native seed input, shared action buttons and `FlightLayers`.
-- `apps/web/src/lib/system-instrument/config.ts` defines its Zod document
-  contract from `SolarSystemGenerationSchema`. The default seed is 2026.
-- `apps/web/src/lib/system-instrument/scene.ts` creates a production `Simulation`
-  in generated mode and renders its unchanged star and retained planets through
-  `drawFlightFrame`. It uses the shared planet appearance adapter and production
-  mercurial map, with the [render contract](../../game/render/spec.md)'s layers,
-  field markings, body composition, culling and fallback.
-
-## Contract
-
-### Controls and state
-
-- The page is titled System instrument. Its only authoring controls are one
-  labeled Seed number field and two buttons, Generate and Randomize. It has no
-  burger button, overlay pane, document editor, timeline, piloting or zoom input.
-- The seed field and both actions float over the top of the full instrument
-  viewport, with the displayed seed at the top right. They reserve no layout
-  row and have no toolbar strip, raised container fill or divider behind them.
-  Generate and Randomize use the design system's normal action variant
-  (`.btn.btn-normal`), including its brackets, focus and unavailable states.
-- Opening displays the system for seed 2026. Editing the field only changes the
-  draft. Generate validates the draft integer in 1–2147483647 and replaces the
-  preview with that seed's system. Enter submits Generate.
-- Empty, fractional, nonfinite and out-of-range values produce an accessible
-  field error and retain the last valid preview. Generation failure is visible
-  and also preserves the last valid system. Errors clear on successful generation.
-- Randomize chooses a valid seed different from both the displayed system seed
-  and any valid draft, writes it to the field, and immediately regenerates.
-  Browser randomness chooses only this input; world generation remains seeded
-  and reproducible. Randomize recovers from an invalid draft.
-- Read-only text identifies the displayed seed even while the draft differs or
-  is invalid. Generating the same seed yields the same complete world.
-
-### Preview and lifecycle
-
-- The static overview shows the Sun, every retained planet, normal materials,
-  body light, orbit/name/gravity HUD, Sun danger and charging boundaries, and
-  the shared 1200u arena warp boundary.
-  Removed planets have no preview entries. It draws no ship or gameplay effects
-  and advances no simulation time or score.
-- Generation and viewport resize automatically fit the complete system, including
-  circular paths, field boundaries and the complete warp boundary, with space
-  for HUD labels. Resize changes presentation only and preserves the draft,
-  displayed seed and generated world.
-- Material preparation happens outside drawing. Completion redraws the current
-  system, including when the seed changed during loading. Failed material loading
-  retains normal stock-disc fallback and HUD with a visible status message.
-- Each instance owns its projection, painter and scene. Teardown disconnects
-  resize handling and disposes resources; late material results do not attach
-  to a disposed instance. No animation loop runs for the static preview.
+- The Lab provides the page at `/lab/system-instrument` in its wide layout and
+  navigation. It supplies a seed to the Derelicts simulation so
+  [Mode A](../../game/world/spec.md) selects the current profile for Core's
+  [system generator](../../core/world/systems/spec.md).
+  `SolarSystemGenerationSchema` governs the seed. Browser randomness chooses a
+  seed only; world generation is deterministic.
+- The preview uses `FlightLayers`, `drawFlightFrame` and the shared body
+  appearance adapter under the [render contract](../../game/render/spec.md).
+  It uses the generated geometry and fields without Lab scaling overrides.
+- Each instance owns its scene, projection and painters. Material preparation
+  happens outside drawing. A static preview needs no animation loop. Teardown
+  disconnects resize handling and disposes resources; late material results do
+  not attach to a disposed instance.
 - The Lab supports widths of 1280px and above. Controls use shared tokens,
-  action-button styling, keyboard focus and accessible error association.
+  normal action-button styling, keyboard focus and accessible error association.
 
-### Scenarios
+## Scenarios
 
 ```gherkin
-Scenario: Reproduce a system
-  Given the default seed is visible
-  When I enter another valid seed without generating
-  Then the previous system remains visible with its displayed seed
-  When I select Generate
-  Then the preview matches production generation for the entered seed at tick zero
+Feature: System instrument
 
-Scenario: Recover from invalid input
-  Given a valid preview
-  When I generate with an empty or fractional seed
-  Then a field error is shown and that preview is retained
-  When I select Randomize
-  Then a valid new seed appears in the field and its system replaces the preview
+  Scenario: Open the instrument
+    Given a supported Lab viewport
+    When I open System instrument
+    Then the preview displays the current system for seed 2026 at tick zero
+    And the labeled Seed number field, Generate and Randomize overlay the top of the instrument with the displayed seed at top right
+    And these controls occupy no layout row, toolbar strip, raised fill or divider
+    And there is no burger button, overlay pane, document editor, timeline, piloting or zoom control
 
-Scenario: Preserve a system through resize
-  Given a generated preview
-  When its viewport resizes within supported Lab widths
-  Then the whole system is fitted without changing its seed or world state
+  Scenario: Reproduce a system
+    Given a generated preview
+    When I enter another valid integer seed in 1–2147483647 without generating
+    Then the last generated preview and its read-only seed remain visible
+    When I select Generate or press Enter
+    Then the preview matches current production generation for the entered seed at tick zero
+    And repeating generation with that seed and profile yields the same complete system
+
+  Scenario: Recover from invalid input or failed generation
+    Given a valid preview
+    When I try to generate with an empty, fractional, nonfinite or out-of-range seed
+    Then an accessible field error appears and the preview is retained
+    When a valid seed fails generation
+    Then the failure is visible and the preview is still retained
+    When generation succeeds
+    Then the preview updates and the error clears
+
+  Scenario: Randomize the seed
+    Given a preview and a valid or invalid draft seed
+    When I select Randomize
+    Then the field receives a valid seed different from the displayed seed and any valid draft
+    And the instrument immediately generates with that seed
+
+  Scenario: Show the selected geometry
+    Given a generated preview
+    When the instrument draws the system
+    Then it shows the Sun and every generated planet with production materials, body light, orbit, name and gravity HUD, and Sun danger and charging boundaries
+    And it draws the warp circle at the selected profile's radius
+    And bodies outside the generated roster, ships and gameplay effects are absent and no time or score advances
+
+  Scenario: Preview a white-dwarf seed
+    Given a seed that selects D under current procedural generation
+    When I generate the preview
+    Then it shows the generated white dwarf with its outer-only roster and no inner slots at tick zero
+
+  Scenario: Show two planets of the same family
+    Given a seed generates two Habitable planets
+    When the instrument draws the system with materials ready
+    Then both planets appear with their own generated ground and cloud choices, orbit and HUD identity
+
+  Scenario: Preserve the system through resize
+    Given a generated preview
+    When the overview is laid out or resized within supported Lab widths
+    Then the overview fits the whole system including circular paths, field edges and the complete warp boundary, with room for HUD labels
+    And resize preserves the draft, displayed seed and generated world
+
+  Scenario: Complete material loading after the seed changes
+    Given the displayed seed changes while materials are loading
+    When material preparation completes
+    Then the instrument redraws the current system
+    And a failed material uses the production stock-disc fallback and retains the HUD with a visible status message
 ```

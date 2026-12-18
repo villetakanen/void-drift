@@ -35,7 +35,7 @@ UI state, not a saved game or scoring field.
 | [Web shell](../../web/spec.md) | Contains the document and mounts routes; it does not decide suitability or recovery. |
 | [Flight suitability](../../core/flight-suitability/spec.md) | Defines the suitability criteria and limits for the pure assessment. |
 | [Viewport notice](../../design-system/viewport-notice/spec.md) | The design system defines how Welcome and Interruption appear. |
-| [Camera](../camera/spec.md) | Frames the world and sets zoom within the active area. |
+| [Camera](../../core/camera/spec.md) | Frames the world and sets zoom within the active area. |
 | [Controls](../controls/spec.md) | Maps commands, aggregates input, and defines thrust-pad appearance and arrangement within the side gutters. |
 | [Dialogs](../dialogs/spec.md) | Defines modal behavior and focus management. |
 | Deck instruments | Define their values and appearance; the screen places them. |

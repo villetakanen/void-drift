@@ -2,8 +2,10 @@
 
 generated:
   by: "openai/gpt-6.2-sol"
-  at: "2026-11-27T19:57:06Z"
-verified: []
+  at: "2026-12-18T13:32:24Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-18T14:14:07Z"
 
 ---
 
@@ -23,14 +25,16 @@ backdrop; the component does not take its system from an active game.
 - The component composes the [game field](../../game/render/game-field/spec.md)
   and its prepared distant sky with the non-modal stage and dialog scrim from
   [Surfaces and layers](../surfaces/spec.md). The page owns its content and
-  interaction; the backdrop owns this shared visual composition.
+  interaction; the backdrop owns this shared visual composition and uses the
+  [shared stellar appearance](../../game/render/spec.md#scenarios).
 - Its canonical design-system reference is `/lab/ds/game-field-backdrop`; that
   page lists the component sources and demonstrates the same composition used
   by all four consumers.
 - Each time it mounts, it gets a newly seeded, separate generated system from the same
-  [seeded solar-system generator](../../game/world/systems/spec.md) used by
-  Survival, Derelicts and Gauntlet. The generator determines the Sun, planet
-  roster, body identities and sizes, appearance, and generated orbit data. The
+  [current procedural generator](../../core/world/systems/spec.md) used by
+  unranked Survival and Derelicts, without a stamped star. The generator
+  determines the Sun, planet roster, body identities and sizes, appearance,
+  and generated orbit data. The
   decorative instance remains separate from every active game's state and
   cannot supply to or change an active game's field.
 - One title-specific presentation value overrides the orbit radius of the
@@ -41,7 +45,7 @@ backdrop; the component does not take its system from an active game.
   Settings and Top Scores; the host page does not change it.
 - The backdrop presents the generated Sun and planets with their visible
   circular orbit paths over the prepared sky. It presents no ships, derelicts,
-  flight effects, arena boundary or gameplay influence guides.
+  ship or encounter effects, arena boundary or gameplay influence guides.
 - The sky and scrim fill the backdrop. The star system fits within a centred
   16:9 frame without stretching; the Sun, planets and circular orbits keep their
   proportions as the backdrop resizes. The Sun sits in the lower-right area and
@@ -66,7 +70,7 @@ backdrop; the component does not take its system from an active game.
 - `/lab/ds/game-field-backdrop` demonstrates the component and names its source files and contract.
 - The backdrop uses the seeded solar-system generation rules without taking or changing an active game's system state.
 - The outermost planet's orbit path passes through the upper corner of the Title Screen panel using one shared orbit-radius value on every consumer.
-- The visible field contains the Sun, generated planets, their circular orbit paths and the prepared sky, without ships, derelicts, flight effects, arena boundaries or gameplay influence guides.
+- The visible field contains the Sun, generated planets, their circular orbit paths and the prepared sky, without ships, derelicts, ship or encounter effects, arena boundaries or gameplay influence guides.
 - The scrim remains independent of page modality, and reduced motion leaves the decorative system still.
 
 ### Regression guardrails
@@ -78,11 +82,19 @@ backdrop; the component does not take its system from an active game.
 ### Scenarios
 
 ```gherkin
+Feature: Game field backdrop
+
 Scenario: Compose the shared player-facing backdrop
   Given the Title Screen, Settings and Top Scores
   When the page renders its backdrop
   Then the shared generated-system composition, orbit paths, prepared sky and scrim appear
   And the page content remains interactive above them
+
+Scenario: Present a white-dwarf backdrop
+  Given the decorative seed selects D under current procedural rules
+  When the backdrop draws its field
+  Then the generated white dwarf uses the shared World, FX, glow and LFX optical composition
+  And only the generated outer planets and their orbits appear around it
 
 Scenario: Keep the decorative system separate from play
   Given an active game and a rendered backdrop

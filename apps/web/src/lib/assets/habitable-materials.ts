@@ -16,8 +16,17 @@ export class HabitableMaterials {
   private disposed = false;
 
   async prepare(planets: readonly Planet[]) {
-    const planet = planets.find((p) => p.id === "habitable");
-    if (!planet || this.disposed) return;
+    if (this.disposed) return;
+    await Promise.all(
+      planets
+        .filter(
+          (planet) => planet.type === "habitable" || planet.id === "habitable",
+        )
+        .map((planet) => this.prepareAppearance(planet)),
+    );
+  }
+
+  private async prepareAppearance(planet: Planet) {
     const appearance = HabitableAppearanceSchema.parse(planet.habitable);
     const key = habitableMaterialKey(appearance);
     if (this.materials.has(key)) return;

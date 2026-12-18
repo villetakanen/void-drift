@@ -243,12 +243,12 @@ describe("ranked pirate encounters", () => {
     };
     sim.droneFlight.waves.push(wave);
     carrier.resources.power = 0;
-    carrier.ship.pos.set(2159, 540);
+    carrier.ship.pos.set(960 + sim.arenaRadius - 1, 540);
     carrier.ship.vel.set(100, 0);
     expect(sim.opponents).toEqual([carrier]);
     tick();
     expect(carrier.lifecycle).toBe("departed");
-    expect(carrier.ship.pos.x).toBeGreaterThan(2160);
+    expect(carrier.ship.pos.x).toBeGreaterThan(960 + sim.arenaRadius);
     expect(sim.droneFlight.drones).not.toContain(drone);
     expect(sim.droneFlight.waves).toContain(wave);
     expect(sim.opponents).toHaveLength(0);

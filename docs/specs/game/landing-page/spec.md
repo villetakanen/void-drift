@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-14T07:01:47Z"
+  at: "2026-12-17T12:06:57Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-14T07:32:22Z"
+    at: "2026-12-17T12:24:54Z"
 ---
 
 # Title screen
@@ -85,8 +85,8 @@ Welcome instead of the title menu, and recovery after an interruption.
   at GO apply at release. A hidden page or pause holds the count, and losing
   focus leaves the new run paused. The [Game Screen](../game-screen/spec.md)
   governs suitability on launch and input clearing and recovery on interruption.
-- The run arrives at radius 1180 from the star, at speed 600, heading 37 degrees
-  off inward, with a green speed line behind the ship.
+- The run uses [Mode A ship arrival](../spec.md#scenarios), with the player
+  heading 37 degrees off inward and a green speed line behind the ship.
 - Reduced motion skips the fade and retains the count without ignition flicker.
 - From Hangar, Survival uses the same arrival and countdown and returns to
   Hangar; Hangar test flight starts directly.

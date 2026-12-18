@@ -2,10 +2,10 @@
 title: "Spec: Playground"
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-15T07:22:31Z"
+  at: "2026-12-16T19:54:44Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-15T07:42:42Z"
+    at: "2026-12-17T05:19:20Z"
 ---
 
 # Playground
@@ -26,8 +26,9 @@ The player makes one choice: Playground **Off** or **On**.
 - **On:** Unsanctioned content can be flown. No run is scored or ranked, and
   no run can submit a score, even with an entirely sanctioned build.
 
-Playground does not change the selected flight mode. The [game contract](../spec.md#constraints)
-sets mode-specific ranking and run-complete presentation.
+Toggling Playground does not change the selected flight mode.
+[Game over](../game-over/spec.md#constraints) owns mode-specific run-complete
+presentation.
 
 ### Architecture
 
@@ -42,7 +43,7 @@ sets mode-specific ranking and run-complete presentation.
   effective classes without keeping separate lists. A release can upgrade or
   replace a ship in the player roster and designate ships or parts as
   Playground-only.
-  Changes that affect ranked Survival follow the [game's ruleset boundary](../spec.md#constraints).
+  Changes that affect ranked Survival follow [Survival's seasonal ruleset boundary](../survival/spec.md#constraints).
   The Playground Switch gates use of the roster the release ships; it does not
   switch ship revisions. [Active ship](../active-ship/spec.md#constraints) owns
   recovery when a saved ship or fitting no longer validates against the roster.
@@ -56,9 +57,9 @@ sets mode-specific ranking and run-complete presentation.
   flying a run leaves the setting unchanged. A valid [Hangar build link](../hangar/spec.md#build-links)
   can enable Playground as part of an import; Hangar owns link resolution and
   import behavior. The setting cannot change during a run.
-- **Eligibility.** The [game contract](../spec.md) owns which runs are ranked;
-  Playground supplies the setting it reads. Firestore rules bound submitted
-  data and cannot see the setting. The [scores contract](../scores/spec.md) keeps
+- **Eligibility.** Playground supplies the launch setting used to determine
+  whether a run is ranked. Firestore rules bound submitted data and cannot see
+  the setting. The [scores contract](../scores/spec.md) keeps
   the leaderboard casual and client-reported; neither the score schema nor
   Firestore rules keeps a list of sanctioned ships.
 
@@ -101,11 +102,10 @@ sets mode-specific ranking and run-complete presentation.
   or part retirement. See [Hangar constraints](../hangar/spec.md#constraints)
   for the rail gun's retirement. Launch eligibility still checks retained
   retired fittings like any other fitted part.
-- **World features.** Playground does not change the default system profile
-  defined by the [system contract](../world/systems/spec.md) or automatically
-  enable world experiments. Each mode's contract defines its world features.
-  Validated flight settings capture the Playground value at launch; reset
-  and replay retain that value and the run's world-feature selection.
+- **Launch settings.** [Survival](../survival/spec.md#scenarios) owns world
+  rules and ranking selection for Survival runs. Validated flight settings
+  capture the Playground value at launch; reset and replay retain that value
+  and the run's world selection.
 - **In-flight scoring notice.** In Survival with Playground On, the flight
   screen shows “SCORING OFF” in place of the running score.
 - **Run status.** The title screen uses the red status slot below the menu

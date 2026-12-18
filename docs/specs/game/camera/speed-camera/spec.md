@@ -53,7 +53,7 @@ the repository and is not an acceptance gate or evidence requirement.
   box is not necessarily square. Camera offsets and safe bounds use it in
   logical units; the view still fills the whole viewport.
 - [Options](../../options/spec.md) defines device persistence and fallback.
-  [Camera](../spec.md) states the
+  [Camera](../../../core/camera/spec.md) states the
   invariants that hold for every camera.
   Speed camera changes presentation only, in every playable flight mode,
   independently of [Playground](../../playground/spec.md).

@@ -9,7 +9,7 @@ evidence; nothing here changes a skill, gate or standing rule. Candidates for
 rules are listed as questions at the end, for a separate decision.
 
 Acting on the findings is tracked on the
-[retro actions board](../../plans/2026-11-08-retro-actions.md). Start there.
+[retro actions board](https://github.com/villetakanen/void-drift/blob/9a7fd79e90a7d30aa407ac149162d6b1d50c5d14/docs/plans/2026-11-08-retro-actions.md). Start there.
 
 ## How this was made
 
@@ -263,7 +263,7 @@ Not decisions. Each one is a candidate for a separate review.
 ## Decisions taken on 8 November, after the review
 
 - 0.6.0 "the ion storm" scope is recorded in
-  [the plan](../../plans/2026-11-08-ion-storm-0-6-0.md).
+  [the plan](https://github.com/villetakanen/void-drift/blob/9a7fd79e90a7d30aa407ac149162d6b1d50c5d14/docs/plans/2026-11-08-ion-storm-0-6-0.md).
 - Releases move to `main`: fast-forward it to `v0.5.6`, protect it, tag there.
 - A feature or study loop keeps its verification report and decisive logs
   under `docs/loop-evidence/artifacts/<loop>/` before it closes.

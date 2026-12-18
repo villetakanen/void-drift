@@ -1,12 +1,17 @@
 import {
-  antipodalWrap,
+  advanceDerelicts,
+  contactTime,
+  type DerelictBody,
+  DerelictRuntime,
+  derelictTimes,
   type GameObject,
   type InputState,
   type Planet,
-  planetPull,
+  prepareDerelicts,
   type Resources,
+  resolveDerelictContacts,
   type Star,
-  starPull,
+  spinOf,
   Vec2,
 } from "@void-drift/core";
 import {
@@ -22,14 +27,7 @@ import {
   derelictForwardContacts,
   getDerelictRadius,
 } from "./derelict-collision";
-import {
-  DERELICT_ENERGY_EJECTION,
-  DERELICT_ENERGY_SOURCE,
-  DERELICT_ORIGIN,
-  DERELICT_RELEASE_CUE,
-  DERELICT_SCALE,
-  DERELICT_SHARDS,
-} from "./derelict-geometry";
+import { DERELICT_RELEASE_CUE } from "./derelict-geometry";
 import { PlasmaVentArea } from "./plasma-vent-area";
 import {
   ASSEMBLED_ION_DEFAULTS,
@@ -46,10 +44,8 @@ import {
   PARTS,
   type PartId,
 } from "./schemas/loadout";
-import type { SalvagePhysicalState } from "./schemas/salvage";
 import {
   DamageAmountSchema,
-  type DestructionCause,
   DRONE_LAUNCHER,
   ENCOUNTER,
   type EncounterConfig,
@@ -68,7 +64,6 @@ import {
   type PlasmaVisualEvent,
   POINT_DEFENCE,
   pointDefenceDamage,
-  SALVAGE,
   WEAPONS,
   type WeaponEvent,
   WeaponEventSchema,
@@ -89,27 +84,8 @@ export const PLASMA_RIFLE_VENT_REFERENCE_MASS =
 export type { WeaponEvent } from "./schemas/salvage";
 
 export type FlightTickInput = InputState & { sendDerelict?: boolean };
-export interface SalvageBody extends SalvagePhysicalState {
-  id: number;
-  group: number;
-  kind: "wreck" | "fragment" | "cell" | "ship";
-  x: number;
-  y: number;
-  previousX: number;
-  previousY: number;
-  /** End pose for swept live-ship contact; acquisition retains its existing coordinates. */
-  sweepEndX?: number;
-  sweepEndY?: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  hull: number;
-  /** Seconds left; a shard has none and stays until destroyed. */
-  life?: number;
-  rotation: number;
-  /** Delegate damage for a temporary contact owned by another system. */
-  onDamage?: (amount: number) => void;
-}
+export type SalvageBody = DerelictBody;
+export { contactTime } from "@void-drift/core";
 /** Temporary circle target inserted only while an existing weapon pass queries a live opponent. */
 export function liveShipBody(
   id: number,
@@ -171,30 +147,6 @@ export interface WeaponState {
   plasma?: PlasmaRifleCycle;
   recoil: { remaining: number; angle: number } | null;
 }
-/** First contact between relative linear motion and a circle, including overlap. */
-export function contactTime(
-  x: number,
-  y: number,
-  vx: number,
-  vy: number,
-  radius: number,
-  horizon: number,
-) {
-  const c = x * x + y * y - radius * radius;
-  if (c <= 0) return 0;
-  const a = vx * vx + vy * vy;
-  const b = 2 * (x * vx + y * vy);
-  const d = b * b - 4 * a * c;
-  if (a < 1e-12 || b >= 0 || d < 0) return Infinity;
-  const t = (-b - Math.sqrt(d)) / (2 * a);
-  return t >= 0 && t <= horizon + 1e-9 ? t : Infinity;
-}
-/** Spin of a wreck that carries none of its own, radians per second. */
-const WRECK_SPIN = ENCOUNTER.wreckSpin.rate;
-/** Signed radians per second: a wreck's own spin, a shard's fixed one. */
-function spinOf(body: Pick<SalvageBody, "kind" | "spin">) {
-  return body.kind === "wreck" ? (body.spin ?? WRECK_SPIN) : 0.8;
-}
 interface PendingPlasmaKick {
   offset: number;
   angle: number;
@@ -210,7 +162,7 @@ interface PendingPlasmaVent {
   intensity: number;
 }
 /** A body's linear start pose and velocity for one combat substep. */
-function plasmaBodyMotion(body: SalvageBody, dt: number) {
+function plasmaBodyMotion(body: SalvageBody, dt: number, arenaRadius: number) {
   let x = body.previousX,
     y = body.previousY,
     vx = body.vx,
@@ -223,7 +175,7 @@ function plasmaBodyMotion(body: SalvageBody, dt: number) {
   ) {
     const dx = body.sweepEndX - x,
       dy = body.sweepEndY - y;
-    if (Math.hypot(dx, dy) > 1200) {
+    if (Math.hypot(dx, dy) > arenaRadius) {
       x = body.sweepEndX - vx * dt;
       y = body.sweepEndY - vy * dt;
     } else {
@@ -238,8 +190,9 @@ function plasmaBodyPose(
   dt: number,
   offset: number,
   integrated: boolean,
+  arenaRadius: number,
 ) {
-  const motion = plasmaBodyMotion(body, dt);
+  const motion = plasmaBodyMotion(body, dt, arenaRadius);
   return {
     ...motion,
     x: motion.x + motion.vx * offset,
@@ -262,11 +215,12 @@ function mountedPoseAt(
   previous: { x: number; y: number; rotation: number } | undefined,
   dt: number,
   elapsed: number,
+  arenaRadius: number,
 ) {
   if (!previous) return ship;
   const fraction = dt > 0 ? elapsed / dt : 1;
   const wrapped =
-    Math.hypot(ship.pos.x - previous.x, ship.pos.y - previous.y) > 1200;
+    Math.hypot(ship.pos.x - previous.x, ship.pos.y - previous.y) > arenaRadius;
   const x = wrapped ? ship.pos.x - ship.vel.x * dt : previous.x;
   const y = wrapped ? ship.pos.y - ship.vel.y * dt : previous.y;
   return {
@@ -279,10 +233,10 @@ function mountedPoseAt(
       angleDifference(ship.rotation, previous.rotation) * fraction,
   };
 }
-function outside(x: number, y: number) {
+function outside(x: number, y: number, encounter: EncounterConfig) {
   return (
-    Math.hypot(x - ENCOUNTER.centerX, y - ENCOUNTER.centerY) >
-    ENCOUNTER.radius + 1e-7
+    Math.hypot(x - encounter.centerX, y - encounter.centerY) >
+    encounter.radius + 1e-7
   );
 }
 
@@ -419,6 +373,17 @@ export class SalvageSystem {
   energySpent = 0;
   energyCollected = 0;
   lastCollection = { time: -Infinity, amount: 0 };
+  private readonly physical = new DerelictRuntime({
+    allocateId: () => ++this.sequence,
+    random: () => this.random(),
+    time: () => this.time,
+    bodies: () => this.bodies,
+    tally: (name) => {
+      this[name]++;
+    },
+    emit: (kind, x, y, endX, endY, time) =>
+      this.emit(kind, x, y, endX, endY, time),
+  });
   private sequence = 0;
   private eventSequence = 0;
   private randomState: number;
@@ -433,6 +398,8 @@ export class SalvageSystem {
     ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
     private readonly encounter: EncounterConfig = ENCOUNTER,
   ) {
+    // Adapter callbacks are implementation details, not simulation state.
+    Object.defineProperty(this, "physical", { enumerable: false });
     // Launcher-only hostile builds never request a forward ion-cannon trigger.
     this.loadoutChassis =
       loadout.chassis === "ahk-mk1" ? "fighter" : loadout.chassis;
@@ -518,38 +485,8 @@ export class SalvageSystem {
       }),
     );
   }
-  private body(
-    kind: SalvageBody["kind"],
-    group: number,
-    x: number,
-    y: number,
-    vx: number,
-    vy: number,
-  ): SalvageBody {
-    const config =
-      kind === "wreck"
-        ? SALVAGE.wreck
-        : kind === "fragment"
-          ? SALVAGE.fragment
-          : SALVAGE.cell;
-    return {
-      id: ++this.sequence,
-      group,
-      kind,
-      x,
-      y,
-      previousX: x,
-      previousY: y,
-      vx,
-      vy,
-      radius: config.radius,
-      hull: "hull" in config ? config.hull : 1,
-      ...("life" in config ? { life: config.life } : {}),
-      rotation: this.random() * Math.PI * 2,
-      ...(kind === "wreck"
-        ? { initialHull: SALVAGE.wreck.hull, releasedMask: 0 }
-        : {}),
-    };
+  private body(...args: Parameters<DerelictRuntime["body"]>) {
+    return this.physical.body(...args);
   }
   private scheduleRandom() {
     this.scheduleState =
@@ -605,144 +542,14 @@ export class SalvageSystem {
       wreck.rotation = heading + Math.PI / 2;
     this.bodies.push(wreck);
   }
-  cast(
-    body: SalvageBody,
-    x: number,
-    y: number,
-    vx: number,
-    vy: number,
-    radius: number,
-    horizon: number,
-    previous = false,
-    angularScale = 1,
-  ) {
-    if (body.kind === "cell" || body.kind === "ship")
-      return contactTime(
-        x - (previous ? body.previousX : body.x),
-        y - (previous ? body.previousY : body.y),
-        vx,
-        vy,
-        radius + body.radius,
-        horizon,
-      );
-    const shape = {
-      kind: body.kind,
-      x: previous ? body.previousX : body.x,
-      y: previous ? body.previousY : body.y,
-      rotation: previous
-        ? (body.previousRotation ?? body.rotation)
-        : body.rotation,
-      shardIndex: body.shardIndex ?? 0,
-      releasedMask: body.releasedMask ?? 0,
-    };
-    const bound = getDerelictRadius(shape) + radius;
-    if (
-      !Number.isFinite(
-        contactTime(x - shape.x, y - shape.y, vx, vy, bound, horizon),
-      )
-    )
-      return Infinity;
-    if (!Number.isFinite(horizon)) {
-      const speed = Math.hypot(vx, vy);
-      horizon =
-        speed > 0
-          ? (Math.hypot(x - shape.x, y - shape.y) + bound * 2) / speed
-          : 0;
-    }
-    return (
-      castDerelict(
-        {
-          kind: body.kind,
-          x: previous ? body.previousX : body.x,
-          y: previous ? body.previousY : body.y,
-          rotation: previous
-            ? (body.previousRotation ?? body.rotation)
-            : body.rotation,
-          shardIndex: body.shardIndex ?? 0,
-          releasedMask: body.releasedMask ?? 0,
-        },
-        { x, y },
-        { x: vx, y: vy },
-        radius,
-        horizon,
-        previous ? spinOf(body) * angularScale : 0,
-      )?.time ?? Infinity
-    );
+  cast(...args: Parameters<DerelictRuntime["cast"]>) {
+    return this.physical.cast(...args);
   }
-  private release(
-    body: SalvageBody,
-    index: number,
-    suppressShipContact = false,
-  ) {
-    const bit = 1 << index;
-    if ((body.releasedMask ?? 0) & bit) return;
-    body.releasedMask = (body.releasedMask ?? 0) | bit;
-    const site = DERELICT_SHARDS[index];
-    const c = Math.cos(body.rotation),
-      s = Math.sin(body.rotation);
-    const px = (site.x - DERELICT_ORIGIN.x) * DERELICT_SCALE,
-      py = (site.y - DERELICT_ORIGIN.y) * DERELICT_SCALE;
-    const fragment = this.body(
-      "fragment",
-      body.group,
-      body.x + c * px - s * py,
-      body.y + s * px + c * py,
-      body.vx + c * site.vx - s * site.vy,
-      body.vy + s * site.vx + c * site.vy,
-    );
-    fragment.rotation = body.rotation;
-    fragment.previousRotation = body.rotation;
-    fragment.shardIndex = index;
-    fragment.suppressShipContact = suppressShipContact;
-    this.bodies.push(fragment);
+  private destroy(...args: Parameters<DerelictRuntime["destroy"]>) {
+    return this.physical.destroy(...args);
   }
-  private destroy(
-    body: SalvageBody,
-    cause: DestructionCause,
-    time = this.time,
-  ) {
-    if (body.hull <= 0) return;
-    body.hull = 0;
-    if (cause === "expiry" || cause === "exit") return;
-    const playerRelease = cause === "player-weapon" || cause === "player-ram";
-    if (body.kind !== "wreck") {
-      if (playerRelease && body.kind === "fragment") this.playerShardKills++;
-      if (playerRelease) this.emit("impact", body.x, body.y);
-      return;
-    }
-    if (playerRelease) {
-      this.destroyed++;
-      this.playerKills++;
-    }
-    if (!playerRelease)
-      this.emit("break", body.x, body.y, body.x, body.y, time);
-    for (let i = 0; i < DERELICT_SHARDS.length; i++)
-      this.release(body, i, cause === "player-ram");
-    if (playerRelease) {
-      const c = Math.cos(body.rotation),
-        s = Math.sin(body.rotation);
-      const px =
-        (DERELICT_ENERGY_SOURCE.x - DERELICT_ORIGIN.x) * DERELICT_SCALE;
-      const py =
-        (DERELICT_ENERGY_SOURCE.y - DERELICT_ORIGIN.y) * DERELICT_SCALE;
-      const x = body.x + c * px - s * py,
-        y = body.y + s * px + c * py;
-      const cell = this.body(
-        "cell",
-        body.group,
-        x,
-        y,
-        body.vx +
-          c * DERELICT_ENERGY_EJECTION.x -
-          s * DERELICT_ENERGY_EJECTION.y,
-        body.vy +
-          s * DERELICT_ENERGY_EJECTION.x +
-          c * DERELICT_ENERGY_EJECTION.y,
-      );
-      cell.rotation = body.rotation;
-      this.bodies.push(cell);
-      this.emit("energy-release", x, y, x, y, time);
-    }
+  private damage(...args: Parameters<DerelictRuntime["damage"]>) {
+    return this.physical.damage(...args);
   }
   /** Shared weapon damage entry point; preserves production breakup and events. */
   applyDamage(body: SalvageBody, amount: number, playerWeapon = true) {
@@ -750,42 +557,6 @@ export class SalvageSystem {
     if (!this.bodies.includes(body))
       throw new Error("Damage target is not in this simulation");
     this.damage(body, damage, this.time, playerWeapon);
-  }
-  private damage(
-    body: SalvageBody,
-    amount: number,
-    time = this.time,
-    playerWeapon = true,
-  ) {
-    if (body.hull <= 0) return;
-    if (body.kind !== "ship" && body.onDamage) {
-      body.onDamage(amount);
-      return;
-    }
-    if (body.kind === "ship") {
-      body.onDamage?.(amount);
-      body.hull = Math.max(0, body.hull - amount);
-      if (body.hull > 0) this.emit("impact", body.x, body.y);
-      return;
-    }
-    if (playerWeapon) this.hits++;
-    if (body.kind === "wreck" && body.initialHull === undefined)
-      body.initialHull = body.hull;
-    if (body.hull <= amount)
-      this.destroy(body, playerWeapon ? "player-weapon" : "environment", time);
-    else {
-      body.hull -= amount;
-      if (body.kind === "wreck") {
-        const damage = 1 - body.hull / (body.initialHull ?? SALVAGE.wreck.hull);
-        for (const [threshold, index] of [
-          [0.2, 0],
-          [0.4, 6],
-          [0.6, 3],
-        ] as const)
-          if (damage + 1e-9 >= threshold) this.release(body, index);
-      }
-      this.emit("impact", body.x, body.y);
-    }
   }
   lineClear(
     x: number,
@@ -1192,7 +963,13 @@ export class SalvageSystem {
             this.energySpent += PLASMA_RIFLE.releasePower;
             this.plasmaReleases++;
             const elapsed = dt - left;
-            const releaseShip = mountedPoseAt(ship, previousShip, dt, elapsed);
+            const releaseShip = mountedPoseAt(
+              ship,
+              previousShip,
+              dt,
+              elapsed,
+              this.encounter.radius,
+            );
             const pose = weaponPose(releaseShip, weapon.mount);
             const head = PlasmaStreamSchema.parse({
               mountKey: weapon.mount.key,
@@ -1222,16 +999,29 @@ export class SalvageSystem {
         const elapsed = Math.min(left, state.remaining);
         if (phase === "venting" && elapsed > 0) {
           const midpoint = dt - left + elapsed / 2;
-          const sample = mountedPoseAt(ship, previousShip, dt, midpoint);
+          const sample = mountedPoseAt(
+            ship,
+            previousShip,
+            dt,
+            midpoint,
+            this.encounter.radius,
+          );
           vents.push({
             mount: weapon.mount,
             sample,
-            startSample: mountedPoseAt(ship, previousShip, dt, dt - left),
+            startSample: mountedPoseAt(
+              ship,
+              previousShip,
+              dt,
+              dt - left,
+              this.encounter.radius,
+            ),
             endSample: mountedPoseAt(
               ship,
               previousShip,
               dt,
               dt - left + elapsed,
+              this.encounter.radius,
             ),
             start: midpoint - elapsed / 2,
             duration: elapsed,
@@ -1616,7 +1406,7 @@ export class SalvageSystem {
         }
         if (
           t < earliest &&
-          !outside(pose.muzzleX + vx * t, pose.muzzleY + vy * t)
+          !outside(pose.muzzleX + vx * t, pose.muzzleY + vy * t, this.encounter)
         ) {
           earliest = t;
           target = body;
@@ -1751,7 +1541,13 @@ export class SalvageSystem {
       bodies,
       shooterId,
       (body, offset, registerNewborn) => {
-        const pose = plasmaBodyPose(body, dt, offset, integrated);
+        const pose = plasmaBodyPose(
+          body,
+          dt,
+          offset,
+          integrated,
+          this.encounter.radius,
+        );
         const end = { x: body.x, y: body.y, rotation: body.rotation };
         Object.assign(body, { x: pose.x, y: pose.y, rotation: pose.rotation });
         const oldCount = this.bodies.length;
@@ -1774,7 +1570,8 @@ export class SalvageSystem {
         }
         if (body.hull > 0) Object.assign(body, end);
       },
-      (body, offset) => plasmaBodyPose(body, dt, offset, integrated),
+      (body, offset) =>
+        plasmaBodyPose(body, dt, offset, integrated, this.encounter.radius),
       (body) => ({ birth: births.get(body) ?? 0, end: terminal?.(body) ?? dt }),
     );
   }
@@ -1841,7 +1638,13 @@ export class SalvageSystem {
         const begin = Math.max(offset, birthOffsets.get(body) ?? 0);
         const delay = begin - offset;
         if (delay > horizon) continue;
-        const pose = plasmaBodyPose(body, dt, begin, integrated);
+        const pose = plasmaBodyPose(
+          body,
+          dt,
+          begin,
+          integrated,
+          this.encounter.radius,
+        );
         const headX = head.x + head.vx * delay,
           headY = head.y + head.vy * delay;
         const remaining = horizon - delay;
@@ -1997,6 +1800,7 @@ export class SalvageSystem {
             dt,
             burstOffset,
             integrated,
+            this.encounter.radius,
           );
           const centre = Math.hypot(x - head.x, y - head.y);
           let distance: number;
@@ -2204,7 +2008,7 @@ export class SalvageSystem {
         if (hitTarget)
           this.damage(hitTarget, WEAPONS.rail.damage, this.time - dt + first);
         if (first !== Infinity) this.emit("collision", shot.x, shot.y);
-        return first === Infinity && !outside(shot.x, shot.y);
+        return first === Infinity && !outside(shot.x, shot.y, this.encounter);
       });
       for (const weapon of this.weapons) {
         if (!weapon.recoil) continue;
@@ -2244,34 +2048,15 @@ export class SalvageSystem {
     }
     const hazards = [star, ...planets];
     const existingBodies = new Set(this.bodies);
-    // A body already touching a world hazard is gone before an instantaneous pulse.
-    for (const body of existingBodies) {
-      if (body.hull <= 0) continue;
-      if (body.life !== undefined && body.life <= 0) {
-        this.destroy(body, "expiry");
-        continue;
-      }
-      if (body.kind !== "fragment" && outside(body.x, body.y)) {
-        this.destroy(body, "exit");
-        continue;
-      }
-      if (
-        body.hull > 0 &&
-        hazards.some(
-          (hazard) =>
-            this.cast(
-              body,
-              hazard.pos.x,
-              hazard.pos.y,
-              0,
-              0,
-              hazard.radius,
-              0,
-            ) !== Infinity,
-        )
-      )
-        this.destroy(body, "environment", endTime);
-    }
+    prepareDerelicts(
+      this.physical,
+      existingBodies,
+      hazards,
+      endTime,
+      this.encounter.centerX,
+      this.encounter.centerY,
+      this.encounter.radius,
+    );
     return existingBodies;
   }
 
@@ -2344,113 +2129,26 @@ export class SalvageSystem {
     }
     const startX = wrapped ? ship.pos.x : previousX,
       startY = wrapped ? ship.pos.y : previousY;
-    for (const body of existingBodies) {
-      if (body.hull <= 0) continue;
-      body.previousRotation = body.rotation;
-      body.previousX = body.x;
-      body.previousY = body.y;
-      // The ship's gravity field, evaluated the same way: the sun's pull, then
-      // each planet's, as an acceleration that ignores the body's mass.
-      // Velocity first, then position, as the ship integrates. The sweep below
-      // is linear along the new velocity within the sub-step.
-      const pull = starPull(body, star, "inverse-square");
-      for (const planet of planets) {
-        const planetAcc = planetPull(body, 0, planet);
-        pull.x += planetAcc.x;
-        pull.y += planetAcc.y;
-      }
-      body.vx += pull.x * dt;
-      body.vy += pull.y * dt;
-      body.x += body.vx * dt;
-      body.y += body.vy * dt;
-      if (body.life !== undefined) body.life -= dt;
-      if (body.kind !== "cell") body.rotation += dt * spinOf(body);
-      if (body.kind === "fragment") {
-        // A shard stays in the system: it reappears opposite, velocity and
-        // heading kept, as the ship does. The previous pose continues the
-        // motion so no sweep crosses the system.
-        const wrap = antipodalWrap(
-          body.x,
-          body.y,
-          ENCOUNTER.centerX,
-          ENCOUNTER.centerY,
-        );
-        if (wrap) {
-          body.x = wrap.x;
-          body.y = wrap.y;
-          body.previousX = wrap.x - body.vx * dt;
-          body.previousY = wrap.y - body.vy * dt;
-        }
-      }
-    }
-    type Terminal = { time: number; cause: "environment" | "expiry" | "exit" };
-    const terminalTimes = new Map<
-      SalvageBody,
-      { mask: number; terminal: Terminal }
-    >();
-    const shipTimes = new Map<SalvageBody, { mask: number; time: number }>();
-    const terminal = (body: SalvageBody): Terminal => {
-      const mask = body.releasedMask ?? 0;
-      const cached = terminalTimes.get(body);
-      if (cached?.mask === mask) return cached.terminal;
-      let result: Terminal = { time: Infinity, cause: "environment" };
-      for (const hazard of hazards) {
-        const time = this.cast(
-          body,
-          hazard.pos.x,
-          hazard.pos.y,
-          -body.vx,
-          -body.vy,
-          hazard.radius,
-          dt,
-          true,
-        );
-        if (time < result.time) result = { time, cause: "environment" };
-      }
-      const expiry =
-        body.life !== undefined && body.life <= 0
-          ? Math.max(0, dt + body.life)
-          : Infinity;
-      if (expiry < result.time) result = { time: expiry, cause: "expiry" };
-      if (body.kind !== "fragment" && outside(body.x, body.y)) {
-        const x = body.previousX - ENCOUNTER.centerX,
-          y = body.previousY - ENCOUNTER.centerY;
-        const a = body.vx ** 2 + body.vy ** 2;
-        const b = 2 * (x * body.vx + y * body.vy);
-        const c = x * x + y * y - ENCOUNTER.radius ** 2;
-        const time =
-          a > 0
-            ? Math.max(
-                0,
-                (-b + Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a),
-              )
-            : Infinity;
-        if (time < result.time) result = { time, cause: "exit" };
-      }
-      terminalTimes.set(body, { mask, terminal: result });
-      return result;
-    };
-    const shipTime = (body: SalvageBody) => {
-      const mask = body.releasedMask ?? 0;
-      const cached = shipTimes.get(body);
-      if (cached?.mask === mask) return cached.time;
-      const time = body.suppressShipContact
-        ? Infinity
-        : dt *
-          this.cast(
-            body,
-            startX,
-            startY,
-            ship.pos.x - startX - (body.x - body.previousX),
-            ship.pos.y - startY - (body.y - body.previousY),
-            ship.radius,
-            1,
-            true,
-            dt,
-          );
-      shipTimes.set(body, { mask, time });
-      return time;
-    };
+    advanceDerelicts(
+      existingBodies,
+      dt,
+      star,
+      planets,
+      this.encounter.centerX,
+      this.encounter.centerY,
+      this.encounter.radius,
+    );
+    const { terminal, shipTime } = derelictTimes(
+      this.physical,
+      dt,
+      hazards,
+      ship,
+      startX,
+      startY,
+      this.encounter.centerX,
+      this.encounter.centerY,
+      this.encounter.radius,
+    );
 
     const births = new Map<SalvageBody, number>();
     const bodyEnd = (body: SalvageBody) =>
@@ -2548,116 +2246,29 @@ export class SalvageSystem {
         if (hit.hull > 0) Object.assign(hit, end);
       }
       if (first !== Infinity) this.emit("collision", shot.x, shot.y);
-      return first === Infinity && !outside(shot.x, shot.y);
+      return first === Infinity && !outside(shot.x, shot.y, this.encounter);
     });
-    // Keep every newborn from one ram suppressed until the ship has left all of them.
-    const suppressedBodies = new Set(
-      this.bodies.filter((b) => b.suppressShipContact),
+    resolveDerelictContacts(
+      this.physical,
+      this.bodies,
+      existingBodies,
+      ship,
+      resources,
+      capacity,
+      startX,
+      startY,
+      dt,
+      this.time,
+      terminal,
+      {
+        collect: (time, amount) => {
+          this.energyCollected += amount;
+          this.cellsCollected++;
+          this.lastCollection = { time, amount };
+        },
+        emit: (kind, x, y) => this.emit(kind, x, y),
+      },
     );
-    const suppressedGroups = new Set([...suppressedBodies].map((b) => b.group));
-    for (const group of suppressedGroups) {
-      const pieces = this.bodies.filter(
-        (b) => b.group === group && b.suppressShipContact,
-      );
-      if (
-        pieces.every(
-          (b) =>
-            this.cast(b, ship.pos.x, ship.pos.y, 0, 0, ship.radius, 0) ===
-            Infinity,
-        )
-      )
-        for (const piece of pieces) piece.suppressShipContact = false;
-    }
-    for (const body of [...this.bodies]) {
-      if (body.hull <= 0) continue;
-      const born = !existingBodies.has(body);
-      const contact = born
-        ? this.cast(body, ship.pos.x, ship.pos.y, 0, 0, ship.radius, 0)
-        : this.cast(
-            body,
-            startX,
-            startY,
-            ship.pos.x - startX - (body.x - body.previousX),
-            ship.pos.y - startY - (body.y - body.previousY),
-            ship.radius,
-            1,
-            true,
-            dt,
-          );
-      if (suppressedBodies.has(body)) continue;
-      if (
-        contact === Infinity ||
-        (!born && terminal(body).time <= contact * dt)
-      )
-        continue;
-      if (body.kind === "cell") {
-        const amount = Math.max(
-          0,
-          Math.min(SALVAGE.cell.energy, capacity - resources.power),
-        );
-        resources.power += amount;
-        this.energyCollected += amount;
-        this.cellsCollected++;
-        this.lastCollection = { time: this.time, amount };
-        body.hull = 0;
-        this.emit("collect", body.x, body.y);
-      } else {
-        resources.hull = Math.max(
-          0,
-          resources.hull -
-            (body.kind === "wreck"
-              ? SALVAGE.wreck.contact
-              : SALVAGE.fragment.contact),
-        );
-        if (body.kind === "wreck") {
-          const hit = castDerelict(
-            {
-              kind: "wreck",
-              x: body.previousX,
-              y: body.previousY,
-              rotation: body.previousRotation ?? body.rotation,
-              releasedMask: body.releasedMask ?? 0,
-            },
-            { x: startX, y: startY },
-            {
-              x: ship.pos.x - startX - (body.x - body.previousX),
-              y: ship.pos.y - startY - (body.y - body.previousY),
-            },
-            ship.radius,
-            1,
-            spinOf(body) * dt,
-          );
-          if (hit)
-            this.emit(
-              "collision",
-              hit.surfaceX + (body.x - body.previousX) * hit.time,
-              hit.surfaceY + (body.y - body.previousY) * hit.time,
-            );
-        }
-        if (!born) {
-          body.x = body.previousX + (body.x - body.previousX) * contact;
-          body.y = body.previousY + (body.y - body.previousY) * contact;
-          body.rotation =
-            (body.previousRotation ?? body.rotation) +
-            dt * contact * spinOf(body);
-        }
-        this.destroy(
-          body,
-          "player-ram",
-          born ? this.time : this.time - dt + contact * dt,
-        );
-      }
-    }
-    for (const body of existingBodies) {
-      if (body.hull <= 0) continue;
-      const { time, cause } = terminal(body);
-      if (time === Infinity) continue;
-      body.x = body.previousX + body.vx * time;
-      body.y = body.previousY + body.vy * time;
-      body.rotation =
-        (body.previousRotation ?? body.rotation) + time * spinOf(body);
-      this.destroy(body, cause);
-    }
     this.bodies = this.bodies.filter((body) => body.hull > 0);
   }
 }

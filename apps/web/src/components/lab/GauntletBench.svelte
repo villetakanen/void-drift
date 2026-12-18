@@ -77,6 +77,7 @@ onMount(() => {
       seed: 248901,
       loadout: defaultLoadout("scout"),
     });
+    renderer.prepareStar(sim.star);
     background = systemBackground(sim.settings.seed);
     sim.start();
     simStatus = sim.state.status;

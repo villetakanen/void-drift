@@ -22,6 +22,11 @@ export {
   worldHudUserUnitsPerCssPixel,
 } from "./lib/assets/world-hud";
 export * from "./lib/config";
+export * from "./lib/derelict/derelict-collision";
+export * from "./lib/derelict/derelict-geometry";
+export * from "./lib/derelict/derelict-renderer";
+export * from "./lib/derelict/runtime";
+export * from "./lib/derelict/salvage-schema";
 export * from "./lib/effects/arcade-fx";
 export * from "./lib/effects/atmospheric-heat";
 // Svelte Components
@@ -49,3 +54,10 @@ export * from "./lib/solar";
 export { createHullVoice } from "./lib/sound/hull";
 export { createIonVoices } from "./lib/sound/ion";
 export * from "./ships";
+export * from "./world/gravity";
+export * from "./world/habitable-world";
+export * from "./world/mercurial-rock";
+export * from "./world/solar-system";
+export * from "./world/solar-system-schema";
+export * from "./world/white-dwarf-family";
+export * from "./world/yellow-star-family";

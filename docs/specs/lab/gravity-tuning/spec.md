@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-15T11:59:17Z"
+  at: "2026-12-17T12:06:57Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-15T11:48:58Z"
+    at: "2026-12-17T12:24:54Z"
 ---
 
 # Gravity tuning
@@ -13,9 +13,8 @@ verified:
 
 Gravity tuning is the [Lab](../spec.md) bench for deciding how a gravity well
 works, metrics first: one well with given values, flown by real ships, read
-against each ship's thrust. The game's sun and planets use the same mass law
-([gravity-field.md](../../game/world/gravity-field/spec.md)); the reasoning behind it is in
-[gravity-model.md](../../../gravity-model.md).
+against each ship's thrust. The bench uses Core's [gravity model](../../core/world/gravity-field/spec.md);
+the reasoning behind it is in [Gravity model](../../../gravity-model.md).
 
 It is one of two benches with one subject each. Ship tuning (the Motion instrument’s no-gravity screen,
 [motion-instrument.md](../motion-instrument/spec.md)) compares ships with no gravity; Gravity
@@ -44,12 +43,14 @@ The configured inputs are the well's mass (`strength`), production falloff
 selection (`falloff`), cut-off pull (`cutoff`), body radius (`radius`) and centre
 (`x`, `y`). Their units, accepted ranges and defaults are listed under Settings.
 
-[Gravity field](../../game/world/gravity-field/spec.md) owns the gravity equations, reach and cut-off
-behavior, integration rules and planet contact response. The bench uses the
+[Core gravity](../../core/world/gravity-field/spec.md) defines the force law,
+reach and cut-off, integration rules and planet contact response. The bench uses the
 production functions `massWellAcceleration`, `massWellPull`, `massWellReach` and
 `bounceOffSurface` from `packages/core/src/lib/physics/Physics.ts`. It supplies
 configured values to those functions and displays their results; it defines no
-separate gravity or collision law.
+separate gravity or collision law. The well uses the bench document's mass,
+cut-off and falloff to calculate reach. Changing its body radius does not
+select or apply a game's world-profile edge offset.
 
 #### The ships
 
@@ -163,7 +164,7 @@ document.
 The copied document records the experiment settings, not their acceptance.
 Acceptance is recorded separately in the study or an explicit designer decision;
 the bench changes no game value. An accepted falloff, cut-off or mass reaches the
-game through the tuning workflow owned by [Gravity field](../../game/world/gravity-field/spec.md).
+game through the tuning workflow owned by [Gravity field](../../core/world/gravity-field/spec.md).
 
 ## Scenarios
 

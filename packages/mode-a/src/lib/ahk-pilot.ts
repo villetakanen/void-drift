@@ -1,5 +1,6 @@
 import {
   antipodalWrap,
+  CURRENT_ARENA_RADIUS,
   type GameObject,
   getPlanetInfluenceRadius,
   type Planet,
@@ -71,6 +72,7 @@ export function planAhk(
   star: Star,
   planets: Planet[],
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
+  arenaRadius = CURRENT_ARENA_RADIUS,
 ) {
   const dt = SCOUT_PREDICTOR_STEP;
   const horizonSeconds = STEPS * dt;
@@ -179,7 +181,9 @@ export function planAhk(
           ),
         );
       }
-      const wrapped = departed ? null : antipodalWrap(endX, endY, 960, 540);
+      const wrapped = departed
+        ? null
+        : antipodalWrap(endX, endY, 960, 540, arenaRadius);
       ship.pos.set(wrapped?.x ?? endX, wrapped?.y ?? endY);
       if (!retreat) {
         const elapsed = (step + 1) * dt;

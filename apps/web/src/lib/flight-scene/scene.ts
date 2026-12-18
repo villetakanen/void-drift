@@ -262,6 +262,7 @@ export class FlightScene {
   restart(burn: BurnId, view: FlightView = this.view) {
     this.view = view;
     this.run = this.fly(burn);
+    this.renderer.prepareStar(this.run.sim.star);
     this.fx.clear();
     // Replay starts with fresh pan, containment and speed-zoom eligibility state.
     this.camera = new Camera({ viewportWidth: this.camera.viewportWidth });

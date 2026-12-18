@@ -28,6 +28,8 @@ function flight(
     experimental: "On",
   });
   sim.planets.length = 0;
+  // Current stars use massWell reach rather than influenceRadius for gravity.
+  delete sim.star.massWell;
   sim.star.influenceRadius = 0;
   // Supply exactly life support, so battery readings isolate continuous drive and ignition.
   sim.star.collectionField = {
