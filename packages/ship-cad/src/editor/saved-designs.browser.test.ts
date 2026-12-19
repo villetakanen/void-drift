@@ -353,3 +353,117 @@ test("Keep edits and design switching in memory after a required library read fa
   expect(readLibrary()).toEqual(original);
   expect(localStorage.getItem(SEMVER_LIBRARY_KEY)).toBe(workbench.raw);
 });
+
+test("Restore deleted artwork across design switches and persist redo without history", async (context) => {
+  const seed = seedModel();
+  const fin = seedModel(undefined, "fin");
+  const original = {
+    ...seed,
+    parts: [...seed.parts, { ...fin.parts[0], name: "Fin" }],
+    nodes: [...seed.nodes, ...fin.nodes],
+    faces: [...seed.faces, ...fin.faces],
+  };
+  const workbench = openWorkbench(context, {
+    version: 1,
+    active: 1,
+    designs: [
+      { id: 1, model: JSON.stringify(original) },
+      { id: 2, model: JSON.stringify(seed) },
+    ],
+  });
+  const savedModel = (id: number) => {
+    const entry = readLibrary().designs.find((item) => item.id === id);
+    assert(entry);
+    return JSON.parse(entry.model);
+  };
+  await workbench.reopen();
+  await selectLayer.click();
+  await layer("Fin").click();
+  await button("Delete layer").click();
+  const deleted = savedModel(1);
+  expect(deleted.parts).toEqual(seed.parts);
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await expect.poll(() => savedModel(1)).toEqual(original);
+  await design(2).click();
+  await selectLayer.click();
+  await renameLayer("Hull", "Armour");
+  await design(1).click();
+  await page.getByRole("button", { name: /^Redo/ }).click();
+  await expect.poll(() => savedModel(1)).toEqual(deleted);
+  await workbench.reopen();
+  expect(savedModel(1)).toEqual(deleted);
+  expect(savedModel(2).parts[0].name).toBe("Armour");
+  await expect.element(button("Undo")).toBeDisabled();
+  await expect.element(button("Redo")).toBeDisabled();
+});
+
+test("Undo and redo keyboard edits without losing saved lighting", async (context) => {
+  const seed = seedModel();
+  const workbench = openWorkbench(context, {
+    version: 1,
+    active: 1,
+    designs: [{ id: 1, model: JSON.stringify(seed) }],
+  });
+  await workbench.reopen();
+  await lightTool.click();
+  const field = direction.element();
+  assert(field instanceof HTMLInputElement);
+  field.focus();
+  const initial = Number(field.value);
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+  const changed = Number(field.value);
+  expect(changed).not.toBe(initial);
+  await userEvent.keyboard("{Control>}z{/Control}");
+  expect(Number(field.value)).not.toBe(changed);
+  await userEvent.keyboard("{Control>}z{/Control}");
+  expect(Number(field.value)).toBe(initial);
+  await userEvent.keyboard("{Control>}y{/Control}");
+  await userEvent.keyboard("{Control>}y{/Control}");
+  expect(Number(field.value)).toBe(changed);
+  await workbench.reopen();
+  await lightTool.click();
+  await expect.element(direction).toHaveValue(String(changed));
+});
+
+test("Cancel a live slider gesture without saving, then save one completed gesture", async (context) => {
+  const seed = seedModel();
+  const workbench = openWorkbench(context, {
+    version: 1,
+    active: 1,
+    designs: [{ id: 1, model: JSON.stringify(seed) }],
+  });
+  await workbench.reopen();
+  await lightTool.click();
+  const field = direction.element();
+  assert(field instanceof HTMLInputElement);
+  const initial = field.value;
+  const saved = () =>
+    JSON.parse(readLibrary().designs[0].model).light.direction;
+  const initialSaved = saved();
+  const input = (value: string) => {
+    field.value = value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  field.focus();
+  field.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  input("90");
+  await expect.element(direction).toHaveValue("90");
+  expect(saved()).toBe(initialSaved);
+  await userEvent.keyboard("{Escape}");
+  await expect.element(direction).toHaveValue(initial);
+  input("120");
+  field.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+  await expect.element(direction).toHaveValue(initial);
+  expect(saved()).toBe(initialSaved);
+  await expect.element(button("Undo")).toBeDisabled();
+
+  field.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  input("90");
+  input("120");
+  expect(saved()).toBe(initialSaved);
+  field.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+  await expect.poll(saved).toBe(120);
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await expect.poll(saved).toBe(initialSaved);
+  await expect.element(button("Undo")).toBeDisabled();
+});

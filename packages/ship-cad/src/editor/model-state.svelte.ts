@@ -50,9 +50,24 @@ export const SHOULDER_HANDLE_NODE = `${PRIMARY_BODY_ID}/starboard-shoulder`;
 // or mode change; keyboard steps and single changes pass none.
 export type NodeDrag = { choice?: FlatnessChoice };
 
+// Models contain JSON-shaped data; compare keys without relying on their order.
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = Object.keys(a);
+  const right = Object.keys(b);
+  if (left.length !== right.length) return false;
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  return left.every(
+    (key) => Object.hasOwn(y, key) && sameValue(x[key], y[key]),
+  );
+}
+
 // Owns the model, the one source of every node's position, so a model change
 // has one place where it is committed. Each setter applies the closest valid
-// value, commits and then calls `onChange` in the same mutation; the editor
+// value and calls `onChange`; completed edits also call `onCommit`. The editor
 // passes the selection's `revalidate`.
 export class ShipCadModelState {
   // Replaced whole on every change, so no deep proxy.
@@ -78,9 +93,82 @@ export class ShipCadModelState {
     this.#onCommit = onCommit;
   }
 
-  #commit(model: Model) {
-    if (model === this.#model) return;
+  #undo = $state.raw<{ before: Model; after: Model; label: string }[]>([]);
+  #redo = $state.raw<{ before: Model; after: Model; label: string }[]>([]);
+  #gesture = $state.raw<{ before: Model; label: string | null } | null>(null);
+
+  get undoLabel(): string | null {
+    return this.#undo.at(-1)?.label ?? null;
+  }
+  get redoLabel(): string | null {
+    return this.#redo.at(-1)?.label ?? null;
+  }
+  get inGesture(): boolean {
+    return this.#gesture !== null;
+  }
+
+  beginGesture() {
+    if (!this.#gesture) this.#gesture = { before: this.#model, label: null };
+  }
+  finishGesture() {
+    const gesture = this.#gesture;
+    if (!gesture) return;
+    this.#gesture = null;
+    if (sameValue(gesture.before, this.#model)) return;
+    this.#record(gesture.before, this.#model, gesture.label ?? "edit model");
+    this.#onCommit(this.#model);
+  }
+  cancelGesture() {
+    const gesture = this.#gesture;
+    if (!gesture) return;
+    this.#gesture = null;
+    if (this.#model !== gesture.before) {
+      this.#model = gesture.before;
+      this.#onChange();
+    }
+  }
+  undo() {
+    if (this.#gesture) {
+      this.cancelGesture();
+      return;
+    }
+    const entry = this.#undo.at(-1);
+    if (!entry) return;
+    this.#undo = this.#undo.slice(0, -1);
+    this.#redo = [...this.#redo, entry];
+    this.#restore(entry.before);
+  }
+  redo() {
+    if (this.#gesture) {
+      this.cancelGesture();
+      return;
+    }
+    const entry = this.#redo.at(-1);
+    if (!entry) return;
+    this.#redo = this.#redo.slice(0, -1);
+    this.#undo = [...this.#undo, entry];
+    this.#restore(entry.after);
+  }
+  #restore(model: Model) {
     this.#model = model;
+    this.#onChange();
+    this.#onCommit(model);
+  }
+  #record(before: Model, after: Model, label: string) {
+    this.#undo = [...this.#undo, { before, after, label }].slice(-100);
+    this.#redo = [];
+  }
+  #commit(label: string, model: Model) {
+    if (model === this.#model) return;
+    if (!this.#gesture && sameValue(model, this.#model)) return;
+    const before = this.#model;
+    this.#model = model;
+    if (this.#gesture) {
+      this.#gesture = { ...this.#gesture, label: this.#gesture.label ?? label };
+      this.#onChange();
+      return;
+    }
+    this.#record(before, model, label);
     this.#onChange();
     this.#onCommit(model);
   }
@@ -111,14 +199,14 @@ export class ShipCadModelState {
       drag?.choice,
     );
     if (drag && !drag.choice && choice) drag.choice = choice;
-    this.#commit(model);
+    this.#commit("move node", model);
   }
   setNodeSlide(ids: readonly string[], ratio: number) {
-    this.#commit(setNodeSlide(this.#model, ids, ratio));
+    this.#commit("move node", setNodeSlide(this.#model, ids, ratio));
   }
 
   unlockNodes(ids: readonly string[]) {
-    this.#commit(unlockNodes(this.#model, ids));
+    this.#commit("unlock nodes", unlockNodes(this.#model, ids));
   }
 
   splitEdge(edge: SplitEdge, aimedRatio: number) {
@@ -128,7 +216,7 @@ export class ShipCadModelState {
       aimedRatio,
       `split-edge-${crypto.randomUUID()}`,
     );
-    if (result.ok) this.#commit(result.model);
+    if (result.ok) this.#commit("split edge", result.model);
     return result;
   }
 
@@ -142,7 +230,7 @@ export class ShipCadModelState {
     token: string,
   ) {
     const result = assessAddFace(this.#model, mesh, points, token);
-    if (result.ok) this.#commit(result.model);
+    if (result.ok) this.#commit("add face", result.model);
     return result;
   }
 
@@ -150,13 +238,13 @@ export class ShipCadModelState {
   // returns its fresh identity.
   addMesh(selected: readonly string[]): string {
     const id = `mesh-${crypto.randomUUID()}`;
-    this.#commit(addMesh(this.#model, selected, id));
+    this.#commit("add layer", addMesh(this.#model, selected, id));
     return id;
   }
 
   addStabilizer(x: number, y: number): number {
     const pairs = this.#model.stabilizers ?? [];
-    this.#commit({
+    this.#commit("add stabilizer", {
       ...this.#model,
       stabilizers: [...pairs, { x: Math.abs(x), y, aim: 90, side: 1 }],
     });
@@ -173,7 +261,7 @@ export class ShipCadModelState {
     const next = pairs.map((pair, i) =>
       i === index ? { ...pair, ...patch } : pair,
     );
-    this.#commit({ ...this.#model, stabilizers: next });
+    this.#commit("edit stabilizer", { ...this.#model, stabilizers: next });
   }
 
   deleteStabilizer(index: number) {
@@ -185,7 +273,7 @@ export class ShipCadModelState {
         ...pair,
         side: (pair.side * -1) as 1 | -1,
       }));
-    this.#commit({ ...this.#model, stabilizers: next });
+    this.#commit("delete stabilizer", { ...this.#model, stabilizers: next });
   }
 
   setLight(patch: Partial<Light>) {
@@ -196,7 +284,7 @@ export class ShipCadModelState {
       light.elevation === current.elevation
     )
       return;
-    this.#commit({ ...this.#model, light });
+    this.#commit("adjust lighting", { ...this.#model, light });
   }
 
   setColormap(ids: readonly string[], colormap: ColormapId) {
@@ -210,7 +298,7 @@ export class ShipCadModelState {
       )
     )
       return;
-    this.#commit({
+    this.#commit("recolour layer", {
       ...this.#model,
       parts: this.#model.parts.map((part) =>
         part.kind !== "cockpit" &&
@@ -226,83 +314,86 @@ export class ShipCadModelState {
     const id = `stamp-${crypto.randomUUID()}`;
     const next = addMeshStamp(this.#model, meshId, { ...input, id });
     if (next === this.#model) return null;
-    this.#commit(next);
+    this.#commit("add stamp", next);
     return id;
   }
 
   updateMeshStamp(meshId: string, id: string, patch: MeshStampPatch): void {
-    this.#commit(updateMeshStamp(this.#model, meshId, id, patch));
+    this.#commit("edit stamp", updateMeshStamp(this.#model, meshId, id, patch));
   }
 
   removeMeshStamp(meshId: string, id: string): void {
-    this.#commit(removeMeshStamp(this.#model, meshId, id));
+    this.#commit("remove stamp", removeMeshStamp(this.#model, meshId, id));
   }
 
   addCircle(selected: readonly string[]): string {
     const id = `circle-${crypto.randomUUID()}`;
-    this.#commit(addCircle(this.#model, selected, id));
+    this.#commit("add layer", addCircle(this.#model, selected, id));
     return id;
   }
 
   setCircleAxis(ids: readonly string[], axis: CircleAxis, value: number) {
-    this.#commit(setCircleAxis(this.#model, ids, axis, value));
+    this.#commit("move layer", setCircleAxis(this.#model, ids, axis, value));
   }
 
   setCircleAppearance(ids: readonly string[], appearance: CircleAppearance) {
-    this.#commit(setCircleAppearance(this.#model, ids, appearance));
+    this.#commit(
+      "edit layer",
+      setCircleAppearance(this.#model, ids, appearance),
+    );
   }
 
   addCockpit(selected: readonly string[], cockpit?: CockpitId): string {
     const id = `cockpit-${crypto.randomUUID()}`;
-    this.#commit(addCockpit(this.#model, selected, id, cockpit));
+    this.#commit("add layer", addCockpit(this.#model, selected, id, cockpit));
     return id;
   }
 
   setCockpitType(ids: readonly string[], cockpit: CockpitId) {
-    this.#commit(setCockpitType(this.#model, ids, cockpit));
+    this.#commit("edit cockpit", setCockpitType(this.#model, ids, cockpit));
   }
 
   setCockpitAxis(ids: readonly string[], axis: "x" | "y", value: number) {
-    this.#commit(setCockpitAxis(this.#model, ids, axis, value));
+    this.#commit("move layer", setCockpitAxis(this.#model, ids, axis, value));
   }
 
   movePlacedLayer(id: string, x: number, y: number) {
-    this.#commit(movePlacedLayer(this.#model, id, x, y));
+    this.#commit("move layer", movePlacedLayer(this.#model, id, x, y));
   }
 
   deleteLayer(id: string) {
-    this.#commit(deleteLayer(this.#model, id));
+    this.#commit("delete layer", deleteLayer(this.#model, id));
   }
 
   scaleMeshesXY(ids: readonly string[], factor: number) {
-    this.#commit(scaleMeshesXY(this.#model, ids, factor));
+    this.#commit("scale meshes", scaleMeshesXY(this.#model, ids, factor));
   }
 
   scaleMeshesFrom(base: MeshBaseline, ids: readonly string[], factor: number) {
-    this.#commit(scaleMeshesXY(this.#model, ids, factor, base));
+    this.#commit("scale meshes", scaleMeshesXY(this.#model, ids, factor, base));
   }
 
   moveMeshesY(ids: readonly string[], delta: number) {
-    this.#commit(moveMeshesY(this.#model, ids, delta));
+    this.#commit("move meshes", moveMeshesY(this.#model, ids, delta));
   }
 
   moveMeshesYFrom(base: MeshBaseline, ids: readonly string[], delta: number) {
-    this.#commit(moveMeshesY(this.#model, ids, delta, base));
+    this.#commit("move meshes", moveMeshesY(this.#model, ids, delta, base));
   }
 
   // Raise or Lower: moves the selected layers one step.
   moveMeshes(selected: readonly string[], move: MeshMove) {
-    this.#commit(moveMeshes(this.#model, selected, move));
+    this.#commit("move layers", moveMeshes(this.#model, selected, move));
   }
 
   // Renames a layer; blank text keeps the old name.
   renamePart(id: string, text: string) {
-    this.#commit(renamePart(this.#model, id, text));
+    this.#commit("rename layer", renamePart(this.#model, id, text));
   }
 
   removeFace(id: string) {
     const next = removeFace(this.#model, id);
-    this.#commit(next);
+    this.#commit("remove face", next);
   }
 
   // Links the selected faces, given in selection order, into one panel and
@@ -311,12 +402,12 @@ export class ShipCadModelState {
   // refused and the model is unchanged.
   link(faces: readonly string[]): string[] {
     const result = link(this.#model, faces);
-    this.#commit(result.model);
+    this.#commit("link faces", result.model);
     return result.selection;
   }
   // Removes every panel holding a selected face, with its twin panel.
   unlink(faces: readonly string[]) {
     const next = unlink(this.#model, faces);
-    this.#commit(next);
+    this.#commit("unlink faces", next);
   }
 }

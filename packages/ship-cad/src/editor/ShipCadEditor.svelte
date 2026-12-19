@@ -161,6 +161,11 @@ let stabilizerDrag: {
 
 let lightPointer = $state<number | null>(null);
 let lightHandle = $state<HTMLDivElement>();
+let rangePointer: number | null = null;
+let gesturePointer: number | null = null;
+let cancelledRange: HTMLInputElement | null = null;
+let rangeInput: HTMLInputElement | null = null;
+let rangeStart = "";
 function leaveLight() {
   if (lightPointer !== null) {
     cancelledStagePointer = lightPointer;
@@ -259,6 +264,9 @@ function startPlacedLayerDrag(event: PointerEvent) {
   if (!point || !part || part.kind === "mesh") return;
   selectMesh(part.id);
   selector?.focus();
+  if (gesturePointer !== null) return;
+  gesturePointer = event.pointerId;
+  modelState.beginGesture();
   placedLayerDrag = {
     id: part.id,
     pointer: event.pointerId,
@@ -308,7 +316,8 @@ let shoulderDrag = $state<NodeDrag | undefined>();
 // mutation that commits a change. The closure runs only after both exist.
 const storage = () => window.localStorage;
 const library = draftEnabled ? DesignStorage.open(storage) : null;
-let activeDesign = $state(library?.active ?? 1);
+const initialDesign = library?.active ?? 1;
+let activeDesign = $state(initialDesign);
 let designGeneration = 0;
 let designEntries = $state.raw(
   library?.entries.map(({ id, status }) => ({ id, status })) ?? [],
@@ -331,12 +340,17 @@ function createModelState(designId: number, restored: Model | null) {
     },
   );
 }
-let modelState = $state.raw(
-  createModelState(activeDesign, sessionModels.get(activeDesign) ?? null),
+const initialModelState = createModelState(
+  initialDesign,
+  sessionModels.get(initialDesign) ?? null,
 );
-sessionModels.set(activeDesign, modelState.model);
-if (!designEntries.some((entry) => entry.id === activeDesign))
-  designEntries = [...designEntries, { id: activeDesign, status: "valid" }];
+let modelState = $state.raw(initialModelState);
+const modelStates = new Map<number, ShipCadModelState>([
+  [initialDesign, initialModelState],
+]);
+sessionModels.set(initialDesign, initialModelState.model);
+if (!designEntries.some((entry) => entry.id === initialDesign))
+  designEntries = [...designEntries, { id: initialDesign, status: "valid" }];
 const model = $derived(modelState.model);
 const stabilizerResult = $derived(
   calculateStabilizerPreview(model.stabilizers ?? [], stabilizerPreview),
@@ -448,6 +462,12 @@ let stampVersion = $state(0);
 let selectedStampId = $state<string | null>(null);
 let stampError = $state("");
 let importGeneration = 0;
+let gestureWaiters: Array<() => void> = [];
+function releaseGestureWaiters() {
+  const waiters = gestureWaiters;
+  gestureWaiters = [];
+  for (const resolve of waiters) resolve();
+}
 let editorMounted = true;
 const selectedStamp = $derived(
   activeLayer?.kind === "mesh"
@@ -468,6 +488,7 @@ $effect(() => {
   return () => {
     editorMounted = false;
     importGeneration++;
+    releaseGestureWaiters();
     unsubscribe();
     stampImages.clear();
   };
@@ -482,6 +503,8 @@ async function chooseStamp(event: Event) {
   stampError = "";
   try {
     const image = await importStamp(file);
+    if (modelState.inGesture)
+      await new Promise<void>((resolve) => gestureWaiters.push(resolve));
     if (!editorMounted || generation !== importGeneration) return;
     const relevant = () =>
       generation === importGeneration &&
@@ -776,7 +799,9 @@ function startOptionDrag(
   option: (typeof nodeOptions)[number],
 ) {
   const onSlider =
-    event.target instanceof HTMLInputElement && event.target.type === "range";
+    gesturePointer === event.pointerId &&
+    event.target instanceof HTMLInputElement &&
+    event.target.type === "range";
   optionDrag =
     onSlider && option.shown.kind !== "none" && !option.locked
       ? {
@@ -939,6 +964,7 @@ function cancelMeshDrag() {
 function startMeshDrag(event: PointerEvent, kind: "scale" | "move") {
   if (!canTransformMeshes || !(event.target instanceof HTMLInputElement))
     return;
+  if (gesturePointer !== event.pointerId) return;
   meshDrag = {
     kind,
     base: captureMeshBaseline(model, selectedLayerIds),
@@ -953,6 +979,13 @@ function updateMeshTransform(kind: "scale" | "move", value: number) {
   const drag = meshDrag?.kind === kind ? meshDrag : null;
   if (meshDrag && !drag) return;
   const ids = drag?.ids ?? selectedLayerIds;
+  if (drag && value === (kind === "scale" ? MESH_SCALE_REST : 0)) {
+    modelState.cancelGesture();
+    modelState.beginGesture();
+    if (kind === "scale") meshScale = MESH_SCALE_REST;
+    else meshMove = 0;
+    return;
+  }
   if (kind === "scale") {
     if (drag) modelState.scaleMeshesFrom(drag.base, ids, value / 100);
     else modelState.scaleMeshesXY(ids, value / 100);
@@ -1212,12 +1245,15 @@ $effect(() => {
 });
 function openDesign(id: number, incoming: Model) {
   if (id === activeDesign) return;
+  modelState.cancelGesture();
   designGeneration++;
+  gesturePointer = null;
   stabilizing = false;
   selectedStabilizer = null;
   stabilizerPreview = "idle";
   stabilizerDrag = null;
   importGeneration++;
+  releaseGestureWaiters();
   cancelledStagePointer = stagePointer;
   cancelPlacedLayerDrag();
   cancelShoulderDrag();
@@ -1255,7 +1291,8 @@ function openDesign(id: number, incoming: Model) {
   selection.clearHover();
   activeDesign = id;
   incompleteDownloads = 0;
-  modelState = createModelState(id, incoming);
+  modelState = modelStates.get(id) ?? createModelState(id, incoming);
+  modelStates.set(id, modelState);
   selection.revalidate();
   activeLayerId = openingLayer();
   lastNodeId = "";
@@ -1390,6 +1427,7 @@ async function activateMode(next: Tool) {
   if (next === "add-face" && addingFace) return;
   if (next === "remove-face" && (buildTools[1].disabled || removingFace))
     return;
+  if (modelState.inGesture) cancelActiveGesture();
   if (stabilizerDrag && selector?.hasPointerCapture(stabilizerDrag.pointer))
     selector.releasePointerCapture(stabilizerDrag.pointer);
   stabilizerDrag = null;
@@ -1496,7 +1534,86 @@ $effect(() => {
     optionDrag = null;
   }
 });
+export function historyLabel(action: "undo" | "redo"): string | null {
+  return action === "undo" ? modelState.undoLabel : modelState.redoLabel;
+}
+function cancelActiveGesture() {
+  const stabilizerCount = model.stabilizers?.length ?? 0;
+  modelState.cancelGesture();
+  releaseGestureWaiters();
+  if (
+    (model.stabilizers?.length ?? 0) !== stabilizerCount ||
+    (selectedStabilizer !== null && !model.stabilizers?.[selectedStabilizer])
+  )
+    selectedStabilizer = null;
+  if (
+    activeLayer?.kind !== "mesh" ||
+    !activeLayer.stamps?.some((stamp) => stamp.id === selectedStampId)
+  )
+    selectedStampId = null;
+  if (rangeInput) {
+    cancelledRange = rangeInput;
+    rangeInput.value = rangeStart;
+  }
+  cancelMeshDrag();
+  cancelPlacedLayerDrag();
+  cancelShoulderDrag();
+  if (lightPointer !== null) {
+    const pointer = lightPointer;
+    lightPointer = null;
+    if (lightHandle?.hasPointerCapture(pointer))
+      lightHandle.releasePointerCapture(pointer);
+  }
+  if (stabilizerDrag && selector?.hasPointerCapture(stabilizerDrag.pointer))
+    selector.releasePointerCapture(stabilizerDrag.pointer);
+  stabilizerDrag = null;
+  optionDrag = null;
+  slideDrag = null;
+}
+export function runHistory(action: "undo" | "redo") {
+  if (modelState.inGesture) {
+    cancelActiveGesture();
+    return;
+  }
+  if (!historyLabel(action)) return;
+  pending = [];
+  keyboardPosition = { x: 0, y: 0 };
+  pointerCandidate = false;
+  selection.clearHover();
+  candidate = null;
+  removeSelected = null;
+  removeAim = null;
+  removeAimSource = null;
+  splitAim = null;
+  const stabilizerCount = model.stabilizers?.length ?? 0;
+  modelState[action]();
+  if ((model.stabilizers?.length ?? 0) !== stabilizerCount)
+    selectedStabilizer = null;
+  if (
+    activeLayer?.kind !== "mesh" ||
+    !activeLayer.stamps?.some((stamp) => stamp.id === selectedStampId)
+  )
+    selectedStampId = null;
+}
 function windowKey(event: KeyboardEvent) {
+  if (event.key === "Escape" && modelState.inGesture) {
+    cancelActiveGesture();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
+  if (
+    !isEditableShortcutTarget(event.target) &&
+    (event.metaKey || event.ctrlKey) &&
+    !event.altKey
+  ) {
+    const key = event.key.toLowerCase();
+    if (!event.repeat && (key === "z" || (key === "y" && event.ctrlKey))) {
+      event.preventDefault();
+      runHistory(key === "y" || event.shiftKey ? "redo" : "undo");
+      return;
+    }
+  }
   if (
     event.code === "Space" &&
     !event.repeat &&
@@ -1720,6 +1837,9 @@ function startStabilizer(event: PointerEvent) {
       }
     }
   }
+  if (gesturePointer !== null) return;
+  gesturePointer = event.pointerId;
+  modelState.beginGesture();
   if (!hit)
     hit = {
       index: modelState.addStabilizer(point.x, point.y),
@@ -2134,6 +2254,9 @@ function startDrag(event: PointerEvent & { currentTarget: HTMLDivElement }) {
     { width: stageWidth, height: stageHeight },
     { x: ((event.clientX - bounds.left) * stageWidth) / bounds.width, y: 0 },
   ).x;
+  if (gesturePointer !== null) return;
+  gesturePointer = event.pointerId;
+  modelState.beginGesture();
   pointerId = event.pointerId;
   shoulderDrag = {};
   dragOffsetCad = shoulderWidth - pointerX;
@@ -2193,20 +2316,49 @@ $effect(() => {
 </script>
 
 <svelte:window
+  onkeydowncapture={(event) => {
+    if (event.key === "Escape" && modelState.inGesture) windowKey(event);
+  }}
   onkeydown={windowKey}
   onkeyup={(event) => {
     if (event.code === "Space") panArmed = false;
   }}
   onblur={() => {
+    cancelActiveGesture();
+    gesturePointer = null;
+    rangePointer = null;
+    rangeInput = null;
+    cancelledRange = null;
     panArmed = false;
     buttonsDown = 0;
     stagePointer = null;
     cancelledStagePointer = null;
     cancelMeshDrag();
   }}
-  onpointerdown={(event) => {
+  onpointerdowncapture={(event) => {
+    if (
+      gesturePointer === null &&
+      ((event.target instanceof HTMLInputElement &&
+        event.target.type === "range" &&
+        !event.target.disabled &&
+        toolOptions?.contains(event.target)) ||
+        (event.target instanceof Node && lightHandle?.contains(event.target)))
+    ) {
+      gesturePointer = event.pointerId;
+      rangePointer = event.pointerId;
+      rangeInput =
+        event.target instanceof HTMLInputElement ? event.target : null;
+      rangeStart = rangeInput?.value ?? "";
+      modelState.beginGesture();
+    }
     cancelledStagePointer = null;
     buttonsDown = event.buttons;
+  }}
+  oninputcapture={(event) => {
+    if (event.target === cancelledRange && cancelledRange) {
+      cancelledRange.value = rangeStart;
+      event.stopImmediatePropagation();
+    }
   }}
   onpointermove={(event) => {
     buttonsDown = event.buttons;
@@ -2247,19 +2399,42 @@ $effect(() => {
     }
   }}
   onpointerup={(event) => {
+    if (gesturePointer === event.pointerId) {
+      modelState.finishGesture();
+      releaseGestureWaiters();
+      gesturePointer = null;
+      optionDrag = null;
+      slideDrag = null;
+    }
+    if (rangePointer === event.pointerId) {
+      rangePointer = null;
+      rangeInput = null;
+      cancelledRange = null;
+    }
     if (stagePointer === event.pointerId) stagePointer = null;
     if (meshDrag?.pointer === event.pointerId) endMeshDrag();
     buttonsDown = event.buttons;
-    optionDrag = null;
-    slideDrag = null;
+  }}
+  onlostpointercapture={(event) => {
+    if (gesturePointer === event.pointerId) {
+      cancelActiveGesture();
+      gesturePointer = null;
+    }
   }}
   onpointercancel={(event) => {
+    if (gesturePointer === event.pointerId) {
+      cancelActiveGesture();
+      gesturePointer = null;
+    }
+    if (rangePointer === event.pointerId) {
+      rangePointer = null;
+      rangeInput = null;
+      cancelledRange = null;
+    }
     if (stagePointer === event.pointerId) stagePointer = null;
     if (cancelledStagePointer === event.pointerId) cancelledStagePointer = null;
-    endMeshDrag();
+    if (meshDrag?.pointer === event.pointerId) endMeshDrag();
     buttonsDown = 0;
-    optionDrag = null;
-    slideDrag = null;
   }}
 />
 <WorkbenchShell>
@@ -3099,6 +3274,14 @@ $effect(() => {
                       step="any"
                       min={axis === "x" ? 0 : undefined}
                       value={selectedPair[axis as "x" | "y" | "aim"]}
+                      onkeydown={(event) => {
+                        if (event.key === "Escape") {
+                          event.currentTarget.value = String(
+                            selectedPair[axis as "x" | "y" | "aim"],
+                          );
+                          event.stopPropagation();
+                        }
+                      }}
                       onchange={(event) => {
                         const value = event.currentTarget.valueAsNumber;
                         if (
@@ -3256,16 +3439,18 @@ $effect(() => {
                 class="option"
                 onpointerdowncapture={(event) => {
                   if (
+                    gesturePointer === event.pointerId &&
                     event.target instanceof HTMLInputElement &&
                     event.target.type === "range" &&
                     slideShown.kind !== "none"
-                  )
+                  ) {
                     slideDrag = {
                       start:
                         slideShown.kind === "value" ? slideShown.value : null,
                       x: event.clientX,
                       moved: 0,
                     };
+                  }
                 }}
                 onkeydowncapture={(event) => {
                   if (
@@ -3540,6 +3725,14 @@ $effect(() => {
                           ? 0.01
                           : undefined}
                         value={selectedStamp[key]}
+                        onkeydown={(event) => {
+                          if (event.key === "Escape") {
+                            event.currentTarget.value = String(
+                              selectedStamp[key],
+                            );
+                            event.stopPropagation();
+                          }
+                        }}
                         onchange={(event) => {
                           const value = event.currentTarget.valueAsNumber;
                           if (
