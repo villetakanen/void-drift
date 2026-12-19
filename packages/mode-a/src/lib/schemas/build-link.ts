@@ -8,7 +8,10 @@ import {
 } from "./loadout";
 import { ShipProfileIdSchema } from "./ship-profile";
 
-export const BuildLinkShipSchema = ShipProfileIdSchema.exclude(["fighter-mk2"]);
+export const BuildLinkShipSchema = ShipProfileIdSchema.exclude([
+  "fighter-mk2",
+  "bug",
+]);
 export const BuildLinkPartSchema = z.union([
   PartIdSchema.exclude(["rail"]),
   z.literal("-"),
@@ -41,7 +44,8 @@ export function buildLinkSchema(
       playgroundOn: playgroundOn || link.playground === "on",
     }))
     .superRefine((link, ctx) => {
-      const count = buildMounts(defaultLoadout(link.chassis)).filter(
+      const build = defaultLoadout(link.chassis);
+      const count = buildMounts(build).filter(
         (mount) => !mount.linkedTo,
       ).length;
       if (link.parts.length !== count)

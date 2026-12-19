@@ -1,0 +1,149 @@
+---
+title: "Orbital drone factory"
+question: "The orbital drone factory, as the next step to a world full of dangers"
+phase: "exploration"
+status: "stopped"
+---
+
+<section id="outcome">
+
+## Outcome / Failed in exploration
+
+The study was closed as failed on 16 December 2026, after 02.1. The closing
+assessment: the matter was too hard to isolate. The station’s look, its
+behaviour in a fight and its interaction with the game world did not separate
+into something one step could show and judge.
+
+No concept was selected and nothing was seen in flight. The
+[starting direction](#starting-direction) and the [assumed](#assumed) values
+remain unadopted proposals. Every item under [Unknown](#unknown) is unresolved.
+
+Two observations from the [concept sheet](#021-station-concepts) carry
+forward, neither judged in the study. At 90 to 155 u each station is larger
+than a 30 u planet is wide. A 7 u drone is hard to see on a station of that
+size, so production may not be readable by showing drones in build.
+
+</section>
+
+<section>
+
+## 01 / Develop the problem
+
+The game needs more kinds of danger and risk than AI-controlled enemy ships.
+Today the star, planets and drifting wrecks hurt a ship that gets too close,
+and AI pilots fly enemy ships at the player. The Scout chases, and the
+[Hunter-Killer](/lab/studies/hunter-killer-2026-12-06) holds a standoff range
+and retreats to a planetary well.
+
+The orbital drone factory is the next step towards a world full of dangers. It
+is an enemy station that orbits a planet, builds the existing
+[fission drones](/lab/studies/drone-launcher-2026-11-25) and sends them at the
+player. It has no pilot and cannot leave its orbit, so the player always knows
+where it is in the system.
+
+The study designs the orbital drone factory far enough to adopt it: what it
+looks like, how it behaves in a fight, and how it interacts with the game
+world.
+
+### Starting direction
+
+Starting direction, 16 December 2026. Each row is a proposal to explore, not a
+rule of the game.
+
+| Subject | Direction |
+| --- | --- |
+| Form | An unpiloted station orbiting a planet and travelling with it around the star |
+| Host planet | Habitable or outer Mercurial. The inner Mercurial orbits 1 u outside the Sun’s damage reach, so a station circling it would dip into Sun damage on every orbit. |
+| Product | The existing fission drone, with at most three of its own airborne, as for a carrier |
+| Defence | A large hull guarded by [Ion Point Defence](/lab/studies/ion-point-defence-2026-11-08) |
+| Loss | Production stops and its airborne drones leave play, as for a lost carrier |
+| Damage sources | Any damage source. Enemy rams, shots and drone blasts hurt it as they hurt other bodies. |
+| Modes | Unranked modes, where it makes sense. Gauntlet is the first. |
+| Gauntlet | Present in every encounter beside the A/H-K Mk.1 and the seven Scouts. The player must destroy the factory as well as the Scouts to clear the roster. |
+| Camera | A target for the target camera, like an enemy ship |
+
+### Known from the game
+
+- The Drone Launcher launches at 350 u and its drones pursue within 700 u. A
+  player who stays farther away never meets a stationary factory’s drones,
+  which is why the starting direction requires destroying the factory to win.
+- Ion Point Defence reaches 200 u and tracks to 300 u. It shoots down hostile
+  drones, including the player’s own.
+- Every system has three planets: inner Mercurial, Habitable and outer
+  Mercurial. Habitable has a 10 u atmosphere with drag.
+- Scout and A/H-K pilots treat only the star and planets as hazards. The A/H-K
+  retreats into a planetary well, which may be the factory’s host.
+- Today every enemy is a ship with a loadout, engines, energy and an
+  objective, and a station has none of these.
+
+### Assumed
+
+Assumed, 16 December 2026. None of these has been seen in flight.
+
+| Property | Assumption |
+| --- | --- |
+| Hull | 300, three times a standard ship hull |
+| Turrets | 2 |
+| Launch bays | 1, reloading in 3 s |
+| Energy | None. Launches and turret shots are free. |
+| Orbit | Circular, at a fixed altitude inside the host’s gravity well, in place from `FIGHT` |
+| Contact | A ship that touches it bounces and both take Gauntlet’s contact damage. The station stays on its orbit. |
+| Returning drone | A drone that loses its target returns to the factory, disappears on contact and frees its slot |
+
+### Unknown
+
+- How the factory threatens the player, and what the player sees and feels
+  from it at a distance, at launch range and inside turret reach.
+- What it costs to approach the factory or leave it alone, and whether the
+  player can read both before choosing.
+- What the station looks like and how large it is beside a ship and a planet.
+- Whether the player can see a drone being built and anticipate the next
+  launch.
+- Orbit altitude and period, and whether the planet gives cover.
+- Whether attacking from outside turret reach is too safe.
+- Whether three drones from the factory and three from the A/H-K at once stay
+  readable.
+- Which unranked modes besides Gauntlet suit it, and what it does there.
+- What the step after this one is, and what the factory teaches about making
+  it.
+
+</section>
+
+<section>
+
+## 02 / Explore together
+
+### 02.1 Station concepts
+
+Four ideas for the station, drawn from above at one scale. Each is built
+around a different answer to what makes it read as a factory.
+
+<figure>
+  <img src="/studies/orbital-drone-factory-2026-12-16/02-1-station-concepts.svg" alt="Four station concepts at one scale, each beside a 40 u ship, a drone and a 30 u planet: A, a hexagonal ring with drones on spokes; B, a long twin-rail launcher with drones queued between the rails; C, a wedge-shaped body with a boom reaching down to its planet; D, a cluster of hexagonal cells holding drones." width="1800" height="1560" style="max-width: 100%; height: auto;" />
+  <figcaption>Concept sketches, 16 December 2026. Flat planes lit from the left,
+  in the cyan, lime and dark tones of the launcher and drone masters. The
+  ship is a generic 40 u outline and the planet an example of 30 u radius.
+  The sketches are not built to the ship drawing guide’s finish.</figcaption>
+</figure>
+
+| | Idea | Reads as a factory through | Size | Turns with |
+| --- | --- | --- | --- | --- |
+| A | Ring yard | Drones under construction on open spokes, and a gate they leave by | 112 u across | Nothing: it has no front |
+| B | Rail spine | The launcher’s twin rails at building size, with a queue of drones between them | 155 u long | Its orbit: the rails point along it |
+| C | Tethered foundry | A boom reaching down to the planet it feeds on | 95 u wide, with a 65 u boom | Its planet: the bay faces away from it |
+| D | Comb | Three cells that each hold one drone; an empty cell is a drone in flight | 93 u across | Nothing: cells face outwards |
+
+Known:
+
+- A ship is about 40 u long and a drone about 7 u. At 90 to 155 u the station
+  is larger than its 30 u example planet is wide. None of the sizes has been
+  seen in flight.
+- The launcher and drone already carry the open rails, cyan planes and lime
+  fittings. B reuses that form directly; A, C and D reuse only its colours.
+- Each concept carries two turrets and shows the three-drone limit from the
+  [starting direction](#starting-direction): three spokes in A, three queued
+  drones in B, three cells in D. C shows one drone in its bay.
+- A drone is small beside the station. Whether a drone in build can be seen
+  at flight scale is untested in all four.
+
+</section>

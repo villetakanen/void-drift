@@ -3,6 +3,7 @@ import { buildLinkSchema, type ParsedBuildLink } from "./schemas/build-link";
 import {
   type createPlayerRoster,
   EngineIdSchema,
+  flightChassis,
   type Loadout,
   LoadoutSchema,
   PARTS,
@@ -40,6 +41,45 @@ export function parseBuildLink(
 }
 
 function orderedMounts(build: Loadout) {
+  if (build.chassis === "corvette-mk1") {
+    const mounts = buildMounts(build);
+    return [
+      "side-1-port",
+      "side-2-port",
+      "equip-05",
+      "equip-06",
+      "equip-07",
+      "equip-08",
+      "univ-09",
+      "univ-10",
+    ].map((key) => {
+      const mount = mounts.find((candidate) => candidate.key === key);
+      if (!mount) throw new Error(`Missing Corvette Mk.1 mount: ${key}`);
+      return mount;
+    });
+  }
+  const physical = flightChassis(build).mounts;
+  if (physical) {
+    let hullIndex = 0;
+    return physical
+      .map((mount) => {
+        const engine = mount.accepts.includes("engine");
+        const index = engine ? 0 : hullIndex++;
+        return {
+          key: engine ? "left" : `hull-${index}`,
+          group: engine ? ("side" as const) : ("hull" as const),
+          index,
+          type: engine ? ("engine" as const) : ("equipment" as const),
+          required: mount.required,
+          part: engine ? build.side : build.hull[index],
+        };
+      })
+      .sort(
+        (a, b) =>
+          (a.group === "side" ? -1 : 1) - (b.group === "side" ? -1 : 1) ||
+          a.index - b.index,
+      );
+  }
   const order = { side: 0, hull: 1, aft: 2 };
   return buildMounts(build)
     .filter((mount) => !mount.linkedTo)
@@ -65,18 +105,25 @@ export function applyBuildLink(
         ? token
         : null;
     if (mount.group === "side") {
-      build.side = EngineIdSchema.parse(part ?? "ion");
+      if (build.chassis === "corvette-mk1") {
+        const engine = part === null ? null : EngineIdSchema.parse(part);
+        if (mount.index === 0) build.side = engine;
+        else build.side2 = engine;
+      } else build.side = EngineIdSchema.parse(part ?? "ion");
     } else {
       const fitted = part ?? (mount.required ? "ion" : null);
       build[mount.group][mount.index] = fitted;
-      for (const follower of buildMounts(build).filter(
-        (candidate) => candidate.linkedTo === mount.key,
-      )) {
+      for (const follower of (flightChassis(build).mounts
+        ? []
+        : buildMounts(build)
+      ).filter((candidate) => candidate.linkedTo === mount.key)) {
         if (follower.group !== "side")
           build[follower.group][follower.index] = fitted;
       }
     }
   }
+  if (build.chassis === "corvette-mk1" && !build.side && !build.side2)
+    build.side = "ion";
   return LoadoutSchema.parse(build);
 }
 

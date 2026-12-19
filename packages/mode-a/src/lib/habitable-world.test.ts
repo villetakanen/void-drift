@@ -1,12 +1,10 @@
-import { CAMERA_ARENA_RADIUS } from "@void-drift/core";
+import { CURRENT_ARENA_RADIUS, YELLOW_FAMILY_RADIUS } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { createStar } from "./game-loop";
 import {
   HABITABLE_RADIUS,
-  habitableAppearance,
   habitableMass,
   habitableOrbit,
-  habitableRadius,
 } from "./habitable-world";
 import { generateSolarSystem } from "./solar-system";
 import { GRAVITY_TUNING } from "./tuning";
@@ -19,14 +17,18 @@ describe("Habitable generated worlds", () => {
       HABITABLE_RADIUS.reference,
       HABITABLE_RADIUS.max,
     ]) {
-      for (const sunRadius of [36, 70, 140]) {
+      for (const sunRadius of [
+        YELLOW_FAMILY_RADIUS.min,
+        YELLOW_FAMILY_RADIUS.reference,
+        YELLOW_FAMILY_RADIUS.max,
+      ]) {
         const star = createStar("G", 0, 0);
         applyYellowFamilyProfile(star, sunRadius, GRAVITY_TUNING);
         const orbit = habitableOrbit(star, radius, 10);
         expect(orbit - radius - 10).toBeGreaterThanOrEqual(
           (star.collectionField?.reach ?? Infinity) + 1 - 1e-9,
         );
-        expect(orbit + radius + 10).toBeLessThan(CAMERA_ARENA_RADIUS);
+        expect(orbit + radius + 10).toBeLessThan(CURRENT_ARENA_RADIUS);
       }
     }
     for (const radius of [
@@ -39,7 +41,7 @@ describe("Habitable generated worlds", () => {
       expect(() => habitableMass(radius)).toThrow();
     const impossible = createStar("G", 0, 0);
     impossible.collectionField = {
-      reach: 1200,
+      reach: CURRENT_ARENA_RADIUS,
       shoulder: 1,
       peak: 1,
       outerFraction: 0,
@@ -49,44 +51,33 @@ describe("Habitable generated worlds", () => {
     ).toThrow();
   });
 
-  it("reproduces all six combinations, both inner-roster layouts and collision/energy clearance across seeded systems", () => {
-    const combinations = new Set<string>(),
-      ordinals = new Set<number>();
+  it("reproduces independent Habitable slots and all surface combinations", () => {
+    const combinations = new Set<string>();
+    let repeated = 0;
     for (let seed = 1; seed <= 1000; seed++) {
       const system = generateSolarSystem({ seed });
-      const worlds = system.planets.filter((p) => p.id === "habitable");
-      expect(worlds).toHaveLength(1);
-      const world = worlds[0],
-        extent = world.radius + (world.atmosphere?.depth ?? NaN);
-      expect(world.radius).toBe(habitableRadius(seed));
-      expect(world.habitable).toEqual(habitableAppearance(seed));
-      expect(world.mass).toBe(habitableMass(world.radius));
-      expect(world.massWell?.mass).toBe(world.mass);
-      const mercurials = system.planets.filter(
-        (p) => p.id === "moon" || p.id === "outer-mercurial",
-      );
-      expect(world.systemPosition).toBe(
-        mercurials.filter((p) => p.orbitRadius < world.orbitRadius).length + 1,
-      );
-      expect(world.orbitRadius - extent).toBeGreaterThanOrEqual(
-        (system.star.collectionField?.reach ?? Infinity) + 1 - 1e-9,
-      );
-      expect(world.orbitRadius + extent).toBeLessThan(CAMERA_ARENA_RADIUS);
-      for (const p of mercurials.filter(
-        (p) => p.orbitRadius < world.orbitRadius,
-      ))
-        expect(world.orbitRadius - p.orbitRadius).toBeGreaterThanOrEqual(
-          extent + p.radius + 1 - 1e-9,
+      expect(system).toEqual(generateSolarSystem({ seed }));
+      const worlds = system.planets.filter((p) => p.type === "habitable");
+      for (const world of worlds) {
+        const extent = world.radius + (world.atmosphere?.depth ?? NaN);
+        expect(world.radius).toBeGreaterThanOrEqual(HABITABLE_RADIUS.min);
+        expect(world.radius).toBeLessThan(HABITABLE_RADIUS.max);
+        expect(world.mass).toBe(habitableMass(world.radius));
+        expect(world.massWell?.mass).toBe(world.mass);
+        expect(world.orbitRadius - extent).toBeGreaterThanOrEqual(
+          (system.star.collectionField?.reach ?? Infinity) + 1 - 1e-9,
         );
-      expect(system.planets.some((p) => p.id === "gas")).toBe(false);
-      for (const p of system.planets.filter((p) => p.id === "rock"))
-        expect(p.orbitRadius - world.orbitRadius).toBeGreaterThan(
-          extent + p.radius + 1,
+        expect(world.orbitRadius + extent).toBeLessThan(CURRENT_ARENA_RADIUS);
+        combinations.add(
+          `${world.habitable?.ground}/${world.habitable?.clouds}`,
         );
-      combinations.add(`${world.habitable?.ground}/${world.habitable?.clouds}`);
-      ordinals.add(world.systemPosition ?? 0);
+      }
+      if (worlds.length === 2) {
+        repeated++;
+        expect(worlds[0].radius).not.toBe(worlds[1].radius);
+      }
     }
     expect(combinations.size).toBe(6);
-    expect([...ordinals].sort()).toEqual([2, 3]);
+    expect(repeated).toBeGreaterThan(0);
   });
 });

@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-23T13:11:45+02:00"
+  at: "2026-12-18T13:32:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-23"
+    at: "2026-12-18T14:14:07Z"
 ---
 
 # World-body rendering
@@ -29,7 +29,7 @@ dispose results that finish after teardown.
 
 The `planets` pass draws each body's parts back to front on World. Ground has
 the body's radius, a partly transparent upper surface may extend beyond it,
-and haze and rims use native shapes or gradients. The [planet contract](../../world/planets/spec.md)
+and haze and rims use native shapes or gradients. The [planet contract](../../../core/world/planets/spec.md)
 owns family-specific compositions. Each turning surface uses a prepared map and
 its own simulation-time period. Ground samples even ticks and an upper surface
 samples odd ticks; unchanged projections can be reused at repeated or paused
@@ -75,11 +75,18 @@ which draws before the planets pass and has independent visibility.
 ### Scenarios
 
 ```gherkin
+Feature: World-body rendering
+
 Scenario: Independent ground and cloud motion
   Given a visible body with a partly transparent upper surface
   When simulation ticks advance
   Then the ground shows through cloud openings
   And each surface turns at its own rate while lighting stays aligned to the star
+
+Scenario: Light a planet around a white dwarf
+  Given a visible planet with prepared body light orbiting a D star
+  When the field draws its body-light stamp
+  Then the stamp faces the star and uses neutral 5800 K incident light rather than the star's temperature
 
 Scenario: Cull a body without hiding its orbit
   Given the complete World and light bounds of a planet are outside the view

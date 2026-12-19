@@ -4,5 +4,10 @@ let _props: { slot?: string; "client:only"?: string; "client:load"?: boolean } =
   $props();
 
 import FlightDeck from "./FlightDeck.svelte";
+import PlayEntry from "./PlayEntry.svelte";
 </script>
-<FlightDeck />
+<PlayEntry>
+  {#snippet children(environment)}
+    <FlightDeck {environment} />
+  {/snippet}
+</PlayEntry>

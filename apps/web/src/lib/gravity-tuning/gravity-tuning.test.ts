@@ -35,4 +35,21 @@ describe("document", () => {
     for (const doc of refused)
       expect(GravityTuningConfig.safeParse(doc).success).toBe(false);
   });
+
+  it("keeps reach independent of the bench body radius", () => {
+    const well = DEFAULT_DOCUMENT.well;
+    const reach = massWellReach(well.strength, well.cutoff, well.falloff);
+    expect(
+      GravityTuningConfig.safeParse({
+        ...DEFAULT_DOCUMENT,
+        well: { ...well, radius: reach - 0.1 },
+      }).success,
+    ).toBe(true);
+    expect(
+      GravityTuningConfig.safeParse({
+        ...DEFAULT_DOCUMENT,
+        well: { ...well, radius: reach },
+      }).success,
+    ).toBe(false);
+  });
 });

@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  antipodalWrap,
   bounceOffSurface,
+  CURRENT_ARENA_RADIUS,
+  getPlanetInfluenceRadius,
+  MassWellSchema,
   massWellAcceleration,
   massWellPull,
   massWellReach,
+  planetPull,
+  type Star,
+  starPull,
   Vec2,
 } from "./Physics";
 
@@ -24,6 +31,87 @@ describe("mass well law", () => {
       expect(massWellAcceleration(reach, mass, cutoff, falloff)).toBe(0);
       expect(massWellAcceleration(reach * 2, mass, cutoff, falloff)).toBe(0);
     }
+  });
+
+  it("translates both sampling distance and hard cutoff for either falloff", () => {
+    for (const falloff of FALLOFFS) {
+      const delta = 13.5;
+      const reach = massWellReach(mass, cutoff, falloff, delta);
+      expect(reach).toBe(massWellReach(mass, cutoff, falloff) + delta);
+      expect(
+        massWellAcceleration(47 + delta, mass, cutoff, falloff, delta),
+      ).toBe(massWellAcceleration(47, mass, cutoff, falloff));
+      expect(
+        massWellAcceleration(reach - 0.001, mass, cutoff, falloff, delta),
+      ).toBeGreaterThan(0);
+      expect(massWellAcceleration(reach, mass, cutoff, falloff, delta)).toBe(0);
+      expect(
+        massWellAcceleration(reach + 1, mass, cutoff, falloff, delta),
+      ).toBe(0);
+    }
+  });
+
+  it("applies translated reach and physical contact boundaries to bodies", () => {
+    const well = {
+      mass: 870,
+      cutoff: 20,
+      falloff: "inverse-square" as const,
+      radiusDelta: 13.5,
+    };
+    const planet = {
+      pos: new Vec2(0, 0),
+      orbitCenter: new Vec2(0, 0),
+      orbitRadius: 0,
+      orbitSpeed: 0,
+      orbitAngle: 0,
+      initialAngle: 0,
+      radius: 40.5,
+      mass: 870,
+      color: "#fff",
+      type: "rock",
+      massWell: well,
+    };
+    const star: Star = {
+      pos: new Vec2(0, 0),
+      radius: 40.5,
+      influenceRadius: 1,
+      mass: 870,
+      color: "#fff",
+      glowColor: "#fff",
+      type: "G",
+      powerMultiplier: 1,
+      burnMultiplier: 1,
+      pulseSpeed: 1,
+      massWell: well,
+    };
+    const reach = massWellReach(
+      well.mass,
+      well.cutoff,
+      well.falloff,
+      well.radiusDelta,
+    );
+    expect(getPlanetInfluenceRadius(planet)).toBe(reach);
+    expect(planetPull({ x: 60.5, y: 0 }, 5, planet).x).toBeCloseTo(
+      -870000 / 47 ** 2,
+    );
+    expect(starPull({ x: 60.5, y: 0 }, star, "linear").x).toBeCloseTo(
+      -870000 / 47 ** 2,
+    );
+    expect(planetPull({ x: 45.5, y: 0 }, 5, planet).x).toBe(0);
+    expect(starPull({ x: 40.5, y: 0 }, star, "linear").x).toBe(0);
+    expect(planetPull({ x: reach, y: 0 }, 0, planet).x).toBe(0);
+    expect(starPull({ x: reach, y: 0 }, star, "linear").x).toBe(0);
+  });
+
+  it("validates optional finite radius deltas", () => {
+    const well = { mass, cutoff, falloff: "inverse" };
+    expect(
+      MassWellSchema.parse({ ...well, radiusDelta: 13.5 }).radiusDelta,
+    ).toBe(13.5);
+    expect(MassWellSchema.parse(well).radiusDelta).toBeUndefined();
+    expect(
+      MassWellSchema.safeParse({ ...well, radiusDelta: Infinity }).success,
+    ).toBe(false);
   });
 
   it("ends the reach where the pull falls to the cut-off", () => {
@@ -53,6 +141,15 @@ describe("mass well law", () => {
           9,
         );
     }
+  });
+});
+
+it("wraps at the selected arena radius with the same inset", () => {
+  expect(antipodalWrap(1300, 0, 0, 0)).toEqual({ x: -1190, y: 0 });
+  expect(antipodalWrap(1300, 0, 0, 0, CURRENT_ARENA_RADIUS)).toBeNull();
+  expect(antipodalWrap(1601, 0, 0, 0, CURRENT_ARENA_RADIUS)).toEqual({
+    x: -1590,
+    y: 0,
   });
 });
 

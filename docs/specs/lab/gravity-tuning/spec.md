@@ -1,21 +1,40 @@
+---
+generated:
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-17T12:06:57Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-17T12:24:54Z"
+---
+
 # Gravity tuning
 
 ## Context
 
-Gravity tuning is the Lab bench for deciding how a gravity well works, metrics
-first: one well with given values, flown by real ships, read against each ship's
-thrust. The game's sun and planets use the same mass law
-([gravity-field.md](../../game/world/gravity-field/spec.md)); the reasoning behind it is in
-[gravity-model.md](../../../gravity-model.md).
+Gravity tuning is the [Lab](../spec.md) bench for deciding how a gravity well
+works, metrics first: one well with given values, flown by real ships, read
+against each ship's thrust. The bench uses Core's [gravity model](../../core/world/gravity-field/spec.md);
+the reasoning behind it is in [Gravity model](../../../gravity-model.md).
 
 It is one of two benches with one subject each. Ship tuning (the Motion instrument’s no-gravity screen,
 [motion-instrument.md](../motion-instrument/spec.md)) compares ships with no gravity; Gravity
 tuning studies one well with ships that cannot be changed. These restrictions
 belong to these configured Lab uses, rather than every Motion instrument instance.
 
-## Architecture
+## Blueprint
 
-### The well
+### Architecture
+
+`packages/lab` contains the bench UI, model and `GravityTuningConfig` schema,
+with the bench tests beside the code they cover. The bench uses the shared
+[Motion instrument runtime](../motion-instrument/spec.md#architecture).
+
+The Lab Astro integration registers the canonical `/lab/gravity-tuning` route
+in development and the static build. The page keeps the existing
+[Lab workbench frame and navigation](../workbench/spec.md) and the label
+“Gravity tuning”.
+
+#### The well
 
 One static well in empty space: no sun, no planets, no orbit. The well is a body
 with a surface.
@@ -24,18 +43,21 @@ The configured inputs are the well's mass (`strength`), production falloff
 selection (`falloff`), cut-off pull (`cutoff`), body radius (`radius`) and centre
 (`x`, `y`). Their units, accepted ranges and defaults are listed under Settings.
 
-[Gravity field](../../game/world/gravity-field/spec.md) owns the gravity equations, reach and cut-off
-behavior, integration rules and planet contact response. The bench uses the
+[Core gravity](../../core/world/gravity-field/spec.md) defines the force law,
+reach and cut-off, integration rules and planet contact response. The bench uses the
 production functions `massWellAcceleration`, `massWellPull`, `massWellReach` and
 `bounceOffSurface` from `packages/core/src/lib/physics/Physics.ts`. It supplies
 configured values to those functions and displays their results; it defines no
-separate gravity or collision law.
+separate gravity or collision law. The well uses the bench document's mass,
+cut-off and falloff to calculate reach. Changing its body radius does not
+select or apply a game's world-profile edge offset.
 
-### The ships
+#### The ships
 
 Four fixed ships, flown as the game builds them; the bench offers no ship,
 loadout, part or engine option. Hulls are empty (the burns run on supplied power,
-as in the instrument).
+as in the instrument). The bench imports the game's ship and equipment
+definitions rather than copying them.
 
 | Label              | Chassis  | Side      | Aft                         | Stabilizers | Linked engines |
 | ------------------ | -------- | --------- | --------------------------- | ----------- | -------------- |
@@ -46,19 +68,16 @@ as in the instrument).
 
 Each loadout is a `LoadoutSchema` value (`packages/mode-a/src/lib/schemas/loadout.ts`).
 
-### The flight
+#### The flight
 
-The instrument's three burns, unchanged: B1 Course, B2 Turn, B3 Weave
-(`apps/web/src/lib/instrument/burns.ts`, 840 ticks at 60 Hz). The bench never adds,
-removes or edits a burn.
+The bench uses the instrument's three shared burns: B1 Course, B2 Turn, B3 Weave
+(840 ticks at 60 Hz). The bench never copies, adds, removes or edits a burn.
 
 Every ship starts at the origin with heading 0 (+x) and velocity `startSpeed`
 along it, with supplied power. The bench calls the instrument's `calculate` with
-its `Flight` options (`startSpeed`, `pull`, `contact`;
-`apps/web/src/lib/instrument/calculate.ts`). The well and contact callbacks use
-the production physics functions above. `flyBench`
-(`apps/web/src/lib/gravity-tuning/flight.ts`) samples each ship's path, pull,
-distance to the well's centre and contact events.
+its `Flight` options (`startSpeed`, `pull`, `contact`). The well and contact
+callbacks use the production physics functions above. `flyBench` samples each
+ship's path, pull, distance to the well's centre and contact events.
 
 Each ship also runs without the well as its shadow reference. The shadow uses the
 same hull, equipment in the same mounts, hull and equipment properties, motion
@@ -70,9 +89,9 @@ Each ship's thrust is its peak engine acceleration on the unaffected path (the
 instrument's acceleration measure), the reference for how strong the well is
 against that ship.
 
-### Settings
+#### Settings
 
-These, and nothing else:
+The bench exposes these gravity settings:
 
 | Setting        | Meaning                          | Range                       | Default          |
 | -------------- | -------------------------------- | --------------------------- | ---------------- |
@@ -85,14 +104,14 @@ These, and nothing else:
 
 The selected burn is part of the experiment configuration. Choosing B1, B2 or B3
 recalculates every ship and its no-well reference using that input program.
+The [Motion instrument](../motion-instrument/spec.md#energy-comparisons) governs
+optional energy analysis. The bench offers no other settings.
 
-### Document
+#### Document
 
-An agent-supplied configuration document, parsed by `GravityTuningConfig`
-(`apps/web/src/lib/gravity-tuning/config.ts`), so an agent can hand the bench a
-starting point and the designer can export exact current values for the
-conversation. The page supplies the configuration; there is no designer-facing
-configuration import workflow:
+The page supplies the agent's starting document. `GravityTuningConfig` parses
+it so the designer can export exact current values for discussion. The schema
+accepts the default document:
 
 ```json
 {
@@ -110,113 +129,87 @@ configuration import workflow:
 }
 ```
 
-Anything else is rejected with its issues listed in place of the view.
+The schema rejects invalid documents, including an unknown key, a negative
+starting speed, zero strength or cut-off, an unknown falloff, a body radius at
+or beyond the reach, or a burn outside B1–B3. The bench lists issues in place of
+the view for an invalid starting document. It refuses invalid edits with a
+reason and keeps the last valid settings.
 
-### Views
+The document preview and Copy JSON use the latest valid settings, including the
+burn, well position and optional energy analysis. The pane offers export only;
+it has no designer-facing configuration import control.
 
-The instrument's screen, `MotionInstrumentScreen`
-(`apps/web/src/components/lab/instrument/`, shared with Ship tuning), with its
-parts (`PathPane`, `BurnRow`, `TimeGraph`, `Legend`, `SideSheet`), for
-viewports 1280px wide and up. The bench is `GravityTuning` with its pane
-`GravityPanel` (`apps/web/src/components/lab/gravity-tuning/`):
+#### Views
+
+`GravityTuning` uses the shared `MotionInstrumentScreen` and its parts
+(`PathPane`, `BurnRow`, `TimeGraph`, `Legend`, `SideSheet`) for viewports 1280px
+wide and up:
 
 - Path pane: the four paths, each with its unaffected path dotted in the same
   colour; the well as its surface, centre and reach ring; a mark at each contact.
   The well can be dragged to set its position.
-- Graphs: speed, gravity (the well's pull on each ship, u/s², with each ship's
-  thrust as a dashed line in its colour) and distance to the well's centre.
+- Graphs with energy analysis off: speed, gravity (the well's pull on each ship,
+  u/s², with each ship's thrust as a dashed line in its colour) and distance to
+  the well's centre.
 - Legend: the four ships in their fixed colours.
-- Pane: the settings, with the defaults shown when changed; the derived reach,
-  surface pull (the pull at the body's radius) and that pull as a multiple of
-  each ship's thrust; then Copy JSON for exporting the current settings.
 
-Page: `/lab/gravity-tuning`, named "Gravity tuning" in the Lab.
+`GravityPanel` presents the settings, with defaults shown when changed; the
+reach derived from production physics, surface pull (the pull at the body's
+radius) and that pull as a multiple of each ship's thrust; then the document
+preview and Copy JSON. A valid gravity edit redraws the views and updates the
+document.
 
-### Handoff
+#### Handoff
 
 The copied document records the experiment settings, not their acceptance.
 Acceptance is recorded separately in the study or an explicit designer decision;
 the bench changes no game value. An accepted falloff, cut-off or mass reaches the
-game through the tuning workflow owned by [Gravity field](../../game/world/gravity-field/spec.md).
+game through the tuning workflow owned by [Gravity field](../../core/world/gravity-field/spec.md).
 
-## Contract
-
-### Definition of Done
-
-- The pane offers export of current settings without a configuration-import
-  control; agent-supplied configurations remain schema-validated.
-- Switching from B1 to B2 recalculates every ship and its no-well reference
-  using B2, records the selection and preserves all other experiment settings.
-- Changing well strength from 10000 to 10001 uses 10001 in the simulation
-  and exported configuration, with all other experiment settings unchanged.
-- The document schema accepts the default document and rejects an unknown
-  key, a negative starting speed, a zero strength, a zero cut-off, an
-  unknown falloff, a body radius at or beyond the reach and a burn outside B1–B3
-  (`gravity-tuning.test.ts`).
-- The configured well values reach the production gravity and contact
-  functions through the shared calculation; paths, gravity measurements and
-  contact markers display the resulting samples and events.
-- Each no-well shadow retains the same build, hull and equipment properties,
-  motion settings, burn and starting state as its configured-well run; gravity is
-  the only condition difference.
-- Each ship's thrust is the peak of its unaffected path's acceleration.
-- `/lab/gravity-tuning` draws four paths and four dotted unaffected paths,
-  the well's surface and reach, three graphs with four thrust lines on the
-  gravity graph; an edited setting redraws them and reaches the document, an
-  impossible one is refused with its reason; dragging the well moves it.
-
-### Regression Guardrails
-
-- The bench exposes the settings listed above and selection among the shared
-  burn programs. Its ships and the burn programs themselves remain fixed.
-- The ships and burns are the game's and the instrument's own definitions,
-  imported, never copied.
-- Gravity, derived well measurements and contact response use production physics;
-  their laws belong to [Gravity field](../../game/world/gravity-field/spec.md).
-- The bench changes no game value.
-
-### Scenarios
+## Scenarios
 
 ```gherkin
-Scenario: Change the experiment's burn
-  Given a gravity experiment using B1
-  When the designer selects B2
-  Then every ship and its no-well reference are recalculated using B2
-  And the configuration records B2
-  And all other experiment settings remain unchanged
+Feature: Gravity tuning
 
-Scenario: Make a small gravity adjustment
-  Given the well strength is 10000
-  When the designer changes it to 10001
-  Then the simulation uses a well strength of 10001
-  And the exported configuration contains 10001
-  And all other experiment settings remain unchanged
+  Scenario: Change the experiment's burn
+    Given a gravity experiment using B1
+    When the designer selects B2
+    Then every ship and its no-well reference are recalculated using B2
+    And the configuration records B2
+    And all other experiment settings remain unchanged
 
-Scenario: Apply configured gravity settings
-  Given an experiment with a configured well
-  When the designer changes a valid well setting
-  Then the shared simulation receives the updated configuration
-  And the paths and measurements display the production simulation's results
+  Scenario: Make a small gravity adjustment
+    Given the well strength is 10000
+    When the designer changes it to 10001
+    Then the simulation uses a well strength of 10001
+    And the exported configuration contains 10001
+    And all other experiment settings remain unchanged
 
-Scenario: Display a no-well reference
-  Given an experiment with a configured well
-  When the instrument displays a ship's paths
-  Then its reference path uses the same ship, burn and starting conditions
-  And the reference simulation omits the well
+  Scenario: Apply configured gravity settings
+    Given an experiment with a configured well
+    When the designer changes a valid well setting
+    Then the shared simulation receives the updated configuration
+    And the paths and measurements display the production simulation's results
 
-Scenario: Moving the well
-  Given the default document
-  When the designer drags the well to a new point
-  Then the document's well.x and well.y are that point and the paths redraw
+  Scenario: Display a no-well reference
+    Given an experiment with a configured well
+    When the instrument displays a ship's paths
+    Then its reference path uses the same ship, burn and starting conditions
+    And the reference simulation omits the well
 
-Scenario: Display a production contact event
-  Given the production simulation reports a ship contacting the body
-  When the instrument displays the resulting path
-  Then a contact marker appears at the reported contact
-  And the path displays the subsequent simulation samples
+  Scenario: Moving the well
+    Given the default document
+    When the designer drags the well to a new point
+    Then the document's well.x and well.y are that point and the paths redraw
 
-Scenario: An impossible setting
-  Given the default document
-  When the designer sets the cut-off pull to 0
-  Then the value is refused, the previous value stays and the reason is shown
+  Scenario: Display a production contact event
+    Given the production simulation reports a ship contacting the body
+    When the instrument displays the resulting path
+    Then a contact marker appears at the reported contact
+    And the path displays the subsequent simulation samples
+
+  Scenario: An impossible setting
+    Given the default document
+    When the designer sets the cut-off pull to 0
+    Then the value is refused, the previous value stays and the reason is shown
 ```

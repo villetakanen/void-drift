@@ -171,6 +171,28 @@ export const labPages = z.array(labPageSchema).parse([
     source: "production",
   },
   {
+    href: "/lab/ship-sound",
+    title: "Ship Sound Bench",
+    purpose: "Compare experimental machinery and hull sound in flight.",
+    group: "tools",
+    source: "sketch",
+  },
+  {
+    href: "/lab/sound-studio",
+    title: "Sound Studio",
+    purpose: "Shape and compare propulsion sounds in flight.",
+    group: "tools",
+    source: "sketch",
+  },
+  {
+    href: "/lab/propulsion-sound",
+    title: "Propulsion sound bench",
+    purpose: "Audition staged propulsion cues and compare sound tuning.",
+    group: "tools",
+    source: "sketch",
+    spec: "docs/specs/lab/propulsion-sound-bench/spec.md#audition",
+  },
+  {
     href: "/lab/ship-propulsion",
     title: "Ship propulsion",
     purpose:

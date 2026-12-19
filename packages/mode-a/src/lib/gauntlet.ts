@@ -1,4 +1,5 @@
 import {
+  CURRENT_ARENA_RADIUS,
   ENGINE_CUTOFF,
   EnginePlume,
   type GameObject,
@@ -45,6 +46,7 @@ import {
   LoadoutSchema,
   PARTS,
 } from "./schemas/loadout";
+import { ENCOUNTER } from "./schemas/salvage";
 import { planScout } from "./scout-pilot";
 
 export type GauntletLifecycle = z.infer<typeof GauntletLifecycleSchema>;
@@ -119,7 +121,11 @@ export function stepMountedActor(
   fission?: FissionTick,
   onBoundary?: (ship: GameObject) => boolean,
   onDepleted?: () => void,
+  playgroundOn = false,
+  arenaRadius = CURRENT_ARENA_RADIUS,
 ): MountedStepResult {
+  if (playgroundOn && actor.loadout.chassis === "fighter-mk2")
+    stats = buildStats(actor.loadout, parts, true);
   const distance = Math.hypot(
     actor.ship.pos.x - star.pos.x,
     actor.ship.pos.y - star.pos.y,
@@ -158,6 +164,8 @@ export function stepMountedActor(
       1,
       stats.mass,
       parts,
+      undefined,
+      playgroundOn,
     ) -
       stats.lifeSupportDrain) *
       dt,
@@ -189,6 +197,7 @@ export function stepMountedActor(
       parts,
       stats,
       fission,
+      playgroundOn,
     );
   updateShip(
     actor.ship,
@@ -207,6 +216,7 @@ export function stepMountedActor(
     ENGINE_CUTOFF,
     advancePlanets,
     onBoundary,
+    arenaRadius,
   );
   return {
     solarCollected: solar * dt,
@@ -228,14 +238,16 @@ export function createPirate(
   seed = 1,
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
   id: GauntletActor["id"] = "pirate-1",
+  arenaRadius = CURRENT_ARENA_RADIUS,
 ): GauntletActor {
-  return createActor("scout", angle, seed, ion, id);
+  return createActor("scout", angle, seed, ion, id, arenaRadius);
 }
 
 export function createAhk(
   angle: number,
   seed = 1,
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
+  arenaRadius = CURRENT_ARENA_RADIUS,
 ): GauntletActor & { kind: "ahk-mk1" } {
   return createActor(
     "ahk-mk1",
@@ -243,6 +255,7 @@ export function createAhk(
     seed,
     ion,
     "ahk-mk1",
+    arenaRadius,
   ) as GauntletActor & { kind: "ahk-mk1" };
 }
 
@@ -252,6 +265,7 @@ function createActor(
   seed: number,
   ion: AssembledIonSettings,
   id: GauntletActor["id"],
+  arenaRadius: number,
 ): GauntletActor {
   const allegiance = GauntletAllegianceSchema.parse("hostile");
   if (allegiance !== "hostile")
@@ -260,9 +274,15 @@ function createActor(
   const stats = buildStats(loadout);
   const radius = buildCollisionRadius(loadout);
   const emitters = buildPlumeEmitters(loadout);
-  const combat = new SalvageSystem(loadout, seed, ion);
+  const combat = new SalvageSystem(loadout, seed, ion, {
+    ...ENCOUNTER,
+    radius: arenaRadius,
+  });
   const ship: GameObject = {
-    pos: new Vec2(960 + 1180 * Math.cos(angle), 540 + 1180 * Math.sin(angle)),
+    pos: new Vec2(
+      960 + (arenaRadius - 20) * Math.cos(angle),
+      540 + (arenaRadius - 20) * Math.sin(angle),
+    ),
     vel: new Vec2(0, 0),
     acc: new Vec2(0, 0),
     rotation: angle + Math.PI + Math.PI / 6,
@@ -279,7 +299,13 @@ function createActor(
     resources: { hull: 100 * stats.hullMultiplier, power: stats.capacity },
     engineTimers: {},
     angularMotion: { velocity: 0 },
-    engineOutput: { left: 0, right: 0, aft: [0], stabilizers: [0, 0] },
+    engineOutput: {
+      left: 0,
+      right: 0,
+      side2: [0, 0],
+      aft: [0],
+      stabilizers: [0, 0],
+    },
     plume: new EnginePlume(),
     emitters,
     weapons: combat.weapons,
@@ -333,6 +359,7 @@ export function stepGauntletActor(
   planets: Planet[],
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
   fission?: Omit<FissionTick, "readyAt">,
+  arenaRadius = CURRENT_ARENA_RADIUS,
 ) {
   if (!isLiveGauntletActor(actor)) return;
   if (actor.kind === "ahk-mk1" && actor.resources.power <= 0)
@@ -360,6 +387,8 @@ export function stepGauntletActor(
     () => {
       if (actor.kind === "ahk-mk1") actor.objective = "depart";
     },
+    false,
+    arenaRadius,
   );
   if (actor.kind === "ahk-mk1" && actor.resources.power <= 0)
     actor.objective = "depart";
@@ -406,9 +435,10 @@ export function planPirate(
   star: Star,
   planets: Planet[],
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
+  arenaRadius?: number,
 ): PiratePilotPlan {
   if (actor.kind !== "scout") throw new Error("planPirate requires a Scout");
-  return planScout(actor, target, star, planets, ion);
+  return planScout(actor, target, star, planets, ion, arenaRadius);
 }
 
 export function planPirateCommand(
@@ -417,6 +447,7 @@ export function planPirateCommand(
   star: Star,
   planets: Planet[],
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
+  arenaRadius?: number,
 ) {
-  return planPirate(actor, target, star, planets, ion).command;
+  return planPirate(actor, target, star, planets, ion, arenaRadius).command;
 }

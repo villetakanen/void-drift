@@ -290,6 +290,33 @@ describe("Derelicts weapons and salvage", () => {
       cells,
     );
   });
+  it("gives the star an exact tie with a lethal rail hit", () => {
+    const f = fixture();
+    f.star.pos.set(710, 400);
+    f.star.radius = 1;
+    f.star.influenceRadius = 0;
+    const wreck = body("wreck", 700, 400);
+    const shot = { x: 700, y: 400, vx: 1000, vy: 0, angle: 0 };
+    const dt = 0.25;
+
+    // Both casts start in material: the star and the shot reach the wreck at
+    // exactly zero, while the shot itself has not yet reached the star.
+    expect(
+      f.system.cast(wreck, f.star.pos.x, f.star.pos.y, 0, 0, 1, dt, true),
+    ).toBe(0);
+    expect(
+      f.system.cast(wreck, shot.x, shot.y, shot.vx, shot.vy, 0, dt, true),
+    ).toBe(0);
+    expect(shot.x).toBeLessThan(f.star.pos.x - f.star.radius);
+    f.system.bodies.push(wreck);
+    f.system.shots.push(shot);
+    f.system.step(dt, f.ship, f.star, f.resources, 100, 400, 400, false);
+    expect(f.system.playerKills).toBe(0);
+    expect(f.system.bodies.filter((b) => b.kind === "cell")).toHaveLength(0);
+    expect(f.system.bodies.filter((b) => b.kind === "fragment")).toHaveLength(
+      SALVAGE.fragment.count,
+    );
+  });
   it("keeps a saved rail inert while a fitted laser fires", () => {
     const f = fixture(["rail", "laser"]);
     f.system.bodies.push(body("wreck", 550, 400));
@@ -353,6 +380,17 @@ describe("Derelicts weapons and salvage", () => {
     armed.step(60);
     expect(armed.system.energySpent).toBe(0);
     expect(armed.system.bodies).toHaveLength(1);
+  });
+  it("ignores direct weapon damage to a cell without tallying a hit", () => {
+    const f = fixture();
+    const cell = body("cell", 550, 400);
+    f.system.bodies.push(cell);
+    f.system.applyDamage(cell, 10);
+    f.system.applyDamage(cell, 10, false);
+    expect(cell.hull).toBe(1);
+    expect(f.system.bodies).toContain(cell);
+    expect(f.system.hits).toBe(0);
+    expect(f.system.events).toHaveLength(0);
   });
   it("deals wreck contact damage once, not again from the pieces it sheds", () => {
     const f = fixture();

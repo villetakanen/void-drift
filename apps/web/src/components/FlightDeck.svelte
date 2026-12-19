@@ -23,10 +23,13 @@ import {
   type FlightLayerContexts,
   type FlightMode,
   type FlightTickInput,
+  fitGameScreen,
+  GAME_HEIGHT,
   type Loadout,
   LoadoutSchema,
   PLAYER_ROSTER,
   PLAYGROUND_HOSTILE_ARRIVALS,
+  type PlayEnvironment,
   resizeFlightLayers,
   type ShipProfileId,
   Simulation,
@@ -34,7 +37,7 @@ import {
   selectCameraTarget,
   stockSettings,
 } from "@void-drift/mode-a";
-import { onMount, type Snippet, tick } from "svelte";
+import { onMount, type Snippet, tick, untrack } from "svelte";
 import { HabitableMaterials } from "../lib/assets/habitable-materials";
 import { planetAppearances } from "../lib/assets/planet-appearances";
 import { createPracticeVenus } from "../lib/assets/practice-venus";
@@ -48,12 +51,12 @@ import {
   projectFlightContacts,
 } from "../lib/flight-contacts";
 import { reportFlightEvent } from "../lib/flight-reporting";
+import { createFlightSound } from "../lib/flight-sound";
 import {
   drawGameField,
   PRACTICE_BACKGROUND,
   systemBackground,
 } from "../lib/game-field";
-import { fitGameScreen, GAME_HEIGHT } from "../lib/game-screen";
 import { isRankedRun, rankedRunRecord } from "../lib/ranked-run";
 import { settings } from "../lib/stores/settings";
 import {
@@ -66,17 +69,20 @@ import { PAD_ASSEMBLY_HEIGHT_PX } from "./controls/thrust-pads";
 import FlightContacts from "./FlightContacts.svelte";
 import GameFieldBackdrop from "./GameFieldBackdrop.svelte";
 import GameOver, { type GameOverOutcome } from "./GameOver.svelte";
+import PlayInterruption from "./PlayInterruption.svelte";
 import PreviewMarker from "./PreviewMarker.svelte";
 import RankedResult from "./RankedResult.svelte";
 import TitleScreen from "./TitleScreen.svelte";
 
 let {
+  environment,
   loadout,
   launchSource: requestedSource = "title",
   mode: requestedMode = "survival",
   onReturn,
   menu,
 }: {
+  environment: PlayEnvironment;
   loadout?: Loadout;
   launchSource?: "title" | "hangar";
   mode?: FlightMode;
@@ -116,6 +122,7 @@ const background = $derived(
   skySeed === undefined ? PRACTICE_BACKGROUND : systemBackground(skySeed),
 );
 const flightFx = new FlightFx();
+const flightSound = createFlightSound();
 const currentLoadout = $derived(
   loadout ?? fittingFor($shipSetup.builds, $shipSetup.builds.activeChassis),
 );
@@ -217,9 +224,12 @@ let transitionTime = 0;
 let countTime = $state(-1);
 let lastFrameTime = 0;
 let accumulator = 0;
-let narrow = $state(false);
-let viewport: HTMLElement;
-let screen = $state(fitGameScreen(1920, 1080));
+const unsuitable = $derived(!environment.current.suitable);
+let screen = $state.raw(
+  untrack(() =>
+    fitGameScreen(environment.current.width, environment.current.height),
+  ),
+);
 const arrowCircleRadius = $derived(
   screen.scale > 0
     ? Math.max(0, flightContactArrowRadius(screen.active.css)) / screen.scale
@@ -229,10 +239,17 @@ const arrowCircleRadius = $derived(
 const adaptive = $derived(!landing);
 let sceneOpacity = $state(1);
 let reducedMotion = false;
-let stage: HTMLElement;
 let pauseButton = $state<HTMLButtonElement>();
+let retryButton = $state<HTMLButtonElement>();
+let returnButton = $state<HTMLButtonElement>();
+$effect.pre(() => {
+  if (unsuitable && retryButton && document.activeElement === retryButton) {
+    returnButton?.focus({ preventScroll: true });
+  }
+});
 let pendingWeaponsShift: string | undefined;
 function leaveFlight() {
+  flightSound.silence();
   if (runSetup)
     reportFlightEvent("left", runSetup.mode, runSetup.loadout.chassis);
 }
@@ -274,6 +291,7 @@ function freshSeed(previous?: number) {
   return next >= previous ? next + 1 : next;
 }
 function reset(start = false, previousSeed?: number) {
+  flightSound.silence();
   const arrival = start && !testFlight;
   const loadout = runLoadout ?? currentLoadout;
   const stock = stockSettings(loadout.chassis);
@@ -296,6 +314,8 @@ function reset(start = false, previousSeed?: number) {
     },
     runExperimental === "On" ? PLAYGROUND_HOSTILE_ARRIVALS : undefined,
   );
+  renderer?.prepareStar(simulation.star);
+  camera.arenaRadius = simulation.arenaRadius;
   phase = arrival ? "starting" : start ? "playing" : "menu";
   countTime = arrival ? 0 : -1;
   skySeed = arrival ? simulation.settings.seed : undefined;
@@ -305,7 +325,7 @@ function reset(start = false, previousSeed?: number) {
     .then(refreshPlanetAppearances)
     .catch(() => {});
   if (start) simulation.start();
-  paused = start && (narrow || document.hidden);
+  paused = start && (unsuitable || document.hidden);
   if (paused) reportFlightEvent("paused", mode, chosen);
   // The entrance view shows the star and the ship together.
   frameCamera({ snap: true, entrance: true });
@@ -462,22 +482,35 @@ function beginFlight(previousSeed?: number) {
   reset(true, previousSeed);
 }
 function start() {
-  if (phase === "starting" || !captureSetup()) return;
+  if (
+    phase === "starting" ||
+    !environment.refresh() ||
+    document.hidden ||
+    !captureSetup()
+  )
+    return;
   reportFlightEvent("launched", mode, chosen);
+  if (settings.get().sound) flightSound.activate();
   launchBlocked = false;
   if (launchSource === "title" && !reducedMotion && landing) {
     phase = "starting";
     transitionTime = 0;
-    paused = narrow;
-    if (paused) reportFlightEvent("paused", mode, chosen);
     input?.reset();
   } else beginFlight();
   (document.activeElement as HTMLElement)?.blur();
 }
 async function retry() {
-  if (!runSetup || status !== "GAME_OVER" || leaving) return;
+  if (
+    !runSetup ||
+    status !== "GAME_OVER" ||
+    leaving ||
+    !environment.refresh() ||
+    document.hidden
+  )
+    return;
   reportFlightEvent("retried", mode, chosen);
   beginFlight(simulation.settings.seed);
+  if (settings.get().sound) flightSound.activate();
   // Let GameOver release the deck. A replacement dialog keeps it inert.
   await tick();
   if (pauseButton?.isConnected && !pauseButton.closest("[inert]")) {
@@ -486,10 +519,17 @@ async function retry() {
 }
 function returnToSource() {
   if (leaving) return;
+  flightSound.silence();
+  if (!environment.refresh()) {
+    if (launchSource === "hangar") onReturn?.();
+    environment.returnToEntry();
+    return;
+  }
   if (launchSource === "hangar" && onReturn) onReturn();
   else enterMenu();
 }
 function suspend() {
+  flightSound.silence();
   pendingWeaponsShift = undefined;
   input?.reset();
   action = null;
@@ -500,21 +540,26 @@ function suspend() {
   }
 }
 function togglePause() {
-  if (narrow || document.hidden) return;
+  if (!environment.refresh() || document.hidden) return;
   pendingWeaponsShift = undefined;
   paused = !paused;
+  if (paused) flightSound.silence();
+  else if (settings.get().sound) flightSound.activate();
   reportFlightEvent(paused ? "paused" : "resumed", mode, chosen);
   input?.reset();
   lastFrameTime = performance.now();
 }
 function toggleWeapons() {
   pendingWeaponsShift = undefined;
-  if (phase !== "playing" || paused || narrow || document.hidden) return;
+  if (phase !== "playing" || paused || unsuitable || document.hidden) return;
   if (simulation.toggleWeapons()) weaponsChoice = simulation.weaponsChoice;
 }
 function advance(state: FlightTickInput) {
   const before = simulation.wraps;
-  simulation.step(state);
+  const collect = settings.get().sound && flightSound.ready();
+  simulation.step(state, collect);
+  if (collect) flightSound.update(simulation.propulsion);
+  if (simulation.state.status !== "PLAYING") flightSound.silence();
   flightFx.captureFission(simulation);
   if (pendingWeaponsShift && !simulation.canToggleWeapons)
     pendingWeaponsShift = undefined;
@@ -526,13 +571,32 @@ function completedRankedRecord() {
 }
 // Pad presses count only while flight runs; releases always clear.
 function padPress(pointerId: number, pad: ThrustPad | null) {
-  if (pad && (status !== "PLAYING" || paused || narrow || document.hidden))
+  if (pad && (status !== "PLAYING" || paused || unsuitable || document.hidden))
     return;
   input?.setPointer(pointerId, pad);
 }
 $effect(() => {
   if (status === "GAME_OVER" && runSetup)
     reportFlightEvent("completed", runSetup.mode, runSetup.loadout.chassis);
+});
+$effect(() => {
+  const space = environment.current;
+  untrack(() => {
+    if (!space.suitable) {
+      if (input) suspend();
+      return;
+    }
+    const geometry = fitGameScreen(space.width, space.height);
+    screen = geometry;
+    if (camera) {
+      camera.setActiveArea(
+        geometry.active.logical.width,
+        geometry.active.logical.height,
+        geometry.scale,
+      );
+      frameCamera({ speedCamera: camera.speedFraming });
+    }
+  });
 });
 onMount(() => {
   let disposed = false;
@@ -601,31 +665,18 @@ onMount(() => {
   const stopCameraPreference = settings.listen((next, previous) => {
     if (next.speedCamera !== previous.speedCamera)
       camera.resetSpeedEligibility();
+    if (!next.sound && previous.sound) flightSound.release();
   });
   input = new Input();
   initializeShipSetup();
-  const fitStage = () => {
-    const available = viewport.getBoundingClientRect();
-    const css = getComputedStyle(viewport);
-    screen = fitGameScreen(
-      available.width -
-        parseFloat(css.paddingLeft) -
-        parseFloat(css.paddingRight),
-      available.height -
-        parseFloat(css.paddingTop) -
-        parseFloat(css.paddingBottom),
-    );
-    // Framing fits the active area; rendering still covers the whole stage.
-    camera.setActiveArea(
-      screen.active.logical.width,
-      screen.active.logical.height,
-      screen.scale,
-    );
-  };
-  // A new run's entrance view needs the stage geometry before it is framed.
-  fitStage();
+  // A new run's entrance view needs the safe geometry before it is framed.
+  camera.setActiveArea(
+    screen.active.logical.width,
+    screen.active.logical.height,
+    screen.scale,
+  );
   if (launchSource === "title") enterMenu();
-  else if (captureSetup()) {
+  else if (environment.refresh() && captureSetup()) {
     reportFlightEvent("launched", mode, chosen);
     beginFlight();
   } else {
@@ -638,27 +689,25 @@ onMount(() => {
   };
   updateMotion();
   motion.addEventListener("change", updateMotion);
-  const measure = () => {
-    fitStage();
-    narrow = screen.narrow;
-    if (narrow) suspend();
-    // Apply geometry now; the next active step applies preference changes.
-    frameCamera({ speedCamera: camera.speedFraming });
-  };
-  const resize = new ResizeObserver(measure);
-  resize.observe(stage);
-  resize.observe(viewport);
-  window.addEventListener("resize", measure);
-  measure();
   lastFrameTime = performance.now();
   let frame = 0;
   const playSurface = canvas.closest(".flight-stage-layer");
   const preventMenu = (event: Event) => event.preventDefault();
   playSurface?.addEventListener("contextmenu", preventMenu);
   function draw(time: number) {
+    // ResizeObserver can run after this frame, including for safe-inset changes.
+    if (
+      !paused &&
+      !unsuitable &&
+      !document.hidden &&
+      (phase === "starting" ||
+        (phase === "playing" && simulation.state.status === "PLAYING"))
+    ) {
+      environment.refresh();
+    }
     const dt = Math.max(0, Math.min((time - lastFrameTime) / 1000, 0.1));
-    if (narrow || document.hidden) suspend();
-    const blocked = paused || narrow || document.hidden;
+    if (unsuitable || document.hidden) suspend();
+    const blocked = paused || unsuitable || document.hidden;
     if (blocked) input.reset();
     const renderWidth = adaptive ? Math.round(screen.logicalWidth) : 1920;
     if (canvas.width !== renderWidth) {
@@ -743,7 +792,7 @@ onMount(() => {
   const acceptsWeaponsShift = (event: KeyboardEvent) =>
     phase === "playing" &&
     !paused &&
-    !narrow &&
+    !unsuitable &&
     !document.hidden &&
     simulation.canToggleWeapons &&
     !event.defaultPrevented &&
@@ -757,6 +806,16 @@ onMount(() => {
         event.target.closest("input, select, textarea, [inert]"))
     );
   const key = (event: KeyboardEvent) => {
+    if (
+      !event.repeat &&
+      settings.get().sound &&
+      !paused &&
+      !unsuitable &&
+      !document.hidden &&
+      !landing &&
+      status === "PLAYING"
+    )
+      flightSound.activate();
     const { code } = event;
     if (code === "ShiftLeft" || code === "ShiftRight") {
       const otherShift = heldShift !== undefined && heldShift !== code;
@@ -772,7 +831,8 @@ onMount(() => {
       const thrust = /^(Key[ADW]|Arrow(Left|Right|Up))$/.test(code);
       if (!event.shiftKey || !thrust || !event.repeat)
         pendingWeaponsShift = undefined;
-      if (code === "Escape" && status === "PLAYING" && !paused) togglePause();
+      if (code === "Escape" && !event.repeat && status === "PLAYING" && !paused)
+        togglePause();
     }
   };
   const releaseKey = (event: KeyboardEvent) => {
@@ -787,6 +847,15 @@ onMount(() => {
     if (armed && !shiftKey && acceptsWeaponsShift(event)) toggleWeapons();
   };
   const pointerPress = () => {
+    if (
+      settings.get().sound &&
+      !paused &&
+      !unsuitable &&
+      !document.hidden &&
+      !landing &&
+      status === "PLAYING"
+    )
+      flightSound.activate();
     pendingWeaponsShift = undefined;
   };
   const interrupt = () => {
@@ -799,11 +868,14 @@ onMount(() => {
   window.addEventListener("keydown", key);
   window.addEventListener("keyup", releaseKey);
   window.addEventListener("pointerdown", pointerPress, true);
+  window.addEventListener("pointerup", pointerPress, true);
   window.addEventListener("blur", interrupt);
+  window.addEventListener("pagehide", interrupt);
   document.addEventListener("visibilitychange", visibility);
   frame = requestAnimationFrame(draw);
   return () => {
     leaveFlight();
+    flightSound.dispose();
     disposed = true;
     cancelAnimationFrame(frame);
     habitableMaterials.dispose();
@@ -813,14 +885,14 @@ onMount(() => {
     practiceCradle?.painter.dispose();
     stopCameraPreference();
     playSurface?.removeEventListener("contextmenu", preventMenu);
-    resize.disconnect();
     motion.removeEventListener("change", updateMotion);
     input.destroy();
     window.removeEventListener("keydown", key);
     window.removeEventListener("keyup", releaseKey);
     window.removeEventListener("pointerdown", pointerPress, true);
+    window.removeEventListener("pointerup", pointerPress, true);
     window.removeEventListener("blur", interrupt);
-    window.removeEventListener("resize", measure);
+    window.removeEventListener("pagehide", interrupt);
     document.removeEventListener("visibilitychange", visibility);
   };
 });
@@ -831,7 +903,7 @@ onMount(() => {
   class:title-active={Boolean(landing)}
   data-paused={paused}
   data-action={action ?? "none"}
-  data-narrow={narrow}
+  data-narrow={unsuitable}
   data-launch-source={launchSource}
   data-status={status}
   data-mode={mode}
@@ -869,26 +941,25 @@ onMount(() => {
   data-camera-fit-width={cameraFitWidth}
   data-camera-fit-height={cameraFitHeight}
 >
-  <div class="flight-layout" bind:this={viewport}>
+  <div class="flight-layout">
     <section
-      bind:this={stage}
       class="flight-stage"
       class:adaptive
-      style:width={adaptive ? `${screen.width}px` : undefined}
-      style:height={adaptive ? `${screen.height}px` : undefined}
+      style:width={adaptive ? `${environment.current.width}px` : undefined}
+      style:height={adaptive ? `${environment.current.height}px` : undefined}
       style:--game-gutter={`${screen.gutter.side}px`}
       style:--game-gutter-edge={`${screen.gutter.edge}px`}
       data-active-width={screen.active.css.width}
       data-active-height={screen.active.css.height}
       data-active-logical-width={screen.active.logical.width}
       data-active-logical-height={screen.active.logical.height}
-      style:opacity={paused || narrow ? 1 : sceneOpacity}
       aria-label="Flight arena"
     >
       <div
         class="flight-stage-layer"
         class:scrim-stage={Boolean(landing)}
-        data-stage
+        data-stage={landing ? undefined : ""}
+        style:opacity={sceneOpacity}
       >
         <GameFieldBackdrop
           bind:canvases
@@ -972,8 +1043,8 @@ onMount(() => {
               onactivate={canToggleWeapons ? toggleWeapons : undefined}
             />
           </div>
-          <!-- A new run also drops pointer captures held by the old pads. -->
-          {#key runSeed}
+          <!-- Pause and a new run both release the old pads' pointer owners. -->
+          {#key paused ? null : runSeed}
             <div class="deck-pads left">
               <ThrustPads side="left" {lit} onpress={padPress} />
             </div>
@@ -992,19 +1063,22 @@ onMount(() => {
           {/if}
         </div>
       </div>
-      {#if narrow && (phase !== "menu" || !landing)}
-        <Dialog
-          label="Rotate to continue"
-          class="flight-card"
-          returnFocus={false}
-        >
-          <h1>Rotate to continue</h1>
-          <p>
-            Flight is paused. Turn your screen sideways or widen the window to
-            continue.
-          </p>
-        </Dialog>
-      {:else if paused}
+      {#if landing}
+        <div class="landing-foreground" style:opacity={sceneOpacity}>
+          {#if menu}
+            {@render menu()}
+          {:else}
+            <TitleScreen
+              onStart={start}
+              loadout={currentLoadout}
+              experimental={$shipSetup.experimental}
+              disabled={phase === "starting" || !currentLaunchAvailable}
+              {blockedReason}
+            />
+          {/if}
+        </div>
+      {/if}
+      {#if paused && !unsuitable}
         <Dialog label="Paused" class="flight-card" onclose={togglePause}>
           <p class="eyebrow">PAUSED</p>
           <div class="button-group button-group--vertical">
@@ -1032,7 +1106,7 @@ onMount(() => {
       {:else if launchBlocked}
         <Dialog label="Flight unavailable" class="flight-card">
           <h1>Flight unavailable</h1>
-          <p>{blockedReason}</p>
+          <p>{blockedReason || "There is not enough space to start flight."}</p>
           <button
             type="button"
             class="btn btn-filled"
@@ -1042,19 +1116,7 @@ onMount(() => {
             Return to Hangar
           </button>
         </Dialog>
-      {:else if landing}
-        {#if menu}
-          {@render menu()}
-        {:else}
-          <TitleScreen
-            onStart={start}
-            loadout={currentLoadout}
-            experimental={$shipSetup.experimental}
-            disabled={phase === "starting" || !currentLaunchAvailable}
-            {blockedReason}
-          />
-        {/if}
-      {:else if status === "GAME_OVER"}
+      {:else if !landing && status === "GAME_OVER"}
         {#snippet statistics()}
           {#if completedGauntlet}
             <p>
@@ -1086,6 +1148,8 @@ onMount(() => {
               type="button"
               class={rankedRun ? "btn btn-normal" : "btn btn-filled"}
               onclick={retry}
+              bind:this={retryButton}
+              disabled={unsuitable}
             >
               Retry
             </button>
@@ -1094,18 +1158,21 @@ onMount(() => {
               class="btn btn-normal"
               data-autofocus
               onclick={returnToSource}
+              bind:this={returnButton}
             >
               {launchSource === "hangar" ? "Hangar" : "Return"}
             </button>
           {/snippet}
         </GameOver>
       {/if}
+      {#if unsuitable && status !== "GAME_OVER" && !launchBlocked}
+        <PlayInterruption guidance={environment.current.guidance} {paused} />
+      {/if}
     </section>
   </div>
 </div>
 
 <style>
-/* Every flight mode measures the safe viewport; the title resets it below. */
 .flight-layout {
   box-sizing: border-box;
   align-items: center;
@@ -1124,16 +1191,9 @@ onMount(() => {
   -webkit-touch-callout: none;
   overscroll-behavior: none;
 }
-.title-active .flight-layout {
-  padding: 0;
-}
-
-.title-active {
-  padding: 0;
-}
-.title-active .flight-layout {
-  display: block;
-  height: 100dvh;
+.landing-foreground {
+  position: fixed;
+  inset: 0;
 }
 .title-active .flight-stage {
   width: 100%;

@@ -1,5 +1,11 @@
 import { FirebaseError } from "firebase/app";
-import { getDocFromServer, getDocs, runTransaction } from "firebase/firestore";
+import {
+  type DocumentSnapshot,
+  getDocFromServer,
+  getDocs,
+  runTransaction,
+  type Transaction,
+} from "firebase/firestore";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CHALLENGE, type HighScoreSubmission } from "../schemas/highscore";
 
@@ -18,7 +24,7 @@ vi.mock("firebase/auth", () => ({
 vi.mock("firebase/firestore", () => ({
   collection: vi.fn(),
   connectFirestoreEmulator: vi.fn(),
-  doc: vi.fn(),
+  doc: vi.fn((...path: string[]) => ({ id: path.at(-1) })),
   getDocFromServer: vi.fn(),
   getDocs: vi.fn(),
   getFirestore: vi.fn(),
@@ -34,8 +40,8 @@ const submission: HighScoreSubmission = {
   seconds: 42.5,
   score: 57,
   deathCause: "STAR",
-  shipId: "corvette",
-  fitting: ["ion", "ion", "battery"],
+  shipId: "wasp",
+  fitting: ["ion", "ion-point-defence", "light-ion-cannon"],
   stabilizers: true,
   linkedEngines: false,
   challenge: CHALLENGE,
@@ -54,6 +60,43 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+it("saves a lower first score for the same pilot and ship on a new challenge", async () => {
+  const scores = await import("./firebase");
+  const oldId = "fires-in-the-sky_pilot_wasp";
+  const currentId = `${CHALLENGE}_pilot_wasp`;
+  const previous = {
+    ...submission,
+    userId: "pilot",
+    challenge: "fires-in-the-sky",
+    score: 420,
+  };
+  const rows = new Map<string, unknown>([[oldId, previous]]);
+  const get = async ({ id }: { id: string }) =>
+    ({
+      exists: () => rows.has(id),
+      data: () => rows.get(id),
+    }) as DocumentSnapshot;
+  vi.mocked(getDocFromServer).mockImplementation(get);
+  vi.mocked(runTransaction).mockImplementation(async (_, update) => {
+    const set = ({ id }: { id: string }, value: unknown) => rows.set(id, value);
+    return update({ get, set } as unknown as Transaction);
+  });
+
+  await expect(scores.loadPersonalBest(submission.shipId)).resolves.toEqual({
+    status: "absent",
+  });
+  await expect(scores.submitHighScore(submission)).resolves.toEqual({
+    outcome: "saved",
+    scoreId: currentId,
+  });
+  expect(rows.get(oldId)).toEqual(previous);
+  expect(rows.get(currentId)).toEqual({ ...submission, userId: "pilot" });
+  await expect(scores.loadPersonalBest(submission.shipId)).resolves.toEqual({
+    status: "found",
+    score: submission.score,
+  });
 });
 
 it("reports unexpected score failures without allowing the reporter to change outcomes", async () => {

@@ -74,6 +74,7 @@ Docs do not depend on `apps/web`: the shell passes owner examples to the [docs i
 | [Input presentation](inputs/spec.md) | Tabs, RingSlider, thrust-pad presentation and [deck flaps](inputs/spec.md#deck-flaps) |
 | [Choice controls](choices/spec.md) | SegmentedControl, Switch and usage boundaries |
 | [Initials](initials/spec.md) | Three-letter player-tag entry |
+| [Viewport notice](viewport-notice/spec.md) | Shared welcome and interruption presentation |
 | [Game field backdrop](game-field-backdrop/spec.md) | Shared generated decorative field and scrim for Title Screen, Settings and Top Scores |
 
 #### Surfaces and layers

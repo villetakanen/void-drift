@@ -4,10 +4,32 @@ import {
   movementBurnTimes,
   movementComparisonRows,
   movementFootnotes,
+  movementMassPlot,
 } from "../../lib/movement-comparison";
 
 const reading = (value: number | string) =>
   typeof value === "number" ? Number(value.toFixed(1)).toString() : value;
+const plot = movementMassPlot();
+const x = (slots: number) =>
+  90 +
+  ((slots - plot.minSlots) * 820) / Math.max(1, plot.maxSlots - plot.minSlots);
+const trendValue = (
+  line: { slope: number; intercept: number },
+  slots: number,
+) => line.slope * slots + line.intercept;
+const maxMass =
+  Math.ceil(
+    Math.max(
+      ...plot.ships.map((ship) => ship.heaviestRankedMass),
+      ...(plot.maxTrend
+        ? [
+            trendValue(plot.maxTrend, plot.maxSlots),
+            trendValue(plot.maxTrend, plot.minSlots),
+          ]
+        : []),
+    ) / 100,
+  ) * 100;
+const y = (mass: number) => 360 - (mass * 300) / maxMass;
 ---
 
 <LabLayout title="Movement comparison" wide>
@@ -26,6 +48,7 @@ const reading = (value: number | string) =>
           <col class="short-col">
           <col class="short-col">
           <col class="turn-col">
+          <col class="ceiling-col" span="2">
           <col class="accel-col">
         </colgroup>
         <colgroup>
@@ -40,6 +63,12 @@ const reading = (value: number | string) =>
             <th scope="col" rowspan="2">Mass<br><span>game units</span></th>
             <th scope="col" rowspan="2">Speed<br><span>u/s</span></th>
             <th scope="col" rowspan="2">Turn<br><span>°/s</span></th>
+            <th scope="col" rowspan="2">
+              All-Light-ion<br>ceiling <span>(u/s)</span>
+            </th>
+            <th scope="col" rowspan="2">
+              All-Fission<br>ceiling <span>(u/s)</span>
+            </th>
             <th scope="col" rowspan="2">IonC acc.<br><span>u/s²</span></th>
             <th scope="colgroup" colspan="4">
               IonC burn speed <span>u/s</span>
@@ -82,6 +111,8 @@ const reading = (value: number | string) =>
                   </a>
                 )}
               </td>
+              <td>{reading(row.allLightIonCeiling)}</td>
+              <td>{reading(row.allFissionCeiling)}</td>
               <td>
                 {reading(row.initialAcceleration)}
                 {row.marks.ion && (
@@ -151,6 +182,109 @@ const reading = (value: number | string) =>
         forces are excluded. Base speed precedes engine contributions to the
         powered cruise ceiling; external forces can carry a ship above it.
       </p>
+    </section>
+    <section class="mass-plot" aria-labelledby="mass-heading">
+      <h2 id="mass-heading">Mass by physical slots</h2>
+      <p>
+        Ranked minimum and maximum dashed lines are references, not fitting
+        limits. Preview ships are marked in text and with outlined points.
+      </p>
+      {!plot.minTrend && (
+        <p>
+          Ranked trend lines are unavailable: ranked ships have fewer than two
+          distinct slot counts.
+        </p>
+      )}
+      <p class="legend">
+        ● Bare &nbsp; ◆ Lightest flyable &nbsp; ■ Starter &nbsp; ▲ Heaviest
+        ranked fitting &nbsp; ○ Preview (outlined)
+      </p>
+      <svg
+        viewBox="0 0 1000 420"
+        role="img"
+        aria-labelledby="plot-title plot-desc"
+      >
+        <title id="plot-title">Mass by physical slots</title>
+        <desc id="plot-desc">
+          Mass in game units against physical slot count. Exact values and
+          release classes follow the plot.
+        </desc>
+        {[0, 0.25, 0.5, 0.75, 1].map((fraction) => (
+          <g>
+            <line
+              class="grid"
+              x1="90"
+              x2="910"
+              y1={y(maxMass * fraction)}
+              y2={y(maxMass * fraction)}
+            />
+            <text x="80" y={y(maxMass * fraction) + 5} text-anchor="end">
+              {reading(maxMass * fraction)}
+            </text>
+          </g>
+        ))}
+        <text x="90" y="30">Mass (game units)</text>
+        {Array.from(
+          { length: plot.maxSlots - plot.minSlots + 1 },
+          (_, i) => i + plot.minSlots,
+        ).map((count) => (
+          <text x={x(count)} y="385" text-anchor="middle">
+            {count}
+          </text>
+        ))}
+        <text x="500" y="412" text-anchor="middle">Physical slots</text>
+        {[plot.minTrend, plot.maxTrend].map(
+          (line, index) =>
+            line && (
+              <line
+                class:list={["trend", index === 1 && "maximum"]}
+                x1={x(plot.minSlots)}
+                y1={y(trendValue(line, plot.minSlots))}
+                x2={x(plot.maxSlots)}
+                y2={y(trendValue(line, plot.maxSlots))}
+              />
+            ),
+        )}
+        {plot.ships.map((ship) => (
+          <g
+            class:list={[
+              "points",
+              ship.releaseClass === "preview" && "preview",
+            ]}
+          >
+            <circle cx={x(ship.slots) - 9} cy={y(ship.bareMass)} r="5" />
+            <path
+              d={`M ${x(ship.slots) - 3} ${y(ship.lightestFlyableMass) - 7} l 7 7 -7 7 -7 -7 Z`}
+            />
+            <rect
+              x={x(ship.slots) + 3 - 5}
+              y={y(ship.starterMass) - 5}
+              width="10"
+              height="10"
+            />
+            <path
+              d={`M ${x(ship.slots) + 9} ${y(ship.heaviestRankedMass) - 7} l 7 14 -14 0 Z`}
+            />
+          </g>
+        ))}
+      </svg>
+      <p class="legend">
+        Dashed short: ranked minimum reference · Dashed long: ranked maximum
+        reference
+      </p>
+      <ul class="mass-values">
+        {plot.ships.map((ship) => (
+          <li>
+            <strong>
+              {ship.name}
+              {ship.releaseClass === "preview" ? " — Preview" : " — Ranked"}
+            </strong>
+            : {ship.slots} slots; bare {ship.bareMass}, lightest flyable{" "}
+            {ship.lightestFlyableMass}, starter {ship.starterMass}, heaviest
+            ranked {ship.heaviestRankedMass}.
+          </li>
+        ))}
+      </ul>
     </section>
   </div>
 </LabLayout>
@@ -274,22 +408,25 @@ thead span {
   font-weight: normal;
 }
 .body-col {
-  width: 18%;
+  width: 16%;
 }
 .short-col {
-  width: 8%;
+  width: 6%;
 }
 .turn-col {
-  width: 11%;
+  width: 8%;
 }
 .accel-col {
-  width: 12%;
+  width: 8%;
+}
+.ceiling-col {
+  width: 9%;
 }
 .burn-col {
   width: 6%;
 }
 .boundary-col {
-  width: 19%;
+  width: 14%;
 }
 .body-name {
   display: flex;
@@ -329,6 +466,45 @@ canvas {
 }
 .footnotes sup {
   margin-right: 0.3rem;
+}
+.mass-plot {
+  margin-top: var(--spacing-lg);
+}
+.mass-plot h2 {
+  font-size: 1rem;
+}
+.mass-plot svg {
+  display: block;
+  width: 100%;
+  background: var(--color-elev-1);
+  fill: var(--color-text);
+  font: 14px var(--font-family-ui);
+}
+.grid {
+  stroke: var(--color-border-subtle);
+}
+.trend {
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+}
+.trend.maximum {
+  stroke-dasharray: 12 6;
+}
+.points {
+  fill: var(--color-text);
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+.points.preview {
+  fill: var(--color-elev-1);
+}
+.legend,
+.mass-values {
+  font-size: 0.8rem;
+}
+.mass-values {
+  columns: 2;
 }
 .conditions {
   max-width: 100ch;

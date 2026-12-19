@@ -1,7 +1,12 @@
 import { COLOR } from "@void-drift/design-system/canvas";
+import { starReferenceRadius } from "../../world/yellow-star-family";
 import { drawPlanet } from "../assets/planet";
 import { drawShip } from "../assets/ship";
-import { drawStar } from "../assets/star";
+import {
+  drawStar,
+  prepareWhiteDwarfAppearance,
+  yellowStarPalette,
+} from "../assets/star";
 import { getParticleAlpha, type Particle } from "../effects/particles";
 import type { Camera } from "../physics/Camera";
 import type { GameObject, Planet, Star } from "../physics/Physics";
@@ -130,7 +135,43 @@ export class Renderer {
     });
   }
 
+  private dwarf?: ReturnType<typeof prepareWhiteDwarfAppearance>;
+
+  /** Bind the current system outside the frame loop; discard the previous artwork. */
+  prepareStar(star: Star) {
+    this.dwarf = undefined;
+    if (star.appearance === "white-dwarf")
+      this.dwarf = prepareWhiteDwarfAppearance(star.temperature ?? 25000);
+  }
+
+  drawDwarf(
+    layer: "World" | "Fx" | "Lfx",
+    star: Star,
+    timeSec: number,
+    ctx: CanvasRenderingContext2D,
+    camera: Camera,
+  ) {
+    if (star.appearance !== "white-dwarf" || !this.dwarf) return;
+    const view = camera.getViewRect();
+    const r = this.dwarf.extent * star.radius;
+    if (
+      star.pos.x + r < view.x ||
+      star.pos.x - r > view.x + view.width ||
+      star.pos.y + r < view.y ||
+      star.pos.y - r > view.y + view.height
+    )
+      return;
+    this.dwarf[`draw${layer}`](
+      ctx,
+      star.pos.x,
+      star.pos.y,
+      star.radius,
+      timeSec,
+    );
+  }
+
   drawStar(star: Star, time: number) {
+    if (star.appearance === "white-dwarf") return;
     this.renderWrapped(
       star.pos.x,
       star.pos.y,
@@ -140,6 +181,11 @@ export class Renderer {
           x: star.pos.x + offX,
           y: star.pos.y + offY,
           radius: star.radius,
+          ...(star.appearance === "yellow-family"
+            ? {
+                yellowPalette: yellowStarPalette(starReferenceRadius(star)),
+              }
+            : {}),
           color: star.color,
           glowColor: star.glowColor,
           time: time,

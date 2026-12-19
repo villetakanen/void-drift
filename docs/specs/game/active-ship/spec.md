@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T13:31:01Z"
+  at: "2026-12-15T07:19:56Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T13:34:17Z"
+    at: "2026-12-15T07:42:42Z"
 ---
 
 # Active ship
@@ -30,14 +30,13 @@ ship has a default fitting the player can return to.
   by `BuildStoreSchema` (`packages/mode-a/src/lib/schemas/loadout.ts`). The
   stored active chassis is part of that Zod contract, defined there before any
   consumer reads it.
-- **One owner in the web app.** `apps/web/src/lib/stores/ship-setup.ts` reads and writes the
-  active ship and the per-chassis fittings for the title page and the Hangar.
-  `TitleScreen.svelte`, `GameWrapper.svelte`, `FlightDeck.svelte` and
-  `ShipBuilder.svelte` read it. Only the Hangar writes it, including
-  changes from its Playground control and from validated build-link imports.
+- **One owner in the web app.** `apps/web/src/lib/stores/ship-setup.ts` owns the
+  active ship and the per-chassis fittings. Only the Hangar can change this
+  state through player actions, including its Playground control and
+  validated build-link imports.
 - **Neighbours.** [Ships](../../core/ships/spec.md) and [parts](../parts/spec.md) own
   what a ship and a fitting are. [Hangar](../hangar/spec.md) owns how ships are
-  chosen and fitted on screen. [Playground](../experimental/spec.md) owns which
+  chosen and fitted on screen. [Playground](../playground/spec.md) owns which
   ships and parts may be chosen and when launch is unavailable for
   unsanctioned content. The [game contract](../spec.md) owns
   modes, ranking and launch sources. [Title screen](../landing-page/spec.md)
@@ -47,14 +46,14 @@ ship has a default fitting the player can return to.
 
 - **New player.** With nothing stored, the active ship is the Wasp, fitted with
   a light ion cannon, an ion point defence and one light ion engine, so that
-  PRESS START flies an armed ship at once. Every other ship can fly, because its
-  required engines are fitted; what else it carries is catalog data, not part of
-  this contract.
+  PRESS START flies an armed ship at once. Every other ship starts with a
+  fitting that meets its propulsion requirement; what else it carries is
+  catalog data, not part of this contract.
 - **Making a ship active.** Choosing a ship in the Hangar makes it the active
   ship at once, with no Apply or confirm step. A valid Hangar
   [build link](../hangar/spec.md#build-links) makes its resolved target active;
   other Hangar queries do not choose a ship. A manual
-  [Playground toggle](../experimental/spec.md#constraints) preserves the active
+  [Playground toggle](../playground/spec.md#constraints) preserves the active
   ship and every saved fitting and system option.
 - **Importing a fitting.** The store applies the validated parts, active
   chassis and effective Playground setting together and keeps them across
@@ -64,17 +63,22 @@ ship has a default fitting the player can return to.
   and targets a different chassis.
 - **Fitting.** Changing the active ship's fitting in the Hangar changes the
   active ship at once.
-- **Always flyable.** Required engines are always fitted: they can be swapped
-  but never removed. Optional slots may be empty. Every valid active ship can
-  fly.
-- **Every launch flies it.** PRESS START, Survival from the Hangar, Practice and
-  Derelicts all fly the active ship in its fitting. Launch availability for
-  unsanctioned content follows [Playground](../experimental/spec.md).
+- **Fitting validity.** Apply [Parts' fitting-validity rules](../parts/spec.md#constraints).
+  A valid fitting does not override
+  [Playground launch eligibility](../playground/spec.md#constraints).
+- **Launch.** Every permitted launch flies the active ship in its current fitting.
+  The [game contract](../spec.md#constraints) requires suitable flight space.
 - **Title screen.** The title screen shows the active ship in its fitting.
-- **Persistence.** The active ship and every chassis's fitting are kept in this
-  browser across visits. Without browser storage the game runs in memory from
-  the new player's ships, and the Hangar's save status says that choices will
-  not be kept.
+- **Persistence.** When browser storage is available, the active ship and every
+  chassis's fitting are kept in this browser across visits. Without readable
+  saved choices, the game starts with the new player's ships in memory.
+  Storage failure leaves choosing, fitting and flying usable in memory, and
+  the store does not report unsaved changes as persisted. [Hangar](../hangar/spec.md#constraints)
+  owns how save status is shown.
+- **Catalog expansion.** Adding chassis preserves the valid saved active
+  chassis, per-chassis fittings and their system options, and Playground
+  setting. For each added chassis with no saved fitting, use its catalog
+  default without changing the existing fittings.
 - **Local save recovery.** On load, replace each stored value that fails
   validation with the value a new player would have. If the saved active
   chassis is invalid or absent from the current player catalog, select the
@@ -86,8 +90,8 @@ ship has a default fitting the player can return to.
   chassis is not retired. A [rejected build link](../hangar/spec.md#build-links)
   leaves the local active ship, fittings and Playground unchanged; it does
   not trigger or prevent ordinary local save recovery.
-- **Stable during a run.** The active ship never changes during a run, and a
-  run's ship is fixed when it starts.
+- **Stable during a run.** The active ship never changes during a run. The
+  run's ship and fitting are fixed when it starts.
 
 ## Contract
 
@@ -98,22 +102,20 @@ ship has a default fitting the player can return to.
   migrates with every valid current catalog fitting kept and the Wasp active.
 - A2: With nothing stored, the active ship is the Wasp with a light ion
   cannon, an ion point defence and one light ion engine, and every other ship
-  in the catalog is flyable.
-- A3: Choosing a ship in the Hangar, by pointer, keyboard or touch, makes it
-  active with no further action; a legacy `chassis` query without build-link
-  parameters leaves the active ship unchanged.
-- A4: Returning to the title screen shows the active ship in its fitting,
-  and PRESS START flies it.
-- A5: Survival from the Hangar, Practice and Derelicts fly the active ship
-  in its fitting.
-- A6: Required engines cannot be removed from any ship; every stored fitting
-  that parses is flyable.
-- A7: The active ship and each chassis's fitting survive a page reload;
-  switching away and back through the Hangar's chooser restores a chassis's
-  fitting.
+  in the catalog starts with a fitting that meets its propulsion requirement.
+- A3: Choosing a ship in the Hangar makes it active with no further action;
+  a legacy `chassis` query without build-link parameters leaves the active
+  ship unchanged.
+- A4: Returning to the title screen shows the active ship in its fitting.
+- A5: Every permitted launch flies the active ship in its current fitting.
+- A6: Every stored fitting that parses meets
+  [Parts' fitting-validity rules](../parts/spec.md#constraints).
+- A7: When browser storage is available, the active ship and each chassis's
+  fitting survive a page reload. Switching away and back through the Hangar's
+  chooser restores a chassis's fitting even without browser storage.
 - A8: A corrupt store falls back per failed value and keeps every valid
-  current catalog fitting; unavailable storage leaves the game playable in
-  memory, and the Hangar's save status says choices will not be kept.
+  current catalog fitting. Unavailable storage leaves the game playable in
+  memory, and the store reports that changes are not persisted.
 
 ### Regression guardrails
 
@@ -130,33 +132,36 @@ ship has a default fitting the player can return to.
 Feature: Active ship
 
   Scenario: A new player can fly at once
-    Given a device with no stored ships
+    Given a device with no stored ships and suitable flight space
     When I open the title screen
     Then the Wasp is shown with its light ion cannon, ion point defence and light ion engine
-    When I press Start
+    When I activate PRESS START without visiting the Hangar
     Then I fly that Wasp
 
   Scenario: Choosing a ship makes it active
     Given I open the Hangar
-    When I choose another ship
-    And return to the title screen
+    When I choose another ship and return to the title screen
     Then the title screen shows that ship in its fitting
-    And PRESS START flies it
+    When I start a permitted run with PRESS START
+    Then I fly that ship in its fitting
 
   Scenario: Fittings stay with their ship
     Given I fitted one ship and then chose another using the Hangar's chooser
     When I use the chooser to return to the first ship
     Then it has the fitting I left on it
 
-  Scenario: Every launch flies the active ship
-    Given a ship other than the Wasp is the active ship
-    When I start Practice or Derelicts from the Hangar
+  Scenario: A Practice launch flies the active ship
+    Given a ship other than the Wasp is active
+    When I start a permitted Practice run from the Hangar
     Then the run flies that ship in its fitting
 
-  Scenario: Required engines stay
-    Given any ship in the Hangar
-    When I try to empty a required engine slot
-    Then the engine can only be swapped, not removed
+  Scenario: Recover a stored fitting missing required propulsion
+    Given the saved active chassis is the Wasp but its stored fitting lacks its required engine
+    And other current catalog chassis have valid saved fittings
+    When I load the game
+    Then validation rejects the stored Wasp fitting
+    And the Wasp stays active with its new-player fitting
+    And the other chassis keep their saved fittings and system options
 
   Scenario: A corrupt store keeps what it can
     Given the stored active chassis is not valid

@@ -12,6 +12,7 @@ import {
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import { version } from "../../package.json";
+import { challengeTitle } from "../lib/challenge-title";
 import GameFieldBackdrop from "./GameFieldBackdrop.svelte";
 
 let rows = $state<HighScore[]>([]);
@@ -102,8 +103,8 @@ onMount(() => {
       {/if}
     </div>
     <p class="score-note">
-      Fires in the Sky · Casual, client-reported scores. Lab trials are
-      unranked.
+      {challengeTitle}
+      · Casual, client-reported scores. Lab trials are unranked.
     </p>
     <div class="button-group-frame">
       <div class="button-group button-group--strip">

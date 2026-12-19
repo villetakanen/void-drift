@@ -371,7 +371,7 @@ describe("Encounter drone flight", () => {
     const drone = sim.droneFlight.drones[0];
     Object.assign(drone, {
       released: true,
-      x: 2159.9,
+      x: 960 + sim.arenaRadius - 0.1,
       y: 540,
       vx: 60,
       vy: 0,
@@ -380,7 +380,9 @@ describe("Encounter drone flight", () => {
     });
     sim.step(idle);
     expect(sim.droneFlight.drones).toContain(drone);
-    expect(drone.x).toBeCloseTo(-230 + 3 * quarter * 60);
+    expect(drone.x).toBeCloseTo(
+      960 - (sim.arenaRadius - 10) + 3 * quarter * 60,
+    );
     expect(drone.y).toBe(540);
     expect(drone.vx).toBe(60);
     expect(drone.spin).toBe(1.5);

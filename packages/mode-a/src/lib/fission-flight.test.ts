@@ -28,13 +28,15 @@ function flight(
     experimental: "On",
   });
   sim.planets.length = 0;
+  // Current stars use massWell reach rather than influenceRadius for gravity.
+  delete sim.star.massWell;
   sim.star.influenceRadius = 0;
   // Supply exactly life support, so battery readings isolate continuous drive and ignition.
   sim.star.collectionField = {
     reach: 3000,
     shoulder: 1,
     outerFraction: 1,
-    peak: LIFE_SUPPORT_DRAIN,
+    peak: buildStats(loadout, PARTS, true).lifeSupportDrain,
   };
   sim.ship.pos.set(460, 540);
   sim.ship.rotation = 0;

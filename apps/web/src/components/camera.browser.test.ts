@@ -10,6 +10,7 @@ import {
   CHALLENGE,
   fittedParts,
   type HighScoreSubmission,
+  type PersonalBestLookup,
   type SaveOutcome,
   Simulation,
   STEP,
@@ -18,21 +19,24 @@ import {
 } from "@void-drift/mode-a";
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { page } from "vitest/browser";
 import { settings } from "../lib/stores/settings";
 import { setExperimentalSetting } from "../lib/stores/ship-setup";
-import FlightDeck from "./FlightDeck.svelte";
+import CameraTestEntry from "./CameraTestEntry.svelte";
+import GameWrapper from "./GameWrapper.svelte";
 import Settings from "./Settings.svelte";
 
 const observations = vi.hoisted(() => ({
   submitScore:
     vi.fn<(submission: HighScoreSubmission) => Promise<SaveOutcome>>(),
+  loadBest: vi.fn<() => Promise<PersonalBestLookup>>(),
   shipScreen: { x: 0, y: 0 },
 }));
 
 vi.mock(import("@void-drift/mode-a"), async (original) => ({
   ...(await original()),
   scoresAvailable: () => true,
-  loadPersonalBest: async () => ({ status: "absent" }),
+  loadPersonalBest: observations.loadBest,
   submitHighScore: observations.submitScore,
 }));
 
@@ -100,6 +104,10 @@ let runClock: ReturnType<typeof deterministicClock>;
 let host: HTMLDivElement;
 let mounted: ReturnType<typeof mount> | undefined;
 let savedStorage: Map<string, string | null>;
+async function resize(width: number, height: number) {
+  await page.viewport(width, height);
+  flushSync();
+}
 
 beforeEach(() => {
   savedStorage = new Map(
@@ -107,6 +115,8 @@ beforeEach(() => {
   );
   for (const key of storageKeys) localStorage.removeItem(key);
   window.dispatchEvent(new Event("pageshow"));
+  observations.loadBest.mockReset();
+  observations.loadBest.mockResolvedValue({ status: "absent" });
   observations.submitScore.mockReset();
   observations.submitScore.mockResolvedValue({ outcome: "matching" });
   const entropy = crypto.getRandomValues.bind(crypto);
@@ -132,10 +142,13 @@ afterEach(async () => {
   window.dispatchEvent(new Event("pageshow"));
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  if (window.innerWidth !== 1280 || window.innerHeight !== 720) {
+    await resize(1280, 720);
+  }
 });
 
 function startFlight() {
-  mounted = mount(FlightDeck, {
+  mounted = mount(CameraTestEntry, {
     target: host,
     props: { launchSource: "hangar", loadout: flight.loadout },
   });
@@ -149,6 +162,21 @@ function startFlight() {
 async function unmountScreen() {
   if (mounted) await unmount(mounted);
   mounted = undefined;
+}
+
+function dispatchEscape(
+  target: EventTarget,
+  type: "keydown" | "keyup",
+  repeat = false,
+) {
+  target.dispatchEvent(
+    new KeyboardEvent(type, {
+      code: "Escape",
+      key: "Escape",
+      repeat,
+      bubbles: true,
+    }),
+  );
 }
 
 function zoom(deck: HTMLElement) {
@@ -210,7 +238,13 @@ function arrangeFlight(
 }
 
 /** Compare the completed browser flight with the same seed, fitting and input in replay. */
-async function checkRankedReplay() {
+async function checkRankedReplay(finish: "save" | "return") {
+  let finishLookup!: (value: PersonalBestLookup) => void;
+  observations.loadBest.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishLookup = resolve;
+    }),
+  );
   const replay = new Simulation({ ...flight, arrival: true, seed });
   replay.start();
   while (replay.state.status === "PLAYING" && replay.ticks < 36000)
@@ -232,14 +266,56 @@ async function checkRankedReplay() {
     replay.survivalScore.toLocaleString("en-US"),
   );
 
+  await expect.poll(() => observations.loadBest.mock.calls.length).toBe(1);
+  await resize(500, 400);
+  expect(element(host, '[role="dialog"][aria-label="Run complete"]')).toBe(
+    result,
+  );
+  expect(result.querySelector(".ranked-entry input:enabled")).toBeNull();
+  expect(observations.loadBest).toHaveBeenCalledTimes(1);
+  finishLookup({ status: "absent" });
   await expect
     .poll(() => result.querySelector(".ranked-entry input:enabled"))
     .not.toBeNull();
   const initials = element<HTMLInputElement>(result, ".ranked-entry input");
+  initials.value = "VD";
+  initials.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  flushSync();
+  const retry = [...result.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Retry",
+  );
+  if (!retry) throw new Error("Missing flight Retry");
+  await resize(500, 400);
+  expect(retry.disabled).toBe(true);
+  expect(initials.value).toBe("VD");
   initials.value = "VDT";
   initials.dispatchEvent(new InputEvent("input", { bubbles: true }));
   flushSync();
-  element<HTMLButtonElement>(result, 'button[type="submit"]').click();
+  await resize(1280, 720);
+  expect(retry.disabled).toBe(false);
+  expect(initials.value).toBe("VDT");
+  let finishSave!: (outcome: SaveOutcome) => void;
+  observations.submitScore.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishSave = resolve;
+    }),
+  );
+  const save = element<HTMLButtonElement>(result, 'button[type="submit"]');
+  save.click();
+  flushSync();
+  await resize(500, 400);
+  expect(retry.disabled).toBe(true);
+  expect(element(host, '[role="dialog"][aria-label="Run complete"]')).toBe(
+    result,
+  );
+  expect(initials.value).toBe("VDT");
+  save.click();
+  await resize(1280, 720);
+  expect(retry.disabled).toBe(false);
+  expect(observations.submitScore).toHaveBeenCalledTimes(1);
+  finishSave({ outcome: "failed" });
+  await expect.poll(() => result.textContent).toContain("Score upload failed.");
+  expect(initials.value).toBe("VDT");
   expect(observations.submitScore).toHaveBeenCalledExactlyOnceWith({
     initials: "VDT",
     seconds: replay.elapsedSeconds,
@@ -251,7 +327,182 @@ async function checkRankedReplay() {
     challenge: CHALLENGE,
     deathCause: replay.state.deathCause,
   });
+  if (finish === "return") {
+    retry.focus();
+    expect(document.activeElement).toBe(retry);
+  }
+  await resize(500, 400);
+  if (finish === "return") {
+    expect(document.activeElement).toBe(
+      element(result, "button[data-autofocus]"),
+    );
+    expect(retry.disabled).toBe(true);
+    retry.click();
+    flushSync();
+    expect(element(host, '[role="dialog"][aria-label="Run complete"]')).toBe(
+      result,
+    );
+    element<HTMLButtonElement>(result, "button[data-autofocus]").click();
+    flushSync();
+    expect(host.textContent).toContain("Welcome to Void");
+    await resize(1280, 720);
+    expect(host.textContent).toContain("Hangar fixture");
+    return;
+  }
+  let destination = "";
+  const navigation = (window as unknown as { navigation: EventTarget })
+    .navigation;
+  const intercept = (event: Event) => {
+    destination = (event as Event & { destination: { url: string } })
+      .destination.url;
+    event.preventDefault();
+  };
+  navigation.addEventListener("navigate", intercept, { once: true });
+  try {
+    observations.submitScore.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishSave = resolve;
+      }),
+    );
+    expect(save.disabled).toBe(false);
+    save.click();
+    await expect.poll(() => observations.submitScore.mock.calls.length).toBe(2);
+    expect(observations.submitScore.mock.calls[1]).toEqual(
+      observations.submitScore.mock.calls[0],
+    );
+    await resize(1280, 720);
+    await resize(500, 400);
+    save.click();
+    expect(observations.submitScore).toHaveBeenCalledTimes(2);
+    finishSave({ outcome: "saved", scoreId: "saved-score" });
+    await expect
+      .poll(() => destination)
+      .toBe(new URL("/leaderboard", location.href).href);
+    expect(observations.submitScore).toHaveBeenCalledTimes(2);
+  } finally {
+    navigation.removeEventListener("navigate", intercept);
+  }
 }
+
+test("launch countdown stays paused after losing landscape flight space until a fresh Escape", async () => {
+  const step = vi.spyOn(Simulation.prototype, "step");
+  await resize(932, 430);
+  mounted = mount(GameWrapper, { target: host });
+  flushSync();
+  expect(host.textContent).toContain("Welcome to Void");
+  await resize(1280, 720);
+  const start = [...host.querySelectorAll("button")].find((button) =>
+    button.textContent?.includes("PRESS START"),
+  );
+  if (!start) throw new Error("Missing PRESS START");
+  start.click();
+  flushSync();
+  const deck = element<HTMLElement>(host, ".flight-page");
+  runClock(700);
+  const countdown = deck.dataset.countdownText;
+  expect(countdown).not.toBe("none");
+  window.dispatchEvent(
+    new KeyboardEvent("keydown", { code: "KeyW", key: "w" }),
+  );
+  await resize(1000, 700);
+  const interruption = element<HTMLElement>(
+    host,
+    '[role="dialog"][aria-label="More room needed"]',
+  );
+  expect(interruption.contains(document.activeElement)).toBe(true);
+  await resize(1100, 600);
+  expect(element(host, '[role="dialog"][aria-label="More room needed"]')).toBe(
+    interruption,
+  );
+  const ticks = deck.dataset.ticks;
+  runClock(5000);
+  expect(deck.dataset.countdownText).toBe(countdown);
+  expect(deck.dataset.ticks).toBe(ticks);
+  expect(step).not.toHaveBeenCalled();
+
+  dispatchEscape(window, "keydown");
+  await resize(1280, 720);
+  const paused = element<HTMLElement>(
+    host,
+    '[role="dialog"][aria-label="Paused"]',
+  );
+  dispatchEscape(paused, "keydown", true);
+  flushSync();
+  runClock(1000);
+  expect(deck.dataset.paused).toBe("true");
+  expect(deck.dataset.countdownText).toBe(countdown);
+  dispatchEscape(window, "keyup");
+  dispatchEscape(paused, "keydown");
+  flushSync();
+  expect(deck.dataset.paused).toBe("false");
+  runClock(4000);
+  expect(step).toHaveBeenCalled();
+  expect(step.mock.calls[0][0]).toMatchObject(idle);
+
+  element<HTMLButtonElement>(
+    deck,
+    'button[aria-keyshortcuts="Escape"]',
+  ).click();
+  flushSync();
+  const abort = [...host.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "Abort",
+  );
+  if (!abort) throw new Error("Missing Abort");
+  abort.click();
+  flushSync();
+  runClock(3500);
+  expect(host.querySelector('[aria-label="Title screen"]')).not.toBeNull();
+  expect(host.querySelector(".scrim-stage")).not.toBeNull();
+  await resize(932, 430);
+  expect(host.querySelector('[aria-label="More room needed"]')).not.toBeNull();
+  expect(host.textContent).not.toContain("Welcome to Void");
+  await resize(1280, 720);
+  expect(host.querySelector('[aria-label="Title screen"]')).not.toBeNull();
+  expect(host.querySelector(".scrim-stage")).not.toBeNull();
+  expect(host.querySelector('[aria-label="More room needed"]')).toBeNull();
+});
+
+test("countdown stays frozen when suitability returns in the background", async () => {
+  const step = vi.spyOn(Simulation.prototype, "step");
+  let hidden = false;
+  vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
+  mounted = mount(CameraTestEntry, {
+    target: host,
+    props: { launchSource: "hangar", loadout },
+  });
+  flushSync();
+  const deck = element<HTMLElement>(host, ".flight-page");
+  runClock(700);
+  const countdown = deck.dataset.countdownText;
+  const ticks = deck.dataset.ticks;
+  hidden = true;
+  document.dispatchEvent(new Event("visibilitychange"));
+  await resize(500, 400);
+  runClock(5000);
+  await resize(1280, 720);
+  const paused = element<HTMLElement>(
+    host,
+    '[role="dialog"][aria-label="Paused"]',
+  );
+  element<HTMLButtonElement>(paused, "button[data-autofocus]").click();
+  dispatchEscape(paused, "keydown");
+  flushSync();
+  runClock(5000);
+  expect(deck.dataset.paused).toBe("true");
+  expect(deck.dataset.countdownText).toBe(countdown);
+  expect(deck.dataset.ticks).toBe(ticks);
+  expect(step).not.toHaveBeenCalled();
+  hidden = false;
+  document.dispatchEvent(new Event("visibilitychange"));
+  dispatchEscape(window, "keyup");
+  flushSync();
+  runClock(1000);
+  expect(deck.dataset.countdownText).toBe(countdown);
+  element<HTMLButtonElement>(paused, "button[data-autofocus]").click();
+  flushSync();
+  runClock(4000);
+  expect(step).toHaveBeenCalled();
+});
 
 test.each([
   ["survival", "Off", "GO"],
@@ -264,7 +515,7 @@ test.each([
   (mode, experimental, release) => {
     setExperimentalSetting(experimental);
     const step = vi.spyOn(Simulation.prototype, "step");
-    mounted = mount(FlightDeck, {
+    mounted = mount(CameraTestEntry, {
       target: host,
       props: { launchSource: "hangar", loadout, mode },
     });
@@ -369,7 +620,7 @@ test("a fresh flight resumes continuous target framing from its paused view", as
 
   await unmountScreen();
   fixture.mockRestore();
-  await checkRankedReplay();
+  await checkRankedReplay("save");
 });
 
 test("the restored Speed camera follows a fast wrap without a framing jump", async () => {
@@ -430,5 +681,5 @@ test("the restored Speed camera follows a fast wrap without a framing jump", asy
 
   await unmountScreen();
   fixture.mockRestore();
-  await checkRankedReplay();
+  await checkRankedReplay("return");
 });

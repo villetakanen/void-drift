@@ -1,3 +1,4 @@
+import { ARENA_RADIUS } from "@void-drift/core";
 import {
   distanceToPolygon,
   getDerelictRadius,
@@ -6,12 +7,16 @@ import {
 import type { SalvageBody } from "./salvage";
 
 type Point = { x: number; y: number };
-export function positionAt(body: SalvageBody, t: number) {
+export function positionAt(
+  body: SalvageBody,
+  t: number,
+  arenaRadius = ARENA_RADIUS,
+) {
   const x = body.sweepEndX ?? body.x,
     y = body.sweepEndY ?? body.y;
   // A world wrap does not sweep the ship through the whole arena.
   if (
-    Math.hypot(x - body.previousX, y - body.previousY) > 1200 &&
+    Math.hypot(x - body.previousX, y - body.previousY) > arenaRadius &&
     body.kind === "ship"
   )
     return { x, y };
@@ -29,8 +34,9 @@ function frontGap(
   t: number,
   radius: number,
   filled: boolean,
+  arenaRadius: number,
 ) {
-  const centre = positionAt(body, t);
+  const centre = positionAt(body, t, arenaRadius);
   const dx = centre.x - origin.x,
     dy = centre.y - origin.y,
     range = Math.hypot(dx, dy);
@@ -112,9 +118,10 @@ export function sweptFront(
   startRadius: number,
   endRadius: number,
   filled = false,
+  arenaRadius = ARENA_RADIUS,
 ) {
-  const a = positionAt(body, from),
-    b = positionAt(body, to);
+  const a = positionAt(body, from, arenaRadius),
+    b = positionAt(body, to, arenaRadius);
   const bound =
     body.kind === "wreck" || body.kind === "fragment"
       ? getDerelictRadius({ ...body, kind: body.kind })
@@ -133,6 +140,7 @@ export function sweptFront(
       t,
       startRadius + (endRadius - startRadius) * u,
       filled,
+      arenaRadius,
     );
     if (hit.gap <= 1e-6) return { x: hit.x, y: hit.y, t };
     if (!travel || u === 1 || hit.gap > travel * (1 - u) + 1e-6) return;

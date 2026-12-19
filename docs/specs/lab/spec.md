@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-29T09:49:12Z"
+  at: "2026-12-15T12:04:57Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-24"
@@ -18,6 +18,8 @@ The Lab is a place to inspect, exercise, configure and author Void Drift's game
 systems during development. It provides tools for working with the game outside
 normal play.
 [Movement comparison](movement-comparison/spec.md) compares how ships, drones and derelicts move.
+[Mount Planner](mount-planner/spec.md) drafts ship mount layouts for handoff to a coding agent.
+[Propulsion Sound Bench](propulsion-sound-bench/spec.md) auditions and tunes propulsion sounds.
 
 The Lab hosts game features; those features remain owned by the game.
 [Studies](../studies/spec.md) and the
@@ -25,12 +27,25 @@ The Lab hosts game features; those features remain owned by the game.
 
 ### Architecture
 
-Lab tools live under `apps/web/src/pages/lab/` and compose shared game systems
-directly. A tool can run a game simulation without the player-facing game shell.
+The Gravity-first extraction into `packages/lab` (`@void-drift/lab`) covers
+[Gravity tuning](gravity-tuning/spec.md) and the shared
+[Motion runtime](motion-instrument/spec.md#architecture) it needs. Other tool
+and consumer hosts stay in place and use the packaged runtime where they need
+it. [Web](../web/spec.md#architecture) defines the broader target for packaged
+developer applications.
+
+Lab composes public game, Core and [Design system](../design-system/spec.md)
+entry points without importing `apps/web`. Neither game packages nor Core
+import Lab. A tool can run a game simulation without the player-facing game shell.
+
+Lab registers its packaged routes with `injectRoute` in its Astro integration
+as specified by [Web](../web/spec.md#architecture). Web may supply a thin host entrypoint to
+compose a packaged tool with the existing [Lab frame](workbench/spec.md).
+The entrypoint contains no tool runtime; the dependency points from Web to Lab.
 
 The game owns the behaviour of the systems a tool hosts. The Lab owns the tool's
 workflow, interface and local state. Shared interface components come from the
-[Design system](../design-system/spec.md).
+Design system.
 
 ### Constraints
 
@@ -54,9 +69,10 @@ workflow, interface and local state. Shared interface components come from the
 
 ### Regression guardrails
 
-- Lab pages compose shared systems directly. The import check in
-  `scripts/check-contracts.mjs` guards the boundary with player-facing shells
-  and score submission.
+- Lab pages compose shared systems directly. The existing import guard in
+  `scripts/check-contracts.mjs` must enforce its restrictions on player-facing
+  shell, screen and score-submission imports in Lab package runtime as well as
+  in the remaining Web Lab hosts.
 - Local experiment settings remain local to their configured instance.
 - Game features retain their game owners when hosted by a Lab tool.
 - Shared routes, navigation and components preserve the three tools’ peer ownership.

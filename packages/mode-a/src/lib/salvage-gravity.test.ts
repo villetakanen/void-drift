@@ -15,7 +15,7 @@ function scene(seed = 2026) {
   system.nextPass = Infinity;
   const star = createStar("G", ENCOUNTER.centerX, ENCOUNTER.centerY);
   const planets = initializePlanets(ENCOUNTER.centerX, ENCOUNTER.centerY);
-  applyGravityTuning(star, planets);
+  applyGravityTuning(star, planets, undefined, true);
   const ship = {
     pos: new Vec2(-10000, -10000),
     vel: new Vec2(0, 0),

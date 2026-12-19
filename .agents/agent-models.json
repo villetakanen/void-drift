@@ -1,0 +1,80 @@
+{
+  "aliases": {
+    "docs-editor": "docs-editor-neon"
+  },
+  "defaults": {
+    "sandbox": true,
+    "timeout": "8m",
+    "maxDepth": 2
+  },
+  "agents": {
+    "architect": {
+      "model": "gemini-4-carbon-high",
+      "mode": "plan",
+      "sandbox": true,
+      "timeout": "10m"
+    },
+    "spec-reviewer": {
+      "model": "gemini-4-neon-xhigh",
+      "mode": "plan",
+      "sandbox": true,
+      "timeout": "8m"
+    },
+    "reviewer": {
+      "model": "gemini-4-neon-high",
+      "mode": "plan",
+      "sandbox": true,
+      "timeout": "8m"
+    },
+    "study-reviewer": {
+      "model": "gemini-4-neon-high",
+      "mode": "plan",
+      "sandbox": true,
+      "timeout": "6m"
+    },
+    "docs-editor-neon": {
+      "model": "gemini-4-neon-high",
+      "mode": "plan",
+      "sandbox": true,
+      "timeout": "6m"
+    },
+    "spec-writer": {
+      "model": "gemini-4-neon-medium",
+      "mode": "accept-edits",
+      "sandbox": true,
+      "timeout": "8m"
+    },
+    "developer": {
+      "model": "gemini-4-hydrogen-high",
+      "mode": "accept-edits",
+      "sandbox": true,
+      "timeout": "12m"
+    },
+    "git-keeper": {
+      "model": "gemini-4-hydrogen-low",
+      "mode": "auto",
+      "sandbox": true,
+      "timeout": "5m"
+    },
+    "fix-assesor": {
+      "model": "gemini-4-hydrogen-low",
+      "mode": "plan",
+      "sandbox": true,
+      "timeout": "3m",
+      "defaultJsonSchema": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": ["mechanical", "escalate"]
+          },
+          "rule": { "type": "string" },
+          "evidence": { "type": "string" },
+          "reason": { "type": "string" },
+          "question_for_parent": { "type": ["string", "null"] }
+        },
+        "required": ["decision", "rule", "evidence", "reason"]
+      }
+    }
+  }
+}

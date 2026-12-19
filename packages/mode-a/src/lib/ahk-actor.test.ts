@@ -1,3 +1,4 @@
+import { CURRENT_ARENA_RADIUS } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { createAhk, isLiveGauntletActor, stepGauntletActor } from "./gauntlet";
 import { gameSettings, Simulation } from "./simulation";
@@ -24,11 +25,11 @@ describe("A/H-K actor", () => {
     stepGauntletActor(actor, coast, 0.1, sim.star, []);
     expect(actor.objective).toBe("depart");
     expect(isLiveGauntletActor(actor)).toBe(true);
-    actor.ship.pos.set(2159, 540);
+    actor.ship.pos.set(960 + CURRENT_ARENA_RADIUS - 1, 540);
     actor.ship.vel.set(100, 0);
     stepGauntletActor(actor, coast, 0.1, sim.star, []);
     expect(actor.lifecycle).toBe("departed");
-    expect(actor.ship.pos.x).toBeGreaterThan(2160);
+    expect(actor.ship.pos.x).toBeGreaterThan(960 + CURRENT_ARENA_RADIUS);
     expect(isLiveGauntletActor(actor)).toBe(false);
   });
 });

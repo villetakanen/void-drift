@@ -73,6 +73,21 @@ describe("A/H-K planner", () => {
     expect(first.candidateCount).toBe(10);
     expect(first.path.length).toBeGreaterThan(1);
   });
+  it("predicts translated stellar gravity rather than the unshifted well", () => {
+    const { actor, target, star } = fixture();
+    actor.resources.power = 0.000001;
+    star.massWell = {
+      mass: 5250,
+      cutoff: 50,
+      falloff: "inverse-square",
+      radiusDelta: 100,
+    };
+    const translated = planAhk(actor, target, star, []);
+    star.massWell = { ...star.massWell, radiusDelta: 0 };
+    const unshifted = planAhk(actor, target, star, []);
+    expect(translated.command).toEqual(unshifted.command);
+    expect(translated.path[1].x).toBeLessThan(unshifted.path[1].x);
+  });
   it("advances towards a distant target when already facing it", () => {
     const { actor, target, star } = fixture();
     const plan = planAhk(actor, target, star, []);
@@ -248,10 +263,10 @@ describe("A/H-K planner", () => {
     const actor = sim.opponent;
     if (actor?.kind !== "ahk-mk1") throw new Error("Expected carrier");
     actor.lifecycle = "active";
-    actor.ship.pos.set(800, 540);
+    actor.ship.pos.set(1300, 540);
     actor.ship.vel.set(0, 0);
     actor.ship.rotation = 0;
-    sim.ship.pos.set(800 + (ION_CANNON.range + DRONE_LAUNCHER.range) / 2, 540);
+    sim.ship.pos.set(1300 + (ION_CANNON.range + DRONE_LAUNCHER.range) / 2, 540);
     sim.ship.vel.set(0, 0);
     let min = Infinity,
       max = 0,

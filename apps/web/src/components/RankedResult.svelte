@@ -5,10 +5,12 @@ import {
   isNewPersonalBest,
   loadPersonalBest,
   type RankedRun,
+  SHIP_IDENTITY,
   scoresAvailable,
   submitHighScore,
 } from "@void-drift/mode-a";
 import { onMount, tick } from "svelte";
+import { challengeTitle } from "../lib/challenge-title";
 import { reportFlightEvent } from "../lib/flight-reporting";
 import { readInitials, rememberInitials } from "../lib/stores/initials";
 
@@ -88,10 +90,11 @@ const status = $derived.by(() => {
       return "Checking your best with this ship…";
     case "unavailable":
       return "Couldn’t load your best with this ship.";
-    case "stands":
-      return view.raced
-        ? `Your best with this ship is already ${view.best}. This run was not saved.`
-        : `Your best with this ship stands at ${view.best}.`;
+    case "stands": {
+      const ship = SHIP_IDENTITY[run.shipId].shortName;
+      const best = `Your ${ship} best in ${challengeTitle} is ${view.best}.`;
+      return `${best}${view.raced ? " This run wasn’t saved." : ""} Beat it to save a score.`;
+    }
     case "matching":
       return `Best with this ship: ${run.score}`;
     case "entry":

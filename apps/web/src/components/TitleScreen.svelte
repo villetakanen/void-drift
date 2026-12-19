@@ -1,8 +1,10 @@
 <script lang="ts">
 import {
   COLOR,
+  CORVETTE_MK1_DRAWING,
   FIGHTER_MK1_DRAWING,
   FIGHTER_MK2_DRAWING,
+  LHI_BUG_DRAWING,
   paintBeam,
 } from "@void-drift/core";
 import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
@@ -29,7 +31,6 @@ import {
   LANDING_HINT_OPENER,
   type LandingHint,
 } from "../data/landing-hints";
-import { isNarrowerThanMinRatio } from "../lib/game-screen";
 import PlaygroundStatus from "./PlaygroundStatus.svelte";
 
 let {
@@ -47,9 +48,10 @@ let {
 } = $props();
 let startButton: HTMLButtonElement;
 let hangarLink: HTMLAnchorElement;
-let arrivalCanvas: HTMLCanvasElement;
+let arrivalCanvas = $state<HTMLCanvasElement>();
 
 function drawArrival() {
+  if (!arrivalCanvas) return;
   const ctx = arrivalCanvas.getContext("2d");
   if (!ctx) return;
   const hullPoints =
@@ -57,13 +59,17 @@ function drawArrival() {
       ? FIGHTER_MK1_DRAWING.hull
       : (loadout.chassis === "fighter-mk2"
           ? FIGHTER_MK2_DRAWING.facets
-          : loadout.chassis === "fiddler"
-            ? FIDDLER.facets
-            : loadout.chassis === "wasp"
-              ? WASP.facets
-              : loadout.chassis === "scout"
-                ? SCOUT.facets
-                : CRUISER.facets
+          : loadout.chassis === "corvette-mk1"
+            ? CORVETTE_MK1_DRAWING.facets
+            : loadout.chassis === "bug"
+              ? LHI_BUG_DRAWING.facets
+              : loadout.chassis === "fiddler"
+                ? FIDDLER.facets
+                : loadout.chassis === "wasp"
+                  ? WASP.facets
+                  : loadout.chassis === "scout"
+                    ? SCOUT.facets
+                    : CRUISER.facets
         ).flatMap((facet) => facet.points);
   const points: number[][] = hullPoints.map((point) => [point[0], point[1]]);
   for (const mount of buildMounts(loadout)) {
@@ -81,6 +87,8 @@ function drawArrival() {
       ? WASP.fullLength
       : Math.max(...xCoordinates) - Math.min(...xCoordinates);
   const scale = 156 / span;
+  ctx.resetTransform();
+  ctx.clearRect(0, 0, arrivalCanvas.width, arrivalCanvas.height);
   ctx.scale(2, 2);
   ctx.translate(520, 90);
   ctx.rotate(-Math.PI / 6);
@@ -117,16 +125,12 @@ function drawArrival() {
 const MENU_CONTROLS = "button, a[href], input, select, textarea";
 let hint = $state<LandingHint>(LANDING_HINT_OPENER);
 let hintSlot = 0;
-let narrow = $state(false);
+
+$effect(() => {
+  if (arrivalCanvas) drawArrival();
+});
 
 onMount(() => {
-  drawArrival();
-  const resize = () => {
-    // The title fills the window (fixed, inset 0), so it gates on the window.
-    narrow = isNarrowerThanMinRatio(window.innerWidth, window.innerHeight);
-  };
-  resize();
-  window.addEventListener("resize", resize);
   // Only menu controls take the pointer; elsewhere a press keeps focus and
   // starts no selection, drag or context menu.
   const ignoreStray = (event: Event) => {
@@ -149,7 +153,7 @@ onMount(() => {
   };
   motion.addEventListener("change", resetMotion);
   const timer = window.setInterval(() => {
-    if (motion.matches || narrow) return;
+    if (motion.matches) return;
     hintSlot = (hintSlot + 1) % 4;
     if (hintSlot === 0) {
       hint = LANDING_HINT_OPENER;
@@ -159,7 +163,6 @@ onMount(() => {
     }
   }, 8000);
   return () => {
-    window.removeEventListener("resize", resize);
     window.removeEventListener("mousedown", ignoreStray);
     window.removeEventListener("contextmenu", ignoreStray);
     window.removeEventListener("dragstart", ignore);
@@ -235,16 +238,9 @@ onMount(() => {
       {/if}
     </div>
     <aside class="hint" aria-label="Title-screen hints">
-      {#if narrow}
-        <p role="status" class="orientation-warning">
-          Rotate your screen to landscape.
-        </p>
-      {/if}
-      {#if !narrow}
-        {#key hint}
-          <p>{hint.text}</p>
-        {/key}
-      {/if}
+      {#key hint}
+        <p>{hint.text}</p>
+      {/key}
     </aside>
   </div>
 </div>
@@ -345,9 +341,6 @@ onMount(() => {
 }
 .hint p {
   animation: appear 600ms ease both;
-}
-.hint .orientation-warning {
-  animation: none;
 }
 .version {
   margin: 0;

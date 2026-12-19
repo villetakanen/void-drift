@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6"
-  at: "2026-12-12T18:38:32+00:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-18T13:32:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-12T18:40:03Z"
+    at: "2026-12-18T14:14:07Z"
 ---
 
 # Derelicts
@@ -13,7 +13,7 @@ verified:
 
 ### Context
 
-Derelicts is the mode for shooting. [Derelicts](../world/derelict/spec.md)
+Derelicts is the mode for shooting. [Derelicts](../../core/derelict/spec.md)
 pour into the system fast, several at a time, with their debris, so the player
 gets to shoot a great deal and to see what their weapons do. Nothing shoots
 back. The only danger is the player's own flying: hitting a wreck, a piece, a
@@ -33,17 +33,12 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
 - **Arrivals.** `ENCOUNTER` in `packages/mode-a/src/lib/schemas/salvage.ts`
   holds this mode's arrival tuning, validated by its schema and separate from
   Survival's. It is runtime configuration.
-- **Star.** `packages/mode-a/src/lib/yellow-star-family.ts` selects a yellow-family
-  size from the run seed and derives the star's gravity, collection and damage
-  fields. Core consumes those independent fields for flight physics and the
-  shared star renderer supplies its appearance.
-- **System.** `packages/mode-a/src/lib/solar-system.ts` creates the same seeded
-  star and planet setup used by Survival and Gauntlet. The
-  [system contract](../world/systems/spec.md) owns its details.
-- **Screen.** `apps/web/src/components/FlightDeck.svelte` provides flight,
-  pause, game over and the return.
+- **System.** Derelicts uses the current world profile under [Mode A world
+  selection](../world/spec.md). Core's [Seeded Solar System](../../core/world/systems/spec.md)
+  defines generator identity and when generated systems match.
+- **Screen.** Mode A's `FlightDeck` provides flight, pause, game over and the return.
 - **Neighbours.**
-  - The [derelict contract](../world/derelict/spec.md) owns what a derelict,
+  - The [derelict contract](../../core/derelict/spec.md) owns what a derelict,
     a piece and an energy cell are.
   - [Parts](../parts/spec.md) own weapons; [Controls](../controls/spec.md#automatic-weapons-command)
     owns the player weapons command.
@@ -55,31 +50,29 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
 ### Constraints
 
 - **Entry.** Derelicts starts from the Hangar and flies the active ship in its
-  fitting. Every launch gets a fresh seeded system and arrives as a Survival
-  run does. The seed selects one yellow-family star size from 36–140 u for the
-  whole run; its colour, gravity reach, collection reach and danger reach follow
-  that size. The World HUD labels the star `G4`–`G14`, with the 70 u reference
-  star labeled `G7`. The same seed selects the mercurial radius and sets the
-  retained planets' starting orbital phase. The [system contract](../world/systems/spec.md)
-  owns placement and removal of conflicting stock planets. Survival and Gauntlet
-  use the same system for that seed.
+  fitting. Every launch gets a fresh seed and a generated system. The ship
+  enters on an inward course from a seed-selected bearing under [Mode A ship
+  arrival](../spec.md#scenarios), with the shared [Survival arrival countdown](../survival/spec.md#constraints)
+  before GO.
 - **Nothing shoots back.** Nothing in the mode attacks the player. The ship is
   lost only through its own contact with something, or by running out of
   energy.
 - **Arrivals.** Derelicts arrive on their own at the system edge, often and
   fast, so that several are usually in the system at once, at a steady rate
-  that does not change as the run goes on. The first spawn is at 3 seconds;
-  later spawns are 2–7 seconds apart (4.5 seconds on average). Starting speeds
-  range from 50 to 400 world units per second. Their paths
-  are set by the seed and never depend on where the player is or how they
-  move. The number present at once is limited; an arrival that finds the limit
+  that does not change as the run goes on. The first arrival attempt is at 3
+  seconds after GO; later attempts are 2–7 seconds apart (4.5 seconds on
+  average). Starting speeds range from 50 to 400 world units per second.
+  With the same seed and effective encounter configuration, attempted arrival
+  times and entry trajectories match regardless of player position or motion.
+  The number present at once is limited; an arrival that finds the limit
   reached is skipped, with no backlog.
 - **Flight.** The ship takes damage and spends energy on approach under
   ordinary flight rules. The [Survival endings](../survival/spec.md) end the run.
-- **Results.** The mode shows no score during flight or at game over. Game
-  over states the time survived and the number of derelicts the player
-  destroyed, as plain facts without points. Nothing from a run is saved,
-  submitted or carried to a later run.
+- **Results.** Derelicts is unranked and shows no score during flight or at
+  game over. Game over states the time survived and the number of derelicts
+  the player destroyed, as plain facts without points. The star or a planet destroying a
+  wreck, expiry and exit do not count as player kills, even after player
+  damage. Nothing from a run is saved, submitted or carried to a later run.
 - **Pause and return.** Pause freezes the run; Resume continues it. Abort and
   game over return to the Hangar with the ship unchanged. There is no reset
   during a run, and a later launch starts fresh.
@@ -90,8 +83,9 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
 
 - M1: The Hangar's Derelicts action flies the active ship in its fitting in
   a fresh seeded system.
-- M2: Derelicts arrive at the system edge under `ENCOUNTER`, independent of
-  the player's position and motion and deterministic for a seed.
+- M2: Under `ENCOUNTER`, the same seed and effective encounter configuration
+  reproduce attempted arrival times and entry trajectories at the system edge,
+  independent of the player's position and motion.
 - M3: The arrival rate does not change with elapsed time, and an arrival is
   skipped without backlog while the limit of derelicts present is reached.
 - M4: Star contact, zero hull and zero energy each end the run with game
@@ -103,12 +97,11 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
   over return to the Hangar with the ship unchanged; no reset is offered.
 - M7: Changing this mode's arrival configuration leaves Survival's
   unchanged, and the reverse.
-- M8: The same seed selects the same star size and fields; different seeds can
-  select different sizes. The star remains constant for the run.
-- M9: The shared yellow-family appearance and size-linked gravity, collection
-  and danger fields apply in Survival, Derelicts and Gauntlet. Practice retains
-  its fixed G7 reference profile; landing remains cosmetic.
-- M10: Gauntlet uses the same seed-selected yellow-family profile as Derelicts.
+- M8: The same seed reproduces the star profile when the effective generator
+  rules and configuration and validated generation inputs match. The star
+  remains constant for the run.
+- M9: Derelicts uses the selected [star profile](../../core/world/star/spec.md),
+  including its appearance, HUD identity and gravity, collection and danger fields.
 
 ### Regression guardrails
 
@@ -121,25 +114,28 @@ Derelicts is a mode of its own, as the [game contract](../spec.md) lists it.
 ### Scenarios
 
 ```gherkin
-Feature: Derelicts mode
+Feature: Derelicts
 
   Scenario: Starting from the Hangar
     Given a fitted active ship
     When I start Derelicts from the Hangar
     Then I fly that ship in a fresh system
-    And the seed selects one yellow-family star size and its associated fields
+    And the current procedural generator selects a G or D star and its associated fields from the seed
     And derelicts begin to arrive at the system edge
 
-  Scenario: Star size follows the run seed
-    Given two Derelicts runs with the same seed
-    Then their star size, gravity, collection and danger fields match
-    Given Derelicts runs with different seeds
-    Then their selected sizes can differ across the 36–140 u range
+  Scenario: The star profile follows the run seed
+    Given two Derelicts runs with the same seed and effective generator rules and configuration
+    And their validated generation inputs match
+    When their systems are generated
+    Then their star family, size, gravity, collection and danger fields match
+    When the systems are generated with different seeds and all other generation conditions held fixed
+    Then the selected family and size can differ within the current stellar profiles
 
   Scenario: Arrivals do not follow me
-    Given two Derelicts runs with the same seed
+    Given two Derelicts runs with the same seed and effective encounter configuration
     When I fly them differently
-    Then the same derelicts arrive at the same times on the same paths
+    Then the attempted arrival times and entry trajectories match
+    And each run admits arrivals only when its occupancy limit allows
 
   Scenario: The run can be lost
     Given a Derelicts run in progress

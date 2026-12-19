@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai/gpt-6.1-terra"
-  at: "2026-11-24T14:39:47+02:00"
+  by: "openai-codex/gpt-6.2-sol"
+  at: "2026-12-17T12:06:57Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T14:10:56Z"
+    at: "2026-12-17T12:24:54Z"
 ---
 
 # Title screen
@@ -15,15 +15,17 @@ verified:
 
 Give players an immediate arcade invitation to fly, with the ship prepared in
 the Hangar, the [active ship](../active-ship/spec.md), ready to launch. Provide access to Hangar, Top Scores,
-Settings within the game's title-screen composition, and a direct shortcut to Credits. Return interrupted
-or completed runs to the screen from which they launched.
+Settings within the game's title-screen composition, and a direct shortcut to Credits. When players
+abort or leave a completed run, send them back to its launch source.
 
 The experience takes its cue from 1990s arcade games. The title screen is the
-game's home and Hangar is an alternative launch point.
+playable home and Hangar is an alternative launch point. The
+[Game Screen](../game-screen/spec.md) governs entry, including when Home shows
+Welcome instead of the title menu, and recovery after an interruption.
 
 ### Architecture
 
-- `apps/web/src/components/FlightDeck.svelte` composes the launcher and
+- Mode A's `FlightDeck` composes the launcher and
   run lifecycle. This spec owns title-screen intent and player navigation.
 - Title-to-flight transition stays within the mounted Svelte game runtime. It
   owns the fade, fresh-run initialization, countdown and release of input/scoring.
@@ -60,7 +62,6 @@ game's home and Hangar is an alternative launch point.
   the viewport. Controls and text use native CSS sizes and shared design-system
   definitions; the content is not transformed or scaled. The background and scrim
   continue beyond the region to fill the viewport.
-  The current title-screen target is iPad or larger.
 - A static, decorative 156px-long ship overlaps the panel’s bottom-right corner,
   heading 30° above right. It is the active ship in its fitting; a fitted Wasp
   carries its Light Ion Cannon in the right hull slot, its Ion Point Defence in
@@ -74,22 +75,23 @@ game's home and Hangar is an alternative launch point.
   heading is ordinary text, not a new mark. Elsewhere lime marks actions on this
   screen. Informational text uses
   Android green, not the brand colour.
-- A text area to the right of the panel presents the rotating entries and
-  narrow-screen status defined by [Title-screen hints](hints.md).
+- A text area to the right of the panel presents the rotating entries defined
+  by [Title-screen hints](hints.md).
 - PRESS START fades to void over 150 ms, replaces the scene with a fresh seeded
   G-class Survival run with the active ship, and reveals it over 150 ms. Repeated
   activation during the start is ignored.
 - A centred three-second 3, 2, 1 countdown then holds the world, resources and
-  score timer still. Movement and scoring begin at GO; controls held through
-  the count apply at release. A hidden page or pause holds the count, and losing
-  focus leaves the new run paused.
-- The run arrives at radius 1180 from the star, at speed 600, heading 37 degrees
-  off inward, with a green speed line behind the ship.
+  score timer still. Movement and scoring begin at GO; controls still held
+  at GO apply at release. A hidden page or pause holds the count, and losing
+  focus leaves the new run paused. The [Game Screen](../game-screen/spec.md)
+  governs suitability on launch and input clearing and recovery on interruption.
+- The run uses [Mode A ship arrival](../spec.md#scenarios), with the player
+  heading 37 degrees off inward and a green speed line behind the ship.
 - Reduced motion skips the fade and retains the count without ignition flicker.
 - From Hangar, Survival uses the same arrival and countdown and returns to
   Hangar; Hangar test flight starts directly.
 - Ship selection belongs in Hangar; the title screen has no ship selector.
-- [Playground](../experimental/spec.md) owns the status copy and states. The
+- [Playground](../playground/spec.md) owns the status copy and states. The
   title-screen status slot sits below the menu panel and above the decorative
   ship, separate from the menu's control group. A blocked-build warning does not
   replace the title hints or interrupt their normal rotation behavior.
@@ -111,12 +113,13 @@ game's home and Hangar is an alternative launch point.
 - Hangar provides training/test flight, start game and return to title screen.
 - Credits is an external-to-game shortcut to the Credits article in the
   [Field Guide](../field-guide/spec.md), which owns its return behavior.
-- Top Scores provides return to title screen. Settings opened from
-  the title screen or Pause also returns to title screen; its explicit Hangar
-  context returns to Hangar as defined by [Options](../options/spec.md).
-- Pause provides Abort, returning to the run's launch source.
-- [Game over](../game-over/spec.md) provides return to the run's launch source.
-- Top Scores returns to title screen even when opened by a successful score save.
+- Top Scores returns to Home, including when opened by a successful score save
+  from a Hangar run. Settings opened from the title screen or Pause returns to
+  Home; its explicit Hangar context returns to Hangar as defined by
+  [Options](../options/spec.md).
+- Pause provides Abort and [Game over](../game-over/spec.md) provides a return
+  action. Both use the run's launch source, subject to
+  [Game Screen entry coverage](../game-screen/spec.md).
 - Shared procedural artwork and interface primitives supply the presentation.
   Keyboard operation and reduced-motion support remain part of the experience.
 
@@ -143,8 +146,7 @@ game's home and Hangar is an alternative launch point.
   ship, and outside the menu control group. A blocked-build warning leaves the
   title hints' normal behavior unchanged.
 - PRESS START hands off a fresh active-ship run whose countdown holds position,
-  power and ticks until GO, with controls held through the count applying at
-  release.
+  power and ticks until GO, with controls still held at GO applying at release.
 - Reduced motion skips the launch fade and retains the three-second count.
 
 ### Regression guardrails
@@ -223,9 +225,14 @@ Scenario: Title-screen Settings returns home
   Then the title screen opens
   And no prior Hangar visit changes this destination
 
-Scenario: Scores after a Hangar run
-  Given a ranked run launched from Hangar has ended
-  When the player saves their score successfully and Top Scores opens
-  And uses its return action
-  Then the title screen opens with PRESS START ready to launch the active ship
+Scenario Outline: Home from Top Scores after a Hangar run
+  Given a score saved from a ranked Hangar run has opened Top Scores
+  And the safe flight space is <fit>
+  When the player uses the Top Scores return action
+  Then <home> opens instead of Hangar
+
+  Examples:
+    | fit        | home                                    |
+    | suitable   | the title screen with PRESS START ready |
+    | unsuitable | Welcome                                 |
 ```

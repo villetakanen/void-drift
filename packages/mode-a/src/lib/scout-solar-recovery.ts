@@ -19,11 +19,16 @@ export function scoreSolarRecovery(
     ny = dy / distance;
   const field = solarField(star);
   const damageReach = star.damageField?.reach ?? 0;
-  const targetRadius = Math.max(
+  const preferredRadius = Math.max(
     star.radius + ship.radius + 35,
     damageReach + ship.radius + 15,
     field.reach * 0.7,
   );
+  // D stars can have a charging band narrower than the usual safety margin.
+  const targetRadius =
+    star.type === "D" && preferredRadius >= field.reach
+      ? (damageReach + field.reach) / 2
+      : preferredRadius;
   const targetPoint = { x: star.pos.x + targetRadius, y: star.pos.y };
   const pull = starPull(targetPoint, star, "inverse-square").mag();
   const orbitSpeed = Math.sqrt(pull * targetRadius);
@@ -68,7 +73,13 @@ export function recoveryDeparture(
 ): { leftThruster: boolean; rightThruster: boolean; fire: false } | undefined {
   const dx = star.pos.x - ship.pos.x;
   const dy = star.pos.y - ship.pos.y;
-  if (Math.hypot(dx, dy) <= solarField(star).reach || ship.vel.mag() >= 5)
+  // A direct burn from rest can plunge through a dwarf's narrow band;
+  // let the trajectory predictor choose the approach instead.
+  if (
+    star.type === "D" ||
+    Math.hypot(dx, dy) <= solarField(star).reach ||
+    ship.vel.mag() >= 5
+  )
     return undefined;
   const error = Math.atan2(
     Math.sin(Math.atan2(dy, dx) - ship.rotation),

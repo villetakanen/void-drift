@@ -100,12 +100,15 @@ export class FxBench {
         setStarMassWell(sim.star, {
           ...sim.star.massWell,
           mass: sim.star.massWell.mass * (12 / sim.star.radius) ** 2,
+          radiusDelta: 0,
         });
       sim.star.radius = 12;
       sim.star.mass = 0;
       sim.star.powerMultiplier = 0;
       const planet = initializePlanets(960, 540)[0];
-      planet.massWell = tunedMassWell(planetMass(planet.id));
+      planet.massWell = tunedMassWell(
+        planetMass(planet.id, undefined, planet.radius, true),
+      );
       sim.planets.push(planet);
       planet.orbitRadius = 0;
       planet.orbitSpeed = 0;

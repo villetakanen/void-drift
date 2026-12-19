@@ -83,6 +83,16 @@ it("fits ship and star, with padding, inside the active area", () => {
   }
 });
 
+it("recomputes the follow ladder for the selected arena radius", () => {
+  const camera = new Camera({ viewportWidth: 1200, viewportHeight: 900 });
+  camera.arenaRadius = 1600;
+  camera.frame(0, 0, 0, 0, 100, 4, true);
+  expect(camera.zoomLevels[0]).toBeCloseTo(900 / 3400);
+  camera.arenaRadius = 1200;
+  camera.frame(0, 0, 0, 0, 100, 4);
+  expect(camera.zoomLevels[0]).toBeCloseTo(900 / 2600);
+});
+
 it("reframes immediately on a wrap instead of panning across the arena", () => {
   const c = stageCamera(STAGES[1]);
   const before = STAR.x + CAMERA_ARENA_RADIUS - 10;

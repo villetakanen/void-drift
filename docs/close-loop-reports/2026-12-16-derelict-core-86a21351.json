@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "86a21351-a8ce-4e0c-8f5e-82cca0ca4f95",
+  "recorded_at": "2026-12-16T11:59:17.124Z",
+  "loop": "GitHub #29: move the Derelict contract and shared runtime into Core",
+  "worked": [
+    "The designer clarified that observable rules belong in scenarios rather than a parallel Blueprint. The revised contract preserved the shared behavior and left scheduling and scoring to Mode A.",
+    "The architect reviewed the ownership boundary. An independent implementation review caught a package alias problem missed by unit tests, and the static build and route smoke passed after the fix.",
+    "The delegated seeded before/after smoke matched across Survival and Derelicts for the sampled inputs. Existing geometry tests moved with their owner, and one cell-weapon immunity guard covered the new shared API boundary."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The first rewrite followed the three-section template but kept an inventory of behavior in the Blueprint.",
+      "effect": "The designer needed to ask for a second simplification.",
+      "interpretation": "I treated the heading structure as sufficient before checking whether the same behavior was still represented twice."
+    },
+    {
+      "area": "harness",
+      "observation": "The first agy print call timed out; a second read-only call with the draft supplied inline returned feedback.",
+      "effect": "The technical-writing pass required a retry and some suggestions were rejected to preserve the contract.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "Changed-path verification required a missing docs/roadmap.md; the default unit run timed out in Ship Sound, but the complete suite passed with four workers.",
+      "effect": "The ordinary changed-path gate stayed red even though scoped checks, build and the lower-concurrency unit run passed.",
+      "interpretation": "The context check still names the removed roadmap. Worker contention may explain the timeout, but that was not established."
+    }
+  ]
+}

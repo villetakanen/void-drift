@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "01a27f41-df65-772a-875a-d1e37cc505bd",
+  "recorded_at": "2026-12-16T14:56:56.083Z",
+  "loop": "Compound 123 close-loop reports and apply the project agent lookup decision",
+  "worked": [
+    "Independent votes and seven human tie-breaks classified all 377 findings.",
+    "Checking current guidance distinguished a fixed template issue from a missing project scope instruction. The ledger recorded all four decisions."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The initial labelling provider returned a monthly allowance error after some batches completed.",
+      "effect": "I retained completed votes and ran the remaining batches with another provider.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "The tally rejected several quotes, including repeated capitalisation changes to the same excerpt.",
+      "effect": "One finding needed several extra labeller sessions before three votes were valid.",
+      "interpretation": "I suspect exact substring validation before each labeller hands back its votes would reduce retries."
+    },
+    {
+      "area": "context",
+      "observation": "I batched Git status and a directory listing with loading the close-loop skill before reading its tool boundary.",
+      "effect": "Commit preparation ran before the report instead of after the closeout handoff.",
+      "interpretation": "I should separate closeout from commit preparation when both are requested."
+    }
+  ]
+}

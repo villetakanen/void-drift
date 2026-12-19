@@ -1,26 +1,12 @@
 import {
   CHALLENGE,
-  type ExperimentalSetting,
-  type FlightMode,
   fittedParts,
-  isScoredEligible,
-  type Loadout,
+  isRankedRun,
   RankedRunSchema,
   type Simulation,
 } from "@void-drift/mode-a";
 
-export function isRankedRun(
-  mode: FlightMode,
-  loadout: Loadout | undefined,
-  experimental: ExperimentalSetting,
-): boolean {
-  return (
-    mode === "survival" &&
-    loadout !== undefined &&
-    experimental === "Off" &&
-    isScoredEligible(loadout)
-  );
-}
+export { isRankedRun } from "@void-drift/mode-a";
 
 /** The completed ranked run as its score record, before signing with initials. */
 export function rankedRunRecord(simulation: Simulation) {

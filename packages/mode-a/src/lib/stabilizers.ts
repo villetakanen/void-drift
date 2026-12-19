@@ -22,9 +22,17 @@ export const AHK_STABILIZERS = {
 export function lhiStabilizers(chassis: FlightLoadout["chassis"]) {
   return chassis === "wasp"
     ? WASP.stabilizers
-    : chassis === "fiddler"
-      ? FIDDLER.stabilizers
-      : null;
+    : chassis === "bug"
+      ? {
+          ...WASP.stabilizers,
+          front: CHASSIS.bug.stabilizers.pairs[0],
+          rear: CHASSIS.bug.stabilizers.pairs[1],
+          inertiaPerMass: CHASSIS.bug.stabilizers.inertiaPerMass,
+          coupledLever: stabilizerGroupLever(CHASSIS.bug.stabilizers),
+        }
+      : chassis === "fiddler"
+        ? FIDDLER.stabilizers
+        : null;
 }
 export function stabilizerMount(chassis: FlightLoadout["chassis"]) {
   const group = stabilizerGroup(chassis);
@@ -32,7 +40,7 @@ export function stabilizerMount(chassis: FlightLoadout["chassis"]) {
   return {
     ...pair,
     lever:
-      chassis === "wasp" || chassis === "fiddler"
+      chassis === "wasp" || chassis === "bug" || chassis === "fiddler"
         ? stabilizerGroupLever(group)
         : pair.x * pair.fy + pair.y * pair.fx,
     inertiaPerMass: group.inertiaPerMass,

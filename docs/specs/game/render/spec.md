@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-23T13:11:45+02:00"
+  at: "2026-12-18T13:32:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-23"
+    at: "2026-12-18T14:14:07Z"
 ---
 
 # Render
@@ -23,7 +23,7 @@ Sharing this model lets the Lab reproduce the look and cost of play.
 
 [Flight frame](../../../../packages/mode-a/src/lib/flight-frame.ts) declares the
 canvas layers (`FLIGHT_LAYERS`) and ordered passes (`FLIGHT_PASSES`). Each pass
-names its layer and draws either in world units under the [camera](../camera/spec.md)
+names its layer and draws either in world units under the [Core camera](../../core/camera/spec.md)
 transform or in logical stage pixels without it. The [game screen](../game-screen/spec.md)
 fits the stage to browser CSS pixels. Backing resolution is a layer setting,
 independent of pass coordinates.
@@ -32,6 +32,13 @@ FlightDeck draws through the [shared game field](game-field/spec.md), which
 selects the background policy before dispatching passes. With a prepared sky,
 World clears to transparency and the stock void and starfield passes are skipped.
 The Lab can select, time or substitute passes without changing production defaults.
+
+The arena boundary pass draws the [selected world's](../world/spec.md) warp
+circle at its system center and radius, using the same geometry as simulation.
+World-body and field passes read prepared body radii and field edges rather than
+applying another scale. Star passes choose the composition for the [selected
+star profile](../../core/world/star/spec.md). The [white dwarfs study §02.6](../../../../apps/web/src/content/lab/studies/white-dwarfs-2026-12-16.mdx#026-composable-optical-layers)
+illustrates the selected optical layers.
 
 The flight stage isolates the composition from the page behind it. [Arcade effects](effects/spec.md) use FX and LFX:
 
@@ -82,11 +89,21 @@ presentation surface, not in the frame canvas or simulation.
 ### Scenarios
 
 ```gherkin
+Feature: Render
+
 Scenario: Draw a frame over the prepared sky
   Given a shared field with a prepared sky
   When the frame is drawn
   Then the stock background passes are skipped and World is transparent behind its marks
   And world passes use the camera while stage passes do not
+
+Scenario: Render the white-dwarf optical stack
+  Given a field presenting a D star
+  When the shared field draws the star
+  Then World and FX show the blazing limb, FX shows the deep scatter veil and asymmetric corona, and LFX shows optical glare and radial UV/X-ray flux
+  And the finished FX image supplies the shared derived glow
+  And the star reads cool-white at DA7, bright white-blue at DA2 and blue-white at DA1
+  And the star has neither wavefront rings nor tidal dust and lensing
 
 Scenario: Present several simulation ticks
   Given three simulation ticks have advanced since the previous frame

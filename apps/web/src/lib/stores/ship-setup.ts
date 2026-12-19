@@ -13,6 +13,7 @@ const STORAGE_KEY = "void-drift-builds-v3";
 const EXPERIMENTAL_STORAGE_KEY = "void-drift:experimental";
 type BuildStore = ReturnType<typeof PLAYER_ROSTER.defaultBuildStore> & {
   fighter?: Loadout;
+  corvette?: Loadout;
 };
 
 export type ShipSetup = {

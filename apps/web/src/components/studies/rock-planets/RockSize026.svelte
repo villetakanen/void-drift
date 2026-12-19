@@ -39,7 +39,7 @@ const sim = new Simulation({ ...stockSettings(), mode: "practice" });
 const mercury = sim.planets.find((planet) => planet.id === "moon");
 if (!mercury) throw new Error("Practice Mercury unavailable");
 const mercuryGravityReach = getPlanetInfluenceRadius(mercury);
-let sunRadius = $state(70),
+let sunRadius = $state(YELLOW_FAMILY_RADIUS.reference),
   planetRadius = $state(MERCURIAL_ROCK_RADIUS.practice),
   orbitRadius = $state(PRACTICE_MERCURY_ORBIT);
 let speed = $state(4),
@@ -247,7 +247,7 @@ function reset() {
   resetSerial++;
   playing = false;
   seconds = 0;
-  sunRadius = 70;
+  sunRadius = YELLOW_FAMILY_RADIUS.reference;
   planetRadius = MERCURIAL_ROCK_RADIUS.practice;
   orbitRadius = PRACTICE_MERCURY_ORBIT;
   speed = 4;

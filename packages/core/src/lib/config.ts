@@ -99,6 +99,17 @@ export const SURVIVAL_CONFIG = {
 } as const;
 
 export const SUN_CONFIG = {
+  D: {
+    type: "D",
+    size: 40,
+    radius: 123.3,
+    color: "#ffffff",
+    glowColor: "#ccf0ff",
+    mass: 5350,
+    powerMultiplier: 1,
+    burnMultiplier: 1,
+    pulseSpeed: 1,
+  },
   O: {
     type: "O",
     size: 100,

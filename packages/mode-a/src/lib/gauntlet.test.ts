@@ -1,9 +1,10 @@
-import { Vec2 } from "@void-drift/core";
+import { starPull, Vec2 } from "@void-drift/core";
 import { describe, expect, it, vi } from "vitest";
 import * as gauntlet from "./gauntlet";
 import { planPirate } from "./gauntlet";
 import { liveShipBody, SalvageSystem } from "./salvage";
 import { defaultLoadout } from "./schemas/loadout";
+import { SCOUT_PREDICTOR_STEP } from "./scout-predictor";
 import { gameSettings, Simulation, STEP } from "./simulation";
 
 const still = { leftThruster: false, rightThruster: false, fire: false };
@@ -121,7 +122,7 @@ describe("Gauntlet flight and combat", () => {
     });
     sim.star.pos.set(10000, 10000);
     sim.planets.splice(0);
-    sim.ship.pos.set(2140, 540);
+    sim.ship.pos.set(960 + sim.arenaRadius - 20, 540);
     sim.ship.vel.set(0, 0);
     sim.ship.rotation = -Math.PI / 2;
     sim.start();
@@ -129,7 +130,7 @@ describe("Gauntlet flight and combat", () => {
     sim.step(still);
     const pirate = sim.opponents[1];
     if (pirate.kind !== "scout") throw new Error("Expected Scout");
-    pirate.ship.pos.set(2140, 420);
+    pirate.ship.pos.set(960 + sim.arenaRadius - 20, 420);
     pirate.ship.vel.set(0, 0);
     pirate.ship.rotation = Math.PI / 2;
     pirate.lifecycle = "arriving";
@@ -284,11 +285,11 @@ describe("Gauntlet flight and combat", () => {
     const pirate = sim.opponents[7];
     if (pirate.kind !== "scout") throw new Error("Expected Scout");
     pirate.lifecycle = "active";
-    sim.ship.pos.set(780, 700);
+    sim.ship.pos.set(1280, 700);
     sim.ship.vel.set(0, 0);
     sim.ship.rotation = 0;
     sim.state.resources.hull = 1;
-    pirate.ship.pos.set(900, 700);
+    pirate.ship.pos.set(1400, 700);
     pirate.ship.vel.set(0, 0);
     pirate.ship.rotation = Math.PI;
     pirate.resources.hull = 1;
@@ -326,9 +327,9 @@ describe("Gauntlet flight and combat", () => {
       sim.planets.length = 0;
       sim.start();
       const actor = sim.opponents[0];
-      actor.ship.pos.set(800, 700);
+      actor.ship.pos.set(1300, 700);
       actor.ship.vel.set(0, 0);
-      sim.ship.pos.set(1200, 700);
+      sim.ship.pos.set(1700, 700);
       sim.ship.vel.set(0, 0);
       sim.state.resources.hull = hull;
       const before = actor.resources.hull;
@@ -419,38 +420,86 @@ describe("Gauntlet flight and combat", () => {
       );
   });
 
-  it("predicts the remaining sideways flight after an arena wrap", () => {
-    const sim = new Simulation({
-      ...gameSettings("fighter"),
-      mode: "gauntlet",
-      seed: 812,
-    });
-    sim.start();
-    sim.ticks = 599;
-    sim.step(still);
-    const actor = sim.opponents[1];
-    actor.ship.pos.set(960 + 1180, 540);
-    actor.ship.vel.set(475, 365);
-    actor.ship.rotation = Math.atan2(365, 475) + Math.PI / 2;
-    const plan = planPirate(actor, sim.ship, sim.star, [], sim.settings.ion);
-    for (let step = 0; step < 48; step++) {
-      gauntlet.stepGauntletActor(
+  it.each([1200, 1600])(
+    "predicts the remaining sideways flight at radius %i",
+    (radius) => {
+      const sim = new Simulation({
+        ...gameSettings("fighter"),
+        mode: "gauntlet",
+        seed: 812,
+      });
+      sim.start();
+      sim.ticks = 599;
+      sim.step(still);
+      const actor = sim.opponents[1];
+      actor.ship.pos.set(960 + radius - 20, 540);
+      actor.ship.vel.set(475, 365);
+      actor.ship.rotation = Math.atan2(365, 475) + Math.PI / 2;
+      const plan = planPirate(
         actor,
-        plan.command,
-        1 / 240,
+        sim.ship,
         sim.star,
         [],
         sim.settings.ion,
+        radius,
       );
-    }
-    const predicted = plan.path[1]; // First 0.2-second waypoint
-    expect(actor.ship.pos.x).toBeLessThan(960);
-    expect(
-      Math.hypot(
-        actor.ship.pos.x - predicted.x,
-        actor.ship.pos.y - predicted.y,
-      ),
-    ).toBeLessThan(actor.ship.radius);
+      for (let step = 0; step < 48; step++) {
+        gauntlet.stepGauntletActor(
+          actor,
+          plan.command,
+          1 / 240,
+          sim.star,
+          [],
+          sim.settings.ion,
+          undefined,
+          radius,
+        );
+      }
+      const predicted = plan.path[1]; // First 0.2-second waypoint
+      expect(actor.ship.pos.x).toBeLessThan(960);
+      expect(
+        Math.hypot(
+          actor.ship.pos.x - predicted.x,
+          actor.ship.pos.y - predicted.y,
+        ),
+      ).toBeLessThan(actor.ship.radius);
+    },
+  );
+
+  it("predicts translated stellar gravity for a Scout", () => {
+    const sim = new Simulation(gameSettings("fighter"));
+    const actor = gauntlet.createPirate(0);
+    actor.ship.pos.set(1300, 540);
+    actor.ship.vel.set(0, 0);
+    actor.resources.power = 0;
+    sim.star.pos.set(960, 540);
+    sim.star.massWell = {
+      mass: 5250,
+      cutoff: 50,
+      falloff: "inverse-square",
+      radiusDelta: 100,
+    };
+    sim.star.collectionField = {
+      reach: 1,
+      shoulder: 0,
+      peak: 0,
+      outerFraction: 0,
+    };
+    const translated = planPirate(actor, sim.ship, sim.star, []);
+    const dt = SCOUT_PREDICTOR_STEP;
+    const acceleration = starPull(actor.ship.pos, sim.star, "inverse-square").x;
+    const firstX = actor.ship.pos.x + (acceleration * dt * dt) / 2;
+    const nextAcceleration = starPull(
+      new Vec2(firstX, 540),
+      sim.star,
+      "inverse-square",
+    ).x;
+    const expectedX =
+      firstX + (acceleration * dt + (nextAcceleration * dt) / 2) * dt;
+    expect(translated.path[1].x).toBeCloseTo(expectedX, 8);
+    sim.star.massWell = { ...sim.star.massWell, radiusDelta: 0 };
+    const unshifted = planPirate(actor, sim.ship, sim.star, []);
+    expect(translated.path[1].x).toBeLessThan(unshifted.path[1].x);
   });
 
   it("keeps prediction deterministic and isolated from the live actor and world", () => {

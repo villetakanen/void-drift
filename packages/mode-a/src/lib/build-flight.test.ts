@@ -114,7 +114,7 @@ describe("ship builder contract", () => {
   });
   it("uses incoming charge with held controls and cannot thrust on unavailable energy", () => {
     const sim = simulation();
-    applyYellowFamilyProfile(sim.star, 70, GRAVITY_TUNING);
+    applyYellowFamilyProfile(sim.star, 70, GRAVITY_TUNING, true);
     sim.planets.length = 0;
     sim.ship.pos.set(sim.star.pos.x + 280, sim.star.pos.y);
     sim.state.resources.power = 0;

@@ -35,8 +35,8 @@ let the player fly until they choose to leave.
   validates the fixed-system section before consumers read it through
   [tuning.ts](../../../../packages/mode-a/src/lib/tuning.ts).
 - The fixed roster is the Sun, Mercury, Venus and The Cradle. Shared family
-  physics and materials belong to [planets](../world/planets/spec.md) and
-  [star](../world/star/spec.md), rather than being duplicated here.
+  physics and materials belong to [planets](../../core/world/planets/spec.md) and
+  [star](../../core/world/star/spec.md), rather than being duplicated here.
 - [FlightDeck.svelte](../../../../apps/web/src/components/FlightDeck.svelte)
   provides flight and return to the launch source. Mode-independent pause
   behaviour belongs to the [game-screen](../game-screen/spec.md) and
