@@ -112,7 +112,7 @@ test("Edit known layers and export complete metadata for an incomplete design", 
   };
   const known = {
     ...seed,
-    version: "1.8.2",
+    version: "2.8.2",
     extension: { material: "titanium" },
     light: { ...seed.light, tint: [50, 100] },
     parts: [hull, fin],
@@ -270,7 +270,22 @@ test.for([true, false])(
   "Preserve unrestorable designs through edits (restorable peer: %s)",
   async (hasPeer, context) => {
     const originals = [
-      { id: 3, model: '{ "version": "2.0.0", "parts": 0 }' },
+      { id: 3, model: '{ "version": "3.0.0", "parts": 0 }' },
+      {
+        id: 4,
+        model: JSON.stringify(
+          {
+            ...seedModel(),
+            version: "1.8.2",
+            parts: [
+              ...seedModel().parts,
+              { kind: "spline", id: "curve", x: 4 },
+            ],
+          },
+          null,
+          2,
+        ),
+      },
       { id: 5, model: "{ broken" },
     ];
     const designs = hasPeer
@@ -283,12 +298,19 @@ test.for([true, false])(
     });
     const active = hasPeer ? 7 : 6;
     await workbench.reopen();
-    for (const id of [3, 5]) await expect.element(design(id)).toBeDisabled();
+    for (const id of [3, 4, 5]) await expect.element(design(id)).toBeDisabled();
     await expect
       .element(design(active))
       .toHaveAttribute("aria-pressed", "true");
     await expect
       .element(status("Design 3 uses an unsupported format version."))
+      .toBeVisible();
+    await expect
+      .element(
+        status(
+          "Design 4 contains geometry that cannot be converted and cannot be edited.",
+        ),
+      )
       .toBeVisible();
     await expect
       .element(status("Design 5 contains invalid model data."))
@@ -304,8 +326,8 @@ test.for([true, false])(
     await expect.element(direction).toHaveValue("95");
     const saved = readLibrary();
     expect(saved.active).toBe(active);
-    expect(saved.designs.map(({ id }) => id)).toEqual([3, 5, active]);
-    expect(saved.designs.slice(0, 2)).toEqual(originals);
+    expect(saved.designs.map(({ id }) => id)).toEqual([3, 4, 5, active]);
+    expect(saved.designs.slice(0, 3)).toEqual(originals);
   },
 );
 

@@ -40,10 +40,10 @@ describe("SVG master", () => {
         .match(/viewBox="([^"]+)"/)?.[1]
         .split(" ")
         .map(Number) ?? [];
-    expect(box[0]).toBeCloseTo(-11.2);
-    expect(box[1]).toBeCloseTo(8.8);
-    expect(box[2]).toBeCloseTo(22.4);
-    expect(box[3]).toBeCloseTo(2.2);
+    expect(box[0]).toBeCloseTo(-10.08);
+    expect(box[1]).toBeCloseTo(9.22);
+    expect(box[2]).toBeCloseTo(20.16);
+    expect(box[3]).toBeCloseTo(1.43);
     expect(svg.match(/stroke="#69cfff"/g)).toHaveLength(2);
     const withRim = toSvgMaster({ ...model, parts: [{ ...rim, x: 0, y: 0 }] });
     const rimBox =
@@ -51,10 +51,10 @@ describe("SVG master", () => {
         .match(/viewBox="([^"]+)"/)?.[1]
         .split(" ")
         .map(Number) ?? [];
-    expect(rimBox[0]).toBeCloseTo(-11.2);
+    expect(rimBox[0]).toBeCloseTo(-10.08);
     expect(rimBox[1]).toBeCloseTo(-4);
-    expect(rimBox[2]).toBeCloseTo(22.4);
-    expect(rimBox[3]).toBeCloseTo(15);
+    expect(rimBox[2]).toBeCloseTo(20.16);
+    expect(rimBox[3]).toBeCloseTo(14.65);
   });
 
   it("frames rotated outlet housing at both mirrored mounts", () => {
@@ -72,11 +72,11 @@ describe("SVG master", () => {
         .match(/viewBox="([^"]+)"/)?.[1]
         .split(" ")
         .map(Number) ?? [];
-    const extent = 4.4 / Math.sqrt(2);
+    const extent = (4.4 * 0.65) / Math.sqrt(2);
     expect(x).toBeCloseTo(-8 - extent);
-    expect(y).toBeCloseTo(10 - 4.4 / Math.sqrt(2));
+    expect(y).toBeCloseTo(10 - (4.4 * 0.65) / Math.sqrt(2));
     expect(width).toBeCloseTo(16 + 2 * extent);
-    expect(height).toBeGreaterThan(4);
+    expect(height).toBeGreaterThan(4 * 0.65);
   });
 
   it("round-trips stabilizers in model metadata after an artwork edit", () => {
@@ -260,7 +260,7 @@ describe("SVG master", () => {
     };
     const source = {
       ...seed,
-      version: "1.12.3",
+      version: "2.12.3",
       extension,
       parts: seed.parts.map((part) => ({ ...part, owner: part.id })),
       light: { ...seed.light, extension },
@@ -369,12 +369,12 @@ describe("SVG master", () => {
     // Cubic derivative roots plus 0.175 stroke radius bound the sides;
     // endpoint-tangent miter intersections give the bow and stern extrema.
     // Rounded outward independently of the catalog's sampled footprint.
-    expect(box[0]).toBeLessThanOrEqual(13 - 3.175448);
-    expect(box[0] + box[2]).toBeGreaterThanOrEqual(13 + 3.179027);
-    expect(box[1]).toBeLessThanOrEqual(-7 - 8.801852);
-    expect(box[1] + box[3]).toBeGreaterThanOrEqual(-7 + 8.710325);
-    expect(box[2]).toBeLessThan(6.7);
-    expect(box[3]).toBeLessThan(18);
+    expect(box[0]).toBeLessThanOrEqual(13 - 3.175448 * 0.65);
+    expect(box[0] + box[2]).toBeGreaterThanOrEqual(13 + 3.179027 * 0.65);
+    expect(box[1]).toBeLessThanOrEqual(-7 - 8.801852 * 0.65);
+    expect(box[1] + box[3]).toBeGreaterThanOrEqual(-7 + 8.710325 * 0.65);
+    expect(box[2]).toBeLessThan(6.7 * 0.65);
+    expect(box[3]).toBeLessThan(18 * 0.65);
   });
 
   it("frames opposite extreme cockpit coordinates with finite dimensions", () => {

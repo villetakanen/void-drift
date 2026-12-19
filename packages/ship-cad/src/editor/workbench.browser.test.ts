@@ -192,6 +192,14 @@ test("Trace above an opaque hull", async (context) => {
   await expect
     .element(placement.getByRole("radio", { name: "Under" }))
     .toBeChecked();
+  const schematic = host.querySelector<SVGSVGElement>(
+    'svg[data-backdrop-layer="reference"]',
+  );
+  const transform = schematic?.getScreenCTM();
+  assert(transform);
+  const beam = new DOMPoint(21, 24).matrixTransform(transform);
+  expect(beam.x - model.bounds.left).toBeCloseTo(model.position(13.65, 15.6).x);
+  expect(beam.y - model.bounds.top).toBeCloseTo(model.position(13.65, 15.6).y);
   const under = await sampleStage(model);
   await placement.getByText("Over", { exact: true }).click();
   const over = await sampleStage(model);
@@ -559,15 +567,15 @@ function mountSavedPage(
 
 test("Inspect a module that extends beyond its slot", async (context) => {
   const { width, height, gap, referenceScale } = SLOT_STYLE;
-  const side = (width / 2 + gap) / referenceScale;
-  const end = (height / 2 + gap) / referenceScale;
+  const side = ((width / 2 + gap) * 0.65) / referenceScale;
+  const end = ((height / 2 + gap) * 0.65) / referenceScale;
   // Put the nose on the outline, shoulders beyond it and stern inside it.
-  const module = seedModel(6);
+  const module = seedModel(3.9);
   for (const node of module.nodes) {
     if (node.y < 0) node.y = -end;
     if (node.y > 0) {
-      node.x /= 2;
-      node.y /= 5;
+      node.x *= 0.65 / 2;
+      node.y *= 0.65 / 5;
     }
   }
   const { host, reopen, exported } = mountSavedPage(context, module);
@@ -610,14 +618,14 @@ test("Inspect a module that extends beyond its slot", async (context) => {
   const before = await outputs();
   expect(before.previews).toHaveLength(4);
   const off = await sampleStage(model);
-  expect(alpha(3, -4)).toBe(0);
-  expect(alpha(5, -0.5)).toBe(255);
+  expect(alpha(1.95, -2.6)).toBe(0);
+  expect(alpha(3.25, -0.325)).toBe(255);
   await slot.click();
   await expect.element(slot).toBeChecked();
   const on = await sampleStage(model);
-  expect(alpha(3, -4)).toBeCloseTo(255 * 0.35, 0);
-  expect(on(2, -1)).toBe(off(2, -1));
-  expect(on(-5, -0.5)).toBe(off(-5, -0.5));
+  expect(alpha(1.95, -2.6)).toBeCloseTo(255 * 0.35, 0);
+  expect(on(1.3, -0.65)).toBe(off(1.3, -0.65));
+  expect(on(-3.25, -0.325)).toBe(off(-3.25, -0.325));
   expect(on(-side, -0.5)).not.toBe(off(-side, -0.5));
   expect(on(0, end)).toBe(off(0, end));
   expect(on(0, end)).not.toBe(on(1, end));
@@ -635,16 +643,16 @@ test("Inspect a module that extends beyond its slot", async (context) => {
       new WheelEvent("wheel", { bubbles: true, deltaX: 36, deltaY: 24 }),
     );
   await expect.poll(() => position(0, 0)).not.toEqual(beforePan);
-  expect(alpha(-side, -3)).toBe(255);
+  expect(alpha(-side, -1.95)).toBe(255);
   await workbenchButton("Zoom out").click();
-  expect(alpha(-side, -3)).toBe(255);
-  expect(alpha(3, -4)).toBeCloseTo(255 * 0.35, 0);
+  expect(alpha(-side, -1.95)).toBe(255);
+  expect(alpha(1.95, -2.6)).toBeCloseTo(255 * 0.35, 0);
   await placement.getByText("Under", { exact: true }).click();
   const zoom = page.getByRole("slider", { name: "Reference zoom" });
   (zoom.element() as HTMLInputElement).focus();
   await userEvent.keyboard("{End}");
   await expect.element(zoom).toHaveValue("400");
-  expect(alpha(-side, -3)).toBe(255);
+  expect(alpha(-side, -1.95)).toBe(255);
   await workbenchButton("Fit to model").click();
   expect(framing()).toEqual(fitted);
   expect(await outputs()).toEqual(before);

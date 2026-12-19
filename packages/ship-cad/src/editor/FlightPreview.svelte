@@ -1,7 +1,6 @@
 <script lang="ts">
 import { Camera } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   drawFlightFrame,
   type FlightFrame,
   type FlightPass,
@@ -107,7 +106,6 @@ $effect(() => {
     draws: "Current model",
     source: "ShipCAD",
     draw(_frame, ctx) {
-      ctx.scale(BUILD_FLIGHT_SCALE, BUILD_FLIGHT_SCALE);
       for (const item of currentItems) {
         if (item.kind === "cockpit") {
           drawCockpit(ctx, item.part);

@@ -9,6 +9,7 @@ import { fillGroups, resolveFaces } from "./model";
 import type { Model } from "./model-schema";
 import { serializeModel } from "./saved-model";
 import { stabilizerTransform } from "./stabilizer-art";
+import { LEGACY_TO_WU } from "./world-units";
 
 type Point = { x: number; y: number };
 const clipPath = (vertices: readonly Point[]) =>
@@ -86,22 +87,26 @@ export function toSvgMaster(model: Model): string {
       const cockpit = getCockpit(part.cockpit);
       const footprint = cockpit.footprint;
       const center = scaled(part);
+      const masterScale = scale * LEGACY_TO_WU;
       if (footprint.kind === "circle") {
         bounds.push(
-          ...circleCorners({ ...center, radius: footprint.radius * scale }),
+          ...circleCorners({
+            ...center,
+            radius: footprint.radius * masterScale,
+          }),
         );
       } else {
         bounds.push(
           ...footprint.points.map(([x, y]) => ({
-            x: center.x + x * scale,
-            y: center.y + y * scale,
+            x: center.x + x * masterScale,
+            y: center.y + y * masterScale,
           })),
         );
       }
       const box = cockpit.viewBox;
       const href = `data:image/svg+xml,${encodeURIComponent(cockpit.svg)}`;
       body.push(
-        `<image x="${center.x + box.x * scale}" y="${center.y + box.y * scale}" width="${box.width * scale}" height="${box.height * scale}" xlink:href="${escapeXml(href)}"/>`,
+        `<image x="${center.x + box.x * masterScale}" y="${center.y + box.y * masterScale}" width="${box.width * masterScale}" height="${box.height * masterScale}" xlink:href="${escapeXml(href)}"/>`,
       );
       continue;
     }

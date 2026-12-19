@@ -265,7 +265,7 @@ it("commits independent circle edits and shares color with mesh layers", () => {
   const state = new ShipCadModelState(
     () => {},
     [],
-    { ...seedModel(), version: "1.0.0" },
+    { ...seedModel(), version: "2.0.0" },
     saved,
   );
   const a = state.addCircle([]);
@@ -311,7 +311,7 @@ it("commits independent circle edits and shares color with mesh layers", () => {
   expect(saved).not.toHaveBeenCalled();
   state.deleteLayer(a);
   state.deleteLayer(b);
-  expect(state.model.version).toBe("1.1.0");
+  expect(state.model.version).toBe("2.0.0");
 });
 
 describe("edit history", () => {

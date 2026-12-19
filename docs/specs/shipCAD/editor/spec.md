@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6
-  at: "2026-12-19T14:45:23Z"
+  at: "2026-12-19T15:44:33Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-19T15:09:36Z"
+    at: "2026-12-19T15:47:09Z"
 ---
 
 # Editor
@@ -20,7 +20,7 @@ Draw the model on an edge-to-edge bow-up stage over a one-CAD-unit grid aligned 
 | Space | Convention |
 | --- | --- |
 | CAD | `x` crosses the ship with negative port, positive starboard and `x = 0` at the centreline. Negative `y` is forward (bow, up on screen) and positive `y` is aft. `z` is height out of the screen, with `z = 0` as the baseline. |
-| Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit equals one game ship unit. |
+| Game ship-local | `gameX = -y` (forward), `gameY = x` (right). One CAD unit is one flight world unit (WU) on every axis. The grid, pointer and keyboard input, snapping, transforms, bounds and reference artwork use that same unit. |
 
 The editor binds its surfaces to the shared [Selection](../selection/spec.md). [Selection tools](../selection/tools/spec.md) own mode activation, shortcuts and focus handoff on mode changes. [Node selection](node-selection/spec.md), [Surface selection](surface-selection/spec.md) and [Layer selection](mesh-selection/spec.md) own what each mode picks and its mode-specific interactions. [Color](color/spec.md) selects meshes and circles and sets their colormaps. [Light](light/spec.md) sets the model’s directional light. [Body shaping](body-shaping/spec.md) owns the seeded mesh and its geometry rules. [Add Face](add-face/spec.md) owns adding nodes and faces to a mesh; [Remove Face](remove-face/spec.md) owns deleting faces; [Split Edge](split-edge/spec.md) owns splitting face edges and adding locked nodes. [View](view/spec.md) owns zoom, pan and fit for the stage, and its on-stage controls. [Tool options](tool-options/spec.md) owns the pane of options for the active tool. [Stage](backdrop/spec.md) owns the separate sheet for guides, grid, reference and Practice sky.
 

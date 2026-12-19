@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-13T06:46:37Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-19T15:45:43Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-13T07:16:39Z"
+    at: "2026-12-19T15:47:09Z"
 ---
 
 # Designs
@@ -43,7 +43,7 @@ Use an existing destination exclusively. If reading a required key fails, a sele
 | Autosave | ShipCAD saves a new design on creation and saves accepted model changes to the design being edited. |
 | Restore | Remember the active design in the local library. On opening, use the [File format decoder](../model/file-format/spec.md#decoding-and-normalization) to reopen the last active design if its model can be restored, or another restorable design otherwise. If no model can be restored, ShipCAD opens the [seeded model](../editor/body-shaping/spec.md) without saving it. |
 | Unrestorable design | Keep its ID and original model string verbatim on open, selection, peer edits and subsequent saves. Warn the designer when a saved model is invalid, unreadable or uses an unsupported format, identifying the reason when known. Reserve its ID even if every design is unrestorable. Save an accepted edit to the fallback seed under a fresh ID. |
-| Partially understood design | Open a compatible model containing independent unknown layers according to [File format](../model/file-format/spec.md). Warn that some artwork cannot be displayed. Save edits to understood content in the same design while preserving its opaque content. |
+| Partially understood design | Open a compatible 2.x model containing independent unknown layers according to [File format](../model/file-format/spec.md). Warn that some artwork cannot be displayed. Save edits to understood content in the same design while preserving its opaque content. |
 | Storage failure | If storage fails, allow editing and tell the designer their changes are not being saved. Keep accepted edits that fail to autosave in memory for their design so switching away and back within the page session does not lose them. Edits kept only in memory do not survive a reload. |
 
 ## Scenarios
@@ -72,6 +72,26 @@ Feature: Designs
     Then the first design contains the converted model from the legacy autosave
     And the converted model is stored in the library
 
+  Scenario Outline: Open a saved legacy design for world-unit editing
+    Given <library> holds a supported legacy model whose original string is recoverable only from that library
+    When I open its design in ShipCAD
+    Then the editor uses the validated world-unit conversion under the same design ID
+    When I edit that design, save a peer design and reload
+    Then the edited design reopens with its saved world-unit dimensions without a second conversion
+    And the original legacy model string is still recoverable
+
+    Examples:
+      | library |
+      | the previous semantic-version library with no protected library present |
+      | the protected library |
+
+  Scenario: Preserve legacy geometry whose units are unknown
+    Given a saved 1.x design contains a layer whose geometry ShipCAD cannot convert
+    When I select that design
+    Then ShipCAD warns me that the geometry cannot be converted and the design cannot be edited
+    When I edit a restorable peer and reload
+    Then the peer retains its edit and the legacy design retains its ID and exact model string
+
   Scenario: Reopen a completed empty library before editing
     Given ShipCAD copied an empty previous library and the numeric library contains a design
     When I reload before accepting an edit
@@ -92,8 +112,8 @@ Feature: Designs
     And the semantic-version editor reopens its own design with the edited light
 
   Scenario: Preserve a save with an unsupported format version
-    Given the only saved design has a well-formed model document with version `"2.0.0"`
-    When I open ShipCAD with support for major 1 only
+    Given the only saved design has a well-formed model document with version `"3.0.0"`
+    When I open ShipCAD in the world-unit editor
     Then the seeded model opens and ShipCAD reports that the saved model's format version is unsupported, not that the save is corrupt
     When I make an accepted edit to the seeded model
     Then the original saved document is still in storage unchanged
@@ -111,7 +131,7 @@ Feature: Designs
     And Design 1 retains its ID and original model string
 
   Scenario: Recover an older editor's copy independently
-    Given ShipCAD copied the semantic-version library containing a design with an unknown independent layer
+    Given ShipCAD copied the semantic-version library containing a 2.x design with an unknown independent layer
     When an older editor deletes that design from the previous library
     Then reopening ShipCAD still opens the protected copy and warns about incomplete artwork
     When I edit a known layer and reload

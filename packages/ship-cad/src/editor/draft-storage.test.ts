@@ -25,8 +25,18 @@ describe("legacy model draft", () => {
       node.z = 0.25;
     });
     const empty = { ...model, nodes: [], faces: [], panels: [] };
-    for (const expected of [model, empty]) {
-      const { version: _version, light: _light, ...legacy } = expected;
+    for (const source of [model, empty]) {
+      const expected = {
+        ...source,
+        version: "2.0.0",
+        nodes: source.nodes.map((node) => ({
+          ...node,
+          x: node.x * 0.65,
+          y: node.y * 0.65,
+          z: node.z * 0.65,
+        })),
+      };
+      const { version: _version, light: _light, ...legacy } = source;
       const raw = JSON.stringify(legacy);
       const storage = storageWithDraft(raw);
       const session = DesignStorage.open(() => storage);

@@ -83,6 +83,6 @@ test("Keep edits and design switches live after a refused source read, then rest
   expect(
     destination.designs.map((design: { id: number }) => design.id),
   ).toEqual([7]);
-  expect(JSON.parse(destination.designs[0].model).version).toBe("1.0.0");
+  expect(JSON.parse(destination.designs[0].model).version).toBe("2.0.0");
   expect(localStorage.getItem(NUMERIC_LIBRARY_KEY)).toBe(source);
 });

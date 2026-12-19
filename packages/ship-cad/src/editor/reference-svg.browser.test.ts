@@ -22,6 +22,24 @@ describe("SVG stage references", () => {
     state.dispose();
   });
 
+  it.each([0, "1.0.0", "1.8.2", undefined])(
+    "converts the legacy viewBox once for version %s",
+    async (version) => {
+      const state = new BackdropState();
+      const metadata = JSON.stringify({ ...seedModel(), version });
+      await state.choose(
+        svg(root(`<metadata id="shipcad-model">${metadata}</metadata>`)),
+      );
+      expect(state.image?.rect).toEqual({
+        x: -5.2,
+        y: -13,
+        width: 13,
+        height: 19.5,
+      });
+      state.dispose();
+    },
+  );
+
   it("registers masters, centres generic images and retains the previous image on malformed SVG", async () => {
     const state = new BackdropState();
     await state.choose(

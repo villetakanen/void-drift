@@ -43,7 +43,7 @@ describe("stage geometry", () => {
     const result = decodeModel(
       JSON.stringify({
         ...known,
-        version: "1.5.2",
+        version: "2.5.2",
         parts: [mesh, future, visor],
       }),
     );

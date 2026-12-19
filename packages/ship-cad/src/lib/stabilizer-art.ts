@@ -1,5 +1,6 @@
 import { drawStabilizerOutlet, STABILIZER_ART } from "@void-drift/core";
 import type { StabilizerPair } from "./model-schema";
+import { LEGACY_TO_WU } from "./world-units";
 
 /** Transform the production force-axis artwork into bow-up CAD coordinates. */
 export function stabilizerTransform(pair: StabilizerPair, side: 1 | -1) {
@@ -7,10 +8,10 @@ export function stabilizerTransform(pair: StabilizerPair, side: 1 | -1) {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   return {
-    a: side * cos,
-    b: sin,
-    c: -side * sin,
-    d: cos,
+    a: side * cos * LEGACY_TO_WU,
+    b: sin * LEGACY_TO_WU,
+    c: -side * sin * LEGACY_TO_WU,
+    d: cos * LEGACY_TO_WU,
     x: side * pair.x,
     y: pair.y,
   };
@@ -38,9 +39,9 @@ export function hitsStabilizerHousing(
   const t = stabilizerTransform(pair, side);
   const dx = point.x - t.x;
   const dy = point.y - t.y;
-  // The transform is orthogonal, including the reflection on the port side.
-  const x = t.a * dx + t.b * dy;
-  const y = t.c * dx + t.d * dy;
+  // Invert the uniform scale and reflected rotation.
+  const x = (t.a * dx + t.b * dy) / (LEGACY_TO_WU * LEGACY_TO_WU);
+  const y = (t.c * dx + t.d * dy) / (LEGACY_TO_WU * LEGACY_TO_WU);
   const points = STABILIZER_ART.housing.points;
   let inside = false;
   for (let i = 0; i < points.length; i++) {
@@ -57,7 +58,10 @@ export function hitsStabilizerHousing(
         ((x - x1) * edgeX + (y - y1) * edgeY) / (edgeX * edgeX + edgeY * edgeY),
       ),
     );
-    if (Math.hypot(x - x1 - along * edgeX, y - y1 - along * edgeY) <= tolerance)
+    if (
+      Math.hypot(x - x1 - along * edgeX, y - y1 - along * edgeY) <=
+      tolerance / LEGACY_TO_WU
+    )
       return true;
   }
   return inside;

@@ -343,7 +343,7 @@ function nameUnnamedParts(value: unknown): unknown {
 export const LIGHT_MODEL_VERSION = "1.0.0";
 export const CIRCLE_MODEL_VERSION = "1.1.0";
 export const STABILIZER_MODEL_VERSION = "1.1.0";
-export const CURRENT_MODEL_VERSION = CIRCLE_MODEL_VERSION;
+export const CURRENT_MODEL_VERSION = "2.0.0";
 export const formatVersionSchema = z
   .string()
   .regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);

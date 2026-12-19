@@ -19,7 +19,13 @@ const librarySchema = z
     active: z.number().int().positive().nullable(),
     legacy: z.union([z.literal(true), z.string()]).optional(),
     designs: z.array(
-      z.object({ id: z.number().int().positive(), model: z.string() }).strict(),
+      z
+        .object({
+          id: z.number().int().positive(),
+          model: z.string(),
+          original: z.string().optional(),
+        })
+        .strict(),
     ),
   })
   .strict()
@@ -41,7 +47,7 @@ type Library = z.infer<typeof librarySchema>;
 export type DesignEntry = {
   id: number;
   model: Model | null;
-  status: "valid" | "invalid" | "unsupported" | "error";
+  status: "valid" | "invalid" | "unsupported" | "unsafe-legacy" | "error";
 };
 
 /** A page-session library. Keep live/unsaved models in the editor, keyed by id. */
@@ -78,8 +84,8 @@ export class DesignStorage {
         if (draft === null) return;
         source = { version: 1, active: 1, designs: [{ id: 1, model: draft }] };
       }
-      this.restore(source, migrating);
-      if (migrating) {
+      const converted = this.restore(source, migrating);
+      if (migrating || converted) {
         // Only a complete copy establishes the destination. Retry on reopening.
         storage.setItem(LIBRARY_KEY, JSON.stringify(this.library));
       }
@@ -89,23 +95,35 @@ export class DesignStorage {
     }
   }
 
-  private restore(source: Library, migrating: boolean): void {
-    this.library = { ...source, designs: [] };
+  private restore(source: Library, migrating: boolean): boolean {
+    this.library = source;
+    let converted = false;
     for (const design of source.designs) {
-      let raw = design.model;
       try {
-        const candidate = migrating ? (migrateLegacyModel(raw) ?? raw) : raw;
+        const candidate = migrating
+          ? (migrateLegacyModel(design.model) ?? design.model)
+          : design.model;
         const decoded = decodeModel(candidate);
-        if (decoded.kind === "valid") raw = candidate;
+        if (decoded.kind === "valid" && decoded.migrated) {
+          design.original ??= design.model;
+          const raw = serializeModel(decoded.model);
+          if (raw) {
+            design.model = raw;
+            converted = true;
+          }
+        }
         this.entries.push({
           id: design.id,
           model: decoded.kind === "valid" ? decoded.model : null,
-          status: decoded.kind,
+          status:
+            decoded.kind === "unsupported" &&
+            decoded.reason === "unsafe-legacy-geometry"
+              ? "unsafe-legacy"
+              : decoded.kind,
         });
       } catch {
         this.entries.push({ id: design.id, model: null, status: "error" });
       }
-      this.library.designs.push({ id: design.id, model: raw });
     }
     const selected = this.entries.find((entry) => entry.id === source.active);
     const restorable =
@@ -118,6 +136,7 @@ export class DesignStorage {
       this.active = this.nextId();
       this.entries.push({ id: this.active, model: null, status: "valid" });
     }
+    return converted;
   }
 
   private nextId(): number {
@@ -128,20 +147,20 @@ export class DesignStorage {
     if (this.blocked) return false;
     try {
       const designs = new Map(
-        this.library.designs.map(({ id, model }) => [id, model]),
+        this.library.designs.map((design) => [design.id, design]),
       );
       for (const id of this.dirty) {
         const model = this.entries.find((entry) => entry.id === id)?.model;
         const raw = model && serializeModel(model);
         if (!raw) throw Error("Could not serialize design");
-        designs.set(id, raw);
+        designs.set(id, { ...designs.get(id), id, model: raw });
       }
       const library: Library = {
         ...this.library,
         active: designs.has(this.active) ? this.active : this.library.active,
         designs: [...designs]
           .sort(([a], [b]) => a - b)
-          .map(([id, model]) => ({ id, model })),
+          .map(([, design]) => design),
       };
       this.storage().setItem(LIBRARY_KEY, JSON.stringify(library));
       this.library = library;

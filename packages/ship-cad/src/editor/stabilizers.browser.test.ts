@@ -79,16 +79,16 @@ test("mirrored pairs retain edits and reveal cancellation or reinforcement", asy
     { x: -20, y: -10 },
     { x: 20, y: -10 },
   ]);
-  drag([-20, -10], [-25, -15]);
+  drag([-20, -10], [-15, -15]);
   expect(centres()).toEqual([
-    { x: -25, y: -15 },
-    { x: 25, y: -15 },
+    { x: -15, y: -15 },
+    { x: 15, y: -15 },
   ]);
-  drag([-39, -15], [-25, -29]);
+  drag([-29, -15], [-15, -29]);
   await expect.element(page.getByLabelText("Aim (°)")).toHaveValue(0);
   await fill("Aim", "90");
   await fill("Fore/aft position", "-10");
-  await stage.click({ position: position(25, 10) });
+  await stage.click({ position: position(15, 10) });
   await fill("Fore/aft position", "10");
   await page.getByText("Left", { exact: true }).click();
   await expect.element(page.getByText("Turn: zero u")).toBeInTheDocument();

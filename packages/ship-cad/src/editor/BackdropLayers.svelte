@@ -5,6 +5,7 @@ import {
   FIGHTER_MK2_MATERIAL_PATHS,
   SCHEMATIC_PATHS,
 } from "../lib/reference-schematics";
+import { LEGACY_TO_WU } from "../lib/world-units";
 import type { BackdropState } from "./backdrop-state.svelte";
 import { loadPracticeSky, paintPracticeSky } from "./practice-sky";
 
@@ -52,6 +53,7 @@ $effect(() => {
 // The reference image's object URL lasts as long as the editor.
 $effect(() => () => backdrop.dispose());
 const referenceScale = $derived((scale * backdrop.referenceZoom) / 100);
+const schematicScale = $derived(referenceScale * LEGACY_TO_WU);
 const originX = $derived(width / 2 - centre.x * scale);
 const originY = $derived(height / 2 - centre.y * scale);
 const schematic = $derived(
@@ -77,7 +79,7 @@ const schematic = $derived(
       aria-hidden="true"
       class="schematic"
       data-backdrop-layer="reference"
-      viewBox={`${-originX / referenceScale} ${-originY / referenceScale} ${width / referenceScale} ${height / referenceScale}`}
+      viewBox={`${-originX / schematicScale} ${-originY / schematicScale} ${width / schematicScale} ${height / schematicScale}`}
     >
       {#if backdrop.source === "fighter-mk2"}
         <g opacity="0.45" stroke="none">

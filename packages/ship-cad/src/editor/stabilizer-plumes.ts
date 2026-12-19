@@ -1,10 +1,7 @@
 import { paintBeam } from "@void-drift/core";
-import {
-  BUILD_FLIGHT_SCALE,
-  LIGHT_ION_BEAM,
-  STABILIZER_STRENGTH,
-} from "@void-drift/mode-a";
+import { LIGHT_ION_BEAM, STABILIZER_STRENGTH } from "@void-drift/mode-a";
 import type { StabilizerPair } from "../lib/model-schema";
+import { LEGACY_TO_WU } from "../lib/world-units";
 import {
   type StabilizerPreviewCommand,
   stabilizerPreview,
@@ -23,11 +20,12 @@ export function drawStabilizerPlumes(
     const { x, y } = outlet.exhaust;
     ctx.save();
     // Flight's emitter is one authored unit outboard of the mount.
-    ctx.translate(outlet.side * pair.x + x, pair.y + y);
+    ctx.translate(
+      outlet.side * pair.x + x * LEGACY_TO_WU,
+      pair.y + y * LEGACY_TO_WU,
+    );
     // paintBeam extends along local -x, opposite the emitter's force axis.
     ctx.rotate(Math.atan2(-y, -x));
-    // Flight geometry is scaled to world units; the beam itself is not.
-    ctx.scale(1 / BUILD_FLIGHT_SCALE, 1 / BUILD_FLIGHT_SCALE);
     paintBeam(ctx, Math.sqrt(STABILIZER_STRENGTH), LIGHT_ION_BEAM);
     ctx.restore();
   }

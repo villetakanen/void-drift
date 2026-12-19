@@ -1,10 +1,12 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
-import { addCircle, setCircleAxis } from "./circle";
+import { setCircleAxis } from "./circle";
 import { addCockpit, setCockpitType } from "./cockpit";
 import { addMesh, deleteLayer, moveMeshes, renamePart } from "./mesh-order";
 import { updateMeshStamp } from "./mesh-stamps";
-import { lightVector } from "./model";
+import { lightVector, resolveFaces } from "./model";
 import { DEFAULT_LIGHT, type Model, modelSchema } from "./model-schema";
 import { setNodeSlide } from "./node-position";
 import { movePlacedLayer } from "./placed-layer";
@@ -14,6 +16,7 @@ import {
   hasOpaqueLayers,
   migrateLegacyModel,
   migrateModelV1_0,
+  migrateModelV2,
   serializeModel,
 } from "./saved-model";
 import { splitEdge } from "./split-edge";
@@ -39,11 +42,13 @@ describe("model file codec", () => {
       const reopened = decodeModel(JSON.stringify(saved));
       expect(reopened.kind).toBe("valid");
       if (reopened.kind !== "valid") throw Error(reopened.kind);
-      expect(reopened.model.stabilizers).toEqual([pair]);
+      expect(reopened.model.stabilizers).toEqual([
+        { ...pair, x: 0.65, y: 1.3 },
+      ]);
       expect(
         JSON.parse(serializeModel({ ...reopened.model, stabilizers: [] }) ?? "")
           .version,
-      ).toBe(saved.version);
+      ).toBe("2.0.0");
     }
   });
 
@@ -107,7 +112,7 @@ describe("model file codec", () => {
     const model = seedModel();
     const json = serializeModel(model);
     expect(json).not.toBeNull();
-    expect(JSON.parse(json ?? "").version).toBe("1.1.0");
+    expect(JSON.parse(json ?? "").version).toBe("2.0.0");
     expect(decodeModel(json ?? "")).toEqual({ kind: "valid", model });
   });
 
@@ -149,7 +154,7 @@ describe("model file codec", () => {
     const result = decodeModel(
       JSON.stringify({
         ...seed,
-        version: "1.5.2",
+        version: "2.5.2",
         parts: [hull, future, visor, last],
       }),
     );
@@ -163,7 +168,7 @@ describe("model file codec", () => {
     const raised = moveMeshes(model, [hull.id], "raise");
     const saved = serializeModel(raised) ?? "";
     expect(JSON.parse(saved)).toMatchObject({
-      version: "1.5.2",
+      version: "2.5.2",
       parts: [visor, future, hull, last],
     });
     expect(decodeModel(saved)).toEqual({ kind: "valid", model: raised });
@@ -212,7 +217,7 @@ describe("model file codec", () => {
     );
   });
 
-  it("normalizes defaults in canonical and legacy inputs without moving coordinates", () => {
+  it("normalizes defaults in canonical and legacy inputs without snapping coordinates", () => {
     const { version: _version, light: _light, ...seed } = seedModel();
     const input = {
       ...seed,
@@ -237,20 +242,27 @@ describe("model file codec", () => {
     const result = decodeModel(converted ?? "");
     expect(result.kind).toBe("valid");
     if (result.kind !== "valid") return;
-    expect(result.model.nodes).toEqual(input.nodes);
+    expect(result.model.nodes).toEqual(
+      input.nodes.map((node) => ({
+        ...node,
+        x: node.x * 0.65,
+        y: node.y * 0.65,
+        z: node.z * 0.65,
+      })),
+    );
     expect(lightVector(result.model.light)).toEqual({
       x: -2 / 3,
       y: -1 / 3,
       z: 2 / 3,
     });
-    expect(result.model.version).toBe("1.0.0");
+    expect(result.model.version).toBe("2.0.0");
     for (const legacy of [input, { ...input, version: 0 }]) {
       const migrated = migrateLegacyModel(JSON.stringify(legacy));
       expect(decodeModel(migrated ?? "")).toEqual(result);
     }
     expect(result.model.parts).toMatchObject([
       { name: "Hull", colormap: "ship" },
-      { name: "Aegis/Advance Mk.2", x: 100.12, y: -9.13 },
+      { name: "Aegis/Advance Mk.2", x: 100.12 * 0.65, y: -9.13 * 0.65 },
       { name: "Mesh 2" },
       { name: "Mesh 3" },
     ]);
@@ -368,7 +380,7 @@ describe("model file codec", () => {
     );
     const initial = {
       ...split.model,
-      version: "1.2.3",
+      version: "2.2.3",
       extra,
       light: { ...DEFAULT_LIGHT, extra },
       parts: [
@@ -425,7 +437,7 @@ describe("model file codec", () => {
     model = { ...again.model, light: { ...model.light, elevation: 43.75 } };
     const saved = JSON.parse(serializeModel(model) ?? "");
     expect(saved).toMatchObject({
-      version: "1.2.3",
+      version: "2.2.3",
       extra,
       light: { extra, elevation: 43.75 },
     });
@@ -471,6 +483,62 @@ describe("circle format", () => {
     appearance: "raised",
     extra: { values: [null, 1, { enabled: false }] },
   };
+
+  it("migrates a 1.1 circle and locked panels without snapping or changing layer order", () => {
+    const seed = addCockpit(seedModel(), [], "visor");
+    const split = splitEdge(
+      {
+        ...seed,
+        nodes: seed.nodes.map((node) =>
+          node.id === "body/spine" ? { ...node, z: 3.125 } : node,
+        ),
+      },
+      ["body/nose", "body/spine"],
+      0.35,
+      "split",
+    );
+    if (!split.ok) throw Error(split.reason);
+    const { nodes, faces, panels, parts } = split.model;
+    expect(panels).toHaveLength(2);
+    expect(nodes.some((node) => node.edgeLock)).toBe(true);
+    const circle = { ...disc, name: "Rim" };
+    const source = {
+      ...split.model,
+      version: "1.1.0",
+      parts: [parts[0], circle, parts[1]],
+    };
+    const result = decodeModel(JSON.stringify(source));
+    if (result.kind !== "valid") throw Error(result.kind);
+    expect(result.model.parts[1]).toEqual({
+      ...circle,
+      x: disc.x * 0.65,
+      y: disc.y * 0.65,
+      radius: disc.radius * 0.65,
+    });
+    expect(result.model.parts.map((part) => part.id)).toEqual([
+      "body",
+      "rim",
+      "visor",
+    ]);
+    expect(result.model.nodes).toEqual(
+      nodes.map((node) => ({
+        ...node,
+        x: node.x * 0.65,
+        y: node.y * 0.65,
+        z: node.z * 0.65,
+      })),
+    );
+    expect(result.model).toMatchObject({
+      version: "2.0.0",
+      faces,
+      panels,
+      light: source.light,
+    });
+    expect(decodeModel(serializeModel(result.model) ?? "")).toEqual({
+      kind: "valid",
+      model: result.model,
+    });
+  });
 
   it("counts explicit names first and retains exact values and extensions through edits", () => {
     const seed = seedModel();
@@ -539,18 +607,148 @@ describe("circle format", () => {
       ...input,
       version: "1.1.0",
     });
-    for (const version of ["1.0.0", "1.0.10", "1.10.3"]) {
-      const source = { ...input, version };
-      const decoded = decodeModel(JSON.stringify(source));
-      if (decoded.kind !== "valid") throw Error(decoded.kind);
-      expect(JSON.parse(serializeModel(decoded.model) ?? "")).toEqual(source);
-      const added = addCircle(decoded.model, ["body"], "disc");
-      expect(added.version).toBe(version === "1.10.3" ? version : "1.1.0");
-      expect(
-        JSON.parse(serializeModel(deleteLayer(added, "disc")) ?? ""),
-      ).toEqual({ ...source, version: added.version });
-    }
     for (const version of [0, undefined, "1.1.0", "2.0.0"])
       expect(migrateModelV1_0(JSON.stringify({ ...seed, version }))).toBeNull();
+  });
+});
+
+describe("world-unit migration", () => {
+  it("scales placements and stamps while retaining angles and minimum mirrors", () => {
+    const seed = seedModel(0.25);
+    const legacy = {
+      ...seed,
+      version: "1.1.0",
+      parts: seed.parts.map((part) =>
+        part.kind === "mesh"
+          ? {
+              ...part,
+              stamps: [
+                {
+                  id: "stamp",
+                  name: "Stamp",
+                  dataUrl: TINY_PNG,
+                  x: 2,
+                  y: -3,
+                  width: 4,
+                  height: 5,
+                  rotation: 17,
+                },
+              ],
+            }
+          : part,
+      ),
+      stabilizers: [{ x: 3, y: -4, aim: 37, side: 1 as const }],
+    };
+    const converted = migrateModelV2(JSON.stringify(legacy));
+    expect(converted).not.toBeNull();
+    const model = JSON.parse(converted ?? "");
+    expect(
+      model.nodes.find((node: { x: number }) => node.x === 0.1625),
+    ).toBeDefined();
+    expect(model.parts[0].stamps[0]).toMatchObject({
+      x: 1.3,
+      y: -3 * 0.65,
+      width: 2.6,
+      height: 3.25,
+      rotation: 17,
+    });
+    expect(model.stabilizers[0]).toMatchObject({
+      x: 3 * 0.65,
+      y: -2.6,
+      aim: 37,
+    });
+    expect(migrateModelV2(converted ?? "")).toBeNull();
+  });
+
+  it("rejects out-of-range source heights even when scaling would bring them into range", () => {
+    const seed = seedModel();
+    const nodes = seed.nodes.map((node) =>
+      node.id === "body/spine" ? { ...node, z: 13 } : node,
+    );
+    for (const version of [0, "1.1.0", "1.4.3"]) {
+      const json = JSON.stringify({ ...seed, nodes, version });
+      expect(decodeModel(json)).toEqual({ kind: "invalid" });
+      expect(migrateModelV2(json)).toBeNull();
+    }
+  });
+
+  it("converts legacy geometry once and rejects opaque legacy layers", () => {
+    const legacy = { ...seedModel(), version: "1.1.0" };
+    const decoded = decodeModel(JSON.stringify(legacy));
+    expect(decoded.kind).toBe("valid");
+    if (decoded.kind !== "valid") return;
+    expect(decoded.migrated).toBe(true);
+    expect(decoded.model.version).toBe("2.0.0");
+    expect(decoded.model.nodes[0].y).toBe(legacy.nodes[0].y * 0.65);
+    const reopened = decodeModel(serializeModel(decoded.model) ?? "");
+    expect(reopened).toEqual({ kind: "valid", model: decoded.model });
+    expect(
+      decodeModel(
+        JSON.stringify({
+          ...legacy,
+          parts: [...legacy.parts, { kind: "future", id: "future" }],
+        }),
+      ),
+    ).toEqual({ kind: "unsupported", reason: "unsafe-legacy-geometry" });
+  });
+});
+
+describe("draft migration", () => {
+  for (const [directory, count] of [
+    ["lhi-bug", 36],
+    ["advanced-corvette-mk1", 51],
+  ] as const) {
+    it(`preserves ${directory} geometry and all face fills`, () => {
+      const svg = readFileSync(
+        `apps/web/public/studies/${directory}/01-shipcad-draft.svg`,
+        "utf8",
+      );
+      const metadata = svg.match(
+        /<metadata id="shipcad-model">([\s\S]*?)<\/metadata>/,
+      )?.[1];
+      if (!metadata) throw Error("Missing metadata");
+      const json = metadata
+        .replace(/&quot;/g, '"')
+        .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+        .replace(/&amp;/g, "&");
+      const source = JSON.parse(json) as Model;
+      const migrated = migrateModelV2(json);
+      expect(migrated).not.toBeNull();
+      const result = decodeModel(migrated ?? "");
+      if (result.kind !== "valid") throw Error(result.kind);
+      expect(result.model.faces).toHaveLength(count);
+      expect(resolveFaces(result.model).map((face) => face.color)).toEqual(
+        resolveFaces(source).map((face) => face.color),
+      );
+      for (const axis of ["x", "y", "z"] as const) {
+        expect(Math.min(...result.model.nodes.map((n) => n[axis]))).toBeCloseTo(
+          Math.min(...source.nodes.map((n) => n[axis])) * 0.65,
+          10,
+        );
+        expect(Math.max(...result.model.nodes.map((n) => n[axis]))).toBeCloseTo(
+          Math.max(...source.nodes.map((n) => n[axis])) * 0.65,
+          10,
+        );
+      }
+    });
+  }
+});
+
+describe("standalone migration scripts", () => {
+  it("keeps the previous converters and upgrades their output", () => {
+    const { version: _version, light: _light, ...legacy } = seedModel();
+    const run = (script: string, input: string) =>
+      execFileSync(
+        process.execPath,
+        [`scripts/migrate-shipcad-${script}.mjs`],
+        { input, encoding: "utf8" },
+      );
+    const v1 = run("v0", JSON.stringify(legacy));
+    expect(JSON.parse(v1).version).toBe("1.0.0");
+    const v11 = run("v1.0.0", v1);
+    expect(JSON.parse(v11).version).toBe("1.1.0");
+    const v2 = run("v2.0.0", v11);
+    expect(JSON.parse(v2).version).toBe("2.0.0");
+    expect(decodeModel(v2).kind).toBe("valid");
   });
 });

@@ -11,10 +11,10 @@ it("draws mirrored slits perpendicular to the authored bearing in the SVG master
   const pair = { x: 8, y: -10, aim: 90, side: 1 as const };
   const starboard = stabilizerSlit(pair, 1);
   const port = stabilizerSlit(pair, -1);
-  expect(starboard.x1).toBeCloseTo(8.7);
-  expect(starboard.y1).toBeCloseTo(-7.7);
-  expect(port.x1).toBeCloseTo(-8.7);
-  expect(port.y1).toBeCloseTo(-7.7);
+  expect(starboard.x1).toBeCloseTo(8.455);
+  expect(starboard.y1).toBeCloseTo(-8.505);
+  expect(port.x1).toBeCloseTo(-8.455);
+  expect(port.y1).toBeCloseTo(-8.505);
   const svg = toSvgMaster({ ...seedModel(), stabilizers: [pair] });
   expect(svg.match(/<line /g)).toHaveLength(4);
 });
@@ -33,7 +33,7 @@ it("hits the whole transformed housing and its tolerance on either side", () => 
       expect(hitsStabilizerHousing(pair, side, world(1.4, 0), 9 / 16)).toBe(
         true,
       );
-      expect(hitsStabilizerHousing(pair, side, world(1.7, 0), 9 / 16)).toBe(
+      expect(hitsStabilizerHousing(pair, side, world(2, 0), 9 / 16)).toBe(
         false,
       );
       expect(hitsStabilizerHousing(pair, side, world(0.9, 3.1), 0)).toBe(false);

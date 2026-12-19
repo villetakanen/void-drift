@@ -10,6 +10,9 @@ import {
   Y_MIN,
 } from "./model-schema";
 import { trianglesOverlap } from "./triangle-overlap";
+import { LEGACY_TO_WU } from "./world-units";
+
+const MIGRATED_MIRROR_X_MIN = MIRROR_X_MIN * LEGACY_TO_WU;
 
 // The Model spec's Validity rule. A model that breaks any of it is not
 // restored, and an edit never commits one.
@@ -126,6 +129,9 @@ function structureIssues(model: Model): string[] {
 function positionIssues(model: Model): string[] {
   const issues: string[] = [];
   const nodes = nodeIndex(model);
+  const mirrorMinimum = model.version?.startsWith("2.")
+    ? MIGRATED_MIRROR_X_MIN
+    : MIRROR_X_MIN;
   for (const node of model.nodes) {
     if (Math.abs(node.x) > X_MAX || node.y < Y_MIN || node.y > Y_MAX)
       issues.push(`Node out of range: ${node.id}`);
@@ -136,7 +142,7 @@ function positionIssues(model: Model): string[] {
         issues.push(`Centreline node off the centreline: ${node.id}`);
       continue;
     }
-    if (Math.abs(node.x) < MIRROR_X_MIN)
+    if (Math.abs(node.x) < mirrorMinimum)
       issues.push(`Mirrored node too near the centreline: ${node.id}`);
     const twin = nodes.get(node.mirror);
     if (twin && (twin.x !== -node.x || twin.y !== node.y || twin.z !== node.z))

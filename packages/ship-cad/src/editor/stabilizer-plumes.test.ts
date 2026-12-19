@@ -1,9 +1,5 @@
 import { paintBeam } from "@void-drift/core";
-import {
-  BUILD_FLIGHT_SCALE,
-  LIGHT_ION_BEAM,
-  STABILIZER_STRENGTH,
-} from "@void-drift/mode-a";
+import { LIGHT_ION_BEAM, STABILIZER_STRENGTH } from "@void-drift/mode-a";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { drawStabilizerPlumes } from "./stabilizer-plumes";
 
@@ -29,7 +25,7 @@ function context() {
 
 describe("stabilizer plumes", () => {
   beforeEach(() => vi.mocked(paintBeam).mockClear());
-  it("draws the production light beam from each selected outlet in CAD units", () => {
+  it("draws the production light beam from each selected outlet in world units", () => {
     const ctx = context();
     drawStabilizerPlumes(ctx, pairs, "left");
     expect(paintBeam).toHaveBeenCalledTimes(2);
@@ -38,14 +34,11 @@ describe("stabilizer plumes", () => {
       Math.sqrt(STABILIZER_STRENGTH),
       LIGHT_ION_BEAM,
     );
-    expect(ctx.translate).toHaveBeenNthCalledWith(1, -6, -10);
-    expect(ctx.translate).toHaveBeenNthCalledWith(2, 6, 10);
+    expect(ctx.translate).toHaveBeenNthCalledWith(1, -5.65, -10);
+    expect(ctx.translate).toHaveBeenNthCalledWith(2, 5.65, 10);
     expect(ctx.rotate).toHaveBeenNthCalledWith(1, expect.closeTo(0));
     expect(ctx.rotate).toHaveBeenNthCalledWith(2, expect.closeTo(Math.PI));
-    expect(ctx.scale).toHaveBeenCalledWith(
-      1 / BUILD_FLIGHT_SCALE,
-      1 / BUILD_FLIGHT_SCALE,
-    );
+    expect(ctx.scale).not.toHaveBeenCalled();
   });
   it("draws nothing at idle or when the turn cancels", () => {
     const ctx = context();

@@ -14,11 +14,12 @@ import {
   version0ModelSchema,
 } from "./model-schema";
 import { validateModel } from "./model-validity";
+import { LEGACY_TO_WU } from "./world-units";
 
 export type ModelDecodeResult =
-  | { kind: "valid"; model: Model }
+  | { kind: "valid"; model: Model; migrated?: true }
   | { kind: "invalid" }
-  | { kind: "unsupported" };
+  | { kind: "unsupported"; reason?: "unsafe-legacy-geometry" };
 
 function parseObject(json: string): Record<string, unknown> | null {
   try {
@@ -107,10 +108,72 @@ export function decodeModel(json: string): ModelDecodeResult {
   } else {
     const parsed = formatVersionSchema.safeParse(version);
     if (!parsed.success) return { kind: "invalid" };
-    if (!parsed.data.startsWith("1.")) return { kind: "unsupported" };
+    if (!parsed.data.startsWith("1.") && !parsed.data.startsWith("2."))
+      return { kind: "unsupported" };
     model = readCurrent(value);
   }
-  return model ? { kind: "valid", model } : { kind: "invalid" };
+  if (!model) return { kind: "invalid" };
+  const migrated = !model.version?.startsWith("2.");
+  if (migrated) {
+    if (hasOpaqueLayers(model))
+      return { kind: "unsupported", reason: "unsafe-legacy-geometry" };
+    model = convertWorldUnits(model);
+    if (!model) return { kind: "invalid" };
+  }
+  return { kind: "valid", model, ...(migrated && { migrated: true as const }) };
+}
+
+function convertWorldUnits(model: Model): Model | null {
+  const scale = (n: number) => n * LEGACY_TO_WU;
+  const converted = {
+    ...model,
+    version: CURRENT_MODEL_VERSION,
+    nodes: model.nodes.map((node) => ({
+      ...node,
+      x: scale(node.x),
+      y: scale(node.y),
+      z: scale(node.z),
+    })),
+    parts: model.parts.map((part) =>
+      part.kind === "mesh"
+        ? {
+            ...part,
+            ...(part.stamps && {
+              stamps: part.stamps.map((stamp) => ({
+                ...stamp,
+                x: scale(stamp.x),
+                y: scale(stamp.y),
+                width: scale(stamp.width),
+                height: scale(stamp.height),
+              })),
+            }),
+          }
+        : part.kind === "circle"
+          ? {
+              ...part,
+              x: scale(part.x),
+              y: scale(part.y),
+              radius: scale(part.radius),
+            }
+          : { ...part, x: scale(part.x), y: scale(part.y) },
+    ),
+    ...(model.stabilizers && {
+      stabilizers: model.stabilizers.map((pair) => ({
+        ...pair,
+        x: scale(pair.x),
+        y: scale(pair.y),
+      })),
+    }),
+  };
+  return normalizeKnown(converted);
+}
+
+/** Upgrade supported legacy standalone JSON to world units. */
+export function migrateModelV2(json: string): string | null {
+  const result = decodeModel(json);
+  return result.kind === "valid" && result.migrated
+    ? serializeModel(result.model)
+    : null;
 }
 
 function writeLegacy(value: Record<string, unknown> | null): string | null {
@@ -149,7 +212,9 @@ export function serializeModel(
   const required = introducedIn ?? source;
   if (
     ![source, required].every(
-      (v) => formatVersionSchema.safeParse(v).success && v.startsWith("1."),
+      (v) =>
+        formatVersionSchema.safeParse(v).success &&
+        (v.startsWith("1.") || v.startsWith("2.")),
     )
   )
     return null;

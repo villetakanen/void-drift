@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { seedModel } from "../lib/body";
+import { decodeModel, migrateLegacyModel } from "../lib/saved-model";
 import { DesignStorage, LIBRARY_KEY } from "./design-storage";
 import { DRAFT_KEY } from "./draft-storage";
 import { ShipCadModelState } from "./model-state.svelte";
@@ -27,7 +28,12 @@ it("restores before selection and saves only accepted commits after revalidation
   const state = new ShipCadModelState(revalidate, [], restored, (model) =>
     library.save(1, model),
   );
-  expect(state.model).toEqual(saved);
+  const converted = decodeModel(
+    migrateLegacyModel(JSON.stringify(legacy)) ?? "",
+  );
+  expect(converted.kind).toBe("valid");
+  if (converted.kind !== "valid") throw Error("Legacy conversion failed");
+  expect(state.model).toEqual(converted.model);
   expect(storage.setItem).not.toHaveBeenCalled();
   state.removeFace("missing");
   expect(storage.setItem).not.toHaveBeenCalled();
