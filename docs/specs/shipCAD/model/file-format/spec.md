@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-20T08:03:42Z"
+  at: "2026-12-20T09:10:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-20T08:05:42Z"
+    at: "2026-12-20T14:11:38Z"
 ---
 
 # File format
@@ -46,6 +46,7 @@ On save and SVG metadata export, preserve unfamiliar JSON values recursively, in
 Preserve every stored model fact, including identities, references, order and valid empty meshes. Decode valid coordinates exactly, without rounding, snapping or clamping. Leave derived facts to [Model](../spec.md#blueprint).
 
 - **Light.** Majors 1 and 2 require the top-level object `"light": {"direction": 270, "elevation": 30}` (example in degrees). Both fields are finite JSON numbers in the ranges defined by [Light](../../editor/light/spec.md). Preserve their precision, including direction at overhead elevation. A missing object, missing angle or out-of-range value makes a major 1 or 2 document invalid.
+- **Surface shade.** Preserve the signed integer adjustment for each adjusted surface. A design saved without adjustments opens with zero on every surface and retains its original fills.
 - **Facet response.** Format 2.1.0 adds optional `response` and `contrast` fields to `light`. The response is `"classic"` or `"balanced"`. Contrast is a numeric percentage from 50 through 200 in increments of 10. An omitted response means Classic and an omitted contrast means 100%. Fresh designs store Balanced at 100%.
 - **Names:** Fill only omitted names, in model order. Use the [Model name defaults](../spec.md#constraints) for meshes: the seeded mesh name for the first mesh if unnamed and the default for a new mesh for each later unnamed mesh. For new mesh defaults, count all explicit mesh names and the defaults already assigned. For an unnamed cockpit, look up its saved master ID in the [cockpit catalog](../../../design-system/cockpits/spec.md#manufacturer-cockpits) and use that master's display name. Preserve explicitly saved names unchanged; an explicit name that fails the Model name rule is invalid, not missing.
 - **Colormap IDs:** Use the [Color catalog and read default](../../editor/color/spec.md#mesh-colormaps). For meshes default only an omitted ID; an explicit ID must pass the catalog rule.

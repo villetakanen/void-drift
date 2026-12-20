@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6
-  at: "2026-12-19T14:43:14Z"
+  at: "2026-12-20T09:14:19Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-19T15:09:36Z"
+    at: "2026-12-20T14:11:38Z"
 ---
 
 # Remove Face
@@ -121,6 +121,7 @@ Feature: Remove Face
     Then the twin panel becomes the target, the footprint stays the same and nothing is deleted
     When I click the same face again
     Then both panels and their faces are deleted
+    And the model discards their shade adjustments and retains the adjustments on surviving surfaces
 
   Scenario: Deselect without editing the model
     Given Remove Face is active with a face selected

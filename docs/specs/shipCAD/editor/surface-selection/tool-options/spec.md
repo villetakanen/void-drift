@@ -1,21 +1,21 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-20T04:58:17Z"
+  at: "2026-12-20T09:10:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-20T05:01:17Z"
+    at: "2026-12-20T14:11:38Z"
 ---
 
 # Surface options
 
 ## Context
 
-Surface options is the content of the [Tool options](../../tool-options/spec.md) pane while Select Surface is active. It explains how the selected surface’s geometry, material and lighting produce its rendered fill. It holds the Link and Unlink commands, which make and remove panels from the faces selected in [Surface selection](../spec.md).
+Surface options is the content of the [Tool options](../../tool-options/spec.md) pane while Select Surface is active. It explains how the selected surface’s geometry, material and lighting produce its rendered fill. A Corvette designer can light a broad wing or emphasize a narrow spine on the same geometry without editing exported SVG. It holds the Link and Unlink commands, which make and remove panels from the faces selected in [Surface selection](../spec.md).
 
 ## Blueprint
 
-Surface options uses two command buttons from the Design System's [Actions](../../../../design-system/actions/spec.md), in this order. [Panels](../../body-shaping/panels/spec.md) owns what a panel is and what each command does to the model; Surface options defines no geometry.
+Surface options uses two panel command buttons from the Design System's [Actions](../../../../design-system/actions/spec.md), in this order. [Panels](../../body-shaping/panels/spec.md) owns what a panel is and what each command does to the model; Surface options defines no geometry.
 
 | Command | Available when |
 | --- | --- |
@@ -87,4 +87,34 @@ Feature: Surface options
     Then the ramp stop and swatch follow the rendered fill as it changes and the tilt and facing stay the same
     When I export the design
     Then the export omits the surface readout
+
+  Rule: Adjust an individual face or a whole linked panel relative to its automatic shade
+
+    Scenario: Adjust mirrored surfaces independently
+      Given mirrored surfaces both have automatic stop 40 and zero adjustment
+      When I select the port surface and choose Lighter once
+      Then the readout shows automatic 40, adjustment −1 and resulting stop 50
+      When I select the starboard surface and choose Darker once
+      Then it shows automatic 40, adjustment +1 and resulting stop 30
+      And port stays at 50 and neighbouring surfaces retain their fills
+      When I choose Auto
+      Then starboard shows adjustment 0 and stop 40 and port stays at 50
+
+    Scenario: Keep a panel adjustment through edits and reopening
+      Given I selected one linked panel and chose Darker twice
+      When geometry, light, facet contrast or mesh material changes
+      Then every face in the panel uses the current material at two positions darker than its current automatic stop, limited to the darkest stop
+      When I save and reopen the design and select the panel again
+      Then the selection readout shows the same automatic stop, +2 adjustment and result as before saving
+      And the stage, all four flight previews and the exported SVG reproduce the same fills
+
+    Scenario Outline: Limit the result at either end of the ramp
+      Given a selected face has automatic stop <stop> and zero adjustment
+      When I choose <command> once
+      Then the resulting stop stays at <stop>
+
+      Examples:
+        | stop | command |
+        | 95   | Lighter |
+        | 01   | Darker  |
 ```

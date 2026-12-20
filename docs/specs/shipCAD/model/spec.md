@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-20T08:04:15Z"
+  at: "2026-12-20T09:14:19Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-20T08:05:42Z"
+    at: "2026-12-20T14:11:38Z"
 ---
 
 # Model
@@ -39,8 +39,8 @@ When the document contains [opaque layer records](file-format/spec.md#compatibil
 | Cockpit | A placed production cockpit. It is drawn into the ship body but is not a mesh and has no nodes or faces. A model holds any number of cockpits, including none. | The model. | Identity, name, Design System cockpit ID and centre position `x`, `y`. |
 | [Circle](circles/spec.md) | An independently placed filled disc. | The model. | Identity, name, centre, radius, colormap ID and appearance. |
 | Node | A vertex of a mesh. | One mesh. | Identity, owning mesh, mirror twin (none for a centreline node), position `x`, `y`, `z`, and an optional edge lock. |
-| Face | A triangle spanning three nodes of one mesh. | The same mesh as its nodes. | Identity, owning mesh and its three nodes by identity, in outward `+z` winding. |
-| Panel | Faces of one mesh linked to stay in one plane. A flatness rule for editing; the ship body carries no panel. | The model. | A set of face identities. |
+| Face | A triangle spanning three nodes of one mesh. | The same mesh as its nodes. | Identity, owning mesh and its three nodes by identity, in outward `+z` winding. An unlinked face has its own signed shade adjustment. |
+| Panel | Faces of one mesh linked to stay in one plane. A flatness rule for editing; the ship body carries no panel. | The model. | A set of face identities and one signed shade adjustment shared by its faces. |
 
 The [active editing layer](../editor/spec.md#active-editing-layer), selection, hover candidate, tool state, reference sketch and its calibration, [Backdrop](../editor/backdrop/spec.md) and [Previews](../previews/spec.md) settings are workspace state, not parts of the model.
 
@@ -49,7 +49,7 @@ Faces are stored and are not regenerated from the nodes by a rule. A stored face
 | Derived fact | Computed from |
 | --- | --- |
 | A face's vertex positions, normal and side | Its nodes' positions. |
-| A face's shade step and colour | The shade step is the face's facet class under the model’s light. [Light](../editor/light/spec.md#facet-shading) owns the shading rule. The fill is the owning mesh's [colormap token value](../editor/color/spec.md#mesh-colormaps) for that step. |
+| A face's shade step and colour | The shade step combines the automatic step under the model’s light with the authored surface adjustment. [Light](../editor/light/spec.md#facet-shading) owns the shading rule. The fill is the owning mesh's [colormap token value](../editor/color/spec.md#mesh-colormaps) for that step. |
 | A face's mirror twin | The face of the same mesh whose nodes are the twins of its nodes, a centreline node standing for itself. |
 | A panel's plane and its twin panel | Its faces and their twins, under [Panels](../editor/body-shaping/panels/spec.md). |
 | A node's panels | The panels of the faces it is a vertex of. |

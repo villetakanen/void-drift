@@ -44,6 +44,7 @@ export type ResolvedFace = {
   // The side of the centreline the face's centroid is on.
   side: "port" | "starboard" | "centre";
   // The facet class under the design's light: 0 brightest to 10 darkest.
+  automaticShade: number;
   shade: number;
   color: string;
 };
@@ -155,6 +156,14 @@ export function resolveFace(
     if (!node) throw new RangeError(`Unknown node: ${id}`);
     return { x: node.x, y: node.y, z: node.z };
   }) as ResolvedFace["vertices"];
+  // The plane z = ax + by + c faces up along (-a, -b, 1).
+  const { normal, shade: automaticShade } = plane
+    ? shadeOfNormal({ x: -plane.a, y: -plane.b, z: 1 }, light, settings)
+    : shadeOf(vertices, light, settings);
+  const shade = Math.min(
+    10,
+    Math.max(0, automaticShade + (face.shadeAdjustment ?? 0)),
+  );
   const centroidX = (vertices[0].x + vertices[1].x + vertices[2].x) / 3;
   return {
     id: face.id,
@@ -162,10 +171,10 @@ export function resolveFace(
     nodes: face.nodes,
     vertices,
     side: centroidX < 0 ? "port" : centroidX > 0 ? "starboard" : "centre",
-    // The plane `z = ax + by + c` faces up along (-a, -b, 1).
-    ...(plane
-      ? shadeOfNormal({ x: -plane.a, y: -plane.b, z: 1 }, light, settings)
-      : shadeOf(vertices, light, settings)),
+    normal,
+    automaticShade,
+    shade,
+    color: shipColors[shade],
   };
 }
 

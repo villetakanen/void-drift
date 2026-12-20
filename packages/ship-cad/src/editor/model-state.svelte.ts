@@ -39,6 +39,7 @@ import { link, unlink } from "../lib/panels";
 import { movePlacedLayer } from "../lib/placed-layer";
 import { removeFace } from "../lib/remove-face";
 import { previewSplitEdge, type SplitEdge } from "../lib/split-edge";
+import { adjustSurfaceShade } from "../lib/surface-units";
 
 // The node the shoulder handle edits.
 export const SHOULDER_HANDLE_NODE = `${PRIMARY_BODY_ID}/starboard-shoulder`;
@@ -396,6 +397,13 @@ export class ShipCadModelState {
   removeFace(id: string) {
     const next = removeFace(this.#model, id);
     this.#commit("remove face", next);
+  }
+
+  adjustSurfaceShade(id: string, command: "darker" | "auto" | "lighter") {
+    this.#commit(
+      "adjust surface shade",
+      adjustSurfaceShade(this.#model, id, command),
+    );
   }
 
   // Links the selected faces, given in selection order, into one panel and

@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-20T08:04:15Z"
+  at: "2026-12-20T09:10:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-20T08:05:42Z"
+    at: "2026-12-20T14:11:38Z"
 ---
 
 # Light
@@ -31,7 +31,7 @@ Light Options provides keyboard-adjustable **Direction** and **Elevation** contr
 
 For an outward unit normal `N` and unit vector `L` toward the source, let `d = dot(N, L) − L.z`. **Classic** uses `d` directly. **Balanced** divides positive `d` by `max(1/3, 1 − L.z)` and keeps zero and negative values. The divisor limits highlight amplification to three even as the light approaches overhead. At exactly 90°, use `L = (0, 0, 1)` for every bearing.
 
-Multiply the result by facet contrast (100% = 1). Subtract five times that value from 5, round to the nearest integer with ties toward the larger integer, then clamp to steps 0 through 10. Steps index the mesh’s eleven [colormap stops](../color/spec.md#mesh-colormaps) from brightest to darkest. A level deck uses step 5 (stop 40) at every height and light angle. Face height and per-face overrides do not affect the step.
+Multiply the result by facet contrast (100% = 1). Subtract five times that value from 5, round to the nearest integer with ties toward the larger integer, then clamp to steps 0 through 10. Steps index the mesh’s eleven [colormap stops](../color/spec.md#mesh-colormaps) from brightest to darkest. A level deck has automatic step 5 (stop 40) at every height and light angle. Face height alone does not affect the automatic step. Add the signed [surface adjustment](../surface-selection/tool-options/spec.md) to the automatic step and clamp the resulting index to 0 through 10. A positive adjustment darkens the surface and a negative adjustment lightens it.
 
 [Panel faces](../body-shaping/panels/spec.md) share their plane’s normal and shade. [Circles](../../model/circles/spec.md) retain their fixed gradients at every light angle, response and contrast. Cockpits and [stamps](../../model/mesh-stamps/spec.md) keep their own colors. Face readouts, stage fills and all visible [previews](../../previews/spec.md) update together. The [exported SVG](../../export/spec.md) shows the same shading and carries the light in its model so reopening the model reproduces the fills. Flight uses the baked artwork.
 

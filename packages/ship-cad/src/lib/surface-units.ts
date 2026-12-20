@@ -16,6 +16,30 @@ export function surfaceUnit(model: Model, faceId: string): string[] {
   return model.faces.filter((face) => faces.has(face.id)).map((f) => f.id);
 }
 
+export function adjustSurfaceShade(
+  model: Model,
+  faceId: string,
+  command: "darker" | "auto" | "lighter",
+): Model {
+  const face = model.faces.find((candidate) => candidate.id === faceId);
+  if (!face) return model;
+  const current = face.shadeAdjustment ?? 0;
+  const next =
+    command === "auto"
+      ? 0
+      : Math.max(-10, Math.min(10, current + (command === "darker" ? 1 : -1)));
+  if (next === current) return model;
+  const members = new Set(surfaceUnit(model, faceId));
+  return {
+    ...model,
+    faces: model.faces.map((member) => {
+      if (!members.has(member.id)) return member;
+      const { shadeAdjustment, ...rest } = member;
+      return next ? { ...rest, shadeAdjustment: next } : rest;
+    }),
+  };
+}
+
 // The face a unit's keyboard stop is at: its first face in model face order.
 export function unitStop(model: Model, faceId: string): string {
   return surfaceUnit(model, faceId)[0];

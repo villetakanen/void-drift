@@ -926,6 +926,9 @@ const surfaceReadouts = $derived.by(() => {
         ...surfaceOrientation(face.normal),
         material: colormaps[mesh.colormap].label,
         stop: rampStops[face.shade],
+        automatic: rampStops[face.automaticShade],
+        adjustment:
+          geometry.faces.find((item) => item.id === id)?.shadeAdjustment ?? 0,
         color: face.color,
       },
     ];
@@ -3663,6 +3666,30 @@ $effect(() => {
                   Unlink
                 </button>
               </ActionGroup>
+              <ActionGroup label="Surface shade">
+                {#each ["darker", "auto", "lighter"] as command}
+                  <button
+                    type="button"
+                    class="btn btn-normal"
+                    aria-disabled={surfaceReadouts.length === 1
+                      ? undefined
+                      : "true"}
+                    onclick={() => {
+                      if (surfaceReadouts.length === 1)
+                        modelState.adjustSurfaceShade(
+                          surfaceReadouts[0].id,
+                          command as "darker" | "auto" | "lighter",
+                        );
+                    }}
+                  >
+                    {command === "darker"
+                      ? "Darker"
+                      : command === "auto"
+                        ? "Auto"
+                        : "Lighter"}
+                  </button>
+                {/each}
+              </ActionGroup>
               {#each surfaceReadouts as surfaceReadout, index (surfaceReadout.id)}
                 {@const label =
                   surfaceReadouts.length > 1
@@ -3678,6 +3705,14 @@ $effect(() => {
                   <dd>{surfaceReadout.facing}</dd>
                   <dt>Material</dt>
                   <dd>{surfaceReadout.material}</dd>
+                  <dt>Automatic</dt>
+                  <dd>{surfaceReadout.automatic}</dd>
+                  <dt>Adjustment</dt>
+                  <dd>
+                    {surfaceReadout.adjustment > 0
+                      ? `+${surfaceReadout.adjustment}`
+                      : surfaceReadout.adjustment}
+                  </dd>
                   <dt>Ramp stop</dt>
                   <dd>
                     {surfaceReadout.stop}

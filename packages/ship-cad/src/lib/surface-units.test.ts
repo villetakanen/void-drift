@@ -10,7 +10,9 @@ import {
 } from "./model";
 import type { Model } from "./model-schema";
 import { link } from "./panels";
+import { decodeModel, serializeModel } from "./saved-model";
 import {
+  adjustSurfaceShade,
   innerEdges,
   outerEdgesOfPanelFaces,
   stepStop,
@@ -166,4 +168,62 @@ describe("surface orientation", () => {
   ] as const)("reads normal (%s, %s, %s)", (x, y, z, tilt, facing) => {
     expect(surfaceOrientation({ x, y, z })).toEqual({ tilt, facing });
   });
+});
+
+describe("surface shade adjustments", () => {
+  it("keeps the signed offset when a changed surface moves off a clamped shade", () => {
+    const model = adjustSurfaceShade(seed, NOSE, "lighter");
+    model.nodes = model.nodes.map((node) => ({ ...node, z: node.x }));
+    model.light = { direction: 270, elevation: 0, contrast: 200 };
+    const nose = () => resolveFaces(model).find((f) => f.id === NOSE);
+    expect(nose()).toMatchObject({ automaticShade: 0, shade: 0 });
+
+    model.light.contrast = 100;
+    expect(nose()).toMatchObject({ automaticShade: 1, shade: 0 });
+    model.light.direction = 90;
+    expect(nose()).toMatchObject({ automaticShade: 9, shade: 8 });
+    model.nodes = model.nodes.map((node) => ({ ...node, z: node.x / 2 }));
+    model.parts = model.parts.map((part) => ({ ...part, colormap: "weapon" }));
+    expect(nose()).toMatchObject({
+      automaticShade: 7,
+      shade: 6,
+      color: colormaps.weapon.colors[6],
+    });
+  });
+
+  it("saves a panel independently of its twin and restores Auto", () => {
+    const { model } = link(seed, [NOSE, TIP]);
+    const once = adjustSurfaceShade(model, NOSE, "darker");
+    const twice = adjustSurfaceShade(once, TIP, "darker");
+    const reopened = decodeModel(serializeModel(twice) ?? "");
+    if (reopened.kind !== "valid") throw new Error("Cannot reopen panel");
+    for (const face of resolveFaces(reopened.model)) {
+      const shade = [NOSE, TIP].includes(face.id) ? 7 : 5;
+      expect(face).toMatchObject({
+        automaticShade: 5,
+        shade,
+        color: colormaps.ship.colors[shade],
+      });
+    }
+    expect(adjustSurfaceShade(reopened.model, NOSE, "auto")).toStrictEqual(
+      model,
+    );
+    expect(adjustSurfaceShade(once, TIP, "lighter")).toStrictEqual(model);
+  });
+
+  it.each([
+    ["lighter", -10, 0],
+    ["darker", 10, 10],
+  ] as const)(
+    "bounds %s independently of the visible stop",
+    (command, offset, shade) => {
+      let model = seed;
+      for (let i = 0; i < 11; i++)
+        model = adjustSurfaceShade(model, NOSE, command);
+      expect(model.faces.find((f) => f.id === NOSE)?.shadeAdjustment).toBe(
+        offset,
+      );
+      expect(resolveFaces(model).find((f) => f.id === NOSE)?.shade).toBe(shade);
+    },
+  );
 });

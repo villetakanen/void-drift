@@ -178,7 +178,12 @@ function positionIssues(model: Model): string[] {
 
 function panelIssues(model: Model): string[] {
   const issues: string[] = [];
+  const adjustments = new Map(
+    model.faces.map((face) => [face.id, face.shadeAdjustment]),
+  );
   model.panels.forEach((panel, i) => {
+    if (new Set(panel.faces.map((id) => adjustments.get(id))).size > 1)
+      issues.push(`Panel ${i + 1} has inconsistent shade adjustments`);
     if (!twinPanel(model, panel))
       issues.push(`Panel ${i + 1} has no twin panel`);
     if (!isPanelFlat(model, panel)) issues.push(`Panel ${i + 1} is not flat`);

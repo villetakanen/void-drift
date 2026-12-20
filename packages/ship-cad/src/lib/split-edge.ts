@@ -188,9 +188,15 @@ export function previewSplitEdge(
         face.nodes[(index + 1) % 3],
         face.nodes[(index + 2) % 3],
       ];
+      const attributes = {
+        mesh: face.mesh,
+        ...(face.shadeAdjustment === undefined
+          ? {}
+          : { shadeAdjustment: face.shadeAdjustment }),
+      };
       replacements.set(face.id, [
-        { id: id(), mesh, nodes: [u, splitId, opposite] },
-        { id: id(), mesh, nodes: [splitId, v, opposite] },
+        { ...attributes, id: id(), nodes: [u, splitId, opposite] },
+        { ...attributes, id: id(), nodes: [splitId, v, opposite] },
       ]);
       cuts.push({
         face: face.id,

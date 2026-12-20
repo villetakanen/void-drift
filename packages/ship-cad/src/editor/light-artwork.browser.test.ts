@@ -7,6 +7,7 @@ import { faceCentroid, seedModel } from "../lib/body";
 import { resolveFaces } from "../lib/model";
 import { setNodeAxis } from "../lib/node-position";
 import { serializeModel } from "../lib/saved-model";
+import { adjustSurfaceShade } from "../lib/surface-units";
 import { LIBRARY_KEY } from "./design-storage";
 import ShipCadEditor from "./ShipCadEditor.svelte";
 
@@ -30,7 +31,11 @@ test("relights a mirrored fold on stage, in flight previews and in the SVG", asy
 }) => {
   const seed = seedModel(28);
   const ridge = setNodeAxis(seed, ["body/spine"], "z", 50);
-  const model = { ...ridge, light: { direction: 270, elevation: 0 } };
+  const model = adjustSurfaceShade(
+    { ...ridge, light: { direction: 270, elevation: 0 } },
+    ridge.faces[0].id,
+    "darker",
+  );
   const existing = localStorage.getItem(LIBRARY_KEY);
   localStorage.setItem(
     LIBRARY_KEY,
@@ -78,6 +83,7 @@ test("relights a mirrored fold on stage, in flight previews and in the SVG", asy
     const box = stage.getBoundingClientRect();
     for (const index of [0, faces.length - 1]) {
       const face = faces[index];
+      expect(face.shade).toBe(face.automaticShade + (index === 0 ? 1 : 0));
       const { x, y } = faceCentroid(face);
       const screen = new DOMPoint(x, y).matrixTransform(transform);
       const expected = rgba(face.color);

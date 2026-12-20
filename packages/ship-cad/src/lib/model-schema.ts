@@ -261,6 +261,13 @@ export const modelFaceSchema = z.object({
   // The owning mesh.
   mesh: elementIdSchema,
   nodes: z.tuple([elementIdSchema, elementIdSchema, elementIdSchema]),
+  shadeAdjustment: z
+    .number()
+    .int()
+    .min(-10)
+    .max(10)
+    .refine((value) => value !== 0)
+    .optional(),
 });
 export type ModelFace = z.infer<typeof modelFaceSchema>;
 
