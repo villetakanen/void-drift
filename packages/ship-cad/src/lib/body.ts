@@ -11,6 +11,7 @@ import {
   NEW_DESIGN_LIGHT,
   X_MAX,
 } from "./model-schema";
+import { containsPoint } from "./outline";
 
 // The seeded body's shoulder distance from the centreline and row.
 export const DEFAULT_SHOULDER_WIDTH = 14;
@@ -206,17 +207,8 @@ export function hitTestFace(
   faces: readonly ResolvedFace[],
   point: CadPoint2D,
 ): number | null {
-  const cross = (a: CadPoint2D, b: CadPoint2D) =>
-    (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
-  // Faces are painted in model order: the last containing face is on top.
   for (let i = faces.length - 1; i >= 0; i--) {
-    const [a, b, c] = faces[i].vertices;
-    const values = [cross(a, b), cross(b, c), cross(c, a)];
-    const tolerance = 1e-9;
-    if (
-      !(values.some((v) => v < -tolerance) && values.some((v) => v > tolerance))
-    )
-      return i;
+    if (containsPoint(faces[i].vertices, point)) return i;
   }
   return null;
 }

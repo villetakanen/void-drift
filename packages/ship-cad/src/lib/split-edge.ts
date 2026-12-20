@@ -77,6 +77,17 @@ export function previewSplitEdge(
     mirrorEdge,
     reason,
   });
+  if (
+    model.faces.some((face) =>
+      face.curves?.some(({ smooth, corner, guide }) =>
+        [target, mirrored].some(
+          (side) =>
+            sameEdge(side, [smooth, corner]) || sameEdge(side, [smooth, guide]),
+        ),
+      ),
+    )
+  )
+    return refuse("Straighten the curve before splitting its edge or guide.");
   const first =
     mirrorTarget && edges.indexOf(mirrorTarget) < edges.indexOf(target)
       ? mirrorTarget
@@ -194,10 +205,21 @@ export function previewSplitEdge(
           ? {}
           : { shadeAdjustment: face.shadeAdjustment }),
       };
-      replacements.set(face.id, [
+      const halves: ModelFace[] = [
         { ...attributes, id: id(), nodes: [u, splitId, opposite] },
         { ...attributes, id: id(), nodes: [splitId, v, opposite] },
-      ]);
+      ];
+      for (const curve of face.curves ?? []) {
+        const owner = halves.find(
+          (half) =>
+            half.nodes.includes(curve.smooth) &&
+            half.nodes.includes(curve.corner),
+        );
+        if (!owner) return refuse("This split would break a curved boundary.");
+        owner.curves ??= [];
+        owner.curves.push(curve);
+      }
+      replacements.set(face.id, halves);
       cuts.push({
         face: face.id,
         from: isTwin ? added[1] : added[0],

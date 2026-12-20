@@ -157,7 +157,7 @@ test("Rename a browsed layer while another layer stays selected and active", asy
   expect(rowNames()).toEqual(["Hull (2)", "Hull (3)", "Hull"]);
   const { stage } = modelStage("Layers on stage");
   await layerRow("Hull (2)").hover();
-  expect(stage.element().querySelector("polygon.hovered")).toBeNull();
+  expect(stage.element().querySelector(".facet.hovered")).toBeNull();
   expect(
     stage
       .getByRole("option")
@@ -701,4 +701,33 @@ test("Retain facet choices across resets and reopening", async ({
   expect(saved()).toMatchObject({ response: "classic", contrast: 200 });
   await workbenchButton("Reset facet contrast").click();
   expect(saved()).toMatchObject({ response: "classic", contrast: 100 });
+});
+
+test("Curve Edge previews, cancels and straightens a mirrored pull", async (context) => {
+  mountEditor(context);
+  await page.getByRole("radio", { name: "Curve Edge" }).click();
+  const { stage, position } = modelStage("Curve Edge stage");
+  const curves = () =>
+    stage.element().querySelectorAll('path.face-preview[d*="Q"]').length;
+  const element = stage.element();
+  assert(element instanceof HTMLElement);
+  element.focus();
+  await userEvent.keyboard("{ArrowRight}{Enter}{ArrowUp}");
+  expect(curves()).toBe(2);
+  await userEvent.keyboard("{Escape}");
+  expect(curves()).toBe(0);
+  await userEvent.keyboard("{ArrowRight}{Enter}{ArrowUp}{Enter}{Enter}");
+  const straighten = page.getByRole("button", { name: "Straighten" });
+  await straighten.click();
+  expect(curves()).toBe(0);
+  await expect.element(stage).toHaveFocus();
+  await userEvent.keyboard("{Control>}z{/Control}");
+  expect(curves()).toBe(2);
+  const arc = element.querySelector('path.face-preview[d*="Q"]');
+  assert(arc instanceof SVGPathElement);
+  const mid = arc.getPointAtLength(arc.getTotalLength() / 2);
+  await stage.click({ position: position(mid.x, mid.y) });
+  await expect.element(stage).toHaveFocus();
+  await straighten.click();
+  expect(curves()).toBe(0);
 });

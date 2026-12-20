@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-20T09:10:32Z"
+  at: "2026-12-20T15:05:44Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-20T14:11:38Z"
+    at: "2026-12-20T15:10:22Z"
 ---
 
 # File format
@@ -18,6 +18,8 @@ The same [Model](../spec.md) document serves [Designs](../../designs/spec.md) an
 Version the file format according to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Store only normal release versions as JSON strings, without prerelease identifiers or build metadata. The format version is independent of the editor release, library envelope version, design label and edit revision. The first canonical format with authored light declares `"version": "1.0.0"`. The document contains all stored model facts and the format version, not derived facts, workspace state or design-library metadata. The [Zod model schema](../../../../../packages/ship-cad/src/lib/model-schema.ts) defines the model payload, and [Model](../spec.md#constraints) defines its validity rules.
 
 Format `1.1.0` extends the ordered `parts` array with the [circle](../circles/spec.md) discriminator. A circle record carries `kind: "circle"`, `id`, `name`, `x`, `y`, `radius`, `colormap` and `appearance` (`"raised"` or `"recessed"`). Apply the Model name default to an omitted circle name, counting explicit circle names before assigning defaults in layer order. Require the centre, radius, colormap and appearance and validate them against Circles.
+
+Format `2.0.0` follows `1.1.0`. It stores all model lengths in flight world units (WU), surface shade adjustments and authored curved-edge relationships. The light object supports optional facet settings.
 
 ### Classification
 
@@ -47,7 +49,7 @@ Preserve every stored model fact, including identities, references, order and va
 
 - **Light.** Majors 1 and 2 require the top-level object `"light": {"direction": 270, "elevation": 30}` (example in degrees). Both fields are finite JSON numbers in the ranges defined by [Light](../../editor/light/spec.md). Preserve their precision, including direction at overhead elevation. A missing object, missing angle or out-of-range value makes a major 1 or 2 document invalid.
 - **Surface shade.** Preserve the signed integer adjustment for each adjusted surface. A design saved without adjustments opens with zero on every surface and retains its original fills.
-- **Facet response.** Format 2.1.0 adds optional `response` and `contrast` fields to `light`. The response is `"classic"` or `"balanced"`. Contrast is a numeric percentage from 50 through 200 in increments of 10. An omitted response means Classic and an omitted contrast means 100%. Fresh designs store Balanced at 100%.
+- **Facet response.** Format 2.0.0 supports optional `response` and `contrast` fields to `light`. The response is `"classic"` or `"balanced"`. Contrast is a numeric percentage from 50 through 200 in increments of 10. An omitted response means Classic and an omitted contrast means 100%. Fresh designs store Balanced at 100%.
 - **Names:** Fill only omitted names, in model order. Use the [Model name defaults](../spec.md#constraints) for meshes: the seeded mesh name for the first mesh if unnamed and the default for a new mesh for each later unnamed mesh. For new mesh defaults, count all explicit mesh names and the defaults already assigned. For an unnamed cockpit, look up its saved master ID in the [cockpit catalog](../../../design-system/cockpits/spec.md#manufacturer-cockpits) and use that master's display name. Preserve explicitly saved names unchanged; an explicit name that fails the Model name rule is invalid, not missing.
 - **Colormap IDs:** Use the [Color catalog and read default](../../editor/color/spec.md#mesh-colormaps). For meshes default only an omitted ID; an explicit ID must pass the catalog rule.
 
@@ -57,7 +59,7 @@ Validate input to the legacy conversion against the known unversioned JSON shape
 
 Decode valid version 0 documents with the version 0 schema and model validity rules. Both that decoder and the known unversioned conversion assign the exact default [Light](../../editor/light/spec.md). The legacy 1.0.0 converter records `"1.0.0"` and both angles. The migration script accepts valid numeric version 0 and known unversioned standalone model JSON, including JSON extracted from SVG metadata, and produces the same canonical result.
 
-In a 1.x writer, adding the first circle to a 1.0.0 design raises its version to 1.1.0. Removing the last circle keeps that version. The 1.0.0-to-1.1.0 migration preserves all design data and layer order and creates no circles. Major 2 stores all model lengths in flight world units (WU). The library envelope stays at its own version.
+In a 1.x writer, adding the first circle to a 1.0.0 design raises its version to 1.1.0. Removing the last circle keeps that version. The 1.0.0-to-1.1.0 migration preserves all design data and layer order and creates no circles. The library envelope stays at its own version.
 
 Every future format bump supplies a script that upgrades model JSON from the previous version to the new one. The script works on the JSON itself, including JSON extracted from SVG metadata. See [SVG export](../../export/spec.md#file-contract) for the SVG handoff contract.
 
@@ -99,11 +101,16 @@ Feature: File format
   Rule: Readers preserve the stored facts of each supported format
 
     Scenario: Keep existing fills until the author chooses Balanced
-      Given a 2.0.0 design, including one converted from legacy geometry
-      When I migrate its JSON to 2.1.0 and reopen it
+      Given a 2.0.0 design with no saved facet settings, including one converted from legacy geometry
+      When I open it
       Then it uses Classic at 100% and retains every original face fill
       When I select Balanced, set contrast to 150%, save and reopen the embedded SVG model
       Then it uses Balanced at 150% and reproduces the exported fills
+
+    Scenario: Edit an existing 2.1.0 draft
+      Given a valid 2.1.0 draft with an unfamiliar mesh field and coordinates in WU
+      When a 2.0.0 editor renames the mesh, saves and exports the SVG
+      Then both documents retain version "2.1.0", the unfamiliar field and the exact coordinates
 
     Scenario: Round-trip stored model facts
       Given a version `2.0.0` seed-based model with moved nodes, a panel, two placed cockpits and an empty mesh
@@ -203,4 +210,18 @@ Feature: File format
       Given a format bump and model JSON extracted from an SVG made with the previous version
       When I run that bump's migration script on the extracted JSON
       Then the result is valid canonical model JSON at the new version
+
+  Rule: Saved boundaries preserve their editing relationships
+
+    Scenario: Reopen a curved shoulder
+      Given a mirrored bow with a smooth shoulder guided by the wing
+      When I save and reopen the design
+      Then it retains the curved edge, smooth endpoint, guide relationship and proportional reach
+      And moving the wing reshapes the reopened bow and its mirror
+      And the SVG model metadata retains the same authored relationship
+
+    Scenario: Round-trip straight faces
+      Given an existing design with only straight edges
+      When I reopen and save it without changing its geometry
+      Then its boundaries remain straight and all stored model facts survive
 ```

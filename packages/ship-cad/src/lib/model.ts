@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { colormaps, shipColors } from "./colormaps";
+import { curveControl } from "./curve-outline";
 import type {
   CockpitPart,
   MeshPart,
@@ -10,6 +11,7 @@ import type {
   Vertex,
 } from "./model-schema";
 import { DEFAULT_LIGHT, type Light } from "./model-schema";
+import type { FaceVertex, OutlinePoint } from "./outline";
 
 // Facts derived from the stored model. Nothing here is stored or saved; each is
 // recomputed from the model's nodes, faces, panels and parts.
@@ -38,7 +40,7 @@ export type ResolvedFace = {
   id: string;
   mesh: string;
   nodes: ModelFace["nodes"];
-  vertices: [Vertex, Vertex, Vertex];
+  vertices: [FaceVertex, FaceVertex, FaceVertex];
   // Unit surface normal; outward faces have z > 0.
   normal: Vertex;
   // The side of the centreline the face's centroid is on.
@@ -160,6 +162,18 @@ export function resolveFace(
   const { normal, shade: automaticShade } = plane
     ? shadeOfNormal({ x: -plane.a, y: -plane.b, z: 1 }, light, settings)
     : shadeOf(vertices, light, settings);
+  for (const curve of face.curves ?? []) {
+    const i = face.nodes.findIndex(
+      (id, j) =>
+        [curve.smooth, curve.corner].includes(id) &&
+        [curve.smooth, curve.corner].includes(face.nodes[(j + 1) % 3]),
+    );
+    const control = curveControl(curve, [...nodes.values()]);
+    const a = vertices[i];
+    const n = plane ? shadeOf(vertices, light, settings).normal : normal;
+    control.z = a.z - ((control.x - a.x) * n.x + (control.y - a.y) * n.y) / n.z;
+    a.control = control;
+  }
   const shade = Math.min(
     10,
     Math.max(0, automaticShade + (face.shadeAdjustment ?? 0)),
@@ -355,7 +369,7 @@ export function isPanelFlat(model: Model, panel: Panel): boolean {
 // face only. Each loop starts at its earliest node in model order and follows
 // the faces' winding backwards, so the seeded mesh's outline is its perimeter
 // from the nose.
-export function meshOutlines(model: Model, mesh: string): CadPoint2D[][] {
+export function meshOutlines(model: Model, mesh: string): OutlinePoint[][] {
   const faces = model.faces.filter((face) => face.mesh === mesh);
   const edges = new Set<string>();
   const key = (from: string, to: string) => JSON.stringify([from, to]);
@@ -372,16 +386,24 @@ export function meshOutlines(model: Model, mesh: string): CadPoint2D[][] {
       next.set(to, [...(next.get(to) ?? []), from]);
     }
   const nodes = nodeIndex(model);
-  const loops: CadPoint2D[][] = [];
+  const controls = new Map<string, Vertex>();
+  for (const face of faces)
+    for (const curve of face.curves ?? []) {
+      const control = curveControl(curve, model.nodes);
+      controls.set(key(curve.smooth, curve.corner), control);
+      controls.set(key(curve.corner, curve.smooth), control);
+    }
+  const loops: OutlinePoint[][] = [];
   for (const start of model.nodes) {
     while (next.get(start.id)?.length) {
-      const loop: CadPoint2D[] = [];
+      const loop: OutlinePoint[] = [];
       let at = start.id;
       for (;;) {
         const node = nodes.get(at);
         const out = next.get(at);
         if (!node || !out?.length) break;
-        loop.push({ x: node.x, y: node.y });
+        const control = controls.get(key(at, out[0]));
+        loop.push({ x: node.x, y: node.y, ...(control ? { control } : {}) });
         at = out.shift() as string;
         if (at === start.id) break;
       }

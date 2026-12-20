@@ -255,12 +255,21 @@ export const modelNodeSchema = z.object({
 });
 export type ModelNode = z.infer<typeof modelNodeSchema>;
 
+export const faceCurveSchema = z.object({
+  smooth: elementIdSchema,
+  corner: elementIdSchema,
+  guide: elementIdSchema,
+  reach: z.number().finite().positive(),
+});
+export type FaceCurve = z.infer<typeof faceCurveSchema>;
+
 // A triangle spanning three nodes of its own mesh, in outward +z winding.
 export const modelFaceSchema = z.object({
   id: elementIdSchema,
   // The owning mesh.
   mesh: elementIdSchema,
   nodes: z.tuple([elementIdSchema, elementIdSchema, elementIdSchema]),
+  curves: z.array(faceCurveSchema).optional(),
   shadeAdjustment: z
     .number()
     .int()
@@ -350,7 +359,7 @@ function nameUnnamedParts(value: unknown): unknown {
 export const LIGHT_MODEL_VERSION = "1.0.0";
 export const CIRCLE_MODEL_VERSION = "1.1.0";
 export const STABILIZER_MODEL_VERSION = "1.1.0";
-export const FACET_RESPONSE_MODEL_VERSION = "2.1.0";
+export const FACET_RESPONSE_MODEL_VERSION = "2.0.0";
 export const CURRENT_MODEL_VERSION = FACET_RESPONSE_MODEL_VERSION;
 export const formatVersionSchema = z
   .string()

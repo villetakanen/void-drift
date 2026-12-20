@@ -16,6 +16,7 @@ import {
   Y_MAX,
   Y_MIN,
 } from "../lib/model-schema";
+import { traceOutline } from "../lib/outline";
 import { drawStabilizerHardware } from "../lib/stabilizer-art";
 import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import { draftBounds } from "./draft-bounds";
@@ -158,10 +159,7 @@ $effect(() => {
         for (const group of item.groups) {
           ctx.beginPath();
           for (const face of group) {
-            ctx.moveTo(face.vertices[0].x, face.vertices[0].y);
-            for (const vertex of face.vertices.slice(1))
-              ctx.lineTo(vertex.x, vertex.y);
-            ctx.closePath();
+            traceOutline(ctx, face.vertices);
           }
           ctx.fillStyle = group[0].color;
           ctx.fill();

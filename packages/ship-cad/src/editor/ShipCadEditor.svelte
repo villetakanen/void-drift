@@ -29,7 +29,7 @@ import { colormaps, rampStops } from "../lib/colormaps";
 import { canMove } from "../lib/mesh-order";
 import { projectMeshStamp } from "../lib/mesh-stamp-projection";
 import { captureMeshBaseline, type MeshBaseline } from "../lib/mesh-transform";
-import { fillGroups, resolveFaces } from "../lib/model";
+import { fillGroups, type ResolvedFace, resolveFaces } from "../lib/model";
 import {
   type CockpitPart,
   type ColormapId,
@@ -51,8 +51,9 @@ import {
   X_MIN,
 } from "../lib/model-schema";
 import { AXIS_LIMITS, axisValue, readout } from "../lib/node-position";
+import { faceExtrema, outlineData, traceOutline } from "../lib/outline";
 import { canUnlink, linkState } from "../lib/panels";
-import { removeFootprint as footprintOf } from "../lib/remove-face";
+import { removeFootprint as footprintOf, removeFace } from "../lib/remove-face";
 import { hasOpaqueLayers } from "../lib/saved-model";
 import {
   hitTestElement,
@@ -106,6 +107,12 @@ import BackdropLayers from "./BackdropLayers.svelte";
 import BackdropSection from "./BackdropSection.svelte";
 import { BackdropState } from "./backdrop-state.svelte";
 import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
+import {
+  aimAt,
+  type CurveAim,
+  curveOptions,
+  pullAxis,
+} from "./curve-placement";
 import { DesignStorage } from "./design-storage";
 import FlightPreview from "./FlightPreview.svelte";
 import { importStamp } from "./import-stamp";
@@ -140,7 +147,8 @@ type Tool =
   | "stabilizers"
   | "add-face"
   | "remove-face"
-  | "split-edge";
+  | "split-edge"
+  | "curve-edge";
 const tools: readonly ToolRailItem<Tool>[] = [
   { id: "node", label: "Select Node", shortcut: "N" },
   { id: "surface", label: "Select Surface", shortcut: "S" },
@@ -401,12 +409,177 @@ const splitEdges = $derived(listSplitEdges(geometry));
 const removeFootprint = $derived(
   removeSelected ? footprintOf(geometry, removeSelected) : new Set<string>(),
 );
+const removeBlocked = $derived(
+  removeSelected !== null && removeFace(model, removeSelected) === model,
+);
 const removeSelectedUnit = $derived(
   new Set(removeSelected ? surfaceUnit(geometry, removeSelected) : []),
 );
 const removeAimUnit = $derived(
   new Set(removeAim ? surfaceUnit(geometry, removeAim) : []),
 );
+let curving = $state(false);
+let curveAim = $state.raw<CurveAim | null>(null);
+let curveSelected = $state.raw<CurveAim | null>(null);
+let curveReason = $state<string | null>(null);
+let curveKeyboard = $state(false);
+let pull = $state.raw<{
+  aim: CurveAim;
+  axis: ReturnType<typeof pullAxis>;
+  pointer: number | null;
+  start: { x: number; y: number };
+  reach: number;
+} | null>(null);
+const curves = $derived(curveOptions(geometry));
+const curveIndex = $derived(
+  curves.findIndex(
+    ({ target }) =>
+      target.smooth === curveAim?.target.smooth &&
+      target.corner === curveAim?.target.corner,
+  ),
+);
+function clearCurve() {
+  const pointer = pull?.pointer;
+  pull = null;
+  curveSelected = null;
+  curveAim = null;
+  curveKeyboard = false;
+  curveReason = null;
+  if (pointer != null) {
+    gesturePointer = null;
+    if (selector?.hasPointerCapture(pointer))
+      selector.releasePointerCapture(pointer);
+  }
+}
+function leaveCurve() {
+  if (curving && !curveKeyboard && !pull && !curveSelected) {
+    curveAim = null;
+    curveReason = null;
+  }
+}
+function hoverCurve(point: { x: number; y: number } | null, press = false) {
+  if (pull || (!press && curveSelected)) return;
+  curveKeyboard = false;
+  const hit =
+    point && hitSplitEdge(geometry, geometryFaces, point, 10 / editorScale);
+  curveAim = hit && aimAt(curves, hit.edge, hit.ratio);
+  curveReason =
+    hit && !curveAim
+      ? "Choose an exposed edge whose nearer end has one straight, non-collinear boundary guide that stays straight on both sides."
+      : null;
+}
+function lockCurve(pointer: number | null, start = { x: 0, y: 0 }) {
+  if (!curveAim || modelState.inGesture) return;
+  if (curveAim.curved) {
+    curveSelected = curveAim;
+    return;
+  }
+  pull = {
+    aim: curveAim,
+    axis: pullAxis(geometry, curveAim.target),
+    pointer,
+    start,
+    reach: 0,
+  };
+  modelState.beginGesture();
+  if (pointer !== null) {
+    gesturePointer = pointer;
+    selector?.setPointerCapture(pointer);
+  }
+}
+function startCurve(event: PointerEvent) {
+  if (
+    event.button !== 0 ||
+    panDrag ||
+    pull ||
+    gesturePointer !== null ||
+    !event.isPrimary
+  )
+    return;
+  const point = stagePoint(event);
+  if (!point) return;
+  event.preventDefault();
+  selector?.focus();
+  curveSelected = null;
+  hoverCurve(point, true);
+  lockCurve(event.pointerId, point);
+}
+function moveCurve(event: PointerEvent) {
+  const point = stagePoint(event);
+  if (!pull) hoverCurve(point);
+  else if (point && pull.pointer === event.pointerId)
+    curveReason = modelState.previewCurve(
+      pull.aim.target,
+      pull.axis.project(pull.start, point),
+    );
+}
+function finishCurve() {
+  const keyboard = curveKeyboard;
+  const aim = pull?.aim;
+  modelState.finishGesture();
+  releaseGestureWaiters();
+  clearCurve();
+  if (keyboard && aim) {
+    curveKeyboard = true;
+    curveAim =
+      curves.find(
+        ({ target }) =>
+          target.smooth === aim.target.smooth &&
+          target.corner === aim.target.corner,
+      ) ?? null;
+  }
+}
+function curveKey(event: KeyboardEvent) {
+  const key = event.key;
+  if (
+    ![
+      "Escape",
+      "Enter",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+    ].includes(key)
+  )
+    return;
+  event.preventDefault();
+  pointerCandidate = false;
+  if (key === "Escape") clearCurve();
+  else if (pull) {
+    if (pull.pointer !== null) return;
+    if (key === "Enter" && !event.repeat) finishCurve();
+    else if (key === "ArrowUp" || key === "ArrowDown") {
+      const reach = Math.max(
+        0,
+        pull.reach + (key === "ArrowUp" ? 1 : -1) * pull.axis.step,
+      );
+      const target = pull.aim.target;
+      curveReason = modelState.previewCurve(target, reach);
+      const actual = geometry.faces
+        .flatMap((f) => f.curves ?? [])
+        .find((c) => c.smooth === target.smooth && c.corner === target.corner);
+      pull = { ...pull, reach: actual?.reach ?? 0 };
+    }
+  } else if (key === "Enter") {
+    if (curveKeyboard && !event.repeat) lockCurve(null);
+  } else {
+    curveSelected = null;
+    curveReason = null;
+    const forward = key === "ArrowRight" || key === "ArrowDown";
+    const i =
+      curveIndex < 0
+        ? forward
+          ? 0
+          : curves.length - 1
+        : Math.max(
+            0,
+            Math.min(curves.length - 1, curveIndex + (forward ? 1 : -1)),
+          );
+    curveKeyboard = true;
+    curveAim = curves[i] ?? null;
+  }
+}
+
 const buildTools = $derived<readonly ToolRailItem<Tool>[]>([
   {
     id: "add-face",
@@ -426,6 +599,7 @@ const buildTools = $derived<readonly ToolRailItem<Tool>[]>([
     shortcut: "E",
     disabled: !geometry.faces.length,
   },
+  { id: "curve-edge", label: "Curve Edge", disabled: !curves.length },
 ]);
 const toolGroups = $derived([
   { id: "selection", label: "Selection mode", items: tools },
@@ -526,8 +700,8 @@ async function chooseStamp(event: Event) {
       return;
     }
     const centre = faceCentroid(face);
-    const xs = face.vertices.map((v) => v.x);
-    const ys = face.vertices.map((v) => v.y);
+    const xs = faceExtrema(face).map((v) => v.x);
+    const ys = faceExtrema(face).map((v) => v.y);
     const size = Math.max(
       0.5,
       Math.min(
@@ -597,7 +771,8 @@ const shoulderNode = $derived(
   geometry.nodes.find((node) => node.id === SHOULDER_HANDLE_NODE),
 );
 const dragging = $derived(
-  lightPointer !== null ||
+  pull !== null ||
+    lightPointer !== null ||
     placedLayerDrag !== null ||
     (shoulderNode !== undefined && shoulderDrag !== undefined),
 );
@@ -682,12 +857,23 @@ function aimSplit(point: { x: number; y: number } | null) {
   splitAim = hit ? { ...hit, source: "pointer" } : null;
 }
 const panelFaceEdges = $derived(outerEdgesOfPanelFaces(geometry));
-const edgePath = (edges: readonly { from: string; to: string }[]) =>
+const edgePath = (
+  edges: readonly { from: string; to: string }[],
+  face?: ResolvedFace,
+) =>
   edges
     .map(({ from, to }) => {
       const a = nodeById.get(from);
       const b = nodeById.get(to);
-      return a && b ? `M${a.x},${a.y}L${b.x},${b.y}` : "";
+      const control = face?.vertices.find(
+        (v, i) =>
+          v.control &&
+          [from, to].includes(face.nodes[i]) &&
+          [from, to].includes(face.nodes[(i + 1) % 3]),
+      )?.control;
+      return a && b
+        ? `M${a.x},${a.y}${control ? `Q${control.x},${control.y} ` : "L"}${b.x},${b.y}`
+        : "";
     })
     .join("");
 const innerEdgeLines = $derived(
@@ -727,23 +913,25 @@ const selectedColorLabel = $derived(
 // Tool options: the active tool's name and, in Select Node, the X, Y and Z
 // height of the selected nodes.
 const activeTool = $derived(
-  addingFace
-    ? buildTools[0]
-    : removingFace
-      ? buildTools[1]
-      : splittingEdge
-        ? buildTools[2]
-        : (tools.find(
-            (tool) =>
-              tool.id ===
-              (stabilizing
-                ? "stabilizers"
-                : lighting
-                  ? "light"
-                  : coloring
-                    ? "color"
-                    : selection.mode),
-          ) ?? tools[0]),
+  curving
+    ? buildTools[3]
+    : addingFace
+      ? buildTools[0]
+      : removingFace
+        ? buildTools[1]
+        : splittingEdge
+          ? buildTools[2]
+          : (tools.find(
+              (tool) =>
+                tool.id ===
+                (stabilizing
+                  ? "stabilizers"
+                  : lighting
+                    ? "light"
+                    : coloring
+                      ? "color"
+                      : selection.mode),
+            ) ?? tools[0]),
 );
 const selectedNodeIds = $derived(
   selection.mode === "node"
@@ -1227,6 +1415,8 @@ function switchLayer(id: string | null, handoff = true) {
   if (id !== null && !model.parts.some((part) => part.id === id)) return;
   const focused = document.activeElement;
   const generation = designGeneration;
+  if (pull) cancelActiveGesture();
+  clearCurve();
   activeLayerId = id;
   importGeneration++;
   selectedStampId = null;
@@ -1275,6 +1465,8 @@ $effect(() => {
 });
 function openDesign(id: number, incoming: Model) {
   if (id === activeDesign) return;
+  clearCurve();
+  curving = false;
   modelState.cancelGesture();
   designGeneration++;
   gesturePointer = null;
@@ -1451,6 +1643,7 @@ async function activateMode(next: Tool) {
   if (next === "stabilizers" && stabilizing) return;
   if (next === "color" && coloring) return;
   if (next !== "mesh") importGeneration++;
+  if (next === "curve-edge" && (curving || buildTools[3].disabled)) return;
   if (next === "split-edge" && (buildTools[2].disabled || splittingEdge))
     return;
   if (next === "add-face" && buildTools[0].disabled) return;
@@ -1466,6 +1659,8 @@ async function activateMode(next: Tool) {
   if (next !== "light") leaveLight();
   cancelPlacedLayerDrag();
   pointerCandidate = false;
+  clearCurve();
+  curving = false;
   splittingEdge = false;
   splitAim = null;
   const focused = document.activeElement;
@@ -1508,7 +1703,11 @@ async function activateMode(next: Tool) {
       selection.clearHover();
     }
     addingFace = false;
-    if (next === "split-edge") {
+    if (next === "curve-edge") {
+      selection.setMode("node");
+      selection.clearHover();
+      curving = true;
+    } else if (next === "split-edge") {
       selection.setMode("node");
       selection.clearHover();
       splittingEdge = true;
@@ -1530,7 +1729,10 @@ async function activateMode(next: Tool) {
   await tick();
   if (generation !== designGeneration) return;
   if (wasInRail)
-    (next === "add-face" || next === "remove-face" || next === "split-edge"
+    (next === "add-face" ||
+    next === "remove-face" ||
+    next === "split-edge" ||
+    next === "curve-edge"
       ? buildRail
       : toolRail
     )?.focusSelected();
@@ -1549,6 +1751,10 @@ $effect(() => {
     candidate = null;
     selection.clearHover();
   }
+  if (curving && !pull && (selection.mode !== "node" || !curves.length)) {
+    curving = false;
+    clearCurve();
+  }
   if (splittingEdge && (selection.mode !== "node" || !geometry.faces.length)) {
     splittingEdge = false;
     splitAim = null;
@@ -1558,7 +1764,8 @@ $effect(() => {
     stabilizing ||
     selection.mode !== "node" ||
     addingFace ||
-    splittingEdge
+    splittingEdge ||
+    curving
   ) {
     cancelShoulderDrag();
     optionDrag = null;
@@ -1568,6 +1775,10 @@ export function historyLabel(action: "undo" | "redo"): string | null {
   return action === "undo" ? modelState.undoLabel : modelState.redoLabel;
 }
 function cancelActiveGesture() {
+  if (pull) {
+    pointerCandidate = false;
+    clearCurve();
+  }
   const stabilizerCount = model.stabilizers?.length ?? 0;
   modelState.cancelGesture();
   releaseGestureWaiters();
@@ -1606,6 +1817,7 @@ export function runHistory(action: "undo" | "redo") {
     return;
   }
   if (!historyLabel(action)) return;
+  clearCurve();
   pending = [];
   keyboardPosition = { x: 0, y: 0 };
   pointerCandidate = false;
@@ -1692,6 +1904,10 @@ function refreshPointer() {
   if (lighting || !pointerPosition || !pointerCandidate || panDrag) return;
   const point = stagePoint(pointerPosition);
   if (!point) return;
+  if (curving) {
+    if (!curveKeyboard) hoverCurve(point);
+    return;
+  }
   if (splittingEdge) {
     if (splitAim?.source !== "keyboard") aimSplit(point);
   } else if (addingFace) setCandidate(pointAt(point, pointerPosition));
@@ -1813,8 +2029,11 @@ function endPan(event: PointerEvent) {
   const inside = selector?.contains(
     document.elementFromPoint(event.clientX, event.clientY),
   );
-  if (!inside) pointerCandidate = false;
-  else if ((addingFace || splittingEdge) && pointerCandidate) refreshPointer();
+  if (!inside) {
+    pointerCandidate = false;
+    leaveCurve();
+  } else if ((addingFace || splittingEdge || curving) && pointerCandidate)
+    refreshPointer();
   event.stopPropagation();
 }
 function activateRemoveFace(id: string, keyboard: boolean) {
@@ -1824,6 +2043,7 @@ function activateRemoveFace(id: string, keyboard: boolean) {
     removeSelected = stop;
     return;
   }
+  if (removeBlocked) return;
   removeSelected = null;
   const order = surfaceStops(geometry);
   const index = order.indexOf(stop);
@@ -1919,6 +2139,7 @@ function endStabilizer(event: PointerEvent) {
   if (stabilizerDrag?.pointer === event.pointerId) stabilizerDrag = null;
 }
 function stageClick(event: MouseEvent) {
+  if (curving) return;
   const point = stagePoint(event);
   if (!point) return;
   if (stabilizing) return;
@@ -1997,6 +2218,7 @@ function stageKey(event: KeyboardEvent) {
     event.shiftKey
   )
     return;
+  if (curving) return curveKey(event);
   if (splittingEdge) {
     if (event.key === "Escape") splitAim = null;
     else if (event.key === "Enter") {
@@ -2168,9 +2390,7 @@ function outlinePath(geometry: (typeof meshGeometry)[number]) {
     path = new Path2D();
     for (const loop of geometry.shapes) {
       if (!loop.length) continue;
-      path.moveTo(loop[0].x, loop[0].y);
-      for (const point of loop.slice(1)) path.lineTo(point.x, point.y);
-      path.closePath();
+      traceOutline(path, loop);
     }
     outlinePaths.set(geometry, path);
   }
@@ -2241,10 +2461,7 @@ function draw(
     for (const { face, bounds: faceBounds } of meshFaces) {
       if (!intersects(faceBounds, visible)) continue;
       ctx.beginPath();
-      ctx.moveTo(face.vertices[0].x, face.vertices[0].y);
-      for (const vertex of face.vertices.slice(1))
-        ctx.lineTo(vertex.x, vertex.y);
-      ctx.closePath();
+      traceOutline(ctx, face.vertices);
       ctx.fillStyle = face.color;
       ctx.strokeStyle = face.color;
       ctx.fill();
@@ -2408,6 +2625,7 @@ $effect(() => {
       pointerCandidate = false;
       selection.clearHover();
       if (addingFace) candidate = null;
+      leaveCurve();
       if (splittingEdge && splitAim?.source === "pointer") splitAim = null;
       if (removingFace && removeAimSource === "pointer") {
         removeAim = null;
@@ -2539,7 +2757,9 @@ $effect(() => {
                 stroke-width="1.4"
                 aria-hidden="true"
               >
-                {#if item.id === "split-edge"}
+                {#if item.id === "curve-edge"}
+                  <path d="M2 13Q3 2 14 3" />
+                {:else if item.id === "split-edge"}
                   <path d="M2 12 14 4 M7 5l2 6" />
                   <circle cx="8" cy="8" r="1.5" fill="currentColor" />
                 {:else}
@@ -2752,6 +2972,7 @@ $effect(() => {
           !stabilizing &&
           !addingFace &&
           !removingFace &&
+          !curving &&
           !splittingEdge &&
           shoulderNode}
           <div
@@ -2795,56 +3016,64 @@ $effect(() => {
         {/if}
         <div
           class="selector"
+          class:curving
           bind:this={selector}
           role="listbox"
           aria-label={stabilizing
             ? "Stabilizers stage"
-            : splittingEdge
-              ? "Split Edge stage"
-              : removingFace
-                ? "Remove Face stage"
-                : addingFace
-                  ? "Add Face stage"
-                  : selection.mode === "node"
-                    ? "Model nodes"
-                    : selection.mode === "surface"
-                      ? "Model surfaces"
-                      : "Layers on stage"}
+            : curving
+              ? "Curve Edge stage"
+              : splittingEdge
+                ? "Split Edge stage"
+                : removingFace
+                  ? "Remove Face stage"
+                  : addingFace
+                    ? "Add Face stage"
+                    : selection.mode === "node"
+                      ? "Model nodes"
+                      : selection.mode === "surface"
+                        ? "Model surfaces"
+                        : "Layers on stage"}
           tabindex="0"
           aria-multiselectable={stabilizing ||
           addingFace ||
           removingFace ||
-          splittingEdge
+          splittingEdge ||
+          curving
             ? undefined
             : "true"}
-          aria-activedescendant={stabilizing
-            ? undefined
-            : splittingEdge
-              ? splitAim?.source === "keyboard"
-                ? `split-edge-${splitEdges.findIndex((edge) => edge[0] === splitAim?.edge[0] && edge[1] === splitAim?.edge[1])}`
-                : undefined
-              : addingFace
-                ? undefined
-                : removingFace
-                  ? removeAimSource === "keyboard" &&
-                    removeAim &&
-                    faces.some((face) => face.id === removeAim)
-                    ? domId(removeAim)
-                    : undefined
-                  : selection.mode === "node"
-                    ? activeNodeId
-                      ? domId(activeNodeId)
+          aria-activedescendant={curving
+            ? curveKeyboard && curveIndex >= 0
+              ? `curve-edge-${curveIndex}`
+              : undefined
+            : stabilizing
+              ? undefined
+              : splittingEdge
+                ? splitAim?.source === "keyboard"
+                  ? `split-edge-${splitEdges.findIndex((edge) => edge[0] === splitAim?.edge[0] && edge[1] === splitAim?.edge[1])}`
+                  : undefined
+                : addingFace
+                  ? undefined
+                  : removingFace
+                    ? removeAimSource === "keyboard" &&
+                      removeAim &&
+                      faces.some((face) => face.id === removeAim)
+                      ? domId(removeAim)
                       : undefined
-                    : selection.mode === "surface"
-                      ? lastActiveFaceId
-                        ? domId(lastActiveFaceId)
+                    : selection.mode === "node"
+                      ? activeNodeId
+                        ? domId(activeNodeId)
                         : undefined
-                      : lastActiveMeshId
-                        ? domId(lastActiveMeshId)
-                        : undefined}
+                      : selection.mode === "surface"
+                        ? lastActiveFaceId
+                          ? domId(lastActiveFaceId)
+                          : undefined
+                        : lastActiveMeshId
+                          ? domId(lastActiveMeshId)
+                          : undefined}
           aria-keyshortcuts={stabilizing
             ? "Escape"
-            : splittingEdge
+            : splittingEdge || curving
               ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape"
               : addingFace
                 ? "ArrowLeft ArrowRight ArrowUp ArrowDown Enter Backspace Escape"
@@ -2856,10 +3085,16 @@ $effect(() => {
           onclick={stageClick}
           onkeydown={stageKey}
           onpointerdown={(event) => {
-            if (stabilizing) startStabilizer(event);
+            if (curving) startCurve(event);
+            else if (stabilizing) startStabilizer(event);
             else startPlacedLayerDrag(event);
           }}
           onpointerup={(event) => {
+            if (pull?.pointer === event.pointerId) {
+              moveCurve(event);
+              finishCurve();
+              return;
+            }
             endStabilizer(event);
             endPlacedLayerDrag(event);
           }}
@@ -2887,6 +3122,10 @@ $effect(() => {
               clientY: event.clientY,
             };
             pointerCandidate = true;
+            if (curving) {
+              moveCurve(event);
+              return;
+            }
             const point = stagePoint(event);
             if (splittingEdge) {
               aimSplit(point);
@@ -2921,6 +3160,7 @@ $effect(() => {
             pointerCandidate = false;
             selection.clearHover();
             if (addingFace) candidate = null;
+            leaveCurve();
             if (splittingEdge && splitAim?.source === "pointer")
               splitAim = null;
             if (removingFace && removeAimSource === "pointer") {
@@ -2929,6 +3169,10 @@ $effect(() => {
             }
           }}
           onblur={() => {
+            if (curving && curveKeyboard && !curveSelected) {
+              if (pull) cancelActiveGesture();
+              else clearCurve();
+            }
             if (splittingEdge && splitAim?.source === "keyboard")
               splitAim = null;
             if (removingFace && removeAimSource === "keyboard") {
@@ -2939,6 +3183,21 @@ $effect(() => {
           }}
         >
           {#if stabilizing}
+          {:else if curving}
+            {#each curves as option, index}
+              <div
+                class="sr-only"
+                id={`curve-edge-${index}`}
+                role="option"
+                tabindex="-1"
+                aria-selected={curveKeyboard && curveIndex === index}
+              >
+                {option.curved ? "Straighten" : "Curve"}
+                {option.target.smooth}
+                to {option.target.corner}, guide
+                {option.target.guide}
+              </div>
+            {/each}
           {:else if splittingEdge}
             {#each splitEdges as edge, index}
               <div
@@ -3009,7 +3268,46 @@ $effect(() => {
                 scale={editorScale}
               />
             {:else}
-              {#if splittingEdge}
+              {#if curving}
+                {#each curves as option}
+                  {@const a = nodeById.get(option.target.smooth)}
+                  {@const b = nodeById.get(option.target.corner)}
+                  {@const g = nodeById.get(option.target.guide)}
+                  {#if a && b && g}
+                    <path
+                      class="face-preview"
+                      opacity={option.target.smooth ===
+                        curveAim?.target.smooth &&
+                      option.target.corner === curveAim.target.corner
+                        ? 1
+                        : 0.45}
+                      d={`M${a.x} ${a.y} ${option.curved ? `Q${a.x + (a.x - g.x) * option.target.reach} ${a.y + (a.y - g.y) * option.target.reach}` : "L"} ${b.x} ${b.y}`}
+                    />
+                  {/if}
+                {/each}
+                {#if curveAim}
+                  {@const s = nodeById.get(curveAim.target.smooth)}
+                  {@const g = nodeById.get(curveAim.target.guide)}
+                  {#if s && g}
+                    {@const k =
+                      24 / editorScale / Math.hypot(s.x - g.x, s.y - g.y)}
+                    <line
+                      class="face-preview"
+                      stroke-dasharray={4 / editorScale}
+                      x1={g.x}
+                      y1={g.y}
+                      x2={s.x + (s.x - g.x) * k}
+                      y2={s.y + (s.y - g.y) * k}
+                    />
+                    <circle
+                      class="pending-point"
+                      cx={s.x}
+                      cy={s.y}
+                      r={5 / editorScale}
+                    />
+                  {/if}
+                {/if}
+              {:else if splittingEdge}
                 {#if splitPreview}
                   {#each [
                     splitPreview.edge,
@@ -3115,22 +3413,18 @@ $effect(() => {
               {:else if removingFace}
                 {#each faces as face}
                   {#if removeAimUnit.has(face.id)}
-                    <polygon
-                      class="remove-aim"
-                      points={face.vertices
-                        .map((v) => `${v.x},${v.y}`)
-                        .join(" ")}
+                    <path
+                      class="facet remove-aim"
+                      d={outlineData(face.vertices)}
                     />
                   {/if}
                 {/each}
                 {#each faces as face}
                   {#if removeFootprint.has(face.id)}
-                    <polygon
-                      class="remove-footprint"
+                    <path
+                      class="facet remove-footprint"
                       data-remove-face-id={face.id}
-                      points={face.vertices
-                        .map((v) => `${v.x},${v.y}`)
-                        .join(" ")}
+                      d={outlineData(face.vertices)}
                     />
                   {/if}
                 {/each}
@@ -3141,9 +3435,10 @@ $effect(() => {
                     activeUnit.has(face.id) && selection.current.length === 0}
                   {@const hovered = hoveredUnit.has(face.id)}
                   {@const edges = panelFaceEdges.get(face.id)}
-                  <polygon
+                  <path
+                    class="facet"
                     data-face-id={face.id}
-                    points={face.vertices.map((v) => `${v.x},${v.y}`).join(" ")}
+                    d={outlineData(face.vertices)}
                     class:in-panel={!!edges}
                     class:selected
                     class:active
@@ -3152,7 +3447,7 @@ $effect(() => {
                   {#if edges}
                     <path
                       class="edges"
-                      d={edgePath(edges)}
+                      d={edgePath(edges, face)}
                       class:selected
                       class:active
                       class:hovered
@@ -3195,8 +3490,9 @@ $effect(() => {
                         />
                       {/if}
                       {#each mesh.shapes as shape}
-                        <polygon
-                          points={shape.map((v) => `${v.x},${v.y}`).join(" ")}
+                        <path
+                          class="facet"
+                          d={outlineData(shape)}
                           class:selected={selection.isSelected(
                             meshRef(mesh.id),
                           )}
@@ -3473,11 +3769,43 @@ $effect(() => {
                   : `${pending.length} of 3 points`}
               </p>
             {:else if removingFace}
-              <p class="empty">
-                Click a face or panel to mark the cut, then click the same face
-                or panel to remove it. Or aim with the arrow keys and press
-                Enter twice.
+              <p class="empty" role="status">
+                {#if removeBlocked}
+                  This cut would break a surviving curve or its straight guide.
+                  Straighten the curve first.
+                {:else}
+                  Click a face or panel to mark the cut, then click the same
+                  face or panel to remove it. Or aim with the arrow keys and
+                  press Enter twice.
+                {/if}
               </p>
+            {:else if curving}
+              <p class="empty" aria-live="polite">
+                {curveReason ??
+                  (pull
+                    ? "Pull across the edge or use ↑ and ↓. Press Escape to cancel."
+                    : curveSelected
+                      ? "Curved edge selected."
+                      : "Drag an edge to curve it, or aim with the arrow keys and press Enter. Select a curve to straighten it.")}
+              </p>
+              {#if curveSelected}
+                <ActionGroup label="Curve options">
+                  <button
+                    type="button"
+                    class="btn btn-normal"
+                    onclick={() => {
+                      if (!curveSelected) return;
+                      curveReason = modelState.straighten(curveSelected.target);
+                      if (!curveReason) {
+                        clearCurve();
+                        selector?.focus();
+                      }
+                    }}
+                  >
+                    Straighten
+                  </button>
+                </ActionGroup>
+              {/if}
             {:else if splittingEdge}
               <p class="empty">
                 {splitPreview && !splitPreview.ok
@@ -4240,13 +4568,13 @@ $effect(() => {
   fill: var(--color-selected);
   stroke: var(--color-selected);
 }
-.selector polygon.remove-aim:not(.in-panel) {
+.selector .facet.remove-aim:not(.in-panel) {
   fill: color-mix(in lch, var(--color-text) 12%, transparent);
   stroke: var(--color-text);
   stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
 }
-.selector polygon.remove-footprint:not(.in-panel) {
+.selector .facet.remove-footprint:not(.in-panel) {
   fill: transparent;
   stroke: #ff6b6b;
   stroke-width: 2;
@@ -4273,6 +4601,9 @@ $effect(() => {
   white-space: nowrap;
   border: 0;
 }
+.selector.curving {
+  touch-action: none;
+}
 .selector {
   user-select: none;
   position: absolute;
@@ -4284,23 +4615,23 @@ $effect(() => {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
   outline-offset: -2px;
 }
-.selector :is(polygon, .disc) {
+.selector :is(.facet, .disc) {
   fill: transparent;
 }
-.selector :is(polygon, .disc).hovered {
+.selector :is(.facet, .disc).hovered {
   fill: color-mix(in lch, var(--color-text) 12%, transparent);
 }
-.selector :is(polygon, .disc).selected {
+.selector :is(.facet, .disc).selected {
   fill: color-mix(in lch, var(--color-selected) 18%, transparent);
 }
-.selector :is(polygon, .disc).selected.hovered {
+.selector :is(.facet, .disc).selected.hovered {
   fill: color-mix(in lch, var(--color-selected) 28%, transparent);
 }
 /* A shape's outline, or for a panel face its edges other than inner edges,
    which the panel draws dashed over every face in each state. */
 .selector
   :is(
-    polygon:not(.in-panel),
+    .facet:not(.in-panel),
     .disc.hovered,
     .disc.selected,
     .edges,
@@ -4317,20 +4648,19 @@ $effect(() => {
 .selector .inner-edge {
   stroke-dasharray: 3 3;
 }
-.selector :is(polygon:not(.in-panel), .disc, .edges, .inner-edge).selected {
+.selector :is(.facet:not(.in-panel), .disc, .edges, .inner-edge).selected {
   stroke: var(--color-selected);
   stroke-width: 1.5;
 }
 .selector
-  :is(polygon:not(.in-panel), .disc, .edges, .inner-edge).selected.hovered {
+  :is(.facet:not(.in-panel), .disc, .edges, .inner-edge).selected.hovered {
   stroke: var(--color-text);
   stroke-width: 2px;
 }
 /* The keyboard position's unit, shown while nothing is selected: a heavier
    focus-ring stroke. Its outer edges stay solid and its inner edges keep
    their dash, so only inner edges are ever dashed. */
-.selector:focus-visible
-  :is(polygon:not(.in-panel), .edges, .inner-edge).active {
+.selector:focus-visible :is(.facet:not(.in-panel), .edges, .inner-edge).active {
   stroke: var(--color-focus-ring);
   stroke-width: var(--focus-ring-width);
 }

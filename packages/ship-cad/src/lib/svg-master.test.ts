@@ -463,3 +463,21 @@ describe("SVG master", () => {
     expect(() => toSvgMaster(model)).toThrow("Cannot export an invalid model");
   });
 });
+
+it("retains 2.1.0 coordinates and unfamiliar mesh data through rename and SVG export", () => {
+  const seed = seedModel();
+  const input = {
+    ...seed,
+    version: "2.1.0",
+    parts: seed.parts.map((part) => ({ ...part, unfamiliar: { value: 42 } })),
+  };
+  const decoded = decodeModel(JSON.stringify(input));
+  if (decoded.kind !== "valid") throw new Error(decoded.kind);
+  const edited = renamePart(decoded.model, "body", "Rebuilt");
+  const expected = {
+    ...input,
+    parts: input.parts.map((part) => ({ ...part, name: "Rebuilt" })),
+  };
+  expect(JSON.parse(serializeModel(edited) ?? "")).toEqual(expected);
+  expect(JSON.parse(metadataText(toSvgMaster(edited)))).toEqual(expected);
+});

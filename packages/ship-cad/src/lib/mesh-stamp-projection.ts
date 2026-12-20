@@ -1,16 +1,17 @@
 import type { ResolvedFace } from "./model";
+import { containsPoint, distanceSquared, type OutlinePoint } from "./outline";
 
 type Point = { x: number; y: number };
 type Triangle = [Point, Point, Point];
 export type MeshStampPiece = {
   faceId: string;
-  clip: Point[];
+  clip: OutlinePoint[];
   /** Canvas transform arguments and SVG matrix coefficients: [a, b, c, d, e, f]. */
   transform: [number, number, number, number, number, number];
 };
 
 export type MeshStampClipGroup = {
-  clips: Point[][];
+  clips: OutlinePoint[][];
   transform: MeshStampPiece["transform"];
 };
 
@@ -34,7 +35,18 @@ export function groupMeshStampPieces(
       (sum, p, i) => sum + cross(p, piece.clip[(i + 1) % piece.clip.length]),
       0,
     );
-    const clip = winding < 0 ? [...piece.clip].reverse() : piece.clip;
+    const clip =
+      winding < 0
+        ? piece.clip
+            .map(({ x, y }, i) => ({
+              x,
+              y,
+              control:
+                piece.clip[(i + piece.clip.length - 1) % piece.clip.length]
+                  .control,
+            }))
+            .reverse()
+        : piece.clip;
     if (equal && previous) previous.clips.push(clip);
     else groups.push({ clips: [clip], transform: piece.transform });
   }
@@ -65,23 +77,6 @@ const length3 = (v: Point3) => Math.hypot(v.x, v.y, v.z);
 const cross = (a: Point, b: Point) => a.x * b.y - a.y * b.x;
 const sub = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y });
 const area = (t: Triangle) => cross(sub(t[1], t[0]), sub(t[2], t[0]));
-
-// Squared distance to a triangle in its XY projection, including its interior.
-function distanceToTriangle(p: Point, t: Triangle): number {
-  const signs = t.map((v, i) => cross(sub(t[(i + 1) % 3], v), sub(p, v)));
-  if (signs.every((v) => v >= 0) || signs.every((v) => v <= 0)) return 0;
-  return Math.min(
-    ...t.map((v, i) => {
-      const e = sub(t[(i + 1) % 3], v);
-      const q = sub(p, v);
-      const u = Math.max(
-        0,
-        Math.min(1, (q.x * e.x + q.y * e.y) / (e.x * e.x + e.y * e.y)),
-      );
-      return (q.x - u * e.x) ** 2 + (q.y - u * e.y) ** 2;
-    }),
-  );
-}
 
 // Clip a convex polygon in image coordinates to the unit square.
 function clipUnit(poly: Point[]): Point[] {
@@ -131,7 +126,13 @@ export function projectMeshStamp(
   let anchor = 0;
   let nearest = Infinity;
   valid.forEach((f, i) => {
-    const d = distanceToTriangle(center, f.vertices);
+    const d = containsPoint(f.vertices, center)
+      ? 0
+      : Math.min(
+          ...f.vertices.map((a, i) =>
+            distanceSquared(center, a, f.vertices[(i + 1) % 3]),
+          ),
+        );
     if (d < nearest) {
       nearest = d;
       anchor = i;
@@ -259,6 +260,12 @@ export function projectMeshStamp(
       xy[0].x - a * image[0].x - c * image[0].y,
       xy[0].y - b * image[0].x - dd * image[0].y,
     ];
+    // The image already limits paint to its unit square. Keep the whole
+    // curved clip so an image entirely outside the chord can still appear.
+    if (xy.some((v) => v.control) && transform.every(Number.isFinite)) {
+      pieces.push({ faceId: valid[i].id, clip: xy, transform });
+      continue;
+    }
     const clipped = clipUnit(image);
     if (clipped.length < 3 || !transform.every(Number.isFinite)) continue;
     const clip = clipped.map((p) => ({

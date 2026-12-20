@@ -7,13 +7,12 @@ import {
 } from "./mesh-stamp-projection";
 import { fillGroups, resolveFaces } from "./model";
 import type { Model } from "./model-schema";
+import { faceExtrema, outlineData } from "./outline";
 import { serializeModel } from "./saved-model";
 import { stabilizerTransform } from "./stabilizer-art";
 import { LEGACY_TO_WU } from "./world-units";
 
 type Point = { x: number; y: number };
-const clipPath = (vertices: readonly Point[]) =>
-  `M ${vertices.map(({ x, y }) => `${x} ${y}`).join(" L ")} Z`;
 const escapeXml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
@@ -30,7 +29,7 @@ export function toSvgMaster(model: Model): string {
   // at 1e6 a 32-bit float still resolves 1/16 unit. Measure half the span
   // separately so opposite finite extremes cannot overflow during subtraction.
   const centers: Point[] = [
-    ...faces.flatMap((face) => face.vertices),
+    ...faces.flatMap(faceExtrema),
     ...model.parts.filter((part) => part.kind !== "mesh"),
     ...(model.stabilizers ?? []).flatMap((pair) => [
       { x: pair.x, y: pair.y },
@@ -113,9 +112,8 @@ export function toSvgMaster(model: Model): string {
     const meshFaces = faces.filter((face) => face.mesh === part.id);
     for (const group of fillGroups(model, meshFaces)) {
       const paths = group.map((face) => {
-        const vertices = face.vertices.map(scaled);
-        bounds.push(...vertices);
-        return `M ${vertices.map(({ x, y }) => `${x} ${y}`).join(" L ")} Z`;
+        bounds.push(...faceExtrema(face).map(scaled));
+        return outlineData(face.vertices, scaled);
       });
       body.push(
         `<path d="${paths.join(" ")}" fill="${escapeXml(group[0].color)}"/>`,
@@ -133,7 +131,7 @@ export function toSvgMaster(model: Model): string {
       groupMeshStampPieces(pieces).forEach((group, index) => {
         const clip = `${id}-clip-${index}`;
         defs.push(
-          `<clipPath id="${clip}" clipPathUnits="userSpaceOnUse"><path clip-rule="nonzero" d="${group.clips.map((clip) => clipPath(clip.map(scaled))).join(" ")}"/></clipPath>`,
+          `<clipPath id="${clip}" clipPathUnits="userSpaceOnUse"><path clip-rule="nonzero" d="${group.clips.map((clip) => outlineData(clip, scaled)).join(" ")}"/></clipPath>`,
         );
         body.push(
           `<g clip-path="url(#${clip})"><use href="#${id}" xlink:href="#${id}" transform="matrix(${group.transform.map((value, i) => (i === 4 ? coordinate(value, origin.x) : i === 5 ? coordinate(value, origin.y) : value * scale)).join(" ")})"/></g>`,

@@ -3,6 +3,7 @@ import { type AddFacePoint, assessAddFace } from "../lib/add-face";
 import { PRIMARY_BODY_ID, seedModel } from "../lib/body";
 import { addCircle, setCircleAppearance, setCircleAxis } from "../lib/circle";
 import { addCockpit, setCockpitAxis, setCockpitType } from "../lib/cockpit";
+import { pullCurve, straightenCurve } from "../lib/curve-geometry";
 import {
   addMesh,
   deleteLayer,
@@ -26,6 +27,7 @@ import type {
   CircleAxis,
   CockpitPart,
   ColormapId,
+  FaceCurve,
   Light,
   MeshStamp,
   Model,
@@ -208,6 +210,23 @@ export class ShipCadModelState {
 
   unlockNodes(ids: readonly string[]) {
     this.#commit("unlock nodes", unlockNodes(this.#model, ids));
+  }
+
+  previewCurve(target: FaceCurve, reach: number) {
+    if (!this.#gesture) throw new Error("Curve preview needs a gesture");
+    const base = this.#gesture.before;
+    const result =
+      reach > 0
+        ? pullCurve(base, target, reach)
+        : { model: base, reason: null };
+    this.#commit("curve edge", result.model);
+    return result.reason;
+  }
+
+  straighten(target: FaceCurve) {
+    const result = straightenCurve(this.#model, target);
+    if (!result.reason) this.#commit("straighten edge", result.model);
+    return result.reason;
   }
 
   splitEdge(edge: SplitEdge, aimedRatio: number) {

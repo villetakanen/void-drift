@@ -212,14 +212,6 @@ export function migrateModelV1_0(json: string): string | null {
   return model ? serializeModel(model, CIRCLE_MODEL_VERSION) : null;
 }
 
-/** Upgrade a world-unit document without changing its classic shading. */
-export function migrateModelV2_0(json: string): string | null {
-  const input = parseObject(json);
-  if (input?.version !== "2.0.0") return null;
-  const model = readCurrent(input);
-  return model ? serializeModel(model, FACET_RESPONSE_MODEL_VERSION) : null;
-}
-
 /** Serialize the same validated, canonical model for autosave and export. */
 export function serializeModel(
   model: Model,

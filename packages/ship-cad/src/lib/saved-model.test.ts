@@ -17,7 +17,6 @@ import {
   migrateLegacyModel,
   migrateModelV1_0,
   migrateModelV2,
-  migrateModelV2_0,
   serializeModel,
 } from "./saved-model";
 import { splitEdge } from "./split-edge";
@@ -29,13 +28,12 @@ const seedModel: typeof newSeedModel = (...args) => ({
   light: { ...DEFAULT_LIGHT },
 });
 
-it("stores new response settings and migrates older light without changing it", () => {
+it("stores facet response in 2.0.0 and keeps older light unchanged", () => {
   const fresh = newSeedModel();
   expect(fresh.light).toMatchObject({ response: "balanced", contrast: 100 });
-  expect(JSON.parse(serializeModel(fresh) ?? "").version).toBe("2.1.0");
+  expect(JSON.parse(serializeModel(fresh) ?? "").version).toBe("2.0.0");
   const old = seedModel();
-  const upgraded = JSON.parse(migrateModelV2_0(JSON.stringify(old)) ?? "");
-  expect(upgraded).toEqual({ ...old, version: "2.1.0" });
+  expect(JSON.parse(serializeModel(old) ?? "")).toEqual(old);
   expect(
     decodeModel(
       JSON.stringify({ ...old, light: { ...old.light, contrast: 55 } }),
@@ -48,7 +46,7 @@ it("stores new response settings and migrates older light without changing it", 
         light: { ...old.light, response: "balanced" },
       }) ?? "",
     ).version,
-  ).toBe("2.1.0");
+  ).toBe("2.0.0");
 });
 
 describe("model file codec", () => {

@@ -7,6 +7,7 @@ import type {
   PlacedCockpit,
   StabilizerPair,
 } from "../lib/model-schema";
+import { faceExtrema } from "../lib/outline";
 import { stabilizerTransform } from "../lib/stabilizer-art";
 import { LEGACY_TO_WU } from "../lib/world-units";
 
@@ -34,7 +35,7 @@ export function draftBounds(
   for (const item of items) {
     if (item.kind === "mesh") {
       for (const group of item.groups) {
-        for (const face of group) face.vertices.forEach(include);
+        for (const face of group) faceExtrema(face).forEach(include);
       }
     } else if (item.kind === "circle") {
       circleCorners(item.part).forEach(include);

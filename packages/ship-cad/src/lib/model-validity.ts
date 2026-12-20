@@ -1,3 +1,9 @@
+import {
+  curveProblem,
+  outlineSides,
+  outlinesOverlap,
+  simpleOutline,
+} from "./curve-outline";
 import { isPanelFlat, nodeIndex, twinPanel } from "./model";
 import {
   HEIGHT_MAX,
@@ -155,6 +161,15 @@ function positionIssues(model: Model): string[] {
     const area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     if (!(area > 0)) issues.push(`Face folds or collapses: ${face.id}`);
   }
+  if (model.faces.some((f) => f.curves?.length)) {
+    for (const face of model.faces) {
+      if (!face.curves?.length) continue;
+      const issue = curveProblem(model, face);
+      if (issue) return [...issues, issue];
+      if (!simpleOutline(outlineSides(model, face)))
+        return [...issues, "Curve crosses its own face"];
+    }
+  }
   for (let i = 0; i < model.faces.length; i++) {
     const face = model.faces[i];
     const a = face.nodes.flatMap((id) => {
@@ -169,7 +184,15 @@ function positionIssues(model: Model): string[] {
         const node = nodes.get(id);
         return node ? [node] : [];
       });
-      if (b.length === 3 && trianglesOverlap(a, b))
+      if (
+        b.length === 3 &&
+        (face.curves?.length || other.curves?.length
+          ? outlinesOverlap(
+              outlineSides(model, face),
+              outlineSides(model, other),
+            )
+          : trianglesOverlap(a, b))
+      )
         issues.push(`Faces overlap: ${face.id}, ${other.id}`);
     }
   }
