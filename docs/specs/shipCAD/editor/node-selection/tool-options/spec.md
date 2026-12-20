@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-06T12:27:52Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-20T04:08:54Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T12:59:10Z"
+    at: "2026-12-20T04:10:12Z"
 ---
 
 # Node options
@@ -21,7 +21,7 @@ Node options holds these [`RingSlider`](../../../../design-system/inputs/spec.md
 | --- | --- | --- | --- |
 | `X` | The node's distance from the centreline | `u` | `0.25` |
 | `Y` | The node's `y` | `u` | `0.25` |
-| `Z height` | The node's `z` | `u` | `0.5` |
+| `Z height` | The node's `z` | `u` | `0.25` |
 | `Slide` | `t * 100`, from `5` to `95` inclusive | `%` | `5` |
 
 [Body shaping](../../body-shaping/spec.md) owns the ranges, symmetry, valid shape, face shading and [Slide and Unlock edits](../../body-shaping/spec.md#edge-locked-nodes); Node options defines no geometry.
@@ -65,15 +65,15 @@ Feature: Node options
     Given Select Node is active with the nose at `z = 4` and the port shoulder at `z = 1` both selected
     Then Z height shows Mixed with its knob at 2.5
     When I focus Z height and press ArrowUp
-    Then the nose and both shoulders are at `z = 3` and Z height shows 3
+    Then the nose and both shoulders are at `z = 2.75` and Z height shows 2.75
 
   Scenario: Step from a height a panel set
     Given Select Node is active with only the spine selected, at the height `z = 3.12` a panel gave it
     Then Z height shows 3.12
     When I focus Z height and press ArrowUp
-    Then the spine is at `z = 3.5` and Z height shows 3.5
+    Then the spine is at `z = 3.25` and Z height shows 3.25
     When I press ArrowUp again
-    Then the spine is at `z = 4`
+    Then the spine is at `z = 3.5`
 
   Scenario: Step down from a height a panel set
     Given Select Node is active with only the spine selected, at the height `z = 3.12` a panel gave it
@@ -159,14 +159,21 @@ Feature: Node options
     When I focus Y and press ArrowDown
     Then both shoulders are at `y = -0.25`
 
+  Scenario: Enter a height and return to deck
+    Given a selected free shoulder pair at deck height
+    When I enter 18.25 WU directly in Z height
+    Then both shoulders reach 18.25 WU
+    When I set Z height back to 0
+    Then both shoulders return to deck
+
   Scenario: Operate Z height from the keyboard
     Given Select Node is active with one node selected at `z = 0` and Z height focused
     When I press ArrowUp
-    Then the node is at `z = 0.5`
+    Then the node is at `z = 0.25`
     When I press ArrowDown twice
-    Then the node is at `z = -0.5`
+    Then the node is at `z = -0.25`
     When I press End and then ArrowUp
-    Then the node is at `z = 12`
+    Then the node is at `z = 64`
     When I press Home
-    Then the node is at `z = -12`
+    Then the node is at `z = -64`
 ```

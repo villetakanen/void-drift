@@ -665,6 +665,50 @@ test("Inspect a module that extends beyond its slot", async (context) => {
   await expect.element(slot).not.toBeChecked();
 });
 
+test("Preserve node heights across direct entry, keyboard steps and reopening", async (context) => {
+  const { reopen } = mountSavedPage(context);
+  async function selectNose() {
+    await page.getByRole("radio", { name: "Select Node" }).click();
+    const { stage, position } = modelStage();
+    const circle = document.querySelector<SVGCircleElement>(
+      '[data-node-id="body/nose"]',
+    );
+    assert(circle);
+    await stage.click({
+      position: position(circle.cx.baseVal.value, circle.cy.baseVal.value),
+    });
+  }
+  await selectNose();
+  const value = page.getByRole("spinbutton", { name: "Z height value" });
+  const slider = page.getByRole("slider", { name: "Z height" });
+  const savedHeight = () => {
+    const source = localStorage.getItem(LIBRARY_KEY);
+    assert(source);
+    const decoded = decodeModel(JSON.parse(source).designs[0].model);
+    assert(decoded.kind === "valid");
+    return decoded.model.nodes.find((node) => node.id === "body/nose")?.z;
+  };
+  for (const height of ["64", "-64"]) {
+    await value.fill(height);
+    await userEvent.keyboard("{Tab}");
+    await expect.poll(savedHeight).toBe(Number(height));
+    await reopen();
+    await selectNose();
+    await expect.element(value).toHaveValue(Number(height));
+    (slider.element() as HTMLElement).focus();
+    await userEvent.keyboard(height === "64" ? "{ArrowLeft}" : "{ArrowRight}");
+    const inward = Number(height) + (height === "64" ? -0.25 : 0.25);
+    await expect.element(value).toHaveValue(inward);
+    await expect
+      .element(slider)
+      .toHaveAttribute("aria-valuetext", `${inward} u`);
+    await expect.poll(savedHeight).toBe(inward);
+  }
+  await value.fill("0");
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(savedHeight).toBe(0);
+});
+
 test("Edit mixed circles independently and restore their SVG metadata", async (context) => {
   const { reopen, exported } = mountSavedPage(context);
   const circle = page.getByRole("group", { name: "Circle", exact: true });

@@ -665,10 +665,35 @@ describe("world-unit migration", () => {
     const nodes = seed.nodes.map((node) =>
       node.id === "body/spine" ? { ...node, z: 13 } : node,
     );
+    const { version: _version, ...unversioned } = { ...seed, nodes };
+    expect(convertUnversionedModel(JSON.stringify(unversioned))).toBeNull();
+    expect(migrateLegacyModel(JSON.stringify(unversioned))).toBeNull();
+    expect(
+      migrateLegacyModel(JSON.stringify({ ...unversioned, version: 0 })),
+    ).toBeNull();
+    expect(
+      migrateModelV1_0(JSON.stringify({ ...seed, nodes, version: "1.0.0" })),
+    ).toBeNull();
     for (const version of [0, "1.1.0", "1.4.3"]) {
       const json = JSON.stringify({ ...seed, nodes, version });
       expect(decodeModel(json)).toEqual({ kind: "invalid" });
       expect(migrateModelV2(json)).toBeNull();
+    }
+  });
+
+  it("round-trips current off-step heights within world-unit bounds", () => {
+    for (const z of [-64, 3.12, 64]) {
+      const seed = seedModel();
+      const model = {
+        ...seed,
+        nodes: seed.nodes.map((node) =>
+          node.id === "body/spine" ? { ...node, z } : node,
+        ),
+      };
+      expect(decodeModel(serializeModel(model) ?? "")).toEqual({
+        kind: "valid",
+        model,
+      });
     }
   });
 

@@ -5,9 +5,9 @@ import {
 import { z } from "zod";
 import { COCKPITS } from "./cockpit-catalog";
 
-export const HEIGHT_MIN = -12;
-export const HEIGHT_MAX = 12;
-export const HEIGHT_STEP = 0.5;
+export const HEIGHT_MIN = -64;
+export const HEIGHT_MAX = 64;
+export const HEIGHT_STEP = 0.25;
 export const DEFAULT_HEIGHT = 0;
 
 export const SLIDE_MIN = 0.05;
@@ -39,7 +39,7 @@ export const MESH_MOVE_Y_MIN = -64;
 export const MESH_MOVE_Y_MAX = 64;
 export const MESH_MOVE_Y_STEP = 0.25;
 
-// A node's height: any finite z inside the range. The 0.5 step is a rule for
+// A node's height: any finite z inside the range. The 0.25 step is a rule for
 // the values an edit sets, not for what the model can hold.
 export const heightSchema = z.number().finite().min(HEIGHT_MIN).max(HEIGHT_MAX);
 
@@ -374,6 +374,10 @@ export type StabilizerPair = z.infer<typeof stabilizerPairSchema>;
 export const DEFAULT_LIGHT: Readonly<Light> = Object.freeze({
   direction: 360 - (Math.atan2(2, 1) * 180) / Math.PI,
   elevation: (Math.asin(2 / 3) * 180) / Math.PI,
+});
+
+export const legacyHeightSchema = z.object({
+  nodes: z.array(z.object({ z: z.number().finite().min(-12).max(12) })),
 });
 
 const legacyPayloadSchema = z.object({

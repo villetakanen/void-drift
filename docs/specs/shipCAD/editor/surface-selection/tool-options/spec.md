@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-06T12:27:52Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-20T04:08:54Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-06T12:59:32Z"
+    at: "2026-12-20T04:10:12Z"
 ---
 
 # Surface options
@@ -56,7 +56,7 @@ Feature: Surface options
     Then both commands are unavailable
 
   Scenario: Block a refused link
-    Given Select Surface is active with two faces selected whose link would put a node below `z = -12`
+    Given Select Surface is active with two faces selected whose link would put a node below `z = -64`
     Then Link is shown blocked with the explanation These faces can't share a plane within the height range.
     When I try to choose Link
     Then no panel is made and no node moves

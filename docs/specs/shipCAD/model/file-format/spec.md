@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-19T15:44:33Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-20T04:09:07Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-19T15:47:09Z"
+    at: "2026-12-20T04:10:12Z"
 ---
 
 # File format
@@ -155,6 +155,7 @@ Feature: File format
         | defect                                                           |
         | a cockpit with a legacy ship key instead of a catalog master ID  |
         | a mesh name that is 33 characters long                           |
+        | a current-format mesh node with x, y or z outside −64 to +64 WU  |
         | a face that refers to a missing node                             |
         | an edge lock that uses another edge-locked node as an anchor     |
 

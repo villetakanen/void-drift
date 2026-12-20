@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "fed3c472-b7fd-4a96-ae4a-fb7a803b7dd4",
+  "recorded_at": "2026-12-20T04:16:05Z",
+  "loop": "ShipCAD #80 full world-unit editing bounds",
+  "worked": [
+    "Checking panel geometry exposed examples that needed new boundary values.",
+    "The final browser tests exercised reopening both height limits, nudging inward and returning to deck. All 37 browser tests and 387 unit tests passed."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "The expanded height schema also admitted legacy source heights above 12. An initial test edit changed the invalid example from 13 to 65.",
+      "effect": "I restored the original rejection case and had the legacy readers checked separately.",
+      "interpretation": "I suspect sharing one limit across format versions made it easy to overlook the source constraint."
+    },
+    {
+      "area": "project",
+      "observation": "The Z slider still displayed one decimal place after the step changed to 0.25.",
+      "effect": "The displayed height could differ from the stored value. We changed the precision and checked the slider readout.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "Several delegated assignments ended with unfinished checks or edits.",
+      "effect": "I split out corrections and reran the integrated suites.",
+      "interpretation": null
+    }
+  ]
+}

@@ -125,7 +125,7 @@ function structureIssues(model: Model): string[] {
 }
 
 // Body shaping's Symmetry, Ranges and Valid shape rules for positions. The
-// 0.5 height step is an edit rule, so any height in range is valid.
+// height step is an edit rule, so any height in range is valid.
 function positionIssues(model: Model): string[] {
   const issues: string[] = [];
   const nodes = nodeIndex(model);

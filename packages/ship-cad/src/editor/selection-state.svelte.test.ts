@@ -210,7 +210,7 @@ describe("ShipCadModelState", () => {
     expect(state.model).toEqual({
       ...seed,
       nodes: seed.nodes.map((node) =>
-        node.id === "body/spine" ? { ...node, z: 3 } : node,
+        node.id === "body/spine" ? { ...node, z: 3.25 } : node,
       ),
     });
     expect(calls).toHaveLength(2);

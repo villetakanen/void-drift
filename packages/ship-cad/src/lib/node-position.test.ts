@@ -87,9 +87,9 @@ describe("setNodeAxis", () => {
     expect(at(mixed, "port-shoulder").x).toBe(-6.75);
     expect(at(mixed, "starboard-shoulder").x).toBe(6.75);
     // Off-step and out-of-range requests snap and clamp.
-    expect(at(set(["nose"], "z", 1.3), "nose").z).toBe(1.5);
-    expect(at(set(["nose"], "z", 99), "nose").z).toBe(12);
-    expect(at(set(["nose"], "z", -99), "nose").z).toBe(-12);
+    expect(at(set(["nose"], "z", 1.3), "nose").z).toBe(1.25);
+    expect(at(set(["nose"], "z", 99), "nose").z).toBe(64);
+    expect(at(set(["nose"], "z", -99), "nose").z).toBe(-64);
     expect(at(set(["nose"], "y", -99), "nose").y).toBe(-64);
     expect(at(set(["port-shoulder"], "x", 99), "port-shoulder").x).toBe(-64);
     expect(at(set(["port-shoulder"], "x", 10.1), "port-shoulder").x).toBe(-10);
@@ -133,12 +133,12 @@ describe("setNodeAxis", () => {
 
   it("reaches both height limits in steps and no further", () => {
     let model = seed;
-    for (let i = 0; i < 30; i++)
-      model = set(["spine"], "z", at(model, "spine").z + 0.5, model);
-    expect(at(model, "spine").z).toBe(12);
-    for (let i = 0; i < 60; i++)
-      model = set(["spine"], "z", at(model, "spine").z - 0.5, model);
-    expect(at(model, "spine").z).toBe(-12);
+    for (let i = 0; i < 257; i++)
+      model = set(["spine"], "z", at(model, "spine").z + 0.25, model);
+    expect(at(model, "spine").z).toBe(64);
+    for (let i = 0; i < 513; i++)
+      model = set(["spine"], "z", at(model, "spine").z - 0.25, model);
+    expect(at(model, "spine").z).toBe(-64);
   });
 
   it("rejects X on a centreline node, unknown nodes and non-finite values", () => {
@@ -150,7 +150,7 @@ describe("setNodeAxis", () => {
   it("snaps an edit to the step from a height that is off it", () => {
     const off = moved(seed, { [id("spine")]: { x: 0, y: 0, z: 3.12 } });
     expect(modelProblem(off)).toBeNull();
-    expect(at(set(["spine"], "z", 3.3, off), "spine").z).toBe(3.5);
+    expect(at(set(["spine"], "z", 3.3, off), "spine").z).toBe(3.25);
   });
 
   it("keeps a panel flat by moving the fewest other heights", () => {

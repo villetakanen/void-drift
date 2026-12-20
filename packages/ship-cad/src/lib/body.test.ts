@@ -56,8 +56,8 @@ const bodyNodes = (model: Model = seedModel()) => {
 describe("authoring coordinates", () => {
   it("snaps values to a step with halves rounding up", () => {
     const { step } = AXIS_LIMITS.z;
-    expect(snapToStep(1.3, step)).toBe(1.5);
-    expect(snapToStep(1.25, step)).toBe(1.5);
+    expect(snapToStep(1.3, step)).toBe(1.25);
+    expect(snapToStep(1.125, step)).toBe(1.25);
     expect(Object.is(snapToStep(-0.1, step), 0)).toBe(true);
     expect(snapToStep(10.4, AXIS_LIMITS.x.step)).toBe(10.5);
   });
@@ -150,7 +150,7 @@ describe("seeded model", () => {
   });
 
   it("uses only ship ramp colors over the entire supported height range", () => {
-    expect([HEIGHT_MIN, HEIGHT_MAX, HEIGHT_STEP]).toEqual([-12, 12, 0.5]);
+    expect([HEIGHT_MIN, HEIGHT_MAX, HEIGHT_STEP]).toEqual([-64, 64, 0.25]);
     for (const width of [MIRROR_X_MIN, DEFAULT_SHOULDER_WIDTH, X_MAX]) {
       for (
         let height = HEIGHT_MIN;
@@ -169,7 +169,7 @@ describe("seeded model", () => {
     }
   });
 
-  it.each([-12.5, 12.5, Number.NaN, Number.POSITIVE_INFINITY])(
+  it.each([-64.25, 64.25, Number.NaN, Number.POSITIVE_INFINITY])(
     "rejects an invalid height of %s",
     (height) => expect(() => bodyFaces(shaped(spine(height)))).toThrow(),
   );
@@ -317,6 +317,6 @@ describe("node heights", () => {
         shaped({ "body/port-shoulder": 2, "body/starboard-shoulder": 1 }),
       ),
     ).toThrow(RangeError);
-    expect(() => bodyNodes(shaped({ "body/nose": 12.5 }))).toThrow();
+    expect(() => bodyNodes(shaped({ "body/nose": 64.25 }))).toThrow();
   });
 });

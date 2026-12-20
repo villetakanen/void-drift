@@ -70,7 +70,6 @@ import {
 } from "../lib/stabilizer-art";
 import {
   boundedStepFrom,
-  digitsFor,
   dragFrom,
   isOffStep,
   stepFrom,
@@ -3424,11 +3423,7 @@ $effect(() => {
                     step={option.step}
                     label={option.label}
                     unit="u"
-                    digits={digitsFor(
-                      option.shown.kind === "none" ? 0 : option.shown.value,
-                      option.step,
-                      option.axis === "z" ? 1 : 2,
-                    )}
+                    digits={2}
                     valueText={option.shown.kind === "none"
                       ? ""
                       : option.shown.kind === "mixed"
@@ -3440,6 +3435,36 @@ $effect(() => {
                     disabled={option.shown.kind === "none" || option.locked}
                   />
                 </div>
+                {#if option.axis === "z"}
+                  <label class="stamp-field"
+                    >Z height value
+                    <input
+                      type="number"
+                      min={option.min}
+                      max={option.max}
+                      step={option.step}
+                      value={option.shown.kind === "value"
+                        ? option.shown.value
+                        : ""}
+                      disabled={option.shown.kind === "none" || option.locked}
+                      onkeydown={(event) => {
+                        if (event.key === "Enter") event.currentTarget.blur();
+                      }}
+                      onchange={(event) => {
+                        const value = event.currentTarget.valueAsNumber;
+                        if (Number.isFinite(value)) setNodeOption("z", value);
+                        const input = event.currentTarget;
+                        queueMicrotask(() => {
+                          const shown = nodeOptions.find(
+                            (item) => item.axis === "z",
+                          )?.shown;
+                          input.value =
+                            shown?.kind === "value" ? String(shown.value) : "";
+                        });
+                      }}
+                    >
+                  </label>
+                {/if}
               {/each}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
               <div

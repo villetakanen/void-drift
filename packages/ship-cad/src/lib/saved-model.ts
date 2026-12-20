@@ -6,6 +6,7 @@ import {
   LIGHT_MODEL_VERSION,
   laterVersion,
   layerHeadersSchema,
+  legacyHeightSchema,
   type Model,
   modelSchema,
   type OpaqueLayer,
@@ -34,6 +35,7 @@ function parseObject(json: string): Record<string, unknown> | null {
 }
 
 function upgradeLegacy(value: Record<string, unknown>): Model | null {
+  if (!legacyHeightSchema.safeParse(value).success) return null;
   const parsed = version0ModelSchema.safeParse(value);
   if (!parsed.success) return null;
   const model = {
@@ -45,6 +47,12 @@ function upgradeLegacy(value: Record<string, unknown>): Model | null {
 }
 
 function readCurrent(value: Record<string, unknown>): Model | null {
+  if (
+    typeof value.version === "string" &&
+    value.version.startsWith("1.") &&
+    !legacyHeightSchema.safeParse(value).success
+  )
+    return null;
   const headers = layerHeadersSchema.safeParse(value.parts);
   if (!headers.success || !Array.isArray(value.parts)) return null;
   const known: unknown[] = [];
