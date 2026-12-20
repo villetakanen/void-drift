@@ -202,6 +202,7 @@ const previewItems: readonly ToolRailItem<PreviewId>[] = [
   { id: "4x", label: "4× preview" },
   { id: "8x", label: "8× preview" },
 ];
+let reference = $state<"" | "wasp" | "fighter-mk2">("");
 let visiblePreviews = $state<PreviewId[]>(["1x", "2x", "4x", "8x"]);
 let toolRail: { containsFocus(): boolean; focusSelected(): void } | undefined;
 let buildRail = $state<{ containsFocus(): boolean; focusSelected(): void }>();
@@ -1723,6 +1724,11 @@ function zoomAtCentre(direction: -1 | 1) {
   );
 }
 function wheel(event: WheelEvent) {
+  if (
+    event.target instanceof Element &&
+    event.target.closest(".flight-previews")
+  )
+    return;
   event.preventDefault();
   if (dragging || panDrag || !stageElement) return;
   pointerPosition = { clientX: event.clientX, clientY: event.clientY };
@@ -1764,7 +1770,8 @@ function startPan(event: PointerEvent) {
     event.button !== 0 ||
     dragging ||
     !stageElement ||
-    (event.target instanceof Element && event.target.closest(".view-controls"))
+    (event.target instanceof Element &&
+      event.target.closest(".view-controls, .flight-previews"))
   )
     return;
   panDrag = {
@@ -2625,11 +2632,23 @@ $effect(() => {
           <canvas bind:this={editorCanvas} aria-hidden="true"></canvas>
         {/snippet}
       </BackdropLayers>
-      <div class="flight-previews">
+      <div class="flight-previews" class:comparing={!!reference}>
+        <label class="reference-control">
+          Production reference
+          <select bind:value={reference} aria-label="Production reference">
+            <option value="">None</option>
+            <option value="wasp">Wasp</option>
+            <option value="fighter-mk2">Fighter Mk.2</option>
+          </select>
+        </label>
+        {#if reference && visiblePreviews.length}
+          <div class="legend">Bare artwork · length × beam</div>
+        {/if}
         {#if visiblePreviews.includes("1x")}
           <FlightPreview
             {stampImages}
             {stampVersion}
+            {reference}
             stabilizers={model.stabilizers ?? []}
             command={stabilizerPreview}
             items={previewItemsOrdered}
@@ -2641,6 +2660,7 @@ $effect(() => {
           <FlightPreview
             {stampImages}
             {stampVersion}
+            {reference}
             stabilizers={model.stabilizers ?? []}
             command={stabilizerPreview}
             items={previewItemsOrdered}
@@ -2652,6 +2672,7 @@ $effect(() => {
           <FlightPreview
             {stampImages}
             {stampVersion}
+            {reference}
             stabilizers={model.stabilizers ?? []}
             command={stabilizerPreview}
             items={previewItemsOrdered}
@@ -2663,6 +2684,7 @@ $effect(() => {
           <FlightPreview
             {stampImages}
             {stampVersion}
+            {reference}
             stabilizers={model.stabilizers ?? []}
             command={stabilizerPreview}
             items={previewItemsOrdered}
@@ -4424,7 +4446,33 @@ $effect(() => {
   flex-direction: column;
   gap: 8px;
   z-index: 2;
+  max-width: calc(50% - 48px);
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
   pointer-events: none;
+}
+.flight-previews.comparing,
+.reference-control {
+  pointer-events: auto;
+}
+.reference-control,
+.legend {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  font-family: var(--font-family-ui);
+  color: var(--color-text);
+  background: var(--color-void);
+  font-size: var(--font-size-caption);
+}
+.reference-control select {
+  font: inherit;
+  color: inherit;
+  background: var(--color-elev-1);
+  border: 1px solid var(--color-border);
+  padding: var(--spacing-xs);
 }
 .preview-icon {
   font: 10px var(--font-family-ui);
