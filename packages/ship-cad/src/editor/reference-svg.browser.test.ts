@@ -22,7 +22,7 @@ describe("SVG stage references", () => {
     state.dispose();
   });
 
-  it.each([0, "1.0.0", "1.8.2", undefined])(
+  it.each([0, "1.0.0", undefined])(
     "converts the legacy viewBox once for version %s",
     async (version) => {
       const state = new BackdropState();

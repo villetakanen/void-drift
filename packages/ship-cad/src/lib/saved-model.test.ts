@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { seedModel } from "./body";
+import { seedModel as newSeedModel } from "./body";
 import { setCircleAxis } from "./circle";
 import { addCockpit, setCockpitType } from "./cockpit";
 import { addMesh, deleteLayer, moveMeshes, renamePart } from "./mesh-order";
@@ -17,10 +17,39 @@ import {
   migrateLegacyModel,
   migrateModelV1_0,
   migrateModelV2,
+  migrateModelV2_0,
   serializeModel,
 } from "./saved-model";
 import { splitEdge } from "./split-edge";
 import { TINY_PNG } from "./test-png";
+
+const seedModel: typeof newSeedModel = (...args) => ({
+  ...newSeedModel(...args),
+  version: "2.0.0",
+  light: { ...DEFAULT_LIGHT },
+});
+
+it("stores new response settings and migrates older light without changing it", () => {
+  const fresh = newSeedModel();
+  expect(fresh.light).toMatchObject({ response: "balanced", contrast: 100 });
+  expect(JSON.parse(serializeModel(fresh) ?? "").version).toBe("2.1.0");
+  const old = seedModel();
+  const upgraded = JSON.parse(migrateModelV2_0(JSON.stringify(old)) ?? "");
+  expect(upgraded).toEqual({ ...old, version: "2.1.0" });
+  expect(
+    decodeModel(
+      JSON.stringify({ ...old, light: { ...old.light, contrast: 55 } }),
+    ).kind,
+  ).toBe("invalid");
+  expect(
+    JSON.parse(
+      serializeModel({
+        ...old,
+        light: { ...old.light, response: "balanced" },
+      }) ?? "",
+    ).version,
+  ).toBe("2.1.0");
+});
 
 describe("model file codec", () => {
   it("raises the source version only when stabilizer pairs are present", () => {

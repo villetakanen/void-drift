@@ -31,6 +31,7 @@ export const bodyBoundsSchema = z.object({
 });
 export type CadPoint2D = z.infer<typeof cadPoint2DSchema>;
 export type BodyBounds = z.infer<typeof bodyBoundsSchema>;
+type FacetSettings = Pick<Light, "response" | "contrast">;
 
 // A face with its derived facts, for drawing, previews and hit-testing.
 export type ResolvedFace = {
@@ -82,6 +83,7 @@ export function nodeIndex(model: Model): Map<string, ModelNode> {
 export function shadeOf(
   vertices: readonly [Vertex, Vertex, Vertex],
   light: Vertex,
+  settings: FacetSettings = {},
 ): {
   normal: Vertex;
   shade: number;
@@ -97,6 +99,7 @@ export function shadeOf(
       z: ab.x * ac.y - ab.y * ac.x,
     },
     light,
+    settings,
   );
 }
 
@@ -104,6 +107,7 @@ export function shadeOf(
 function shadeOfNormal(
   n: Vertex,
   light: Vertex,
+  settings: FacetSettings = {},
 ): {
   normal: Vertex;
   shade: number;
@@ -120,9 +124,17 @@ function shadeOfNormal(
   // Subtract the flat normal's dot product so the baseline is the middle step.
   const last = shipColors.length - 1;
   const middle = last / 2;
+  let response = dot - light.z;
+  if (settings.response === "balanced" && response > 0)
+    response /= Math.max(1 / 3, 1 - light.z);
   const shade = Math.min(
     last,
-    Math.max(0, Math.round(middle - middle * (dot - light.z))),
+    Math.max(
+      0,
+      Math.round(
+        middle - middle * response * ((settings.contrast ?? 100) / 100),
+      ),
+    ),
   );
   return { normal, shade, color: shipColors[shade] };
 }
@@ -136,6 +148,7 @@ export function resolveFace(
   nodes: ReadonlyMap<string, ModelNode>,
   light: Vertex,
   plane: { a: number; b: number } | null = null,
+  settings: FacetSettings = {},
 ): ResolvedFace {
   const vertices = face.nodes.map((id) => {
     const node = nodes.get(id);
@@ -151,8 +164,8 @@ export function resolveFace(
     side: centroidX < 0 ? "port" : centroidX > 0 ? "starboard" : "centre",
     // The plane `z = ax + by + c` faces up along (-a, -b, 1).
     ...(plane
-      ? shadeOfNormal({ x: -plane.a, y: -plane.b, z: 1 }, light)
-      : shadeOf(vertices, light)),
+      ? shadeOfNormal({ x: -plane.a, y: -plane.b, z: 1 }, light, settings)
+      : shadeOf(vertices, light, settings)),
   };
 }
 
@@ -177,6 +190,7 @@ export function resolveFaces(model: Model, mesh?: string): ResolvedFace[] {
         nodes,
         light,
         planes.get(face.id) ?? null,
+        model.light,
       );
       const ramp = ramps.get(face.mesh);
       return ramp ? { ...resolved, color: ramp[resolved.shade] } : resolved;

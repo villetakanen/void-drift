@@ -389,6 +389,43 @@ describe("edit history", () => {
     expect(state.model).toEqual(renamed);
   });
 
+  it("does not commit implicit legacy light defaults", () => {
+    const saved = vi.fn();
+    const seed = seedModel();
+    const legacy = {
+      ...seed,
+      version: "2.0.0" as const,
+      light: {
+        direction: seed.light.direction,
+        elevation: seed.light.elevation,
+      },
+    };
+    const state = new ShipCadModelState(() => {}, [], legacy, saved);
+    state.setLight({ contrast: 100 });
+    state.setLight({ response: "classic" });
+    expect(state.model).toEqual(legacy);
+    expect(state.undoLabel).toBeNull();
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it("records facet response and contrast independently in history", () => {
+    const saved = vi.fn();
+    const state = new ShipCadModelState(() => {}, [], null, saved);
+    const initial = state.model.light;
+    const response = initial.response === "balanced" ? "classic" : "balanced";
+    state.setLight({ response });
+    state.setLight({ contrast: 200 });
+    expect(state.model.light).toEqual({ ...initial, response, contrast: 200 });
+    expect(saved).toHaveBeenCalled();
+    state.undo();
+    expect(state.model.light.contrast).toBe(initial.contrast);
+    state.undo();
+    expect(state.model.light).toEqual(initial);
+    state.redo();
+    state.redo();
+    expect(state.model.light.contrast).toBe(200);
+  });
+
   it("retains the latest 100 actions and discards redo on a branch", () => {
     const state = new ShipCadModelState(() => {});
     const direction = state.model.light.direction;

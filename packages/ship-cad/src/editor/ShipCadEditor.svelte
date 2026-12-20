@@ -45,6 +45,7 @@ import {
   MIRROR_X_MIN,
   type Model,
   NAME_MAX,
+  NEW_DESIGN_LIGHT,
   type NodeAxis,
   X_MAX,
   X_MIN,
@@ -168,6 +169,12 @@ let gesturePointer: number | null = null;
 let cancelledRange: HTMLInputElement | null = null;
 let rangeInput: HTMLInputElement | null = null;
 let rangeStart = "";
+function setFacetResponse(value: string) {
+  modelState.setLight({
+    response: value === "Balanced" ? "balanced" : "classic",
+  });
+}
+
 function leaveLight() {
   if (lightPointer !== null) {
     cancelledStagePointer = lightPointer;
@@ -1331,7 +1338,7 @@ function selectDesign(id: number) {
 }
 function addDesign() {
   const incoming: Model = {
-    light: { ...DEFAULT_LIGHT },
+    light: { ...NEW_DESIGN_LIGHT },
     parts: [
       { kind: "mesh", id: crypto.randomUUID(), name: "X", colormap: "ship" },
     ],
@@ -3416,6 +3423,37 @@ $effect(() => {
                   (elevation) => modelState.setLight({ elevation })
                 }
               />
+              <SegmentedControl
+                label="Facet response"
+                options={["Classic", "Balanced"]}
+                bind:value={
+                  () =>
+                    model.light.response === "balanced"
+                      ? "Balanced"
+                      : "Classic",
+                  setFacetResponse
+                }
+              />
+              <RingSlider
+                label="Facet contrast"
+                min={50}
+                max={200}
+                step={10}
+                unit="%"
+                bind:value={
+                  () => model.light.contrast ?? 100,
+                  (contrast) => modelState.setLight({ contrast })
+                }
+              />
+              <ActionGroup label="Facet contrast options">
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  onclick={() => modelState.setLight({ contrast: 100 })}
+                >
+                  Reset facet contrast
+                </button>
+              </ActionGroup>
               <ActionGroup label="Light options">
                 <button
                   type="button"

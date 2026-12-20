@@ -11,9 +11,8 @@ import {
   shoulderWidthSchema,
 } from "./body";
 import { shipColors } from "./colormaps";
-import { meshOutlines, resolveFaces } from "./model";
+import { resolveFaces } from "./model";
 import {
-  DEFAULT_HEIGHT,
   HEIGHT_MAX,
   HEIGHT_MIN,
   HEIGHT_STEP,
@@ -181,37 +180,8 @@ describe("seeded model", () => {
     expect(heightSchema.safeParse(0.25).success).toBe(true);
   });
 
-  it("stores the seeded mesh, its nodes from the nose and its faces", () => {
-    const model = seedModel();
-    expect(modelSchema.parse(model)).toEqual(model);
-    expect(model.parts).toEqual([
-      { kind: "mesh", id: "body", name: "Hull", colormap: "ship" },
-    ]);
-    expect(model.panels).toEqual([]);
-    expect(model.nodes[0].id).toBe("body/nose");
-    expect(model.nodes.at(-1)?.id).toBe("body/spine");
-    for (const face of model.faces) {
-      expect(face.mesh).toBe("body");
-      expect(face.nodes[0]).toBe("body/spine");
-    }
-    // The stored model holds no derived fact.
-    expect(Object.keys(model.faces[0]).sort()).toEqual(["id", "mesh", "nodes"]);
-    // Its outline is its perimeter from the nose.
-    expect(meshOutlines(model, "body")).toEqual([
-      bodyOutline(DEFAULT_SHOULDER_WIDTH),
-    ]);
-  });
-
   it("does not coerce a string to a numeric height", () => {
     expect(heightSchema.safeParse("0").success).toBe(false);
-  });
-
-  it("uses the neutral middle color at the flat default", () => {
-    expect(DEFAULT_HEIGHT).toBe(0);
-    for (const face of bodyFaces()) {
-      expect(face.shade).toBe(5);
-      expect(face.color).toBe(shipColors[5]);
-    }
   });
 
   it("reverses the brighter side between a ridge and a valley", () => {

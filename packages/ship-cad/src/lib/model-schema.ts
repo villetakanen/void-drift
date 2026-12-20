@@ -343,7 +343,8 @@ function nameUnnamedParts(value: unknown): unknown {
 export const LIGHT_MODEL_VERSION = "1.0.0";
 export const CIRCLE_MODEL_VERSION = "1.1.0";
 export const STABILIZER_MODEL_VERSION = "1.1.0";
-export const CURRENT_MODEL_VERSION = "2.0.0";
+export const FACET_RESPONSE_MODEL_VERSION = "2.1.0";
+export const CURRENT_MODEL_VERSION = FACET_RESPONSE_MODEL_VERSION;
 export const formatVersionSchema = z
   .string()
   .regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
@@ -360,6 +361,8 @@ export function laterVersion(source: string, required: string): string {
 export const lightSchema = z.object({
   direction: z.number().finite().min(0).lt(360),
   elevation: z.number().finite().min(0).max(90),
+  response: z.enum(["classic", "balanced"]).optional(),
+  contrast: z.number().finite().min(50).max(200).multipleOf(10).optional(),
 });
 export type Light = z.infer<typeof lightSchema>;
 // Position and exhaust bearing describe the starboard outlet; the port
@@ -374,6 +377,11 @@ export type StabilizerPair = z.infer<typeof stabilizerPairSchema>;
 export const DEFAULT_LIGHT: Readonly<Light> = Object.freeze({
   direction: 360 - (Math.atan2(2, 1) * 180) / Math.PI,
   elevation: (Math.asin(2 / 3) * 180) / Math.PI,
+});
+export const NEW_DESIGN_LIGHT: Readonly<Light> = Object.freeze({
+  ...DEFAULT_LIGHT,
+  response: "balanced",
+  contrast: 100,
 });
 
 export const legacyHeightSchema = z.object({

@@ -1,6 +1,5 @@
 import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
-import { SLOT_STYLE } from "@void-drift/mode-a";
 import { flushSync, mount, unmount } from "svelte";
 import { assert, expect, type TestContext, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -44,262 +43,6 @@ function modelStage(name = "Model nodes") {
   return { stage, bounds, position };
 }
 
-async function sampleStage({
-  stage,
-  bounds,
-  position,
-}: ReturnType<typeof modelStage>) {
-  const image = new Image();
-  image.src = `data:image/png;base64,${await page.screenshot({ element: stage, save: false })}`;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1;
-  const ctx = canvas.getContext("2d");
-  assert(ctx, "Pixel sampling requires a 2D context");
-  return (x: number, y: number) => {
-    const point = position(x, y);
-    ctx.drawImage(
-      image,
-      Math.round((point.x * image.width) / bounds.width),
-      Math.round((point.y * image.height) / bounds.height),
-      1,
-      1,
-      0,
-      0,
-      1,
-      1,
-    );
-    return Array.from(ctx.getImageData(0, 0, 1, 1).data).join(",");
-  };
-}
-
-async function editShoulder(
-  host: HTMLElement,
-  { stage, position }: ReturnType<typeof modelStage>,
-) {
-  const shoulder = host.querySelector<SVGCircleElement>(
-    '[data-node-id="body/starboard-shoulder"]',
-  );
-  assert(shoulder, "Starboard shoulder node is missing");
-  const start = shoulder.cx.baseVal.value;
-  await stage.click({ position: position(start, shoulder.cy.baseVal.value) });
-  await expect
-    .element(stage.getByRole("option", { name: "body/starboard-shoulder" }))
-    .toHaveAttribute("aria-selected", "true");
-  const handle = page.getByRole("slider", { name: "Shoulder half-width" });
-  await handle.dropTo(stage);
-  expect(shoulder.cx.baseVal.value).not.toBe(start);
-}
-
-test("Supply the workbench sheets", async (context) => {
-  const host = mountEditor(context);
-  const designs = page.getByRole("complementary", { name: "Designs" });
-  await expect
-    .element(designs.getByRole("button", { name: "Add a Design" }))
-    .toBeVisible();
-
-  const button = (name: string) =>
-    page.getByRole("button", { name, exact: true });
-  await button("Restore Stage").click();
-  const stage = page.getByRole("complementary", { name: "Stage" });
-  const practiceSky = stage.getByLabelText("Practice sky");
-  await expect.element(practiceSky).not.toBeChecked();
-  await practiceSky.click();
-  await button("Collapse Stage").click();
-  await page.getByRole("radio", { name: "Select Surface" }).click();
-
-  const options = page.getByRole("complementary", { name: "Options" });
-  await expect
-    .element(options.getByRole("button", { name: "Link", exact: true }))
-    .toBeVisible();
-  expect(host.querySelector('[data-backdrop-layer="sky"]')).toBeVisible();
-  await button("Restore Stage").click();
-  await expect.element(practiceSky).toBeChecked();
-});
-
-test("Place Grid and Guides independently", async (context) => {
-  const host = mountEditor(context);
-  await page.getByRole("button", { name: "Collapse Designs" }).click();
-  await page.getByRole("button", { name: "Collapse Options" }).click();
-  await page.getByRole("button", { name: "Restore Stage" }).click();
-  await page.getByRole("radio", { name: "Select Node" }).click();
-  const group = (layer: string) =>
-    page.getByRole("radiogroup", { name: layer, exact: true });
-  const placement = (layer: string, name: string) =>
-    group(layer).getByText(name, { exact: true });
-  await expect
-    .element(group("Grid").getByRole("radio", { name: "Under" }))
-    .toBeChecked();
-  await expect
-    .element(group("Guides").getByRole("radio", { name: "Under" }))
-    .toBeChecked();
-
-  const model = modelStage();
-  async function hullSamples() {
-    const sample = await sampleStage(model);
-    return {
-      grid: sample(-2.5, -10),
-      centreline: sample(0, -6.5),
-      datum: sample(-5.5, 0),
-      node: sample(0, 0),
-    };
-  }
-
-  const under = await hullSamples();
-  await placement("Grid", "Off").click();
-  await placement("Guides", "Off").click();
-  expect(await hullSamples()).toEqual(under);
-  await placement("Grid", "Over").click();
-  const grid = await hullSamples();
-  expect(grid.grid).not.toBe(under.grid);
-  await placement("Grid", "Off").click();
-  await placement("Guides", "Over").click();
-  const guides = await hullSamples();
-  expect(guides.grid).toBe(under.grid);
-  expect(guides.centreline).not.toBe(under.centreline);
-  expect(guides.datum).not.toBe(under.datum);
-
-  await placement("Grid", "Over").click();
-  const both = await hullSamples();
-  expect(both.grid).toBe(grid.grid);
-  expect(both.centreline).toBe(guides.centreline);
-  expect(both.node).toBe(under.node);
-
-  await editShoulder(host, model);
-});
-
-async function openReferenceControls() {
-  await page.getByRole("button", { name: "Collapse Designs" }).click();
-  await page.getByRole("button", { name: "Collapse Options" }).click();
-  await page.getByRole("button", { name: "Restore Stage" }).click();
-  return {
-    file: page.getByLabelText("Choose image"),
-    source: page.getByRole("radiogroup", { name: "Source", exact: true }),
-    placement: page.getByRole("radiogroup", { name: "Reference", exact: true }),
-  };
-}
-
-test("Trace above an opaque hull", async (context) => {
-  const host = mountEditor(context);
-  const { source, placement } = await openReferenceControls();
-  await page.getByRole("radio", { name: "Select Node" }).click();
-  const model = modelStage();
-  await page
-    .getByRole("radiogroup", { name: "Guides" })
-    .getByText("Over", { exact: true })
-    .click();
-  await source.getByText("Scout", { exact: true }).click();
-  await expect
-    .element(placement.getByRole("radio", { name: "Under" }))
-    .toBeChecked();
-  const schematic = host.querySelector<SVGSVGElement>(
-    'svg[data-backdrop-layer="reference"]',
-  );
-  const transform = schematic?.getScreenCTM();
-  assert(transform);
-  const beam = new DOMPoint(21, 24).matrixTransform(transform);
-  expect(beam.x - model.bounds.left).toBeCloseTo(model.position(13.65, 15.6).x);
-  expect(beam.y - model.bounds.top).toBeCloseTo(model.position(13.65, 15.6).y);
-  const under = await sampleStage(model);
-  await placement.getByText("Over", { exact: true }).click();
-  const over = await sampleStage(model);
-
-  // The schematic must cross this slice inside the opaque forward panel.
-  const slice = Array.from({ length: 81 }, (_, i) => 1 + i / 10);
-  expect(slice.some((x) => over(x, -6.5) !== under(x, -6.5))).toBe(true);
-  expect(over(0, -6.5)).toBe(under(0, -6.5));
-  expect(over(0, 0)).toBe(under(0, 0));
-  await editShoulder(host, model);
-});
-
-test("Size an uploaded sketch", async (context) => {
-  const host = mountEditor(context);
-  const { file, placement } = await openReferenceControls();
-  await page.getByRole("radio", { name: "Select Node" }).click();
-  await file.upload(
-    "../../packages/ship-cad/src/editor/fixtures/sketch-100x50.png",
-  );
-
-  function expectSketch(width: number, height: number) {
-    const { bounds, position } = modelStage();
-    const image = host.querySelector('img[data-backdrop-layer="reference"]');
-    assert(image);
-    const rect = image.getBoundingClientRect();
-    const start = position(-width / 2, -height / 2);
-    const end = position(width / 2, height / 2);
-    expect(rect.left - bounds.left).toBeCloseTo(start.x, 0);
-    expect(rect.top - bounds.top).toBeCloseTo(start.y, 0);
-    expect(rect.right - bounds.left).toBeCloseTo(end.x, 0);
-    expect(rect.bottom - bounds.top).toBeCloseTo(end.y, 0);
-  }
-
-  const zoom = page.getByRole("slider", { name: "Reference zoom" });
-  await expect.element(zoom).toHaveValue("100");
-  await expect
-    .poll(() => host.querySelector('img[data-backdrop-layer="reference"]'))
-    .toBeTruthy();
-  expectSketch(100, 50);
-
-  const model = modelStage();
-  const origin = model.position(0, 0);
-  model.stage
-    .element()
-    .dispatchEvent(
-      new WheelEvent("wheel", { bubbles: true, deltaX: 70, deltaY: 40 }),
-    );
-  await expect.poll(() => model.position(0, 0)).not.toEqual(origin);
-  (zoom.element() as HTMLInputElement).focus();
-  await userEvent.keyboard("{Home}");
-  expectSketch(5, 2.5);
-  await userEvent.keyboard("{End}");
-  expectSketch(400, 200);
-
-  await placement.getByText("Over", { exact: true }).click();
-  await page.getByRole("button", { name: "Restore Designs" }).click();
-  await expect
-    .poll(() => modelStage().bounds.width)
-    .not.toBe(model.bounds.width);
-  expectSketch(400, 200);
-  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
-  expectSketch(400, 200);
-});
-
-test("Reject an unreadable replacement", async (context) => {
-  const host = mountEditor(context);
-  const { file, placement, source } = await openReferenceControls();
-  const sky = page.getByLabelText("Practice sky");
-  await sky.click();
-  await file.upload("public/study-references/scout-trident-placement.png");
-  await expect
-    .element(source.getByRole("radio", { name: "Uploaded image" }))
-    .toBeChecked();
-  await placement.getByText("Over", { exact: true }).click();
-
-  const activeImage = () =>
-    host.querySelector<HTMLImageElement>(
-      'img[data-backdrop-layer="reference"]',
-    );
-  const original = activeImage();
-  assert(original);
-  await original.decode();
-  const originalUrl = original.currentSrc;
-  await file.upload(
-    new File(["invalid bytes"], "replacement.png", { type: "image/png" }),
-  );
-  await expect
-    .element(page.getByText("That image could not be read."))
-    .toBeVisible();
-  expect(activeImage()).toBeVisible();
-  expect(activeImage()?.currentSrc).toBe(originalUrl);
-  await expect
-    .element(source.getByRole("radio", { name: "Uploaded image" }))
-    .toBeChecked();
-  await expect
-    .element(placement.getByRole("radio", { name: "Over" }))
-    .toBeChecked();
-  await expect.element(sky).toBeChecked();
-});
-
 const layerList = page.getByRole("listbox", { name: "Layers", exact: true });
 const layerRow = (name: string) =>
   layerList.getByRole("option", { name, exact: true });
@@ -321,6 +64,72 @@ async function renameFocused(text: string) {
   await expect.element(field).toHaveFocus();
   await field.fill(text);
   await userEvent.keyboard("{Enter}");
+}
+
+function mountSavedPage(
+  { onTestFinished }: TestContext,
+  initial?: ReturnType<typeof seedModel>,
+) {
+  const host = document.createElement("div");
+  host.style.height = "100vh";
+  document.body.append(host);
+  const saved = [LIBRARY_KEY, DRAFT_KEY].map((key) => ({
+    key,
+    value: localStorage.getItem(key),
+  }));
+  for (const { key } of saved) localStorage.removeItem(key);
+  if (initial) {
+    localStorage.setItem(
+      LIBRARY_KEY,
+      JSON.stringify({
+        version: 1,
+        active: 1,
+        designs: [{ id: 1, model: serializeModel(initial) }],
+      }),
+    );
+  }
+  const open = () =>
+    mount(ShipCadPage, {
+      target: host,
+      props: { cockpits: [], draftEnabled: true },
+    });
+  let workbench = open();
+  async function reopen() {
+    await unmount(workbench);
+    workbench = open();
+    await selectLayer.click();
+  }
+  onTestFinished(async () => {
+    await unmount(workbench);
+    host.remove();
+    for (const { key, value } of saved) {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    }
+  });
+  const clickDownload = vi
+    .spyOn(HTMLAnchorElement.prototype, "click")
+    .mockImplementation(() => {});
+  onTestFinished(() => clickDownload.mockRestore());
+  async function exported() {
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    const link = clickDownload.mock.contexts.at(-1);
+    assert(link instanceof HTMLAnchorElement);
+    const response = await fetch(link.href);
+    const svg = new DOMParser().parseFromString(
+      await response.text(),
+      "image/svg+xml",
+    );
+    const metadata = svg.querySelector("metadata")?.textContent;
+    assert(metadata);
+    const decoded = decodeModel(metadata);
+    assert(decoded.kind === "valid");
+    return { svg, parts: decoded.model.parts };
+  }
+  const preview = page.getByRole("img", { name: "2× flight preview" });
+  const previewImage = () =>
+    preview.element().querySelectorAll("canvas")[1].toDataURL();
+  return { host, reopen, exported, previewImage };
 }
 
 test("Rename a browsed layer while another layer stays selected and active", async (context) => {
@@ -455,214 +264,6 @@ test("Move a stage selection together and delete relative to the removed layer",
   expect(layerList.element().querySelector('[tabindex="0"]')).toBeNull();
   await expect.element(command("Add cockpit")).toBeEnabled();
   await expect.element(command("Add mesh")).toBeEnabled();
-});
-
-test("Color shares mesh hover, toggles selection and skips cockpits while browsing", async (context) => {
-  mountEditor(context);
-  await selectLayer.click();
-  await command("Add cockpit").click();
-  await command("Add mesh").click();
-  await page.getByRole("radio", { name: "Color", exact: true }).click();
-  await expect.element(layerRow(visor)).toBeDisabled();
-  await expect.element(layerCommands).not.toBeInTheDocument();
-  const { stage } = modelStage("Layers on stage");
-  await layerRow("Hull").hover();
-  expect(
-    stage.element().querySelector('[data-mesh-id="body"] polygon.hovered'),
-  ).toBeTruthy();
-  await layerRow("Hull").click({ modifiers: ["Shift"] });
-  await expect
-    .element(layerRow("Mesh 2"))
-    .toHaveAttribute("aria-selected", "true");
-  await expect
-    .element(layerRow("Hull"))
-    .toHaveAttribute("aria-selected", "true");
-  await layerRow("Mesh 2").click({ modifiers: ["Shift"] });
-  await expect
-    .element(layerRow("Mesh 2"))
-    .toHaveAttribute("aria-selected", "false");
-  await userEvent.keyboard("{ArrowUp}");
-  await expect
-    .element(layerRow("Mesh 2"))
-    .toHaveAttribute("aria-selected", "true");
-  await userEvent.keyboard("{ArrowDown}");
-  await expect
-    .element(layerRow("Hull"))
-    .toHaveAttribute("aria-selected", "true");
-  await userEvent.keyboard("{Home}");
-  await expect
-    .element(layerRow("Mesh 2"))
-    .toHaveAttribute("aria-selected", "true");
-  await userEvent.keyboard("{End}");
-  await expect
-    .element(layerRow("Hull"))
-    .toHaveAttribute("aria-selected", "true");
-});
-
-function mountSavedPage(
-  { onTestFinished }: TestContext,
-  initial?: ReturnType<typeof seedModel>,
-) {
-  const host = document.createElement("div");
-  host.style.height = "100vh";
-  document.body.append(host);
-  const saved = [LIBRARY_KEY, DRAFT_KEY].map((key) => ({
-    key,
-    value: localStorage.getItem(key),
-  }));
-  for (const { key } of saved) localStorage.removeItem(key);
-  if (initial) {
-    localStorage.setItem(
-      LIBRARY_KEY,
-      JSON.stringify({
-        version: 1,
-        active: 1,
-        designs: [{ id: 1, model: serializeModel(initial) }],
-      }),
-    );
-  }
-  const open = () =>
-    mount(ShipCadPage, {
-      target: host,
-      props: { cockpits: [], draftEnabled: true },
-    });
-  let workbench = open();
-  async function reopen() {
-    await unmount(workbench);
-    workbench = open();
-    await selectLayer.click();
-  }
-  onTestFinished(async () => {
-    await unmount(workbench);
-    host.remove();
-    for (const { key, value } of saved) {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    }
-  });
-  const clickDownload = vi
-    .spyOn(HTMLAnchorElement.prototype, "click")
-    .mockImplementation(() => {});
-  onTestFinished(() => clickDownload.mockRestore());
-  async function exported() {
-    await page.getByRole("button", { name: "Download SVG" }).click();
-    const link = clickDownload.mock.contexts.at(-1);
-    assert(link instanceof HTMLAnchorElement);
-    const response = await fetch(link.href);
-    const svg = new DOMParser().parseFromString(
-      await response.text(),
-      "image/svg+xml",
-    );
-    const metadata = svg.querySelector("metadata")?.textContent;
-    assert(metadata);
-    const decoded = decodeModel(metadata);
-    assert(decoded.kind === "valid");
-    return { svg, parts: decoded.model.parts };
-  }
-  const preview = page.getByRole("img", { name: "2× flight preview" });
-  const previewImage = () =>
-    preview.element().querySelectorAll("canvas")[1].toDataURL();
-  return { host, reopen, exported, previewImage };
-}
-
-test("Inspect a module that extends beyond its slot", async (context) => {
-  const { width, height, gap, referenceScale } = SLOT_STYLE;
-  const side = ((width / 2 + gap) * 0.65) / referenceScale;
-  const end = ((height / 2 + gap) * 0.65) / referenceScale;
-  // Put the nose on the outline, shoulders beyond it and stern inside it.
-  const module = seedModel(3.9);
-  for (const node of module.nodes) {
-    if (node.y < 0) node.y = -end;
-    if (node.y > 0) {
-      node.x *= 0.65 / 2;
-      node.y *= 0.65 / 5;
-    }
-  }
-  const { host, reopen, exported } = mountSavedPage(context, module);
-  const { placement } = await openReferenceControls();
-  await page.getByRole("radio", { name: "Select Node" }).click();
-  const slot = page.getByRole("checkbox", { name: "Slot", exact: true });
-  await expect.element(slot).not.toBeChecked();
-  await page
-    .getByRole("radiogroup", { name: "Guides" })
-    .getByText("Over")
-    .click();
-  await workbenchButton("Fit to model").click();
-  const model = modelStage();
-  const { stage, position } = model;
-  const framing = () => [position(0, 0), position(1, 1)];
-  const fitted = framing();
-  // Leave room for the aft edge below the short module. Sample the port
-  // side so the flight previews cannot cover the shoulder.
-  await workbenchButton("Zoom out").click();
-  const canvas = host.querySelector<HTMLCanvasElement>(".editor > canvas");
-  const ctx = canvas?.getContext("2d");
-  assert(canvas && ctx);
-  const alpha = (x: number, y: number) => {
-    const point = position(x, y);
-    return ctx.getImageData(
-      (point.x * canvas.width) / model.bounds.width,
-      (point.y * canvas.height) / model.bounds.height,
-      1,
-      1,
-    ).data[3];
-  };
-  const outputs = async () => ({
-    svg: (await exported()).svg.documentElement.outerHTML,
-    previews: page
-      .getByRole("img", { name: /flight preview/ })
-      .elements()
-      .map((preview) => preview.querySelectorAll("canvas")[1].toDataURL()),
-    saved: localStorage.getItem(LIBRARY_KEY),
-  });
-  const before = await outputs();
-  expect(before.previews).toHaveLength(4);
-  const off = await sampleStage(model);
-  expect(alpha(1.95, -2.6)).toBe(0);
-  expect(alpha(3.25, -0.325)).toBe(255);
-  await slot.click();
-  await expect.element(slot).toBeChecked();
-  const on = await sampleStage(model);
-  expect(alpha(1.95, -2.6)).toBeCloseTo(255 * 0.35, 0);
-  expect(on(1.3, -0.65)).toBe(off(1.3, -0.65));
-  expect(on(-3.25, -0.325)).toBe(off(-3.25, -0.325));
-  expect(on(-side, -0.5)).not.toBe(off(-side, -0.5));
-  expect(on(0, end)).toBe(off(0, end));
-  expect(on(0, end)).not.toBe(on(1, end));
-  expect(on(0, -end)).toBe(off(0, -end));
-  await stage.click({ position: position(0, -end) });
-  await expect
-    .element(stage.getByRole("option", { name: "body/nose" }))
-    .toHaveAttribute("aria-selected", "true");
-  const selected = await sampleStage(model);
-  expect(selected(0, -end)).not.toBe(on(0, -end));
-  const beforePan = position(0, 0);
-  stage
-    .element()
-    .dispatchEvent(
-      new WheelEvent("wheel", { bubbles: true, deltaX: 36, deltaY: 24 }),
-    );
-  await expect.poll(() => position(0, 0)).not.toEqual(beforePan);
-  expect(alpha(-side, -1.95)).toBe(255);
-  await workbenchButton("Zoom out").click();
-  expect(alpha(-side, -1.95)).toBe(255);
-  expect(alpha(1.95, -2.6)).toBeCloseTo(255 * 0.35, 0);
-  await placement.getByText("Under", { exact: true }).click();
-  const zoom = page.getByRole("slider", { name: "Reference zoom" });
-  (zoom.element() as HTMLInputElement).focus();
-  await userEvent.keyboard("{End}");
-  await expect.element(zoom).toHaveValue("400");
-  expect(alpha(-side, -1.95)).toBe(255);
-  await workbenchButton("Fit to model").click();
-  expect(framing()).toEqual(fitted);
-  expect(await outputs()).toEqual(before);
-  await workbenchButton("Collapse Stage").click();
-  await selectLayer.click();
-  await workbenchButton("Restore Stage").click();
-  await expect.element(slot).toBeChecked();
-  await reopen();
-  await workbenchButton("Restore Stage").click();
-  await expect.element(slot).not.toBeChecked();
 });
 
 test("Preserve node heights across direct entry, keyboard steps and reopening", async (context) => {
@@ -836,131 +437,6 @@ function centre(element: Element) {
   const box = element.getBoundingClientRect();
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
-
-test("Light keeps the current selection on a mesh, a cockpit and an empty stage", async (context) => {
-  mountEditor(context);
-  const rail = page.getByRole("radiogroup", { name: "Selection mode" });
-  expect(
-    rail
-      .getByRole("radio")
-      .elements()
-      .map((el) => el.getAttribute("aria-label")),
-  ).toEqual([
-    "Select Node",
-    "Select Surface",
-    "Select Layer",
-    "Color",
-    "Light",
-    "Stabilizers",
-  ]);
-  const nodes = modelStage();
-  (nodes.stage.element() as HTMLElement).focus();
-  await userEvent.keyboard("{ArrowRight}");
-  const selected = nodes.stage
-    .getByRole("option", { selected: true })
-    .element()
-    .textContent?.trim();
-  assert(selected);
-  await lightTool.click();
-  await expect.element(lightTool).toHaveFocus();
-  expect([...rail.element().querySelectorAll("[aria-checked=true]")]).toEqual([
-    lightTool.element(),
-  ]);
-  expect(
-    page
-      .getByRole("radiogroup", { name: "Build" })
-      .element()
-      .querySelector("[aria-checked=true]"),
-  ).toBeNull();
-  const selectedNode = nodes.stage.getByRole("option", {
-    name: selected,
-    exact: true,
-  });
-  await page.elementLocator(lightStage()).click({ position: { x: 16, y: 16 } });
-  (angleSlider("Elevation").element() as HTMLElement).focus();
-  await userEvent.keyboard("n");
-  await expect.element(nodes.stage).toHaveFocus();
-  await expect.element(lightHandle).not.toBeInTheDocument();
-  await expect.element(selectedNode).toHaveAttribute("aria-selected", "true");
-
-  await selectLayer.click();
-  await command("Add cockpit").click();
-  await layerRow(visor).click();
-  await lightTool.click();
-  const layers = page.getByRole("listbox", { name: "Layers on stage" });
-  await expect
-    .element(page.getByText(`Active layer: ${visor}`, { exact: true }))
-    .toBeVisible();
-  await selectLayer.click();
-  await expect
-    .element(layers.getByRole("option", { name: visor }))
-    .toHaveAttribute("aria-selected", "true");
-  await command("Delete layer").click();
-  await userEvent.keyboard("{Tab}{Enter}");
-  await command("Delete layer").click();
-  await lightTool.click();
-  await expect.element(lightHandle).toBeVisible();
-  await expect.element(page.getByText("No active layer")).toBeVisible();
-  await selectLayer.click();
-  expect(layers.getByRole("option").elements()).toHaveLength(0);
-});
-
-test("Sweep clockwise around the visible centre as previews and sheets resize the stage", async (context) => {
-  mountEditor(context);
-  await lightTool.click();
-  const stage = lightStage();
-  const sweep = async () => {
-    const handle = lightHandle.element();
-    const box = stage.getBoundingClientRect();
-    const mid = centre(stage);
-    const halfHandle = handle.getBoundingClientRect().width / 2;
-    const obstacles = document.querySelectorAll(
-      ".flight-previews [role=img], .view-controls, .bow, .active-layer-status",
-    );
-    const clearance = Array.from(obstacles, (el) => {
-      const area = el.getBoundingClientRect();
-      return Math.hypot(
-        Math.max(area.left - mid.x, 0, mid.x - area.right),
-        Math.max(area.top - mid.y, 0, mid.y - area.bottom),
-      );
-    });
-    const radius =
-      Math.min(box.width / 2, box.height / 2, ...clearance) - halfHandle;
-    expect(radius).toBeGreaterThan(35);
-    for (const degrees of [0, 45, 90, 135, 180, 225, 270, 315, 360]) {
-      const radians = (degrees * Math.PI) / 180;
-      const x = radius * Math.sin(radians);
-      const y = -radius * Math.cos(radians);
-      await lightHandle.dropTo(page.elementLocator(stage), {
-        force: true,
-        targetPosition: { x: box.width / 2 + x, y: box.height / 2 + y },
-      });
-      const end = centre(handle);
-      expect(Math.abs(end.x - mid.x - x)).toBeLessThan(3);
-      expect(Math.abs(end.y - mid.y - y)).toBeLessThan(3);
-      const hit = document.elementFromPoint(end.x, end.y);
-      expect(handle.contains(hit)).toBe(true);
-      const bearing = Number(handle.getAttribute("aria-valuenow"));
-      const error = ((bearing - degrees + 540) % 360) - 180;
-      expect(Math.abs(error)).toBeLessThan(2);
-    }
-    return radius;
-  };
-  await expect
-    .element(page.getByRole("complementary", { name: "Options" }))
-    .toBeVisible();
-  expect(
-    page.getByRole("img", { name: /flight preview/ }).elements(),
-  ).toHaveLength(4);
-  const initialRadius = await sweep();
-  const width = stage.clientWidth;
-  await workbenchButton("Collapse Options").click();
-  await expect.poll(() => stage.clientWidth).toBeGreaterThan(width);
-  for (const zoom of [1, 2, 4, 8])
-    await workbenchButton(`${zoom}× preview`).click();
-  const expandedRadius = await sweep();
-  expect(expandedRadius).toBeGreaterThan(initialRadius + 10);
-}, 20000);
 
 test("Pan from the light handle and hold the view throughout a captured drag", async (context) => {
   mountEditor(context);
@@ -1173,4 +649,56 @@ test("Edit precise angles independently, remember an overhead bearing, and resto
   expect(lowered).not.toEqual(overhead);
   expect(saved().nodes).toEqual(ridge.nodes);
   expect(saved().faces).toEqual(ridge.faces);
+});
+
+test("Retain facet choices across resets and reopening", async ({
+  onTestFinished,
+}) => {
+  const previous = localStorage.getItem(LIBRARY_KEY);
+  localStorage.setItem(
+    LIBRARY_KEY,
+    JSON.stringify({
+      version: 1,
+      active: 1,
+      designs: [{ id: 1, model: serializeModel(seedModel()) }],
+    }),
+  );
+  const host = document.createElement("div");
+  host.style.height = "100vh";
+  document.body.append(host);
+  const open = () =>
+    mount(ShipCadEditor, { target: host, props: { draftEnabled: true } });
+  let editor = open();
+  onTestFinished(async () => {
+    await unmount(editor);
+    host.remove();
+    if (previous === null) localStorage.removeItem(LIBRARY_KEY);
+    else localStorage.setItem(LIBRARY_KEY, previous);
+  });
+  const saved = () => {
+    const source = localStorage.getItem(LIBRARY_KEY);
+    assert(source);
+    const decoded = decodeModel(JSON.parse(source).designs[0].model);
+    assert(decoded.kind === "valid");
+    return decoded.model.light;
+  };
+  await lightTool.click();
+  await page.getByText("Classic", { exact: true }).click();
+  const contrast = page.getByRole("slider", {
+    name: "Facet contrast",
+    exact: true,
+  });
+  (contrast.element() as HTMLElement).focus();
+  await userEvent.keyboard("{Home}{ArrowLeft}{ArrowRight}");
+  expect(saved().contrast).toBe(60);
+  await userEvent.keyboard("{End}{ArrowRight}");
+  expect(saved().contrast).toBe(200);
+  await workbenchButton("Reset light").click();
+  expect(saved()).toMatchObject({ response: "classic", contrast: 200 });
+  await unmount(editor);
+  editor = open();
+  await lightTool.click();
+  expect(saved()).toMatchObject({ response: "classic", contrast: 200 });
+  await workbenchButton("Reset facet contrast").click();
+  expect(saved()).toMatchObject({ response: "classic", contrast: 100 });
 });

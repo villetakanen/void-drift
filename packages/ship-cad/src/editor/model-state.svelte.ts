@@ -281,7 +281,9 @@ export class ShipCadModelState {
     const light = { ...current, ...patch };
     if (
       light.direction === current.direction &&
-      light.elevation === current.elevation
+      light.elevation === current.elevation &&
+      (light.response ?? "classic") === (current.response ?? "classic") &&
+      (light.contrast ?? 100) === (current.contrast ?? 100)
     )
       return;
     this.#commit("adjust lighting", { ...this.#model, light });

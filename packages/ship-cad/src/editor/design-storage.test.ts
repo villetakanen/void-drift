@@ -24,7 +24,12 @@ function memory(initial: Record<string, string> = {}) {
 }
 
 describe("design library", () => {
-  const original = JSON.stringify({ ...seedModel(), version: "1.0.0" });
+  const seed = seedModel();
+  const original = JSON.stringify({
+    ...seed,
+    version: "1.0.0",
+    light: { direction: seed.light.direction, elevation: seed.light.elevation },
+  });
   const legacyLibrary = JSON.stringify({
     version: 1,
     active: 1,

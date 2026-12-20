@@ -2,6 +2,7 @@ import {
   CIRCLE_MODEL_VERSION,
   CURRENT_MODEL_VERSION,
   DEFAULT_LIGHT,
+  FACET_RESPONSE_MODEL_VERSION,
   formatVersionSchema,
   LIGHT_MODEL_VERSION,
   laterVersion,
@@ -135,7 +136,7 @@ function convertWorldUnits(model: Model): Model | null {
   const scale = (n: number) => n * LEGACY_TO_WU;
   const converted = {
     ...model,
-    version: CURRENT_MODEL_VERSION,
+    version: "2.0.0",
     nodes: model.nodes.map((node) => ({
       ...node,
       x: scale(node.x),
@@ -211,6 +212,14 @@ export function migrateModelV1_0(json: string): string | null {
   return model ? serializeModel(model, CIRCLE_MODEL_VERSION) : null;
 }
 
+/** Upgrade a world-unit document without changing its classic shading. */
+export function migrateModelV2_0(json: string): string | null {
+  const input = parseObject(json);
+  if (input?.version !== "2.0.0") return null;
+  const model = readCurrent(input);
+  return model ? serializeModel(model, FACET_RESPONSE_MODEL_VERSION) : null;
+}
+
 /** Serialize the same validated, canonical model for autosave and export. */
 export function serializeModel(
   model: Model,
@@ -234,5 +243,10 @@ export function serializeModel(
     : minimum;
   if (parsed.stabilizers?.length)
     version = laterVersion(version, STABILIZER_MODEL_VERSION);
+  if (
+    parsed.light.response !== undefined ||
+    parsed.light.contrast !== undefined
+  )
+    version = laterVersion(version, FACET_RESPONSE_MODEL_VERSION);
   return JSON.stringify({ ...parsed, version, parts: storedParts(parsed) });
 }

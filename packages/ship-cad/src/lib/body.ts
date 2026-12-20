@@ -3,12 +3,12 @@ import type { BodyBounds, CadPoint2D, ResolvedFace } from "./model";
 import {
   CURRENT_MODEL_VERSION,
   DEFAULT_HEIGHT,
-  DEFAULT_LIGHT,
   FIRST_MESH_NAME,
   MIRROR_X_MIN,
   type Model,
   type ModelFace,
   type ModelNode,
+  NEW_DESIGN_LIGHT,
   X_MAX,
 } from "./model-schema";
 
@@ -187,7 +187,7 @@ export function seedModel(
   }));
   return {
     version: CURRENT_MODEL_VERSION,
-    light: { ...DEFAULT_LIGHT },
+    light: { ...NEW_DESIGN_LIGHT },
     parts: [
       { kind: "mesh", id: mesh, name: FIRST_MESH_NAME, colormap: "ship" },
     ],

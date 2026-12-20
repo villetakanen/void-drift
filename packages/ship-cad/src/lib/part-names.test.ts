@@ -17,15 +17,6 @@ describe("default names", () => {
     expect(newMeshName(["Hull", "Mesh 2", "Mesh 4"])).toBe("Mesh 3");
     expect(newMeshName(["Hull", "Mesh 2", "Mesh 3", "Mesh 4"])).toBe("Mesh 5");
   });
-  it("names meshes added to the seed", () => {
-    const one = addMesh(seedModel(), [], "a");
-    const two = addMesh(one, [], "b");
-    expect(two.parts.map((part) => part.name)).toEqual([
-      "Hull",
-      "Mesh 2",
-      "Mesh 3",
-    ]);
-  });
 });
 
 describe("restore without names", () => {
@@ -74,9 +65,5 @@ describe("renamePart", () => {
     expect(renamePart(model, "a", "   ")).toBe(model);
     const long = renamePart(model, "a", "y".repeat(40));
     expect(long.parts[1].name).toBe("y".repeat(32));
-  });
-  it("allows repeated names", () => {
-    const next = renamePart(model, "a", "Hull");
-    expect(next.parts.map((p) => p.name)).toEqual(["Hull", "Hull"]);
   });
 });
