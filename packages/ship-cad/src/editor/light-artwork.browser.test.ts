@@ -25,10 +25,9 @@ function rgba(css: string) {
   return sample(canvas, 0, 0);
 }
 
-for (const width of [4, 28]) {
-  test(`relights a mirrored fold of width ${width} on stage, in flight previews and in the SVG`, async ({
-    onTestFinished,
-  }) => {
+test.for([4, 28])(
+  "relights a mirrored fold of width %i on stage, in flight previews and in the SVG",
+  async (width, { onTestFinished }) => {
     const seed = seedModel(width);
     const ridge = setNodeAxis(seed, ["body/spine"], "z", 50);
     expect(ridge.nodes.map(({ x, y }) => ({ x, y }))).toEqual(
@@ -131,8 +130,8 @@ for (const width of [4, 28]) {
     direction.dispatchEvent(new Event("input", { bubbles: true }));
     await page.getByRole("radio", { name: "Select Surface" }).click();
     await checkArtwork(90);
-  });
-}
+  },
+);
 
 test("a 50 WU hull spans 25, 50, 100 and 200 CSS pixels in flight", async ({
   onTestFinished,

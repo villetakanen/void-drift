@@ -1,5 +1,5 @@
 import { panelOfFace } from "./model";
-import type { Model } from "./model-schema";
+import type { Model, Vertex } from "./model-schema";
 
 // Surface selection's units: a face that belongs to no panel, or all the faces
 // of one panel. The selection still holds faces; these facts tell the editor
@@ -94,4 +94,24 @@ export function outerEdgesOfPanelFaces(
     }
   }
   return result;
+}
+
+// Bearings run clockwise from the bow, along the horizontal normal.
+export function surfaceOrientation({ x, y, z }: Vertex) {
+  const horizontal = Math.hypot(x, y);
+  const tilt = Math.round((Math.atan2(horizontal, z) * 1800) / Math.PI) / 10;
+  if (horizontal === 0) return { tilt, facing: "level" };
+  const bearing =
+    ((Math.round((Math.atan2(x, -y) * 1800) / Math.PI) + 3600) % 3600) / 10;
+  const direction = [
+    "bow",
+    "starboard bow",
+    "starboard",
+    "starboard aft",
+    "aft",
+    "port aft",
+    "port",
+    "port bow",
+  ][Math.round(bearing / 45) % 8];
+  return { tilt: tilt || "<0.1", facing: `${direction} (${bearing}°)` };
 }

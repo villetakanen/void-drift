@@ -14,6 +14,7 @@ import {
   innerEdges,
   outerEdgesOfPanelFaces,
   stepStop,
+  surfaceOrientation,
   surfaceStops,
   surfaceUnit,
   unitStop,
@@ -152,5 +153,17 @@ describe("fill groups", () => {
       group.map((f) => faceIds.indexOf(f.id)),
     );
     expect(groups).toEqual([[0], [1, 3], [2], [4], [5], [6, 8], [7], [9]]);
+  });
+});
+
+describe("surface orientation", () => {
+  it.each([
+    [-1, 0, 3, 18.4, "port (270°)"],
+    [1, 0, 3, 18.4, "starboard (90°)"],
+    [0, -1, 1, 45, "bow (0°)"],
+    [0, 0, 1, 0, "level"],
+    [0.0001, 0, 1, "<0.1", "starboard (90°)"],
+  ] as const)("reads normal (%s, %s, %s)", (x, y, z, tilt, facing) => {
+    expect(surfaceOrientation({ x, y, z })).toEqual({ tilt, facing });
   });
 });

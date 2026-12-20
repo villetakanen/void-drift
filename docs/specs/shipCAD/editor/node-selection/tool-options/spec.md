@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-20T04:08:54Z"
+  at: "2026-12-20T04:59:27Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-20T04:10:12Z"
+    at: "2026-12-20T05:01:17Z"
 ---
 
 # Node options
@@ -176,4 +176,22 @@ Feature: Node options
     Then the node is at `z = 64`
     When I press Home
     Then the node is at `z = -64`
+
+  Scenario: Read a node's rise on the bow-up stage
+    Given a roof section has a ridge 4 WU above its baseline
+    When I select the ridge node
+    Then Node options shows a rise of 4 WU with a visual cue identifying the section and its baseline
+    And the main stage stays bow-up
+    When I raise the ridge another 1 WU with the baseline fixed
+    Then the cue follows the edit and the rise reads 5 WU
+    When I export the design
+    Then the export omits the cue and rise readout
+
+  Scenario: Compare adjacent planes at a shared ridge
+    Given a ridge node at 6 WU joins a roof section with a baseline at 2 WU and a bevel with a baseline at 5 WU
+    And two linked faces form the roof section
+    When I select the ridge node
+    Then Node options shows both planes together, with a cue identifying each section and its baseline
+    And the roof has one rise readout of 4 WU across its linked faces
+    And the bevel has its own rise readout of 1 WU
 ```

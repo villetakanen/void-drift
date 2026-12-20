@@ -1,21 +1,21 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-20T04:08:54Z"
+  at: "2026-12-20T04:58:17Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-20T04:10:12Z"
+    at: "2026-12-20T05:01:17Z"
 ---
 
 # Surface options
 
 ## Context
 
-Surface options is the content of the [Tool options](../../tool-options/spec.md) pane while Select Surface is active. It holds the Link and Unlink commands, which make and remove panels from the faces selected in [Surface selection](../spec.md).
+Surface options is the content of the [Tool options](../../tool-options/spec.md) pane while Select Surface is active. It explains how the selected surface’s geometry, material and lighting produce its rendered fill. It holds the Link and Unlink commands, which make and remove panels from the faces selected in [Surface selection](../spec.md).
 
 ## Blueprint
 
-Surface options is two command buttons from the Design System's [Actions](../../../../design-system/actions/spec.md), in this order. [Panels](../../body-shaping/panels/spec.md) owns what a panel is and what each command does to the model; Surface options defines no geometry.
+Surface options uses two command buttons from the Design System's [Actions](../../../../design-system/actions/spec.md), in this order. [Panels](../../body-shaping/panels/spec.md) owns what a panel is and what each command does to the model; Surface options defines no geometry.
 
 | Command | Available when |
 | --- | --- |
@@ -62,4 +62,29 @@ Feature: Surface options
     Then no panel is made and no node moves
     When I Shift-click one of the two faces
     Then Link is unavailable without the blocked state or the explanation
+
+  Scenario: Inspect mirrored roof slopes
+    Given each side of a roof rises 4 WU over a 12 WU horizontal run from its outer edge to the ridge
+    When I select the port slope
+    Then Surface options shows about 18.4° tilt from level and a port facing relative to the bow
+    And it names the material and resolved ramp stop and shows a swatch matching the rendered fill
+    And the accessible readout uses the same names as the visible readout
+    When I select the starboard slope
+    Then the tilt still reads about 18.4° and the facing reads starboard
+
+  Scenario: Identify a level surface
+    Given a horizontal face
+    When I select it
+    Then its tilt reads 0° and its facing reads level with no bearing
+
+  Scenario: Inspect a panel as one plane
+    Given linked faces on one roof slope
+    When I select a face of the panel
+    Then the readout reports a single tilt and facing for the shared plane
+    When I raise the whole roof equally
+    Then the tilt, facing, resolved ramp stop and swatch stay the same
+    When I move the light until the panel changes shade
+    Then the ramp stop and swatch follow the rendered fill as it changes and the tilt and facing stay the same
+    When I export the design
+    Then the export omits the surface readout
 ```

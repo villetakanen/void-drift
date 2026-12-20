@@ -25,7 +25,7 @@ import {
 import { faceCentroid } from "../lib/body";
 import { drawCircle } from "../lib/circle-art";
 import { getCockpit } from "../lib/cockpit-catalog";
-import { colormaps } from "../lib/colormaps";
+import { colormaps, rampStops } from "../lib/colormaps";
 import { canMove } from "../lib/mesh-order";
 import { projectMeshStamp } from "../lib/mesh-stamp-projection";
 import { captureMeshBaseline, type MeshBaseline } from "../lib/mesh-transform";
@@ -78,6 +78,7 @@ import {
   innerEdges,
   outerEdgesOfPanelFaces,
   stepStop,
+  surfaceOrientation,
   surfaceStops,
   surfaceUnit,
   unitStop,
@@ -114,6 +115,7 @@ import {
   SHOULDER_HANDLE_NODE,
   ShipCadModelState,
 } from "./model-state.svelte";
+import NodeProfiles from "./NodeProfiles.svelte";
 import PlacedLayerRange from "./PlacedLayerRange.svelte";
 import StabilizerLayer from "./StabilizerLayer.svelte";
 import { ShipCadSelection, setSelection } from "./selection-state.svelte";
@@ -903,6 +905,23 @@ const selectedFaceIds = $derived.by(() => {
     ids.every((id, i) => id === lastSelectedFaceIds[i]);
   if (!same) lastSelectedFaceIds = ids;
   return lastSelectedFaceIds;
+});
+const surfaceReadouts = $derived.by(() => {
+  const stops = new Set(selectedFaceIds.map((id) => unitStop(geometry, id)));
+  return Array.from(stops).flatMap((id) => {
+    const face = faces.find((candidate) => candidate.id === id);
+    const mesh = model.parts.find((part) => part.id === face?.mesh);
+    if (!face || mesh?.kind !== "mesh") return [];
+    return [
+      {
+        id,
+        ...surfaceOrientation(face.normal),
+        material: colormaps[mesh.colormap].label,
+        stop: rampStops[face.shade],
+        color: face.color,
+      },
+    ];
+  });
 });
 const linkStatus = $derived(
   selection.mode === "surface"
@@ -3558,6 +3577,7 @@ $effect(() => {
                   Unlock
                 </button></ActionGroup
               >
+              <NodeProfiles {geometry} nodes={selectedNodes} />
             {:else if selection.mode === "surface"}
               <ActionGroup label="Surface options">
                 <button
@@ -3583,6 +3603,32 @@ $effect(() => {
                   Unlink
                 </button>
               </ActionGroup>
+              {#each surfaceReadouts as surfaceReadout, index (surfaceReadout.id)}
+                {@const label =
+                  surfaceReadouts.length > 1
+                    ? `Surface ${index + 1}`
+                    : "Surface readout"}
+                {#if surfaceReadouts.length > 1}
+                  <strong>{label}</strong>
+                {/if}
+                <dl class="surface-readout" aria-label={label}>
+                  <dt>Tilt</dt>
+                  <dd>{surfaceReadout.tilt}°</dd>
+                  <dt>Facing</dt>
+                  <dd>{surfaceReadout.facing}</dd>
+                  <dt>Material</dt>
+                  <dd>{surfaceReadout.material}</dd>
+                  <dt>Ramp stop</dt>
+                  <dd>
+                    {surfaceReadout.stop}
+                    <span
+                      class="color-swatch"
+                      style:background-color={surfaceReadout.color}
+                      aria-hidden="true"
+                    ></span>
+                  </dd>
+                </dl>
+              {/each}
               {#if linkStatus === "refused"}
                 <p class="refusal" id="ship-cad-link-refused">
                   These faces can't share a plane within the height range.
@@ -4017,6 +4063,20 @@ $effect(() => {
 }
 .stabilizer-unit {
   color: var(--color-text-muted);
+}
+.surface-readout {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  margin: 0;
+  font-size: var(--font-size-caption);
+}
+.surface-readout dt {
+  color: var(--color-text-muted);
+}
+.surface-readout dd {
+  margin: 0;
+  text-align: right;
 }
 .color-swatch {
   display: inline-block;
