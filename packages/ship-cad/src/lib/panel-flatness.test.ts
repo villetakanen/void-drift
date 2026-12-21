@@ -88,18 +88,18 @@ describe("Panel flatness", () => {
   });
 
   it("refuses a link that would leave the height range", () => {
-    const model = withHeights(seed, { nose: 12, spine: -6 });
+    const model = withHeights(seed, { nose: 64, spine: -32 });
     const faces = [
       face("nose", "port-shoulder"),
       face("port-shoulder", "port-wing-tip"),
     ];
-    // The nose face's plane puts the wing tips at z = -12.75.
+    // The nose face's plane puts the wing tips at z = -68.
     const plane = panelPlane(model, panel(faces[0], faces[0]));
     expect(
       exactHeight(
         (plane?.a ?? 0) * -7 + (plane?.b ?? 0) * 13 + (plane?.c ?? 0),
       ),
-    ).toBe(-12.75);
+    ).toBe(-68);
     expect(linkState(model, faces)).toBe("refused");
     expect(linkRefusal(model, faces)).toBe(true);
     expect(link(model, faces).model).toBe(model);
@@ -133,13 +133,13 @@ describe("Panel flatness", () => {
   it("stops a height edit where a panel node reaches the limit", () => {
     const model = { ...seed, panels: FRONT };
     // End asks for the largest height.
-    const next = setNodeAxis(model, [id("spine")], "z", 12);
-    expect(z(next, "spine")).toBe(6);
-    expect(z(next, "nose")).toBeGreaterThan(11.5);
-    expect(z(next, "nose")).toBeLessThan(12);
+    const next = setNodeAxis(model, [id("spine")], "z", 64);
+    expect(z(next, "spine")).toBe(33.25);
+    expect(z(next, "nose")).toBeGreaterThan(63.75);
+    expect(z(next, "nose")).toBeLessThan(64);
     valid(next);
     // The same nodes move throughout: another End leaves it there.
-    expect(setNodeAxis(next, [id("spine")], "z", 12)).toEqual(next);
+    expect(setNodeAxis(next, [id("spine")], "z", 64)).toEqual(next);
   });
 
   it("moves a panel node in plan", () => {

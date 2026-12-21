@@ -2,8 +2,8 @@
 name: write-spec
 description: Create or amend a living feature spec, resolve questions about expected behaviour, or propose how to organise a repository’s specs.
 generated:
-  by: antigravity/gemini-4-neon
-  at: "2026-12-16T14:37:00Z"
+  by: openai-codex/gpt-6.3-astra
+  at: "2026-12-21T04:53:00Z"
 verified: []
 ---
 
@@ -14,6 +14,8 @@ A living spec tells a reader why one feature exists, what technological box bind
 ## Decide what to write
 
 Read the request, the governing spec and its neighbours, and enough of the implementation to understand what happens today.
+
+For GitHub work, apply the [cold-start test](../task-writer/SKILL.md#cold-start-test) to the task and linked decisions. Carry settled behaviour forward. Use delegated discretion within its stated limits and identify your choices in the handover. Ask only about material gaps or conflicts that remain after checking the shared evidence. Agreement on a design does not verify the resulting spec.
 
 - When the user changes expected behaviour, amend the existing spec in place. If the spec already covers the request, point to the relevant passage.
 - For a new feature, write `specs/<feature>/spec.md`. Use a kebab-case directory name. Ask before adding a new top-level node to an existing tree.

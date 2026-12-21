@@ -1,5 +1,6 @@
 import { faceTwin } from "./model";
 import type { Model } from "./model-schema";
+import { modelProblem } from "./model-validity";
 import { surfaceUnit } from "./surface-units";
 
 export function removeFootprint(model: Model, id: string): Set<string> {
@@ -12,6 +13,13 @@ export function removeFootprint(model: Model, id: string): Set<string> {
 }
 
 export function removeFace(model: Model, id: string): Model {
+  const next = withoutFootprint(model, id);
+  return next.faces.some((face) => face.curves?.length) && modelProblem(next)
+    ? model
+    : next;
+}
+
+function withoutFootprint(model: Model, id: string): Model {
   if (!model.faces.some((face) => face.id === id)) return model;
   const removed = removeFootprint(model, id);
   const faces = model.faces.filter((face) => !removed.has(face.id));

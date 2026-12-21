@@ -1,3 +1,9 @@
+import {
+  curveProblem,
+  outlineSides,
+  outlinesOverlap,
+  simpleOutline,
+} from "./curve-outline";
 import { isPanelFlat, nodeIndex, twinPanel } from "./model";
 import {
   HEIGHT_MAX,
@@ -10,6 +16,9 @@ import {
   Y_MIN,
 } from "./model-schema";
 import { trianglesOverlap } from "./triangle-overlap";
+import { LEGACY_TO_WU } from "./world-units";
+
+const MIGRATED_MIRROR_X_MIN = MIRROR_X_MIN * LEGACY_TO_WU;
 
 // The Model spec's Validity rule. A model that breaks any of it is not
 // restored, and an edit never commits one.
@@ -122,10 +131,13 @@ function structureIssues(model: Model): string[] {
 }
 
 // Body shaping's Symmetry, Ranges and Valid shape rules for positions. The
-// 0.5 height step is an edit rule, so any height in range is valid.
+// height step is an edit rule, so any height in range is valid.
 function positionIssues(model: Model): string[] {
   const issues: string[] = [];
   const nodes = nodeIndex(model);
+  const mirrorMinimum = model.version?.startsWith("2.")
+    ? MIGRATED_MIRROR_X_MIN
+    : MIRROR_X_MIN;
   for (const node of model.nodes) {
     if (Math.abs(node.x) > X_MAX || node.y < Y_MIN || node.y > Y_MAX)
       issues.push(`Node out of range: ${node.id}`);
@@ -136,7 +148,7 @@ function positionIssues(model: Model): string[] {
         issues.push(`Centreline node off the centreline: ${node.id}`);
       continue;
     }
-    if (Math.abs(node.x) < MIRROR_X_MIN)
+    if (Math.abs(node.x) < mirrorMinimum)
       issues.push(`Mirrored node too near the centreline: ${node.id}`);
     const twin = nodes.get(node.mirror);
     if (twin && (twin.x !== -node.x || twin.y !== node.y || twin.z !== node.z))
@@ -148,6 +160,15 @@ function positionIssues(model: Model): string[] {
     // Outward +z winding has positive area in plan (CAD y points aft).
     const area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     if (!(area > 0)) issues.push(`Face folds or collapses: ${face.id}`);
+  }
+  if (model.faces.some((f) => f.curves?.length)) {
+    for (const face of model.faces) {
+      if (!face.curves?.length) continue;
+      const issue = curveProblem(model, face);
+      if (issue) return [...issues, issue];
+      if (!simpleOutline(outlineSides(model, face)))
+        return [...issues, "Curve crosses its own face"];
+    }
   }
   for (let i = 0; i < model.faces.length; i++) {
     const face = model.faces[i];
@@ -163,7 +184,15 @@ function positionIssues(model: Model): string[] {
         const node = nodes.get(id);
         return node ? [node] : [];
       });
-      if (b.length === 3 && trianglesOverlap(a, b))
+      if (
+        b.length === 3 &&
+        (face.curves?.length || other.curves?.length
+          ? outlinesOverlap(
+              outlineSides(model, face),
+              outlineSides(model, other),
+            )
+          : trianglesOverlap(a, b))
+      )
         issues.push(`Faces overlap: ${face.id}, ${other.id}`);
     }
   }
@@ -172,7 +201,12 @@ function positionIssues(model: Model): string[] {
 
 function panelIssues(model: Model): string[] {
   const issues: string[] = [];
+  const adjustments = new Map(
+    model.faces.map((face) => [face.id, face.shadeAdjustment]),
+  );
   model.panels.forEach((panel, i) => {
+    if (new Set(panel.faces.map((id) => adjustments.get(id))).size > 1)
+      issues.push(`Panel ${i + 1} has inconsistent shade adjustments`);
     if (!twinPanel(model, panel))
       issues.push(`Panel ${i + 1} has no twin panel`);
     if (!isPanelFlat(model, panel)) issues.push(`Panel ${i + 1} is not flat`);

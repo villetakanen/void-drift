@@ -9,6 +9,7 @@ import {
   type PlacedCockpit,
 } from "./model-schema";
 import { setPlacedAxis } from "./placed-layer";
+import { LEGACY_TO_WU } from "./world-units";
 
 export function cockpitShapes(cockpit: PlacedCockpit): CadPoint2D[][] {
   const footprint = getCockpit(cockpit.cockpit).footprint;
@@ -17,13 +18,16 @@ export function cockpitShapes(cockpit: PlacedCockpit): CadPoint2D[][] {
       Array.from({ length: 64 }, (_, i) => {
         const angle = (i * Math.PI * 2) / 64;
         return {
-          x: cockpit.x + footprint.radius * Math.cos(angle),
-          y: cockpit.y + footprint.radius * Math.sin(angle),
+          x: cockpit.x + footprint.radius * LEGACY_TO_WU * Math.cos(angle),
+          y: cockpit.y + footprint.radius * LEGACY_TO_WU * Math.sin(angle),
         };
       }),
     ];
   return [
-    footprint.points.map(([x, y]) => ({ x: cockpit.x + x, y: cockpit.y + y })),
+    footprint.points.map(([x, y]) => ({
+      x: cockpit.x + x * LEGACY_TO_WU,
+      y: cockpit.y + y * LEGACY_TO_WU,
+    })),
   ];
 }
 
@@ -57,7 +61,8 @@ export function hitCockpit(cockpit: PlacedCockpit, point: CadPoint2D): boolean {
   const footprint = getCockpit(cockpit.cockpit).footprint;
   if (footprint.kind === "circle")
     return (
-      Math.hypot(point.x - cockpit.x, point.y - cockpit.y) <= footprint.radius
+      Math.hypot(point.x - cockpit.x, point.y - cockpit.y) <=
+      footprint.radius * LEGACY_TO_WU
     );
   return containsPolygon(cockpitShapes(cockpit)[0], point);
 }

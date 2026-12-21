@@ -1,13 +1,13 @@
 import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
-import { BUILD_FLIGHT_SCALE } from "@void-drift/mode-a";
-import { mount, unmount } from "svelte";
+import { mount, tick, unmount } from "svelte";
 import { assert, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { faceCentroid, seedModel } from "../lib/body";
 import { resolveFaces } from "../lib/model";
 import { setNodeAxis } from "../lib/node-position";
 import { serializeModel } from "../lib/saved-model";
+import { adjustSurfaceShade } from "../lib/surface-units";
 import { LIBRARY_KEY } from "./design-storage";
 import ShipCadEditor from "./ShipCadEditor.svelte";
 
@@ -26,11 +26,16 @@ function rgba(css: string) {
   return sample(canvas, 0, 0);
 }
 
-test("relights the ridge on stage, in every flight preview and in the SVG", async ({
+test("relights a mirrored fold on stage, in flight previews and in the SVG", async ({
   onTestFinished,
 }) => {
-  const ridge = setNodeAxis(seedModel(28), ["body/spine"], "z", 12);
-  const model = { ...ridge, light: { direction: 270, elevation: 0 } };
+  const seed = seedModel(28);
+  const ridge = setNodeAxis(seed, ["body/spine"], "z", 50);
+  const model = adjustSurfaceShade(
+    { ...ridge, light: { direction: 270, elevation: 0 } },
+    ridge.faces[0].id,
+    "darker",
+  );
   const existing = localStorage.getItem(LIBRARY_KEY);
   localStorage.setItem(
     LIBRARY_KEY,
@@ -78,6 +83,7 @@ test("relights the ridge on stage, in every flight preview and in the SVG", asyn
     const box = stage.getBoundingClientRect();
     for (const index of [0, faces.length - 1]) {
       const face = faces[index];
+      expect(face.shade).toBe(face.automaticShade + (index === 0 ? 1 : 0));
       const { x, y } = faceCentroid(face);
       const screen = new DOMPoint(x, y).matrixTransform(transform);
       const expected = rgba(face.color);
@@ -105,7 +111,7 @@ test("relights the ridge on stage, in every flight preview and in the SVG", asyn
           .element();
         const world = pane.querySelectorAll("canvas")[1];
         const dpr = world.width / world.clientWidth;
-        const scale = ((BUILD_FLIGHT_SCALE * zoom) / 2) * dpr;
+        const scale = (zoom / 2) * dpr;
         expect(
           sample(
             world,
@@ -126,4 +132,56 @@ test("relights the ridge on stage, in every flight preview and in the SVG", asyn
   direction.dispatchEvent(new Event("input", { bubbles: true }));
   await page.getByRole("radio", { name: "Select Surface" }).click();
   await checkArtwork(90);
+});
+
+test("a 50 WU hull spans 25, 50, 100 and 200 CSS pixels in flight", async ({
+  onTestFinished,
+}) => {
+  const seed = seedModel();
+  const hull = {
+    ...seed,
+    nodes: seed.nodes.map((node) => ({
+      ...node,
+      y: node.y === -24 ? -25 : node.y === 20 ? 25 : node.y,
+    })),
+  };
+  const existing = localStorage.getItem(LIBRARY_KEY);
+  const model = serializeModel(hull);
+  assert(model);
+  localStorage.setItem(
+    LIBRARY_KEY,
+    JSON.stringify({ version: 1, active: 1, designs: [{ id: 1, model }] }),
+  );
+  const host = document.createElement("div");
+  host.style.height = "100vh";
+  document.body.append(host);
+  const editor = mount(ShipCadEditor, { target: host });
+  onTestFinished(async () => {
+    await unmount(editor);
+    host.remove();
+    if (existing === null) localStorage.removeItem(LIBRARY_KEY);
+    else localStorage.setItem(LIBRARY_KEY, existing);
+  });
+
+  await tick();
+  for (const [zoom, length] of [
+    [1, 25],
+    [2, 50],
+    [4, 100],
+    [8, 200],
+  ]) {
+    const pane = page
+      .getByRole("img", { name: `${zoom}× flight preview` })
+      .element();
+    const world = pane.querySelectorAll("canvas")[1];
+    const ctx = world.getContext("2d");
+    assert(ctx);
+    const column = ctx.getImageData(world.width / 2, 0, 1, world.height);
+    const painted = column.data.filter((alpha, i) => i % 4 === 3 && alpha > 0);
+    // Rasterization can cover partial pixels at the nose and stern.
+    const dpr = world.height / world.getBoundingClientRect().height;
+    expect(Math.abs(painted.length / dpr - length)).toBeLessThanOrEqual(
+      1 / dpr,
+    );
+  }
 });

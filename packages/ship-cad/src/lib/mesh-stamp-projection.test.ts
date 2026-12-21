@@ -18,6 +18,7 @@ function face(
     mesh: "hull",
     normal: { x: 0, y: 0, z: 1 },
     side: "centre",
+    automaticShade: 0,
     shade: 0,
     color: "#fff" as ResolvedFace["color"],
   };

@@ -112,7 +112,7 @@ test("Edit known layers and export complete metadata for an incomplete design", 
   };
   const known = {
     ...seed,
-    version: "1.8.2",
+    version: "2.8.2",
     extension: { material: "titanium" },
     light: { ...seed.light, tint: [50, 100] },
     parts: [hull, fin],
@@ -270,7 +270,22 @@ test.for([true, false])(
   "Preserve unrestorable designs through edits (restorable peer: %s)",
   async (hasPeer, context) => {
     const originals = [
-      { id: 3, model: '{ "version": "2.0.0", "parts": 0 }' },
+      { id: 3, model: '{ "version": "3.0.0", "parts": 0 }' },
+      {
+        id: 4,
+        model: JSON.stringify(
+          {
+            ...seedModel(),
+            version: "1.8.2",
+            parts: [
+              ...seedModel().parts,
+              { kind: "spline", id: "curve", x: 4 },
+            ],
+          },
+          null,
+          2,
+        ),
+      },
       { id: 5, model: "{ broken" },
     ];
     const designs = hasPeer
@@ -283,12 +298,19 @@ test.for([true, false])(
     });
     const active = hasPeer ? 7 : 6;
     await workbench.reopen();
-    for (const id of [3, 5]) await expect.element(design(id)).toBeDisabled();
+    for (const id of [3, 4, 5]) await expect.element(design(id)).toBeDisabled();
     await expect
       .element(design(active))
       .toHaveAttribute("aria-pressed", "true");
     await expect
       .element(status("Design 3 uses an unsupported format version."))
+      .toBeVisible();
+    await expect
+      .element(
+        status(
+          "Design 4 contains geometry that cannot be converted and cannot be edited.",
+        ),
+      )
       .toBeVisible();
     await expect
       .element(status("Design 5 contains invalid model data."))
@@ -304,8 +326,8 @@ test.for([true, false])(
     await expect.element(direction).toHaveValue("95");
     const saved = readLibrary();
     expect(saved.active).toBe(active);
-    expect(saved.designs.map(({ id }) => id)).toEqual([3, 5, active]);
-    expect(saved.designs.slice(0, 2)).toEqual(originals);
+    expect(saved.designs.map(({ id }) => id)).toEqual([3, 4, 5, active]);
+    expect(saved.designs.slice(0, 3)).toEqual(originals);
   },
 );
 
@@ -352,4 +374,118 @@ test("Keep edits and design switching in memory after a required library read fa
   await expect.element(warning).not.toBeInTheDocument();
   expect(readLibrary()).toEqual(original);
   expect(localStorage.getItem(SEMVER_LIBRARY_KEY)).toBe(workbench.raw);
+});
+
+test("Restore deleted artwork across design switches and persist redo without history", async (context) => {
+  const seed = seedModel();
+  const fin = seedModel(undefined, "fin");
+  const original = {
+    ...seed,
+    parts: [...seed.parts, { ...fin.parts[0], name: "Fin" }],
+    nodes: [...seed.nodes, ...fin.nodes],
+    faces: [...seed.faces, ...fin.faces],
+  };
+  const workbench = openWorkbench(context, {
+    version: 1,
+    active: 1,
+    designs: [
+      { id: 1, model: JSON.stringify(original) },
+      { id: 2, model: JSON.stringify(seed) },
+    ],
+  });
+  const savedModel = (id: number) => {
+    const entry = readLibrary().designs.find((item) => item.id === id);
+    assert(entry);
+    return JSON.parse(entry.model);
+  };
+  await workbench.reopen();
+  await selectLayer.click();
+  await layer("Fin").click();
+  await button("Delete layer").click();
+  const deleted = savedModel(1);
+  expect(deleted.parts).toEqual(seed.parts);
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await expect.poll(() => savedModel(1)).toEqual(original);
+  await design(2).click();
+  await selectLayer.click();
+  await renameLayer("Hull", "Armour");
+  await design(1).click();
+  await page.getByRole("button", { name: /^Redo/ }).click();
+  await expect.poll(() => savedModel(1)).toEqual(deleted);
+  await workbench.reopen();
+  expect(savedModel(1)).toEqual(deleted);
+  expect(savedModel(2).parts[0].name).toBe("Armour");
+  await expect.element(button("Undo")).toBeDisabled();
+  await expect.element(button("Redo")).toBeDisabled();
+});
+
+test("Undo and redo keyboard edits without losing saved lighting", async (context) => {
+  const seed = seedModel();
+  const workbench = openWorkbench(context, {
+    version: 1,
+    active: 1,
+    designs: [{ id: 1, model: JSON.stringify(seed) }],
+  });
+  await workbench.reopen();
+  await lightTool.click();
+  const field = direction.element();
+  assert(field instanceof HTMLInputElement);
+  field.focus();
+  const initial = Number(field.value);
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+  const changed = Number(field.value);
+  expect(changed).not.toBe(initial);
+  await userEvent.keyboard("{Control>}z{/Control}");
+  expect(Number(field.value)).not.toBe(changed);
+  await userEvent.keyboard("{Control>}z{/Control}");
+  expect(Number(field.value)).toBe(initial);
+  await userEvent.keyboard("{Control>}y{/Control}");
+  await userEvent.keyboard("{Control>}y{/Control}");
+  expect(Number(field.value)).toBe(changed);
+  await workbench.reopen();
+  await lightTool.click();
+  await expect.element(direction).toHaveValue(String(changed));
+});
+
+test("Cancel a live slider gesture without saving, then save one completed gesture", async (context) => {
+  const seed = seedModel();
+  const workbench = openWorkbench(context, {
+    version: 1,
+    active: 1,
+    designs: [{ id: 1, model: JSON.stringify(seed) }],
+  });
+  await workbench.reopen();
+  await lightTool.click();
+  const field = direction.element();
+  assert(field instanceof HTMLInputElement);
+  const initial = field.value;
+  const saved = () =>
+    JSON.parse(readLibrary().designs[0].model).light.direction;
+  const initialSaved = saved();
+  const input = (value: string) => {
+    field.value = value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  field.focus();
+  field.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  input("90");
+  await expect.element(direction).toHaveValue("90");
+  expect(saved()).toBe(initialSaved);
+  await userEvent.keyboard("{Escape}");
+  await expect.element(direction).toHaveValue(initial);
+  input("120");
+  field.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+  await expect.element(direction).toHaveValue(initial);
+  expect(saved()).toBe(initialSaved);
+  await expect.element(button("Undo")).toBeDisabled();
+
+  field.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  input("90");
+  input("120");
+  expect(saved()).toBe(initialSaved);
+  field.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+  await expect.poll(saved).toBe(120);
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await expect.poll(saved).toBe(initialSaved);
+  await expect.element(button("Undo")).toBeDisabled();
 });

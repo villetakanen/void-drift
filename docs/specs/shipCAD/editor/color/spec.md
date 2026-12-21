@@ -1,17 +1,17 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-13T06:39:32Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-20T09:10:32Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-13T07:16:39Z"
+    at: "2026-12-20T14:11:38Z"
 ---
 
 # Color
 
 ## Context
 
-A designer can distinguish a hull, a gunmetal spine and yellow equipment on the same ship without painting individual triangles. Color assigns one fixed colormap to a mesh or circle and leaves shading automatic. It has its own tool so the chooser does not add to the layer-management controls in Layers.
+A designer can distinguish a hull, a gunmetal spine and yellow equipment on the same ship without painting individual triangles. Color assigns one fixed colormap to a mesh or circle and preserves each surface’s shade adjustment. It has its own tool so the chooser does not add to the layer-management controls in Layers.
 
 ## Blueprint
 
@@ -27,7 +27,7 @@ Color uses the shared whole-layer [selection](../../selection/spec.md). On entry
 
 ### Mesh colormaps
 
-Each mesh or circle has one ShipCAD colormap ID; faces and panels have no overrides. Colormaps supply mesh face fills and [circle gradients](../../model/circles/spec.md). Cockpits and stamps retain their own artwork. The [Model](../../model/spec.md) stores only the ID, not token names or resolved values.
+Each mesh or circle has one ShipCAD colormap ID; faces and panels inherit that colormap. Colormaps supply mesh face fills and [circle gradients](../../model/circles/spec.md). Cockpits and stamps retain their own artwork. The [Model](../../model/spec.md) stores only the ID, not token names or resolved values.
 
 The table lists the colormap IDs, chooser labels and shade-token prefixes in chooser order. For each mesh face, ShipCAD reads the shade value from the [Design System facet shade ramp](../../../design-system/facet-shade-ramps/spec.md) using the prefix and stop label. The CSS values are defined in the [token declarations](../../../../../packages/design-system/src/styles/facet-shade-ramps.css).
 
@@ -39,7 +39,7 @@ The table lists the colormap IDs, chooser labels and shade-token prefixes in cho
 | `adv-mk2` | ADVmk.2 | Oxidized verdigris ablative ceramic armor. | `--facet-adv-mk2-` |
 | `chrome` | Chrome | Cool steel, near-neutral silver and warm highlights. | `--facet-chrome-` |
 
-Append the stop label for the face's shade step to the prefix. ShipCAD steps `0` through `10` run brightest to darkest, so they map to `95`, `80`, `70`, `60`, `50`, `40`, `30`, `20`, `10`, `05`, `01`, respectively. Flat faces use step `5`, stop `40`.
+Append the stop label for the face's shade step to the prefix. ShipCAD steps `0` through `10` run brightest to darkest, so they map to `95`, `80`, `70`, `60`, `50`, `40`, `30`, `20`, `10`, `05`, `01`, respectively. Unadjusted flat faces use step `5`, stop `40`.
 
 The seeded Hull and each new mesh start with `ship`, regardless of the active or selected layer's colormap. Accept only the catalog IDs in saved models. Restore a mesh saved without a colormap as `ship`; an explicit unknown ID fails the model schema.
 
@@ -101,7 +101,7 @@ Feature: Color
     Then the mesh and circle use Chrome and the circle retains its recessed gradient
 
   Scenario: Choose Chrome for a mesh
-    Given Color is active with a Ship mesh selected and a flat face on that mesh
+    Given Color is active with a Ship mesh selected and an unadjusted flat face on that mesh
     When I choose Chrome, the segment immediately after ADVmk.2
     Then Chrome is checked and the selected mesh stores `chrome` as its colormap ID
     And the flat face uses `--facet-chrome-40` without changing the selection, active layer or shade step
@@ -112,7 +112,7 @@ Feature: Color
     Then the first mesh uses `weapon` and the second uses `ship`
 
   Scenario Outline: Resolve shade steps against the Design System ramp
-    Given a saved model has a Weapon mesh with a face whose geometry yields shade step <step>
+    Given a saved model has a Weapon mesh with a face with zero adjustment whose geometry yields shade step <step>
     When I reopen the design in ShipCAD
     Then the stage and visible flight previews use the value of `<token>` for that face
     And the mesh still stores `weapon` as its colormap ID

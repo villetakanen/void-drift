@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6
-  at: "2026-12-13T06:39:25Z"
+  at: "2026-12-19T15:44:33Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-13T07:16:39Z"
+    at: "2026-12-19T15:47:09Z"
 ---
 
 # Previews
@@ -21,7 +21,7 @@ Visible panes overlay the editor area in a vertical column in 1×, 2×, 4×, 8×
 
 The panes show the current ship through the [game renderer](../../game/render/spec.md), with the [Practice flight sky](../../game/render/flight-sky/spec.md) as the only backdrop. The images contain just the ship and sky, without captions, editor marks or flight instruments.
 
-All four panes draw meshes, placed production cockpits and [circles](../model/circles/spec.md) in the [Model's shared layer order](../model/spec.md#constraints). Where they overlap, a mesh above a cockpit covers it and a cockpit above a mesh covers the mesh. Use the fixed production size of each [Design System cockpit master](../../design-system/cockpits/spec.md) and apply the same Mode A flight scale (`BUILD_FLIGHT_SCALE`) to the whole model. Visible panes show circle placement, size, gradient and order as edited. They update live when the designer adds, moves, reorders or removes a cockpit, or changes its master.
+All four panes draw meshes, placed production cockpits and [circles](../model/circles/spec.md) in the [Model's shared layer order](../model/spec.md#constraints). Where they overlap, a mesh above a cockpit covers it and a cockpit above a mesh covers the mesh. Use the fixed production size of each [Design System cockpit master](../../design-system/cockpits/spec.md). Draw world-unit geometry directly at camera zoom. Visible panes show circle placement, size, gradient and order as edited. They update live when the designer adds, moves, reorders or removes a cockpit, or changes its master.
 
 Each pane uses one fixed [Speed camera](../../game/camera/speed-camera/spec.md) zoom level. The scale measures displayed CSS pixels per world unit and is independent of pane dimensions, display pixel density and editor magnification.
 
@@ -67,7 +67,7 @@ Feature: Previews
     Then its pane returns between 1× and 4×
 
   Scenario: Keep flight zoom independent of the editor
-    Given a ship spans 20 world units in the game renderer
+    Given a newly authored ship spans 50 WU on the editor grid
     When I view it in the four panes
-    Then it spans 10, 20, 40 and 80 CSS px at 1×, 2×, 4× and 8× respectively
+    Then it spans 25, 50, 100 and 200 CSS px at 1×, 2×, 4× and 8× respectively
 ```

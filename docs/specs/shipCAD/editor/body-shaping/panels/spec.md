@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-12T16:55:44Z"
+  at: "2026-12-20T09:14:19Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-12T17:33:38Z"
+    at: "2026-12-20T14:11:38Z"
 ---
 
 # Panels
@@ -78,6 +78,19 @@ Feature: Panels
     Then neither panel exists, no node has moved and the same two faces are selected
     When I change the height of a node of those faces
     Then no other node moves except its mirror twin
+
+  Scenario: Link and unlink faces with different adjustments on each side
+    Given the first selected port surface has adjustment −1 and its starboard twin has +2
+    And the second selected port surface and its twin have zero adjustment
+    When I choose Link
+    Then every face in the port panel uses −1 and every face in the starboard panel uses +2
+    When I choose Unlink
+    Then each former port panel face keeps −1 and each former starboard panel face keeps +2
+
+  Scenario: Link a surface and its twin into a single panel
+    Given the first selected surface has adjustment −1 and its selected twin has +2
+    When I choose Link
+    Then every face of the self-twin panel uses −1 and shows the same shade
 
   Scenario: Restore panels
     Given a model with a panel and its twin panel has autosaved
