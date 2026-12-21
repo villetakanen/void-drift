@@ -26,6 +26,10 @@
       "sandbox": true,
       "timeout": "8m"
     },
+    "ux-reviewer": {
+      "model": "gemini-4-neon-high",
+      "mode": "plan"
+    },
     "study-reviewer": {
       "model": "gemini-4-neon-high",
       "mode": "plan",

@@ -1,28 +1,33 @@
 ---
 generated:
-  by: "claude-code/claude-fable-5-2"
-  at: "2026-12-07T13:37:33Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-21T14:57:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T13:40:18Z"
+    at: "2026-12-21T15:14:14Z"
 ---
 
 # Design system
 
 ## Context
 
-Game and tool makers need shared visual definitions to keep the HUD, menus and Lab in the same utilitarian sci-fi neon register.
+The Design system is the working reference for [Void Drift’s visual and interaction language](../../DESIGN.md). It brings together the controls, styles and artwork shared by the game and its tools.
+
+The guides at `/lab/ds` explain when to use each design and demonstrate it with the shared implementation. For example, the Choices guide and the Options screen use the same `Switch` component, so a change to its behaviour appears in both.
 
 ## Blueprint
 
-The Design system, [Lab](../lab/spec.md), [Studies](../studies/spec.md) and [ShipCAD](../shipCAD/spec.md) are sibling tools; URL nesting does not confer ownership. The Design system owns shared definitions and canonical examples; peers consume them without acquiring ownership.
+| Package | What it provides |
+| --- | --- |
+| Website · `@void-drift/design-system-docs` | Its [Astro integration](../../../packages/design-system-docs/src/integration.mjs) publishes guides, live examples and catalogue navigation at `/lab/ds` under the [web host contract](../web/spec.md#blueprint). |
+| Library · `@void-drift/design-system` | Its [public entry points](../../../packages/design-system/package.json) export components, typography, styles, tokens and Canvas helpers independently of the website. These give the HUD, menus and tools their common utilitarian sci-fi appearance. |
 
 A component consists of three artefacts. Each answers one question and none restates another.
 
 | Artefact | Answers | Lives in |
 | --- | --- | --- |
 | Spec | Why the component exists and what it must do | `docs/specs/design-system/<name>/spec.md` |
-| Contract | What a consumer may rely on: props, variants, classes and tokens | CSS, Astro and Svelte source in `packages/design-system/src/`; documentation helpers in `packages/design-system-docs/src/components/` |
+| Contract | What a consumer may rely on: props, variants, classes and tokens | CSS, Astro and Svelte source in `packages/design-system/src/` and documentation helpers in `packages/design-system-docs/src/components/` |
 | Usage page | How to use the component, shown running | An MDX entry in `packages/design-system-docs/src/content/`, served at `/lab/ds/<page>` |
 
 ### Architecture
@@ -33,29 +38,28 @@ flowchart LR
     Docs["@void-drift/design-system-docs · private executable documentation"]
     Collection["Schema-backed Astro content collection · MDX entries"]
     Shell["apps/web · Astro shell"]
-    Owners["Game and Lab example owners"]
+    ExampleSources["Game and Lab example modules"]
     Consumers["Game, Lab, Studies and ShipCAD"]
-    Discovery["Routes · Design system Tray · /lab index section"]
-    LabRail["Lab rail · independent navigation"]
+    Discovery["Routes · Design system Tray"]
     Docs -->|uses| Runtime
     Consumers -->|use| Runtime
     Docs -->|exports| Collection
     Shell -->|registers| Collection
     Shell -->|mounts routes from| Docs
     Collection -->|published entries drive| Discovery
-    Owners -->|provide examples for composition| Shell
-    Shell -->|supplies owner examples| Docs
-    Docs -->|can use public example exports from| Owners
-    Shell -->|owns navigation| LabRail
+    ExampleSources -->|provide examples| Shell
+    Shell -->|supplies example modules| Docs
+    Docs -->|can use public example exports from| ExampleSources
 ```
 
-The collection is the registry for page identity, destination, description, source classification (production or record), display order and documentation category. Each reference entry records the contract files it covers in `defines` and the governing spec section in `spec`. The [repository checks](../../../scripts/check-contracts.mjs) validate the metadata, file and section references, and shared-part coverage. No separate routing or navigation inventory enumerates the same pages.
+The collection is the registry for page identity, destination, description, source classification (production or record), display order and primary catalogue group. Task phrases, intended consumers and related entry IDs support contextual links and lookup. Each guide lists the source files whose contract it documents in `defines` and links its governing spec section in `spec`. Files used only to run an example stay out of `defines`. The [repository checks](../../../scripts/check-contracts.mjs) validate the metadata, related entry IDs, file and section references, and shared-part coverage. No separate routing or navigation inventory enumerates the same pages.
 
-Docs do not depend on `apps/web`: the shell passes owner examples to the [docs integration](../../../packages/design-system-docs/src/integration.mjs), and docs import them only through its `@ds-host/*` alias. The runtime library and game do not depend on docs. The [workspace boundary](../../ARCHITECTURE.md#workspace-structure) governs dependencies.
+The website runs without importing `apps/web`. The shell passes example modules to the [docs integration](../../../packages/design-system-docs/src/integration.mjs), and docs import them only through its `@ds-host/*` alias. Authored examples can import public example exports without mounting their originating applications. Documentation helpers stay private to the website. The [workspace boundary](../../ARCHITECTURE.md#workspace-structure) governs dependencies.
 
 | Child spec | Scope |
 | --- | --- |
 | [Side sheet](side-sheet/spec.md) | Standard tool options and instrument overlays |
+| [Site layout](site-layout/spec.md) | Shared Sites layout with an optional inspector |
 | [Page header](page-header/spec.md) | Page identity, navigation and container adaptation |
 | [Component frame](component-frame/spec.md) | Dashed example box and width container |
 | [Documentation layout](documentation-layout/spec.md) | Collection route and shared documentation shell |
@@ -83,13 +87,12 @@ The [Surfaces and layers spec](surfaces/spec.md) governs shared dialog appearanc
 
 ### Constraints
 
-- Publish Design System documentation as MDX-authored collection entries only. **Legacy standalone `.astro` documentation pages are deprecated:** they are migration inputs, not a supported publishing format or alternate authoring path. Astro still hosts the site, provides the collection and routes the docs; MDX may use `.astro` components.
-- `/lab/ds` is the canonical overview. Its main document gives a short introduction and contains no list of reference pages. Browse references in the existing grouped [Tray](documentation-layout/spec.md#architecture). Keep source-file and spec references in collection metadata and repository checks; do not surface them in replacement UI.
-- Exactly one usage page covers each component; a page may cover several components. A leaf spec opens its Blueprint with a `**Contract:**` line that lists the source files in its usage page's `defines`, then a `**Usage:**` line that links the page's route to its MDX entry, as in [Tray](tray/spec.md#blueprint). Every shared input and stylesheet is covered. Raise a gap in shared-part coverage instead of rebuilding the part locally.
+- Publish guides as MDX-authored collection entries. MDX can embed Astro components. The [documentation layout](documentation-layout/spec.md) governs the overview and guide presentation. Source-file and spec references stay in collection metadata and repository checks.
+- Exactly one usage page covers each component. A page may cover several components. A Design system component leaf spec opens its Blueprint with a `**Contract:**` line that lists the source files in its usage page's `defines`, then a `**Usage:**` line that links the page's route to its MDX entry, as in [Tray](tray/spec.md#blueprint). Every shared input and stylesheet is covered. Raise a gap in shared-part coverage instead of rebuilding the part locally.
 - Historical Design System addresses are unsupported: do not serve the docs or issue redirects at those addresses. Keep their content and live examples in the Design System layout under `/lab/ds`, with the same slugs.
-- Components and Canvas use shared token roles. Interface information uses text roles; identity, actions and selection use their matching roles. The Canvas role and typography API is framework-free. Canvas mirrors match the corresponding CSS tokens. The shell’s `theme-color` matches the CSS `--color-void` token.
-- Screens compose shared primitives; hosts own content and layout, while [game-specific artwork](colour/spec.md#game-and-status-colours) and physics values retain their game-owned definitions. Feature specs use current shared names rather than local replacements. Shared controls and stateful consumers retain their specified keyboard, pointer and touch behavior.
-- Documentation and examples are not reachable from the player entry. Study-local decisions and historical records retain their own scope. Changing appearance preserves authored data and gameplay state.
+- Components and Canvas use shared token roles. Interface information uses text roles. Identity, actions and selection use their matching roles. The Canvas role and typography API is framework-free. Canvas mirrors match the corresponding CSS tokens. The [web host contract](../web/spec.md#blueprint) governs use of the void token in document metadata.
+- Shared primitives leave content and layout to their hosts and preserve their keyboard, pointer and touch contracts. Game code defines [game-specific artwork](colour/spec.md#game-and-status-colours) and physics values. Appearance changes preserve authored data and gameplay state.
+- The [web host contract](../web/spec.md#blueprint) governs player isolation. Publishing a study example or historical record preserves its original scope.
 - Changing a shared definition is design work: update the component's spec, contract and usage page together.
 
 ## Scenarios
@@ -97,19 +100,48 @@ The [Surfaces and layers spec](surfaces/spec.md) governs shared dialog appearanc
 ```gherkin
 Feature: Design system
 
-  Scenario: Browse reference pages from the overview
-    Given Choices, Instrument parts and Tray are published
-    When I open /lab/ds
-    Then the main document shows a short introduction without a list of reference pages
-    And the grouped Tray links to those references, with Tray itself under Components
-    When I follow Instrument parts
-    Then /lab/ds/instrument-parts documents instrument-scoped parts together and distinguishes shared parts from specific displays
+  Scenario: Enter the website independently
+    Given the web host mounts the Design system with its example inputs and no other developer application
+    When I open /lab/ds directly and follow Instrument parts from the catalogue
+    Then /lab/ds/instrument-parts opens its guide and live examples
+    And the guide distinguishes shared instrument parts from display-specific parts
+
+  Scenario: Follow a published URL after regrouping
+    Given I have bookmarked a published guide
+    When its primary catalogue group changes
+    Then its existing URL still opens that guide
+
+  Scenario: Select a fixed zoom level
+    Given I am reading Slider in Workbench
+    When I follow its link for fixed zoom labels
+    Then Choices in Game interface shows SegmentedControl for selecting one level
+
+  Scenario: Give the Hangar a heading and navigation
+    Given I am reading Actions in Game interface
+    When I follow its link for a heading with navigation
+    Then Page header in Editorial shows how to host that navigation
+
+  Scenario: Distinguish publication styles from documentation helpers
+    Given I need to publish a table in the Field Guide
+    When I read the editorial recommendations
+    Then they exclude private documentation helpers
 
   Scenario: Check reference metadata
     Given Choices and Tray are published
     When I inspect their collection entries
     Then Choices names the SegmentedControl and Switch source files in defines and points to their spec section in spec
     And Tray names its current source file and spec section in the same fields
+
+  Scenario: Distinguish documented source files from example dependencies
+    Given several pages use surfaces.css or testing-marking.ts in examples
+    When I inspect defines across the collection
+    Then only Surfaces lists surfaces.css in defines
+    And only Parts lists testing-marking.ts in defines
+
+  Scenario: Reject a dangling related entry
+    Given a reference links to a related entry ID
+    When repository checks find no entry with that ID
+    Then the reference fails validation
 
   Scenario: Find the three artefacts of a component
     Given SegmentedControl and Switch are shared components covered by the Choices page
@@ -122,9 +154,9 @@ Feature: Design system
     Given an MDX-authored entry with live examples is not required for shared-part coverage
     When the entry is published in the collection
     Then its canonical page and live examples work
-    And the Design system Tray and Design system section of the Lab index include it without edits to extra page lists
+    And the published catalogue includes it without edits to extra page lists
     When the entry is withdrawn and documentation is published again
-    Then the page and those discovery entries are absent
+    Then the page and its catalogue entry are absent
     And remaining pages retain their relative display order without edits to extra page lists
 
   Scenario Outline: Open an unsupported historical address

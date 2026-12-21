@@ -3,6 +3,12 @@ title: "Tray"
 purpose: "Grouped navigation with a quiet current-page indicator."
 source: production
 order: 3
+category: "Sites · Editorial"
+tasks:
+  - "Navigate a collection of pages"
+consumers:
+  - "sites"
+  - "docs"
 defines:
   - "packages/design-system/src/Tray.svelte"
 spec: "docs/specs/design-system/tray/spec.md#architecture"
@@ -19,11 +25,14 @@ export const trayGroups = [
   { label: "Structure", links: [
     { href: "/lab/ds/page-header", label: "Page header" },
     { href: "/lab/ds/tray", label: "Tray" },
-    { href: "/lab/ds/component-frame", label: "Component frame" },
   ] },
   { label: "Controls", links: [
     { href: "/lab/ds/actions", label: "Actions" },
     { href: "/lab/ds/choices", label: "Choices" },
+  ] },
+  { label: "Internals", secondary: true, links: [
+    { href: "/lab/ds/component-frame", label: "Component frame" },
+    { href: "/lab/ds/token-table", label: "TokenTable" },
   ] },
 ];
 
@@ -51,6 +60,8 @@ Overview is an ordinary first link. Noninteractive group headers introduce lists
 of destination links; their smaller, muted type and larger inter-group gap keep
 the hierarchy quiet. The example's Structure and Controls groups illustrate
 anatomy, not a required taxonomy for live navigation.
+The secondary Internals group has more space above it and smaller links for
+destinations that support the main collection.
 
 The header and logo stay outside the tray, above it. The Design system layout
 owns the 250px independently scrolling rail; this example is 256px wide where
@@ -81,9 +92,10 @@ tokens are introduced. The dashed line around the example is the shared
 | `--color-selected` | `var(--color-brand)` → `lch(96.42% 84.18 104.87)` — Current-page text and edge. |
 | `--color-surface-hover` | `lch(100% 0 0 / 0.051)` — Hover wash. |
 | `--font-family-ui` | `"B612 Mono", ui-monospace, SFMono-Regular, Consolas, monospace` — Tray type. |
-| `--font-size-label`, `--font-size-caption` | `0.875rem`, `0.75rem` — Links and group headers. |
+| `--font-size-label`, `--font-size-caption` | `0.875rem`, `0.75rem` — Links; secondary links and group headers. |
 | `--font-weight-regular`, `--line-height-ui` | `400`, `1.5` — Group weight and tray line height. |
 | `--spacing-sm`, `--spacing-md` | `8px`, `16px` — Row/header vertical and horizontal padding; tray inset and group separation use md. |
+| `--spacing-lg` | `32px` — Separation above a secondary group. |
 | `--spacing-xl` | `64px` — Four units set this example's width. |
 | `--control-min-height` | `44px` — Minimum link height. |
 | `--state-selected-indicator-width` | `var(--spacing-xs)` → `4px` — Leading selected edge; reserved on resting rows. |
@@ -99,7 +111,7 @@ hydration. Its typed inputs are:
 | --- | --- |
 | `label` | Accessible label for the navigation landmark. |
 | `links` | Ordered leading destinations, each with `label` and `href`. |
-| `groups` | Ordered groups, each with a `label` and ordered `links`. |
+| `groups` | Ordered groups, each with a `label`, ordered `links` and optional `secondary` boolean. |
 | `footerLinks` | Optional ordered destinations after the groups. |
 | `activeHref` | Host-resolved href (or `undefined`); the matching link gets `aria-current="page"`. |
 

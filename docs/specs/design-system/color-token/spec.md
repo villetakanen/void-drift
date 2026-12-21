@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-03T10:37:24Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-21T13:24:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-03T10:45:37Z"
+    at: "2026-12-21T15:29:02Z"
 ---
 
 # Color Token
@@ -21,7 +21,7 @@ verified:
 
 Color Token is a reusable documentation swatch. The named CSS custom property supplies its fill, and the property name appears beside it.
 
-Its usage page appears under [Helpers](../documentation-layout/spec.md#architecture).
+The reference follows the [catalogue grouping](../documentation-layout/spec.md#scenarios).
 
 ## Scenarios
 

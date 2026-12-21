@@ -29,6 +29,7 @@ const activeHref = designSystemPages
 const groups = groupDesignSystemEntries(designSystemPages).map(
   ({ label, entries }) => ({
     label,
+    secondary: label === "Internals",
     links: entries.map(({ href, title }) => ({ href, label: title })),
   }),
 );

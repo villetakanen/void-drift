@@ -3,11 +3,23 @@ title: "Actions"
 purpose: "Action states and button groups with native or directional navigation."
 source: "production"
 order: 13
+category: "Game · Game interface"
+tasks:
+  - "Issue a command"
+  - "Navigate between destinations"
+consumers:
+  - "game"
+  - "sites"
+related:
+  - id: "page-header"
+    when: "For a Hangar heading with navigation, use"
 defines:
   - "packages/design-system/src/styles/buttons.css"
   - "packages/design-system/src/ActionGroup.svelte"
 spec: "docs/specs/design-system/actions/spec.md#architecture"
 ---
+
+import RelatedGuides from "../components/RelatedGuides.astro";
 
 import LabActions from "../components/LabActions.svelte";
 
@@ -15,5 +27,7 @@ import LabActions from "../components/LabActions.svelte";
 # Actions
 
 Action controls issue commands and show their available, focused and disabled states.
+
+<RelatedGuides />
 
 <LabActions client:load />

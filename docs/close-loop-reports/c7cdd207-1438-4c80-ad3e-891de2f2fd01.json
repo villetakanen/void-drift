@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "run_id": "c7cdd207-1438-4c80-ad3e-891de2f2fd01",
+  "recorded_at": "2026-12-21T16:15:46Z",
+  "loop": "Design system catalogue and navigation for the Design system portion of #87",
+  "worked": [
+    "Reviewing the application specs separately helped distinguish the shared site layout from the navigation and content of each application.",
+    "Checking all 29 routes gave me confidence that readers could reach each guide. Showing two scroll positions of the sidebar together made the grouping visible on a phone."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "My early explanations used ambiguous ownership language and left the feature itself unclear. The user had to ask several times how the Lab related to the Design system.",
+      "effect": "The user had to restate the scope and ask what ticket we had started with before we returned to the catalogue.",
+      "interpretation": "I think I spent too long explaining spec relationships before describing what a reader would see and which application would change."
+    },
+    {
+      "area": "project",
+      "observation": "The disabled Corvette choice and its Unavailable label appeared crowded together in the Choices screenshot.",
+      "effect": "The example was harder to read at the captured width. I left the control unchanged during the catalogue work.",
+      "interpretation": null
+    }
+  ]
+}

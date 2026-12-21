@@ -160,7 +160,6 @@ export function buildAgyArgs(spec, options = {}) {
     structured = false,
     allowNetwork = false,
     noSandbox = false,
-    disableSlashCommands = true,
     repoRoot = REPO_ROOT,
     depth = Number(process.env.AGY_AGENT_DEPTH ?? "0"),
   } = options;
@@ -177,6 +176,10 @@ export function buildAgyArgs(spec, options = {}) {
 
   const effectiveModel = model ?? spec.model;
   const effectiveMode = mode ?? spec.mode;
+  // agy ignores plan mode when slash command expansion is disabled.
+  const disableSlashCommands =
+    options.disableSlashCommands ??
+    (spec.role !== "ux-reviewer" || effectiveMode !== "plan");
   const effectiveTimeout = timeout ?? spec.timeout;
   const useSandbox = !(allowNetwork || noSandbox) && spec.sandbox !== false;
 

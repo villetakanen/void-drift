@@ -1,68 +1,99 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-03T12:16:40Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-21T14:42:39Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-03T10:45:37Z"
+    at: "2026-12-21T15:25:10Z"
 ---
 
 # Documentation layout
 
 ## Context
 
-Readers move between the Design system overview and individual references. A fixed shell keeps navigation in the same place and puts explanations and live examples together in the document.
+At `/lab/ds`, the Design system shows a list of guides beside the open guide. The list stays in view so readers can move between examples without returning to an index.
 
 ## Blueprint
 
 ### Architecture
 
-The [Design system](../spec.md) collection route wraps each rendered MDX entry, including the overview, exactly once in `DesignSystemLayout`. The layout places a full-width [Page header](../page-header/spec.md) above the [Tray](../tray/spec.md) and main document, with no shell inspector. Entry identity and navigation state vary without changing this structure.
+The [Design system](../spec.md) collection route wraps each rendered MDX entry, including Overview, exactly once in `DesignSystemLayout`. Entries supply document content only. They neither instantiate the shell nor configure it through presentation flags, shell classes or named shell slots.
 
-The shell applies the shared [Documents grid](../documents-grid/spec.md) once to `main` or its content wrapper. The grid governs placement within the document, not the shell. The shell applies [Typography’s prose rules](../typography/spec.md#rules) on every page, without opt-in.
-
-The layout supplies Tray’s `activeHref` from the current path. It selects the most specific eligible destination that matches the path exactly or as a slash-delimited prefix. Only Overview and published Design system destinations are eligible.
-
-The Tray groups published references by collection category. Entries without an explicit
-category appear in Components, except Overview, the standalone first Tray link.
-[Facet shade ramps](../facet-shade-ramps/spec.md) appears under Game art, separate from
-Components. [Color Token](../color-token/spec.md) appears under Helpers. Entries retain their
-relative display order within each group. The Lab index lists published entries in its
-Design system section.
-
-### Constraints
-
-- Every entry supplies authored prose in its main document; it may embed live specimens alongside that prose. Supplementary details belong in the document, not in shell chrome.
-- Entries supply document content only. They neither instantiate the shell nor configure it through presentation flags, shell classes or named shell slots.
+The layout composes [Page header](../page-header/spec.md) and [Tray](../tray/spec.md), supplying Tray’s `activeHref` by choosing the most specific published Design system destination whose URL equals the current path or prefixes it at a slash boundary. It applies the [Documents grid](../documents-grid/spec.md) once to `main` or its content wrapper and applies [Typography’s prose rules](../typography/spec.md#rules) to every entry without opt-in.
 
 ## Scenarios
 
 ```gherkin
 Feature: Documentation layout
 
-  Scenario: Read details in the shared shell
-    Given Overview, Logomark and Typography are published collection entries
-    When I open each page
-    Then each renders one full-width Page header above the Tray and main document, with no inspector rail
-    And Logomark explains its mark conversion in the main document
-    And Typography describes its type and Canvas references in the main document
+  Rule: The Tray lists each guide under its primary catalogue heading
 
-  Scenario: Browse Design system documentation
-    Given I am on the overview at /lab/ds
-    When I inspect the labelled tray navigation
-    Then the first link is Overview to /lab/ds, and only Overview is marked current
-    And the Components group lists its published entries, excluding Overview
-    And the tray has no footer links
-    When I follow Tray to /lab/ds/tray
-    Then only Tray is marked current
+    Scenario: Browse by task
+      Given the collection contains published references
+      When I browse the Design system Tray
+      Then each reference appears once under its primary heading
+      And references within each group retain their collection display order
+      And I find the following groups in order for these tasks:
+        | group                   | task                                                  |
+        | Foundations             | Establish shared colour, type and surfaces            |
+        | Game · Game interface   | Issue commands, make choices and read results         |
+        | Game · Flight interface | Operate controls and read feedback in flight          |
+        | Game · Game art         | Make ships and phenomena legible at flight scale      |
+        | Sites · Editorial       | Help readers navigate and understand a publication    |
+        | Sites · Workbench       | Inspect, edit and compare precisely                   |
+        | Internals               | Write guides, stage specimens and inspect definitions |
+      And the trailing Internals group is visually quieter and includes Component frame, Color Token and TokenTable
 
-  Scenario: Find Facet shade ramps
-    Given Facet shade ramps is published in the collection
-    When I browse the Design system Tray
-    Then it lists Facet shade ramps under Game art, not Components
-    And other published entries retain their grouping and relative order
-    When I browse the Lab index
-    Then its Design system section lists Facet shade ramps
-    When I follow the Facet shade ramps link in the Tray
-    Then only that link is marked current and /lab/ds/lch-colour-scales opens in the shared documentation layout
+    Scenario: Enter through Overview
+      Given I am at /lab/ds
+      When I read Overview and its labelled Design system Tray
+      Then Overview gives a short introduction without repeating the catalogue
+      And Overview is the standalone first Tray link, before Foundations
+      And the Tray has no footer links
+
+    Scenario Outline: Locate a guide for a specific task
+      Given I need to <task>
+      When I look under <group> in the Tray
+      Then I find <guide> there
+
+      Examples:
+        | task                         | group                 | guide                                          |
+        | choose a fixed zoom level    | Game · Game interface | Choices, with SegmentedControl                 |
+        | give the Hangar a heading    | Sites · Editorial     | Page header                                    |
+        | shade a ship hull            | Game · Game art       | Facet shade ramps at /lab/ds/lch-colour-scales |
+        | compare Design system tokens | Internals             | TokenTable                                     |
+
+  Rule: The Tray marks only the most specific published destination covering the path
+
+    Scenario Outline: Match whole path segments
+      Given Overview and Tray are published and no deeper destination matches <path>
+      When the layout selects the current link for <path>
+      Then only <link> is marked current
+
+      Examples:
+        | path                 | link     |
+        | /lab/ds              | Overview |
+        | /lab/ds/tray         | Tray     |
+        | /lab/ds/tray/example | Tray     |
+        | /lab/ds/tray-example | Overview |
+
+    Scenario Outline: Reach every destination at supported desktop widths
+      Given my viewport is <width> CSS pixels wide
+      When I open each published Design system destination from the Tray
+      Then each destination is reachable and only its link is current in the Design system Tray
+
+      Examples:
+        | width |
+        | 1280  |
+        | 1600  |
+
+  Rule: Every entry uses the same shell and keeps its explanations in the document
+
+    Scenario: Read Overview and individual guides
+      Given the published Logomark guide explains mark conversion
+      And the published Typography guide includes type and Canvas references
+      When I open Overview and each guide
+      Then one full-width Page header spans the Tray and main document below it
+      And each page shows its authored prose in the main document alongside any embedded live specimens
+      And there is no shell inspector rail
 ```

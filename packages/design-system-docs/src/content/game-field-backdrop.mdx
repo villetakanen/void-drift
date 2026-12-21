@@ -3,20 +3,31 @@ title: "Game field backdrop"
 purpose: "Generated decorative system, outer orbit composition and shared scrim."
 source: "production"
 order: 8
+category: "Game · Game interface"
+tasks:
+  - "Place a decorative game field behind a screen"
+consumers:
+  - "game"
+related:
+  - id: "surfaces"
+    when: "For the panel and scrim treatment, see"
 defines:
   - "apps/web/src/components/GameFieldBackdrop.svelte"
   - "apps/web/src/lib/game-field.ts"
   - "packages/mode-a/src/lib/solar-system.ts"
   - "packages/mode-a/src/lib/flight-frame.ts"
-  - "packages/design-system/src/styles/surfaces.css"
 spec: "docs/specs/design-system/game-field-backdrop/spec.md#architecture"
 ---
+
+import RelatedGuides from "../components/RelatedGuides.astro";
 
 import FieldBackdrop from "@ds-host/GameFieldBackdrop";
 
 # Game field backdrop
 
 The game field backdrop places a star field behind the flight scene.
+
+<RelatedGuides />
   <section data-specimen class="preview" aria-label="Game field backdrop example">
     <FieldBackdrop client:load />
     <div class="sample-panel panel">

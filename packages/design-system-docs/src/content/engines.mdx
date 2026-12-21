@@ -3,11 +3,20 @@ title: "Engines"
 purpose: "Engine artwork: SVG masters, poses, plume and decorative markings."
 source: "production"
 order: 18
+category: "Game · Game art"
+tasks:
+  - "Draw engine artwork and plumes"
+consumers:
+  - "game"
+related:
+  - id: "parts"
+    when: "For shared decorative markings, see"
 defines:
   - "packages/mode-a/src/lib/art/engines/service-ion.svg"
-  - "packages/mode-a/src/lib/testing-marking.ts"
 spec: "docs/specs/design-system/artwork/spec.md#architecture"
 ---
+
+import RelatedGuides from "../components/RelatedGuides.astro";
 
 import { masters } from "@ds-host/artwork";
 import LabEngines from "@ds-host/LabEngines";
@@ -16,5 +25,7 @@ import LabEngines from "@ds-host/LabEngines";
 # Engines
 
 Inspect the engine artwork masters and their presentation at different scales.
+
+<RelatedGuides />
 
 <LabEngines masters={masters} client:load />

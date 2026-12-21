@@ -1,15 +1,14 @@
 import { getCollection } from "astro:content";
-import { designSystemHref } from "./schema.mjs";
+import { designSystemCategories, designSystemHref } from "./schema.mjs";
 
 export function groupDesignSystemEntries<
   T extends { id: string; category?: string },
 >(entries: T[]) {
-  return ["Components", "Game art", "Helpers"]
+  return designSystemCategories
     .map((label) => ({
       label,
       entries: entries.filter(
-        (entry) =>
-          entry.id !== "index" && (entry.category ?? "Components") === label,
+        (entry) => entry.id !== "index" && entry.category === label,
       ),
     }))
     .filter((group) => group.entries.length > 0);

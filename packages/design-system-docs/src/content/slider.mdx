@@ -3,10 +3,21 @@ title: "Slider"
 purpose: "Ring slider for bounded numeric values."
 source: "production"
 order: 11
+category: "Sites · Workbench"
+tasks:
+  - "Adjust a bounded numeric value"
+consumers:
+  - "sites"
+  - "docs"
+related:
+  - id: "choices"
+    when: "For a fixed set of zoom levels, use"
 defines:
   - "packages/design-system/src/RingSlider.svelte"
 spec: "docs/specs/design-system/inputs/spec.md#ring-slider"
 ---
+
+import RelatedGuides from "../components/RelatedGuides.astro";
 
 import LabSlider from "../components/LabSlider.svelte";
 
@@ -14,5 +25,7 @@ import LabSlider from "../components/LabSlider.svelte";
 # Slider
 
 Sliders adjust a value within a bounded range. Try the examples with pointer and keyboard.
+
+<RelatedGuides />
 
 <LabSlider client:load />

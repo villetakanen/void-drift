@@ -1,0 +1,23 @@
+---
+import { readDesignSystemEntries } from "../entries";
+
+const normalizePath = (path: string) => path.replace(/\/+$/, "") || "/";
+const entries = await readDesignSystemEntries();
+const path = normalizePath(Astro.url.pathname);
+const entry = entries.find(
+  (candidate) => normalizePath(candidate.href) === path,
+);
+if (!entry) throw new Error(`Unknown Design system entry for path: ${path}`);
+const related = (entry.related ?? []).map(({ id: targetId, when }) => {
+  const target = entries.find((candidate) => candidate.id === targetId);
+  if (!target)
+    throw new Error(`Unknown related Design system entry: ${targetId}`);
+  return { when, target };
+});
+---
+
+{related.map(({ when, target }) => (
+  <p>
+    {when} <a href={target.href}>{target.title}</a>.
+  </p>
+))}

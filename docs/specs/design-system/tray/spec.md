@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-29T13:01:44Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-21T15:56:50Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-29T13:04:55Z"
+    at: "2026-12-21T16:18:31Z"
 ---
 
 # Tray
@@ -64,6 +64,13 @@ Scenario: Render host-supplied navigation
   When Tray renders
   Then the Library navigation shows Browse, the Topics heading, Maps, Charts, and Help in that order
   And only Charts has aria-current="page"
+
+Scenario: Give a secondary group less visual emphasis
+  Given the host supplies Browse followed by the Topics and Reference groups
+  And the host marks only Reference as secondary
+  When Tray renders
+  Then the gap before Reference is larger than the gap before Topics
+  And resting Reference links use smaller type than resting Topics links and the same text colour
 
 Scenario: Read and operate Tray
   Given a live rail or the framed Tray demo at a viewport of at least 1280px

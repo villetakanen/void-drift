@@ -27,7 +27,7 @@ next step. Apply and check an authorized edit yourself when its exact form is
 settled and only application remains.
 
 Break substantive authorized work into atomic tasks, each with one independently
-judgeable result. Delegate through the host's available subagent tools.
+judgeable result. Use the host's subagent tools by default.
 Choose whatever role serves the task and coordinate dependencies between tasks.
 
 Start a new subagent session for each assignment with conversation inheritance
@@ -39,6 +39,14 @@ discover it. Choose among available
 models capable of the task for the fastest, lowest-cost successful outcome.
 Account for likely retries and rework, and base the choice on model access,
 performance and cost information the host actually provides.
+
+For UX analysis and recommendations, start a fresh `ux-reviewer` assignment
+through `vd-agents` or run `node scripts/agy-agent.mjs ux-reviewer "$brief"`
+from the checkout root. Both routes run `agy -p` with Gemini Neon High.
+Include the user's goal, screen and states, exact source and spec paths,
+and any available screenshots or interaction evidence. The reviewer has
+only `read_file`. Report a failed run without substituting another model.
+Treat recommendations as advice until the user authorizes changes.
 
 Inspect each returned result against the assignment and the user's goal. When
 an assignment returns without the expected change, find what it lacked. Supply

@@ -3,10 +3,21 @@ title: "Side sheet list"
 purpose: "Browse, activate and rename rows while the host controls selection and labels."
 source: production
 order: 26
+category: "Sites · Workbench"
+tasks:
+  - "Browse selectable items in a side sheet"
+consumers:
+  - "sites"
+  - "docs"
+related:
+  - id: "side-sheet"
+    when: "For the surrounding inspector, use"
 defines:
   - "packages/design-system/src/SideSheetList.svelte"
 spec: "docs/specs/design-system/side-sheet/list/spec.md#blueprint"
 ---
+
+import RelatedGuides from "../components/RelatedGuides.astro";
 
 import { Code } from "astro:components";
 import ComponentFrame from "../components/ComponentFrame.svelte";
@@ -19,6 +30,8 @@ import TokenTable from "../components/TokenTable.astro";
 Activate **2. Canopy** to report its ID, then choose **Apply selection** to move the marker. **Select ready** marks both available layers.
 
 Click the pencil on **2. Canopy**, or focus the row and press F2. The field selects just the name. Type a new name and press Enter to see the numbered label update.
+
+<RelatedGuides />
 
 <ComponentFrame fit>
   <LabSideSheetList client:load />

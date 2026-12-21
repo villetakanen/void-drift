@@ -15,6 +15,7 @@ const EXPECTED_MODELS = {
   architect: "gemini-4-carbon-high",
   "spec-reviewer": "gemini-4-neon-xhigh",
   reviewer: "gemini-4-neon-high",
+  "ux-reviewer": "gemini-4-neon-high",
   "study-reviewer": "gemini-4-neon-high",
   "docs-editor-neon": "gemini-4-neon-high",
   "spec-writer": "gemini-4-neon-medium",
@@ -23,7 +24,7 @@ const EXPECTED_MODELS = {
   "fix-assesor": "gemini-4-hydrogen-low",
 };
 
-test("all 9 configured agents exist and map to exact Gemini 4 slugs", () => {
+test("all configured agents exist and map to exact Gemini 4 slugs", () => {
   const config = loadAgentConfig(REPO_ROOT);
   assert.deepEqual(
     Object.keys(config.agents).sort(),
@@ -66,6 +67,7 @@ test("buildAgyArgs builds expected flags for reviewer, spec-writer, fix-assesor,
   assert.equal(reviewerBuilt.effectiveMode, "plan");
   assert.equal(reviewerBuilt.useSandbox, true);
   assert.ok(reviewerBuilt.args.includes("--sandbox"));
+  assert.ok(reviewerBuilt.args.includes("--disable-slash-commands"));
   assert.deepEqual(reviewerBuilt.args.slice(-2), ["-p", "Check diff"]);
 
   const specWriter = resolveAgentSpec("spec-writer", config, REPO_ROOT);
@@ -115,6 +117,30 @@ test("buildAgyArgs builds expected flags for reviewer, spec-writer, fix-assesor,
   assert.ok(overridden.args.includes("gemini-4-carbon-high"));
   assert.ok(overridden.args.includes("--effort"));
   assert.ok(overridden.args.includes("xhigh"));
+});
+
+test("ux-reviewer starts a fresh sandboxed plan with permission checks", () => {
+  const config = loadAgentConfig(REPO_ROOT);
+  const spec = resolveAgentSpec("ux-reviewer", config, REPO_ROOT);
+  const prompt = "Review the flight controls";
+  const { args } = buildAgyArgs(spec, { prompt, depth: 0 });
+  assert.deepEqual(args.slice(0, 6), [
+    "--agent",
+    "ux-reviewer",
+    "--model",
+    "gemini-4-neon-high",
+    "--mode",
+    "plan",
+  ]);
+  assert.ok(args.includes("--sandbox"));
+  assert.equal(args.includes("--disable-slash-commands"), false);
+  assert.equal(args.includes("--dangerously-skip-permissions"), false);
+  assert.equal(args.includes("-r"), false);
+  assert.equal(args.includes("--resume"), false);
+  assert.deepEqual(args.slice(-2), ["-p", prompt]);
+
+  const overridden = buildAgyArgs(spec, { prompt, mode: "auto", depth: 0 });
+  assert.ok(overridden.args.includes("--disable-slash-commands"));
 });
 
 test("buildAgyArgs blocks recursion at maxDepth", () => {
@@ -226,8 +252,10 @@ test("MCP stdio server handles initialize, ping, tools/list, and list_agents", a
 
     assert.equal(pending[3].id, 4);
     const body = JSON.parse(pending[3].result.content[0].text);
-    assert.equal(body.agents.length, 9);
-    assert.ok(body.agents.some((a) => a.name === "architect"));
+    assert.deepEqual(
+      body.agents.map((agent) => agent.name).sort(),
+      Object.keys(EXPECTED_MODELS).sort(),
+    );
   } finally {
     rl.close();
     child.stdin.end();

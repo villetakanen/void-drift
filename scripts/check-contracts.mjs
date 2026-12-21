@@ -258,6 +258,7 @@ for (const id of ["index", "tokens", "typography", "surfaces", "logomark"]) {
 const ids = new Set();
 const hrefs = new Set();
 const orders = new Set();
+const definitions = new Map();
 for (const page of designSystemPages) {
   if (ids.has(page.id) || hrefs.has(page.href))
     designSystemFailures.push(
@@ -271,7 +272,28 @@ for (const page of designSystemPages) {
   const expected = page.id === "index" ? "/lab/ds" : `/lab/ds/${page.id}`;
   if (page.href !== expected)
     designSystemFailures.push(`${page.id}: expected destination ${expected}`);
+  if (page.id !== "index") {
+    for (const field of ["category", "tasks", "consumers"])
+      if (!page[field])
+        designSystemFailures.push(
+          `${page.id}.mdx: missing "${field}" metadata`,
+        );
+  }
+  for (const file of page.defines) {
+    const owner = definitions.get(file);
+    if (owner)
+      designSystemFailures.push(
+        `${page.id}.mdx: defines ${file}, already defined by ${owner}.mdx`,
+      );
+    else definitions.set(file, page.id);
+  }
 }
+for (const page of designSystemPages)
+  for (const { id } of page.related ?? [])
+    if (!ids.has(id))
+      designSystemFailures.push(
+        `${page.id}.mdx: related entry "${id}" does not exist`,
+      );
 
 const headingSlug = (heading) =>
   heading

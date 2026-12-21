@@ -3,6 +3,15 @@ title: "Documents grid"
 purpose: "A width-aware layout for prose, asides, tables and examples."
 source: production
 order: 1
+category: "Sites · Editorial"
+tasks:
+  - "Lay out an editorial document and its figures"
+consumers:
+  - "sites"
+  - "docs"
+related:
+  - id: "typography"
+    when: "For prose styles, see"
 defines:
   - "packages/design-system/src/styles/documents-grid.css"
 spec: "docs/specs/design-system/documents-grid/spec.md#architecture"
@@ -12,6 +21,8 @@ generated:
 verified: []
 ---
 
+import RelatedGuides from "../components/RelatedGuides.astro";
+
 import ComponentFrame from "../components/ComponentFrame.svelte";
 import LabPageHeader from "../components/LabPageHeader.svelte";
 
@@ -19,6 +30,8 @@ import LabPageHeader from "../components/LabPageHeader.svelte";
 # Documents grid
 
 Keeps design-system prose at a readable width, with a gutter for notes and more room for tables and live examples.
+
+<RelatedGuides />
 
 ## Gutter note: page identity
 

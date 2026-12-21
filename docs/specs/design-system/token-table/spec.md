@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-03T11:01:07Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-21T13:24:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-03T11:02:07Z"
+    at: "2026-12-21T15:29:58Z"
 ---
 
 # TokenTable
@@ -21,7 +21,7 @@ verified:
 
 TokenTable is a reusable documentation table with one row per token and columns for its name, value and description.
 
-Its published usage page appears under [Helpers](../documentation-layout/spec.md#architecture).
+The reference follows the [catalogue grouping](../documentation-layout/spec.md#scenarios).
 
 ## Scenarios
 
@@ -29,7 +29,7 @@ Its published usage page appears under [Helpers](../documentation-layout/spec.md
 Feature: TokenTable
 
   Scenario: Read a token example
-    Given I am browsing Helpers in the Design system
+    Given I am comparing token values in the Design system
     When I open the TokenTable reference
     Then its example shows each token's name, value and description together in one row
 ```

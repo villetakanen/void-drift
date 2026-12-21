@@ -7,6 +7,7 @@ type TrayLink = {
 type TrayGroup = {
   label: string;
   links: readonly TrayLink[];
+  secondary?: boolean;
 };
 
 interface Props {
@@ -35,7 +36,10 @@ let { label, links, groups, footerLinks = [], activeHref }: Props = $props();
     {@render row(link)}
   {/each}
   {#each groups as group, index}
-    <section aria-labelledby={`${id}-${index}`}>
+    <section
+      aria-labelledby={`${id}-${index}`}
+      class:secondary={group.secondary}
+    >
       <h2 id={`${id}-${index}`}>{group.label}</h2>
       {#each group.links as link}
         {@render row(link)}
@@ -60,6 +64,10 @@ section {
   margin-block-start: var(--spacing-md);
 }
 
+section.secondary {
+  margin-block-start: var(--spacing-lg);
+}
+
 h2 {
   margin: 0;
   padding: var(--spacing-sm) var(--spacing-md);
@@ -82,6 +90,10 @@ a {
   color: var(--color-text);
   font-size: var(--font-size-label);
   text-decoration: none;
+}
+
+section.secondary a {
+  font-size: var(--font-size-caption);
 }
 
 a[aria-current="page"] {
