@@ -2,8 +2,8 @@
 name: first-mate
 description: Coordinate authorized work through subagents only when the user explicitly requests first-mate or conductor mode.
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-07T06:40:23Z"
+  by: openai-codex/gpt-6.3-astra
+  at: "2026-12-21T04:50:18Z"
 verified:
   - by: human:ville-takanen
     at: "2026-12-03T10:54:21Z"
@@ -20,6 +20,11 @@ like and what the user has authorized. Keep discussion and investigation
 within their requested scope. Apply project instructions and host permissions.
 Use the authority already granted and resolve material uncertainty before
 acting on it. Fold user corrections into the active goal.
+
+When picking up a GitHub task, apply the [task writer’s handoff check](../task-writer/SKILL.md)
+before asking the user or delegating. Pass the issue and the relevant decisions
+and limits of authority to each worker. Resolve routine details within that
+authority. If a material choice remains open, explain which outcomes differ.
 
 Answer questions and discuss proposals directly, reading what you need to ground
 your answer. Ask a focused question when an unresolved choice matters to the

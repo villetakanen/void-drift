@@ -26,6 +26,7 @@ import { faceCentroid } from "../lib/body";
 import { drawCircle } from "../lib/circle-art";
 import { getCockpit } from "../lib/cockpit-catalog";
 import { colormaps, rampStops } from "../lib/colormaps";
+import { curveControl } from "../lib/curve-geometry";
 import { canMove } from "../lib/mesh-order";
 import { projectMeshStamp } from "../lib/mesh-stamp-projection";
 import { captureMeshBaseline, type MeshBaseline } from "../lib/mesh-transform";
@@ -110,8 +111,13 @@ import { drawCockpit, subscribeCockpitImages } from "./cockpit-images";
 import {
   aimAt,
   type CurveAim,
+  curveEnds,
   curveOptions,
+  curvePath,
   pullAxis,
+  refinementOptions,
+  segmentScale,
+  unavailableSweep,
 } from "./curve-placement";
 import { DesignStorage } from "./design-storage";
 import FlightPreview from "./FlightPreview.svelte";
@@ -422,6 +428,75 @@ let curving = $state(false);
 let curveAim = $state.raw<CurveAim | null>(null);
 let curveSelected = $state.raw<CurveAim | null>(null);
 let curveReason = $state<string | null>(null);
+let refinement = $state.raw<CurveAim | null>(null);
+let refinementValid = $state(false);
+let refinementPointer: number | null = null;
+let dragEnd = 0;
+let segmentStart: {
+  x: number;
+  y: number;
+  scale: number;
+  aim: CurveAim;
+} | null = null;
+const selectedCurve = $derived(refinement ?? curveSelected);
+const refinementChoices = $derived(
+  selectedCurve ? refinementOptions(geometry, selectedCurve.target) : [],
+);
+function changeReach(aim: CurveAim, index: number, reach: number) {
+  const c = aim.target;
+  if (index === 1 && c.second) {
+    previewRefinement(
+      { ...aim, target: { ...c, second: { ...c.second, reach } } },
+      c.reach,
+    );
+  } else previewRefinement(aim, reach);
+}
+function previewRefinement(target: CurveAim, reach: number) {
+  if (!modelState.inGesture) modelState.beginGesture();
+  refinement = target;
+  curveAim = target;
+  const requested = target.target.second?.reach ?? reach;
+  if (
+    !Number.isFinite(reach) ||
+    reach <= 0 ||
+    !Number.isFinite(requested) ||
+    requested <= 0
+  ) {
+    refinementValid = false;
+    curveReason =
+      Number.isFinite(reach) && Number.isFinite(requested)
+        ? `The ${unavailableSweep(geometry, target.target)} sweep is unavailable.`
+        : "Enter a valid reach.";
+    return;
+  }
+  curveReason = modelState.previewCurve(target.target, reach);
+  const actual = modelState.model.faces
+    .flatMap((face) => face.curves ?? [])
+    .find(
+      (curve) =>
+        curve.smooth === target.target.smooth &&
+        curve.corner === target.target.corner &&
+        curve.guide === target.target.guide &&
+        curve.second?.guide === target.target.second?.guide,
+    );
+  if (actual) refinement = curveAim = { target: actual, curved: true };
+  refinementValid = !!actual;
+}
+function cancelRefinement() {
+  const pointer = refinementPointer;
+  refinementPointer = null;
+  if (pointer !== null) {
+    gesturePointer = null;
+    if (selector?.hasPointerCapture(pointer))
+      selector.releasePointerCapture(pointer);
+  }
+  releaseGestureWaiters();
+  modelState.cancelGesture();
+  refinement = null;
+  curveAim = curveSelected;
+  curveReason = null;
+}
+
 let curveKeyboard = $state(false);
 let pull = $state.raw<{
   aim: CurveAim;
@@ -439,9 +514,11 @@ const curveIndex = $derived(
   ),
 );
 function clearCurve() {
+  if (refinement || refinementPointer !== null) cancelRefinement();
   const pointer = pull?.pointer;
   pull = null;
   curveSelected = null;
+  refinement = null;
   curveAim = null;
   curveKeyboard = false;
   curveReason = null;
@@ -500,13 +577,93 @@ function startCurve(event: PointerEvent) {
   if (!point) return;
   event.preventDefault();
   selector?.focus();
-  curveSelected = null;
-  hoverCurve(point, true);
-  lockCurve(event.pointerId, point);
+  segmentStart = null;
+  dragEnd = -1;
+  if (selectedCurve) {
+    const handles = curveEnds(selectedCurve.target).map((end) => {
+      const p = curveControl(end, geometry.nodes);
+      return Math.hypot(point.x - p.x, point.y - p.y);
+    });
+    const nearest = Math.min(...handles);
+    if (nearest <= 10 / editorScale) dragEnd = handles.indexOf(nearest);
+    else if (selectedCurve.target.second) {
+      const hit = hitSplitEdge(
+        geometry,
+        geometryFaces,
+        point,
+        10 / editorScale,
+      );
+      if (
+        hit?.edge.includes(selectedCurve.target.smooth) &&
+        hit.edge.includes(selectedCurve.target.corner)
+      )
+        segmentStart = {
+          x: event.clientX,
+          y: event.clientY,
+          scale: editorScale,
+          aim: selectedCurve,
+        };
+    }
+    if (dragEnd < 0 && !segmentStart && refinement) cancelRefinement();
+  }
+  if (dragEnd < 0 && !segmentStart) {
+    curveSelected = null;
+    hoverCurve(point, true);
+    lockCurve(event.pointerId, point);
+    if (curveAim?.curved && curveAim.target.second)
+      segmentStart = {
+        x: event.clientX,
+        y: event.clientY,
+        scale: editorScale,
+        aim: curveAim,
+      };
+  }
+  if (dragEnd >= 0 || segmentStart) {
+    refinementPointer = gesturePointer = event.pointerId;
+    selector?.setPointerCapture(event.pointerId);
+  }
 }
 function moveCurve(event: PointerEvent) {
   const point = stagePoint(event);
-  if (!pull) hoverCurve(point);
+  if (refinementPointer === event.pointerId && point && selectedCurve) {
+    if (segmentStart) {
+      // Tool options can move the stage between press and release.
+      const { aim, x, y, scale } = segmentStart;
+      const c = aim.target;
+      const dx = event.clientX - x,
+        dy = event.clientY - y;
+      if (!c.second || (!refinement && Math.hypot(dx, dy) < 2)) return;
+      const factor = segmentScale(
+        geometry,
+        c,
+        { x: 0, y: 0 },
+        { x: dx / scale, y: dy / scale },
+      );
+      previewRefinement(
+        {
+          ...aim,
+          target: {
+            ...c,
+            second: { ...c.second, reach: c.second.reach * factor },
+          },
+        },
+        c.reach * factor,
+      );
+      return;
+    }
+    const target = curveEnds(selectedCurve.target)[dragEnd];
+    const smooth = nodeById.get(target.smooth);
+    const guide = nodeById.get(target.guide);
+    if (smooth && guide) {
+      const x = smooth.x - guide.x,
+        y = smooth.y - guide.y;
+      changeReach(
+        selectedCurve,
+        dragEnd,
+        ((point.x - smooth.x) * x + (point.y - smooth.y) * y) / (x * x + y * y),
+      );
+    }
+  } else if (!pull) hoverCurve(point);
   else if (point && pull.pointer === event.pointerId)
     curveReason = modelState.previewCurve(
       pull.aim.target,
@@ -514,6 +671,14 @@ function moveCurve(event: PointerEvent) {
     );
 }
 function finishCurve() {
+  if (refinementPointer !== null) {
+    const pointer = refinementPointer;
+    refinementPointer = null;
+    if (selector?.hasPointerCapture(pointer))
+      selector.releasePointerCapture(pointer);
+    gesturePointer = null;
+    return;
+  }
   const keyboard = curveKeyboard;
   const aim = pull?.aim;
   modelState.finishGesture();
@@ -544,8 +709,10 @@ function curveKey(event: KeyboardEvent) {
     return;
   event.preventDefault();
   pointerCandidate = false;
-  if (key === "Escape") clearCurve();
-  else if (pull) {
+  if (key === "Escape") {
+    if (refinement) cancelRefinement();
+    else clearCurve();
+  } else if (pull) {
     if (pull.pointer !== null) return;
     if (key === "Enter" && !event.repeat) finishCurve();
     else if (key === "ArrowUp" || key === "ArrowDown") {
@@ -865,14 +1032,19 @@ const edgePath = (
     .map(({ from, to }) => {
       const a = nodeById.get(from);
       const b = nodeById.get(to);
-      const control = face?.vertices.find(
-        (v, i) =>
-          v.control &&
-          [from, to].includes(face.nodes[i]) &&
-          [from, to].includes(face.nodes[(i + 1) % 3]),
-      )?.control;
+      const index =
+        face?.vertices.findIndex(
+          (v, i) =>
+            v.control &&
+            [from, to].includes(face.nodes[i]) &&
+            [from, to].includes(face.nodes[(i + 1) % 3]),
+        ) ?? -1;
+      const vertex = face?.vertices[index];
+      const controls = [vertex?.control, vertex?.control2].filter((c) => !!c);
+      if (face?.nodes[index] !== from) controls.reverse();
+      const command = controls.length === 2 ? "C" : controls.length ? "Q" : "L";
       return a && b
-        ? `M${a.x},${a.y}${control ? `Q${control.x},${control.y} ` : "L"}${b.x},${b.y}`
+        ? `M${a.x},${a.y}${command}${controls.map((c) => `${c.x},${c.y}`).join(" ")} ${b.x},${b.y}`
         : "";
     })
     .join("");
@@ -1775,6 +1947,7 @@ export function historyLabel(action: "undo" | "redo"): string | null {
   return action === "undo" ? modelState.undoLabel : modelState.redoLabel;
 }
 function cancelActiveGesture() {
+  if (refinement || refinementPointer !== null) cancelRefinement();
   if (pull) {
     pointerCandidate = false;
     clearCurve();
@@ -2571,7 +2744,11 @@ $effect(() => {
 
 <svelte:window
   onkeydowncapture={(event) => {
-    if (event.key === "Escape" && modelState.inGesture) windowKey(event);
+    if (event.key === "Escape" && refinement) {
+      event.preventDefault();
+      event.stopPropagation();
+      cancelRefinement();
+    } else if (event.key === "Escape" && modelState.inGesture) windowKey(event);
   }}
   onkeydown={windowKey}
   onkeyup={(event) => {
@@ -3090,6 +3267,11 @@ $effect(() => {
             else startPlacedLayerDrag(event);
           }}
           onpointerup={(event) => {
+            if (refinementPointer === event.pointerId) {
+              moveCurve(event);
+              finishCurve();
+              return;
+            }
             if (pull?.pointer === event.pointerId) {
               moveCurve(event);
               finishCurve();
@@ -3099,10 +3281,12 @@ $effect(() => {
             endPlacedLayerDrag(event);
           }}
           onpointercancel={(event) => {
+            if (refinementPointer === event.pointerId) cancelActiveGesture();
             endStabilizer(event);
             endPlacedLayerDrag(event);
           }}
           onlostpointercapture={(event) => {
+            if (refinementPointer === event.pointerId) cancelActiveGesture();
             endStabilizer(event);
             endPlacedLayerDrag(event);
           }}
@@ -3270,42 +3454,48 @@ $effect(() => {
             {:else}
               {#if curving}
                 {#each curves as option}
-                  {@const a = nodeById.get(option.target.smooth)}
-                  {@const b = nodeById.get(option.target.corner)}
-                  {@const g = nodeById.get(option.target.guide)}
-                  {#if a && b && g}
-                    <path
-                      class="face-preview"
-                      opacity={option.target.smooth ===
-                        curveAim?.target.smooth &&
-                      option.target.corner === curveAim.target.corner
-                        ? 1
-                        : 0.45}
-                      d={`M${a.x} ${a.y} ${option.curved ? `Q${a.x + (a.x - g.x) * option.target.reach} ${a.y + (a.y - g.y) * option.target.reach}` : "L"} ${b.x} ${b.y}`}
-                    />
-                  {/if}
+                  <path
+                    class="face-preview"
+                    opacity={option.target.smooth === curveAim?.target.smooth &&
+                    option.target.corner === curveAim.target.corner
+                      ? 1
+                      : 0.45}
+                    d={curvePath(geometry, option)}
+                  />
                 {/each}
                 {#if curveAim}
-                  {@const s = nodeById.get(curveAim.target.smooth)}
-                  {@const g = nodeById.get(curveAim.target.guide)}
-                  {#if s && g}
-                    {@const k =
-                      24 / editorScale / Math.hypot(s.x - g.x, s.y - g.y)}
-                    <line
-                      class="face-preview"
-                      stroke-dasharray={4 / editorScale}
-                      x1={g.x}
-                      y1={g.y}
-                      x2={s.x + (s.x - g.x) * k}
-                      y2={s.y + (s.y - g.y) * k}
-                    />
-                    <circle
-                      class="pending-point"
-                      cx={s.x}
-                      cy={s.y}
-                      r={5 / editorScale}
-                    />
-                  {/if}
+                  {#each curveEnds(curveAim.target) as end}
+                    {@const s = nodeById.get(end.smooth)}
+                    {@const g = nodeById.get(end.guide)}
+                    {#if s && g}
+                      {@const k = Math.max(
+                        24 / editorScale / Math.hypot(s.x - g.x, s.y - g.y),
+                        curveSelected ? end.reach : 0,
+                      )}
+                      <line
+                        class="face-preview"
+                        stroke-dasharray={4 / editorScale}
+                        x1={g.x}
+                        y1={g.y}
+                        x2={s.x + (s.x - g.x) * k}
+                        y2={s.y + (s.y - g.y) * k}
+                      />
+                      {#if curveSelected}
+                        <circle
+                          class="pending-point"
+                          cx={s.x + (s.x - g.x) * end.reach}
+                          cy={s.y + (s.y - g.y) * end.reach}
+                          r={7 / editorScale}
+                        />
+                      {/if}
+                      <circle
+                        class="pending-point"
+                        cx={s.x}
+                        cy={s.y}
+                        r={5 / editorScale}
+                      />
+                    {/if}
+                  {/each}
                 {/if}
               {:else if splittingEdge}
                 {#if splitPreview}
@@ -3786,13 +3976,96 @@ $effect(() => {
                     ? "Pull across the edge or use ↑ and ↓. Press Escape to cancel."
                     : curveSelected
                       ? "Curved edge selected."
-                      : "Drag an edge to curve it, or aim with the arrow keys and press Enter. Select a curve to straighten it.")}
+                      : "Drag an edge to curve it, or aim with the arrow keys and press Enter. Select a curve to refine or straighten it.")}
               </p>
-              {#if curveSelected}
+              {#if selectedCurve}
+                {@const current = selectedCurve.target}
+                <label>
+                  Smooth end and guide
+                  <select
+                    aria-label="Smooth end and guide"
+                    value={refinementChoices.findIndex(
+                      (c) =>
+                        c.smooth === current.smooth &&
+                        c.guide === current.guide &&
+                        c.second?.guide === current.second?.guide,
+                    )}
+                    onchange={(event) => {
+                      const choice =
+                        refinementChoices[Number(event.currentTarget.value)];
+                      if (choice)
+                        previewRefinement(
+                          { target: choice, curved: true },
+                          choice.reach,
+                        );
+                    }}
+                    onkeydown={(event) => {
+                      if (event.key === "Escape") cancelRefinement();
+                    }}
+                  >
+                    {#each refinementChoices as choice, index}
+                      <option value={index}>
+                        {#if choice.second}
+                          Both Smooth · {choice.smooth} via {choice.guide} ·
+                          {choice.corner}
+                          via {choice.second.guide}
+                        {:else}
+                          Smooth: {choice.smooth}; Corner: {choice.corner};
+                          Guide: {choice.guide}
+                        {/if}
+                      </option>
+                    {/each}
+                  </select>
+                </label>
+                {#each curveEnds(current) as end, index}
+                  {@const label = current.second
+                    ? `${end.smooth} reach (%)`
+                    : "Reach (%)"}
+                  <label>
+                    {label}
+                    <input
+                      aria-label={label}
+                      type="number"
+                      step="any"
+                      value={refinement && !refinementValid
+                        ? undefined
+                        : end.reach * 100}
+                      oninput={(event) => {
+                        if (selectedCurve)
+                          changeReach(
+                            selectedCurve,
+                            index,
+                            event.currentTarget.valueAsNumber / 100,
+                          );
+                      }}
+                      onkeydown={(event) => {
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          cancelRefinement();
+                        }
+                      }}
+                    >
+                  </label>
+                {/each}
                 <ActionGroup label="Curve options">
                   <button
                     type="button"
                     class="btn btn-normal"
+                    disabled={!refinement || !refinementValid}
+                    onclick={() => {
+                      modelState.finishGesture();
+                      releaseGestureWaiters();
+                      refinement = null;
+                      clearCurve();
+                      selector?.focus();
+                    }}
+                  >
+                    Apply refinement
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-normal"
+                    disabled={!!refinement}
                     onclick={() => {
                       if (!curveSelected) return;
                       curveReason = modelState.straighten(curveSelected.target);

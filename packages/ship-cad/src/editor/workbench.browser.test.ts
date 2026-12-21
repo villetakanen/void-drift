@@ -124,7 +124,7 @@ function mountSavedPage(
     assert(metadata);
     const decoded = decodeModel(metadata);
     assert(decoded.kind === "valid");
-    return { svg, parts: decoded.model.parts };
+    return { svg, parts: decoded.model.parts, faces: decoded.model.faces };
   }
   const preview = page.getByRole("img", { name: "2× flight preview" });
   const previewImage = () =>
@@ -730,4 +730,121 @@ test("Curve Edge previews, cancels and straightens a mirrored pull", async (cont
   await expect.element(stage).toHaveFocus();
   await straighten.click();
   expect(curves()).toBe(0);
+});
+
+test("Curve refinement survives reopening without committing a cancelled preview", async (context) => {
+  const workbench = mountSavedPage(context);
+  await page.getByRole("radio", { name: "Curve Edge" }).click();
+  const stage = modelStage("Curve Edge stage").stage;
+  const element = stage.element();
+  assert(element instanceof HTMLElement);
+  element.focus();
+  await userEvent.keyboard("{ArrowRight}{Enter}{ArrowUp}{Enter}{Enter}");
+  const reach = page.getByRole("spinbutton", { name: "Reach (%)" });
+  await reach.fill("65");
+  await page.getByRole("button", { name: "Apply refinement" }).click();
+  const committed = await workbench.exported();
+  const curves = committed.faces.flatMap((face) => face.curves ?? []);
+  expect(curves.map((curve) => curve.reach)).toEqual([0.65, 0.65]);
+  const flight = workbench.previewImage();
+  await workbench.reopen();
+  await page.getByRole("radio", { name: "Curve Edge" }).click();
+  const reopened = modelStage("Curve Edge stage");
+  const arc = reopened.stage
+    .element()
+    .querySelector('path.face-preview[d*="Q"]');
+  assert(arc instanceof SVGPathElement);
+  const mid = arc.getPointAtLength(arc.getTotalLength() / 2);
+  await reopened.stage.click({ position: reopened.position(mid.x, mid.y) });
+  await expect.element(reach).toHaveValue(65);
+  await reach.fill("80");
+  await userEvent.keyboard("{Escape}");
+  await expect.element(reach).toHaveValue(65);
+  const [handle, smooth] = reopened.stage
+    .element()
+    .querySelectorAll("circle.pending-point");
+  assert(
+    handle instanceof SVGCircleElement && smooth instanceof SVGCircleElement,
+  );
+  const x = handle.cx.baseVal.value,
+    y = handle.cy.baseVal.value;
+  const { position } = modelStage("Curve Edge stage");
+  await userEvent.dragAndDrop(reopened.stage, reopened.stage, {
+    sourcePosition: position(x, y),
+    targetPosition: position(
+      (x + smooth.cx.baseVal.value) / 2,
+      (y + smooth.cy.baseVal.value) / 2,
+    ),
+  });
+  const dragged = Number((reach.element() as HTMLInputElement).value);
+  expect(Math.abs(dragged - 32.5)).toBeLessThan(2);
+  const outline = () =>
+    Array.from(
+      reopened.stage.element().querySelectorAll('path.face-preview[d*="Q"]'),
+      (path) => path.getAttribute("d"),
+    );
+  const preview = outline();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(reach).toHaveValue(65);
+  await reach.fill(String(dragged));
+  expect(outline()).toEqual(preview);
+  await userEvent.keyboard("{Escape}");
+  await reach.fill("-5");
+  await expect
+    .element(page.getByRole("button", { name: "Apply refinement" }))
+    .toBeDisabled();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(reach).toHaveValue(65);
+  expect((await workbench.exported()).faces).toEqual(committed.faces);
+  expect(workbench.previewImage() === flight).toBe(true);
+});
+
+test("Both Smooth restores both reaches, cancels a segment pull and retains the remaining guide", async (context) => {
+  const workbench = mountSavedPage(context);
+  const tool = page.getByRole("radio", { name: "Curve Edge" });
+  await tool.click();
+  const element = modelStage("Curve Edge stage").stage.element();
+  assert(element instanceof HTMLElement);
+  element.focus();
+  await userEvent.keyboard(
+    "{ArrowRight}{ArrowRight}{Enter}{ArrowUp}{Enter}{Enter}",
+  );
+  const guides = page.getByRole("combobox", { name: "Smooth end and guide" });
+  await guides.selectOptions("2");
+  const wing = page.getByRole("spinbutton", { name: /wing-tip reach/i });
+  const shoulder = page.getByRole("spinbutton", { name: /shoulder reach/i });
+  await wing.fill("40");
+  expect((wing.element() as HTMLInputElement).valueAsNumber).toBe(40);
+  await shoulder.fill("15");
+  expect((wing.element() as HTMLInputElement).valueAsNumber).toBe(40);
+  const apply = page.getByRole("button", { name: "Apply refinement" });
+  await apply.click();
+  await workbench.reopen();
+  await tool.click();
+  const { stage, position } = modelStage("Curve Edge stage");
+  const arc = stage.element().querySelector('path.face-preview[d*="C"]');
+  assert(arc instanceof SVGPathElement);
+  const mid = arc.getPointAtLength(arc.getTotalLength() / 2);
+  await stage.click({ position: position(mid.x, mid.y) });
+  expect((wing.element() as HTMLInputElement).valueAsNumber).toBe(40);
+  await expect.element(shoulder).toHaveValue(15);
+  const reopened = modelStage("Curve Edge stage");
+  await userEvent.dragAndDrop(stage, stage, {
+    sourcePosition: reopened.position(mid.x, mid.y),
+    targetPosition: reopened.position(mid.x, mid.y + 1),
+  });
+  const first = (wing.element() as HTMLInputElement).valueAsNumber;
+  const second = (shoulder.element() as HTMLInputElement).valueAsNumber;
+  expect(first).toBeGreaterThan(40);
+  expect(second).toBeGreaterThan(15);
+  await userEvent.keyboard("{Escape}");
+  await expect.element(wing).toHaveValue(40);
+  await expect.element(shoulder).toHaveValue(15);
+  await guides.selectOptions("1");
+  await apply.click();
+  const curves = (await workbench.exported()).faces.flatMap(
+    (face) => face.curves ?? [],
+  );
+  expect(curves.map((c) => c.second)).toEqual([undefined, undefined]);
+  expect(curves.map((c) => c.reach)).toEqual([0.15, 0.15]);
 });

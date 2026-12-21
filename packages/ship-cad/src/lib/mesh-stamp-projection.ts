@@ -38,13 +38,13 @@ export function groupMeshStampPieces(
     const clip =
       winding < 0
         ? piece.clip
-            .map(({ x, y }, i) => ({
-              x,
-              y,
-              control:
-                piece.clip[(i + piece.clip.length - 1) % piece.clip.length]
-                  .control,
-            }))
+            .map(({ x, y }, i) => {
+              const { control, control2 } =
+                piece.clip[(i + piece.clip.length - 1) % piece.clip.length];
+              return control2
+                ? { x, y, control: control2, control2: control }
+                : { x, y, control };
+            })
             .reverse()
         : piece.clip;
     if (equal && previous) previous.clips.push(clip);

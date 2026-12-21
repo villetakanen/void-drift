@@ -4,6 +4,7 @@ import {
   curveControl,
   curveTarget,
   pullCurve,
+  refinementTargets,
   straightenCurve,
 } from "./curve-geometry";
 import { withinCurveBounds } from "./curve-outline";
@@ -26,6 +27,24 @@ it("curves and straightens the mirrored bow together", () => {
     z: 0,
   });
   expect(straightenCurve(edit.model, target).model).toEqual(model);
+});
+it("refines the reach and preserves mirrored guide relationships on reload", () => {
+  const curved = pullCurve(model, target, 0.65).model;
+  const choice = refinementTargets(curved, { ...target, reach: 0.65 }).find(
+    (candidate) =>
+      candidate.smooth === target.smooth && candidate.guide === target.guide,
+  );
+  expect(choice).toBeDefined();
+  if (!choice) throw new Error("Missing refinement");
+  const refined = pullCurve(curved, choice, 0.5);
+  expect(refined.reason).toBeNull();
+  const reopened = decodeModel(serializeModel(refined.model) ?? "");
+  expect(reopened.kind).toBe("valid");
+  if (reopened.kind !== "valid") throw new Error("Cannot reopen refinement");
+  expect(reopened.model).toEqual(refined.model);
+  expect(
+    reopened.model.faces.flatMap((f) => f.curves ?? []).map((c) => c.reach),
+  ).toEqual([0.5, 0.5]);
 });
 it("clamps before the nose becomes flat", () => {
   const edit = pullCurve(model, target, 3);
@@ -112,4 +131,91 @@ it("rejects a separate face crossing the bow outside the straight chord", () => 
 it("rejects finite controls that overflow the extremum calculation", () => {
   expect(withinCurveBounds(14, 1e308, 0)).toBe(false);
   expect(withinCurveBounds(-64, 192, -64)).toBe(true);
+});
+
+it("selects a junction guide and follows only that neighbour after swapping smooth ends", () => {
+  const target = curveTarget(
+    model,
+    "body/starboard-shoulder",
+    "body/starboard-wing-tip",
+  );
+  if (!target) throw new Error("Missing junction target");
+  const curved = pullCurve(model, target, 0.2).model;
+  for (const sign of [1, -1]) {
+    const ids = ["a", "b"].map((name, i) => {
+      const id = `junction/${sign}/${name}`;
+      curved.nodes.push({
+        id,
+        mesh: "body",
+        mirror: `junction/${-sign}/${name}`,
+        x: sign * 22,
+        y: i ? 4 : -4,
+        z: 0,
+      });
+      return id;
+    });
+    const shoulder = `body/${sign > 0 ? "starboard" : "port"}-shoulder`;
+    curved.faces.push({
+      ...curved.faces[0],
+      id: `junction/${sign}`,
+      nodes: sign > 0 ? [shoulder, ids[0], ids[1]] : [shoulder, ids[1], ids[0]],
+      curves: [],
+    });
+  }
+  expect(validateModel(curved).issues).toEqual([]);
+  const choices = refinementTargets(curved, { ...target, reach: 0.2 });
+  const junctionChoices = choices.filter(
+    (choice) => choice.smooth === target.smooth,
+  );
+  expect(junctionChoices.map((choice) => choice.guide)).toEqual(
+    expect.arrayContaining([target.guide, "junction/1/a", "junction/1/b"]),
+  );
+  expect(choices.some((choice) => choice.smooth === target.corner)).toBe(true);
+  const choice = junctionChoices.find(
+    (candidate) => candidate.guide === "junction/1/a",
+  );
+  if (!choice) throw new Error("Missing junction guide");
+  const refined = pullCurve(curved, choice, 0.2);
+  expect(refined.reason).toBeNull();
+  const control = curveControl(choice, refined.model.nodes);
+  const unrelated = setNodeAxis(refined.model, ["junction/1/b"], "x", 23);
+  expect(curveControl(choice, unrelated.nodes)).toEqual(control);
+  const moved = setNodeAxis(refined.model, [choice.guide], "x", 23);
+  expect(curveControl(choice, moved.nodes)).not.toEqual(control);
+  const swapped = choices.find(
+    (candidate) => candidate.smooth === target.corner,
+  );
+  if (!swapped) throw new Error("Missing swapped smooth end");
+  expect(pullCurve(refined.model, swapped, 0.2).reason).toBeNull();
+});
+
+it("limits cubic handles independently and keeps the remaining reach on conversion", () => {
+  const first = curveTarget(model, "body/port-wing-tip", "body/port-shoulder");
+  if (!first) throw new Error("Missing wing target");
+  const quadratic = pullCurve(model, first, 0.2).model;
+  const target = {
+    ...first,
+    reach: 0.2,
+    second: { guide: "body/nose", reach: 0.15 },
+  };
+  const cubic = pullCurve(quadratic, target, target.reach);
+  expect(cubic.reason).toBeNull();
+  const curves = (m: typeof model) => m.faces.flatMap((f) => f.curves ?? []);
+  expect(curves(cubic.model).map((c) => c.second?.reach)).toEqual([0.15, 0.15]);
+  const limited = pullCurve(
+    cubic.model,
+    { ...target, second: { guide: "body/nose", reach: 100 } },
+    target.reach,
+  );
+  expect(limited.reason).toMatch(/limit/);
+  expect(curves(limited.model).map((c) => c.reach)).toEqual([0.2, 0.2]);
+  const other = refinementTargets(cubic.model, target).find(
+    (c) => c.smooth === target.corner,
+  );
+  if (!other) throw new Error("Missing second end");
+  expect(other.reach).toBe(0.15);
+  expect(
+    curves(pullCurve(cubic.model, other, other.reach).model),
+  ).toContainEqual(other);
+  expect(straightenCurve(cubic.model, target).model).toEqual(model);
 });

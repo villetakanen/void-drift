@@ -260,6 +260,9 @@ export const faceCurveSchema = z.object({
   corner: elementIdSchema,
   guide: elementIdSchema,
   reach: z.number().finite().positive(),
+  second: z
+    .object({ guide: elementIdSchema, reach: z.number().finite().positive() })
+    .optional(),
 });
 export type FaceCurve = z.infer<typeof faceCurveSchema>;
 

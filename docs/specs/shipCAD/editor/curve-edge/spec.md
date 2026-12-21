@@ -1,17 +1,17 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-20T15:07:39Z"
+  at: "2026-12-21T05:21:01Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-20T15:10:22Z"
+    at: "2026-12-21T05:58:20Z"
 ---
 
 # Curve Edge
 
 ## Context
 
-Curve Edge lets a designer pull the bow into line with the wing while keeping a pointed nose.
+Curve Edge lets a designer pull the bow into line with the wing while keeping a pointed nose. Where an outline should flow into straight edges at both ends, the designer can shape each transition independently.
 
 ## Blueprint
 
@@ -38,7 +38,7 @@ Feature: Curve Edge
       And touch targeting gives the same feedback before the pull
 
     Scenario: Exclude ineligible targets
-      Given an internal edge, an ambiguous guide or an edge of an inactive mesh
+      Given an internal edge, a straight target with an ambiguous guide or an edge of an inactive mesh
       When I aim there
       Then Curve Edge offers no pull on that target
 
@@ -66,7 +66,7 @@ Feature: Curve Edge
       Then along-chord movement contributes nothing and release at nonpositive reach makes no edit
 
     Scenario: Aim at an endpoint without a usable guide
-      Given the nearer end lacks exactly one other exposed edge that stays straight after both curves are applied, or its guide is collinear with the chord
+      Given the nearer end of a straight target lacks exactly one other exposed edge that stays straight after both curves are applied, or its guide is collinear with the chord
       When I press the edge
       Then Tool options explains the refusal and the farther end is not substituted
 
@@ -99,4 +99,68 @@ Feature: Curve Edge
       Then the curved target stays selected while I move focus to Tool options
       When I activate Straighten there and the resulting footprints are valid
       Then both boundaries return to their chords and every node keeps its position
+
+  Rule: Refine a curved boundary with one Smooth end and one Corner end
+
+    Scenario: Adjust proportional reach
+      Given I reselect a curved edge
+      When I inspect the stage and Tool options
+      Then the stage shows its guide and constrained handle and Tool options shows its proportional reach
+      When I drag the handle along the guide or enter the equivalent percentage in Tool options
+      Then both inputs preview the same curve and mirror within the shaping limits
+      And committing applies the displayed result to both sides as one edit
+
+    Scenario: Exchange the Smooth and Corner ends
+      Given an existing curve has several eligible adjoining guides at its Corner end
+      When I propose that end as Smooth
+      Then I can preview each eligible guide and explicitly select the adjoining edge
+      When I commit a valid choice
+      Then the previous Smooth end becomes Corner and both endpoints keep their positions
+
+    Scenario: Explain an unavailable sweep
+      Given the proposed guide permits a sweep on only one side of the chord
+      When I try to sweep inward or outward on the unavailable side
+      Then Tool options identifies the unavailable direction and the preview keeps the chosen guide
+
+    Scenario: Cancel a refinement
+      Given I am previewing a different Smooth end, guide or reach
+      When I press Escape
+      Then the previous endpoints, guide relationship, reach and mirrored outline return without an edit
+
+    Scenario: Reload a refined starter shoulder
+      Given I committed 65% reach at the starter shoulder using the wing as its guide
+      When I reload the design and reselect the curved edge
+      Then the shoulder still shows the wing guide and 65% reach
+      And the editor, flight previews and exported SVG reproduce the committed outline and its mirror
+
+  Rule: Both Smooth follows a chosen straight neighbour at each end
+
+    Scenario: Add the second tangent
+      Given a selected one-end curve has an eligible straight neighbour at its Corner end
+      When I choose Both Smooth in Tool options and select the guide at that end
+      Then the preview shows a cubic that continues both selected guide lines and its mirror
+      And committing the edit keeps both endpoints fixed
+
+    Scenario: Shape the segment or refine one end
+      Given a Both Smooth segment with compatible guides
+      When I pull the segment
+      Then both reaches adjust while the endpoints and guide choices stay fixed
+      When I adjust one end’s constrained handle or proportional reach in Tool options
+      Then only that end’s reach changes and the mirrored edit follows it
+      And convex and inward sweeps are available where the guides and footprint permit them
+      When the requested shape exceeds a cubic handle limit, would loop or reverse, or would overlap another face
+      Then the preview stops at the valid limit and Tool options identifies the limiting rule
+
+    Scenario: Return either end to Corner
+      Given a selected Both Smooth curve
+      When I set either end to Corner and commit a valid edit
+      Then the boundary and its mirror become quadratic with the other end’s selected guide and reach
+      When I instead straighten a valid Both Smooth boundary
+      Then both guide relationships are removed on both sides and the endpoints stay fixed
+
+    Scenario: Reopen a Both Smooth boundary
+      Given I committed a Both Smooth boundary with different reaches at its ends
+      When I reload the design and reselect the segment
+      Then both selected guides and their respective reaches are restored
+      And surface selection, stamp clipping, stage and flight previews and SVG export follow the same cubic footprint
 ```

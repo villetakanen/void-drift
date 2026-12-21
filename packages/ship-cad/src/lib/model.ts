@@ -168,11 +168,18 @@ export function resolveFace(
         [curve.smooth, curve.corner].includes(id) &&
         [curve.smooth, curve.corner].includes(face.nodes[(j + 1) % 3]),
     );
-    const control = curveControl(curve, [...nodes.values()]);
+    const all = [...nodes.values()];
     const a = vertices[i];
     const n = plane ? shadeOf(vertices, light, settings).normal : normal;
-    control.z = a.z - ((control.x - a.x) * n.x + (control.y - a.y) * n.y) / n.z;
-    a.control = control;
+    const onPlane = (second: boolean) => {
+      const control = curveControl(curve, all, second);
+      control.z =
+        a.z - ((control.x - a.x) * n.x + (control.y - a.y) * n.y) / n.z;
+      return control;
+    };
+    const reverse = !!curve.second && face.nodes[i] !== curve.smooth;
+    a.control = onPlane(reverse);
+    if (curve.second) a.control2 = onPlane(!reverse);
   }
   const shade = Math.min(
     10,
@@ -386,12 +393,21 @@ export function meshOutlines(model: Model, mesh: string): OutlinePoint[][] {
       next.set(to, [...(next.get(to) ?? []), from]);
     }
   const nodes = nodeIndex(model);
-  const controls = new Map<string, Vertex>();
+  const controls = new Map<
+    string,
+    Pick<OutlinePoint, "control" | "control2">
+  >();
   for (const face of faces)
     for (const curve of face.curves ?? []) {
       const control = curveControl(curve, model.nodes);
-      controls.set(key(curve.smooth, curve.corner), control);
-      controls.set(key(curve.corner, curve.smooth), control);
+      const control2 = curve.second
+        ? curveControl(curve, model.nodes, true)
+        : undefined;
+      controls.set(key(curve.smooth, curve.corner), { control, control2 });
+      controls.set(
+        key(curve.corner, curve.smooth),
+        control2 ? { control: control2, control2: control } : { control },
+      );
     }
   const loops: OutlinePoint[][] = [];
   for (const start of model.nodes) {
@@ -403,7 +419,7 @@ export function meshOutlines(model: Model, mesh: string): OutlinePoint[][] {
         const out = next.get(at);
         if (!node || !out?.length) break;
         const control = controls.get(key(at, out[0]));
-        loop.push({ x: node.x, y: node.y, ...(control ? { control } : {}) });
+        loop.push({ x: node.x, y: node.y, ...control });
         at = out.shift() as string;
         if (at === start.id) break;
       }

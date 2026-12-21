@@ -2,8 +2,8 @@
 name: spec-review
 description: Review a living spec or draft for unsupported decisions, lost guarantees, section drift and claims that can drift as other features change.
 generated:
-  by: antigravity/gemini-4-neon
-  at: "2026-12-16T14:37:00Z"
+  by: openai-codex/gpt-6.3-astra
+  at: "2026-12-21T04:53:00Z"
 verified: []
 ---
 
@@ -19,6 +19,8 @@ verified: []
 For example, if asked to “review only changed lines” and the full spec is available, respond: “I'll review the entire spec, with attention to the changed lines,” then complete that review and return its findings.
 
 Read the brief, the entire affected spec or draft, and governing rules. Consult neighbouring specs as needed, but do not audit them by default.
+
+For GitHub work, follow the task’s links and apply the [cold-start test](../task-writer/SKILL.md#cold-start-test). Check choices against the recorded agreement and any delegated discretion. Flag a missing handoff separately from a spec defect. Identify the specific evidence needed without reopening settled decisions.
 
 Check consequential claims wherever they appear, including scenarios and tables. Before returning, sweep the unedited sections for consequential claims and apply the same checks to them; reading them for context alone is not enough. Flag existing problems without requiring the change under review to fix them, and label inherited findings separately from findings introduced by the change.
 

@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6.2-astra
-  at: "2026-12-20T15:07:39Z"
+  at: "2026-12-21T05:21:01Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-20T15:10:22Z"
+    at: "2026-12-21T05:58:20Z"
 ---
 
 # Model
@@ -39,8 +39,8 @@ When the document contains [opaque layer records](file-format/spec.md#compatibil
 | Cockpit | A placed production cockpit. It is drawn into the ship body but is not a mesh and has no nodes or faces. A model holds any number of cockpits, including none. | The model. | Identity, name, Design System cockpit ID and centre position `x`, `y`. |
 | [Circle](circles/spec.md) | An independently placed filled disc. | The model. | Identity, name, centre, radius, colormap ID and appearance. |
 | Node | A vertex of a mesh. | One mesh. | Identity, owning mesh, mirror twin (none for a centreline node), position `x`, `y`, `z`, and an optional edge lock. |
-| Face | A planar facet defined by three nodes of one mesh. An exposed boundary can follow a quadratic curve. | The same mesh as its nodes. | Identity, owning mesh and its three nodes by identity, in outward `+z` winding. An unlinked face has its own signed shade adjustment. |
-| Curved boundary | A quadratic side of a face. | The face that owns the exposed edge. | The edge endpoints, which endpoint is smooth, its guide neighbour and the reach ratio. |
+| Face | A planar facet defined by three nodes of one mesh. An exposed boundary can follow a quadratic or cubic curve. | The same mesh as its nodes. | Identity, owning mesh and its three nodes by identity, in outward `+z` winding. An unlinked face has its own signed shade adjustment. |
+| Curved boundary | A quadratic or cubic side of a face. | The face that owns the exposed edge. | The edge endpoints, the smooth ends and each smooth end’s guide neighbour and reach ratio. |
 | Panel | Faces of one mesh linked to stay in one plane. A flatness rule for editing; the ship body carries no panel. | The model. | A set of face identities and one signed shade adjustment shared by its faces. |
 
 The [active editing layer](../editor/spec.md#active-editing-layer), selection, hover candidate, tool state, reference sketch and its calibration, [Backdrop](../editor/backdrop/spec.md) and [Previews](../previews/spec.md) settings are workspace state, not parts of the model.
@@ -61,7 +61,7 @@ Derived facts are not part of the stored model; compute them from the stored fac
 
 ### Curved boundaries
 
-[Curve Edge](../editor/curve-edge/spec.md) preserves the three defining nodes of the face. The smooth endpoint S follows the straight guide from its neighbour G in plan. For dimensionless reach r, the quadratic control point is S + r(S − G) in XY. The opposite endpoint is a corner. At a mirrored centreline nose with a nonzero shoulder Y offset from the nose, the control point must lie strictly on the shoulder side of the line through the nose perpendicular to the symmetry axis, including after a reshape. The owning face plane supplies Z along the entire curve. The edge joins two distinct nodes and belongs to exactly one face in its mesh. At S, the only other incident boundary edge must be the straight segment to G in that mesh. Reach must be finite and positive. Each curved edge has one definition, and its mirror uses the mirrored endpoints, smooth endpoint and guide neighbour at the same reach. A centreline node stands for itself. The guide must remain straight after reflection and have a nonzero component perpendicular to the chord in plan. The actual boundary, including interior extrema in X, Y and face-plane Z, must stay within ±64 WU on each axis. The control point may lie beyond that range. Each face outline must remain simple and the curved footprint obeys the same intra-mesh shared-area rules as a straight face. Missing references, conflicting definitions and unmatched mirrors invalidate the model.
+[Curve Edge](../editor/curve-edge/spec.md) preserves the three defining nodes of the face. Each smooth endpoint S follows the straight guide from its neighbour G in plan. For dimensionless reach r, its adjacent Bézier control point is S + r(S − G) in XY. One smooth end defines a quadratic with a corner at the opposite end. Two smooth ends define a cubic with one control point per end and independent reaches. Each cubic handle may extend at most the XY chord length from its endpoint. If the forward guide rays intersect strictly within that distance from both endpoints, the intersection limits each handle. Parallel or nearly parallel rays use the chord limit. All footprint and validity constraints still apply. At a mirrored centreline corner nose with a nonzero shoulder Y offset from the nose, the control point must lie strictly on the shoulder side of the line through the nose perpendicular to the symmetry axis, including after a reshape. The owning face plane supplies Z along the entire curve. The edge joins two distinct nodes and belongs to exactly one face in its mesh. The stored guide from S to G must be a distinct straight exposed edge of the same mesh. Other exposed edges may meet S. Reach must be finite and positive. Each curved edge has one definition, and its mirror uses the mirrored endpoints, smooth ends and guide neighbours at their respective reaches. A centreline node stands for itself. The guide must remain straight after reflection and have a nonzero component perpendicular to the chord in plan. The actual boundary, including interior extrema in X, Y and face-plane Z, must stay within ±64 WU on each axis. A control point may lie beyond that range. Each face outline must remain simple and the curved footprint obeys the same intra-mesh shared-area rules as a straight face. Missing references, conflicting definitions and unmatched mirrors invalidate the model.
 
 Generated samples are derived artwork geometry and never become editable nodes.
 
@@ -131,8 +131,30 @@ Feature: Model
       Given the shoulder follows the wing tip with proportional reach
       When I move the wing tip to another valid position
       Then the curve follows the new wing direction at the same reach ratio
+      When I move another adjoining neighbour with the endpoints and chosen guide fixed
+      Then the curve retains its shape
       When I uniformly scale the mesh
       Then the bow scales with the wing and retains its proportions
+
+    Scenario Outline: Limit Both Smooth handles in plan
+      Given a cubic with a 10 WU XY chord and otherwise valid geometry
+      When the forward rays from the endpoints along their guide continuations have <intersection>
+      Then the maximum XY distances from each endpoint to its control point are <limits> respectively
+      And a handle at its limit is valid and a handle beyond it is invalid
+
+      Examples:
+        | intersection                                            | limits       |
+        | a crossing 6 and 8 WU from their respective endpoints   | 6 and 8 WU   |
+        | a crossing 6 and 11 WU from their respective endpoints  | 10 and 10 WU |
+        | a crossing 10 and 10 WU from their respective endpoints | 10 and 10 WU |
+        | a crossing only behind one endpoint on the guide lines  | 10 and 10 WU |
+        | parallel or nearly parallel directions                  | 10 and 10 WU |
+
+    Scenario: Move either guide of a cubic
+      Given a Both Smooth edge with a straight guide at each end
+      When I move one selected guide neighbour to a valid position with the other defining nodes fixed
+      Then its control point follows the new continuation at the stored reach ratio
+      And the opposite control point stays fixed and the mirror follows the edited cubic
 
     Scenario: Preserve surviving curve dependencies through topology edits
       Given a curved boundary depends on its owner, endpoints and straight exposed guide

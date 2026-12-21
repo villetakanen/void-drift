@@ -79,10 +79,12 @@ export function previewSplitEdge(
   });
   if (
     model.faces.some((face) =>
-      face.curves?.some(({ smooth, corner, guide }) =>
+      face.curves?.some(({ smooth, corner, guide, second }) =>
         [target, mirrored].some(
           (side) =>
-            sameEdge(side, [smooth, corner]) || sameEdge(side, [smooth, guide]),
+            sameEdge(side, [smooth, corner]) ||
+            sameEdge(side, [smooth, guide]) ||
+            (second && sameEdge(side, [corner, second.guide])),
         ),
       ),
     )
