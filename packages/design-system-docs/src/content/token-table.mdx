@@ -10,6 +10,16 @@ consumers:
   - "docs"
 defines:
   - "packages/design-system-docs/src/components/TokenTable.astro"
+lookup:
+  - name: "TokenTable"
+    tasks:
+      - "Compare DS tokens"
+      - "Compare token values in a design system guide"
+      - "Compare design system tokens"
+    why: "Each row pairs a token name with its value and description."
+    defines:
+      - "packages/design-system-docs/src/components/TokenTable.astro"
+    alternative: "Use ColorToken to show a single colour swatch and its value."
 spec: "docs/specs/design-system/token-table/spec.md#blueprint"
 ---
 

@@ -16,6 +16,10 @@ when choosing or composing a Lab or study instrument.
 
 - Read the relevant feature spec and docs/DESIGN.md.
 - Inspect existing implementations and their canonical Lab examples.
+- Run the [local lookup](../interface-design/SKILL.md#start-from-the-need)
+  with `--consumer game`. Try “hold thrust” for the pads at `/lab/controls`
+  or “shade a hull” for `/lab/ds/lch-colour-scales`. Compare equipment at
+  `/lab/ds/parts`, `/lab/ds/engines` and `/lab/ds/weapons`.
 - Search both Lab and production consumers before creating or changing a part.
 - Identify the owning layer:
   - Game primitives: ships, slots, fittings, effects and procedural rendering.

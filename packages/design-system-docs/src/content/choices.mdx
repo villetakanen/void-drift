@@ -16,6 +16,24 @@ related:
 defines:
   - "packages/design-system/src/SegmentedControl.svelte"
   - "packages/design-system/src/Switch.svelte"
+lookup:
+  - name: "SegmentedControl"
+    tasks:
+      - "Choose one zoom level"
+      - "Select a zoom level"
+    why: "Exactly one zoom level applies to the current view."
+    defines:
+      - "packages/design-system/src/SegmentedControl.svelte"
+    alternative: "Use Tabs when each option opens a different panel."
+  - name: "Switch"
+    tasks:
+      - "Enable sound"
+      - "Turn a setting on or off"
+      - "Toggle sound"
+    why: "A switch controls one independent on/off setting, such as sound."
+    defines:
+      - "packages/design-system/src/Switch.svelte"
+    alternative: "Use SegmentedControl to choose among several sound modes."
 spec: "docs/specs/design-system/choices/spec.md#architecture"
 ---
 

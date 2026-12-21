@@ -20,7 +20,18 @@ One usage page may cover several components.
 
 - State what the player or user needs to see, decide or do on this screen.
 - Read the governing feature spec and [docs/DESIGN.md](../../../docs/DESIGN.md).
-- Browse `/lab/ds` for candidate components before sketching a layout.
+- From the checkout root, run `node scripts/ds-lookup.mjs "choose one zoom level" --consumer game`
+  with your own task and audience (`game`, `sites` or `docs`). The command reads
+  the validated MDX catalogue locally and prints JSON without an Astro server.
+- Follow the match's `href` to try the example. Check `spec` for intent and
+  `defines` for the public contract. Read `mdx` for usage. A gap lists related
+  options to investigate. Browse `/lab/ds` to compare them.
+
+For example, reuse SegmentedControl to choose one zoom level. If every zoom
+selector needs a new shared interaction, propose an extension in its spec.
+If the task becomes continuous two-finger camera control, check existing
+gesture support before proposing a new definition with its own spec, contract
+and example.
 
 ## Choose by intent
 

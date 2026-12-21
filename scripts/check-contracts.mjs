@@ -1,7 +1,7 @@
 import "./check-design-system-boundaries.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, relative, resolve } from "node:path";
 import {
@@ -9,6 +9,11 @@ import {
   designSystemHref,
 } from "../packages/design-system-docs/src/schema.mjs";
 import { trackedPlaywrightImports } from "./check-playwright-imports.mjs";
+
+import {
+  forwardLinkFailures,
+  reverseLinkFailures,
+} from "./design-system-links.mjs";
 
 const playwrightImports = trackedPlaywrightImports();
 for (const file of playwrightImports)
@@ -258,7 +263,6 @@ for (const id of ["index", "tokens", "typography", "surfaces", "logomark"]) {
 const ids = new Set();
 const hrefs = new Set();
 const orders = new Set();
-const definitions = new Map();
 for (const page of designSystemPages) {
   if (ids.has(page.id) || hrefs.has(page.href))
     designSystemFailures.push(
@@ -279,14 +283,6 @@ for (const page of designSystemPages) {
           `${page.id}.mdx: missing "${field}" metadata`,
         );
   }
-  for (const file of page.defines) {
-    const owner = definitions.get(file);
-    if (owner)
-      designSystemFailures.push(
-        `${page.id}.mdx: defines ${file}, already defined by ${owner}.mdx`,
-      );
-    else definitions.set(file, page.id);
-  }
 }
 for (const page of designSystemPages)
   for (const { id } of page.related ?? [])
@@ -295,40 +291,21 @@ for (const page of designSystemPages)
         `${page.id}.mdx: related entry "${id}" does not exist`,
       );
 
-const headingSlug = (heading) =>
-  heading
-    .toLowerCase()
-    .replace(/[^a-z0-9 -]/g, "")
-    .trim()
-    .replace(/ +/g, "-");
-for (const page of designSystemPages) {
-  if (page.id === "index" && !page.defines.length && !page.spec) continue;
-  if (page.id !== "index" && page.defines.length === 0)
+designSystemFailures.push(...forwardLinkFailures(designSystemPages));
+const registered = Map.groupBy(
+  designSystemPages,
+  (page) => page.spec?.split("#")[0],
+);
+const specs = new Set([
+  ...registered.keys(),
+  ...globSync("docs/specs/design-system/**/spec.md"),
+]);
+for (const spec of specs) {
+  const pages = registered.get(spec) ?? [];
+  if (spec && existsSync(spec))
     designSystemFailures.push(
-      `${page.href}: name the shared files it demonstrates in "defines"`,
+      ...reverseLinkFailures(spec, readFileSync(spec, "utf8"), pages),
     );
-  for (const file of page.defines)
-    if (!existsSync(file))
-      designSystemFailures.push(
-        `${page.href}: defines ${file}, which is missing`,
-      );
-  if (page.id === "index" && !page.spec) continue;
-  const [specFile, section] = (page.spec ?? "").split("#");
-  if (!specFile || !existsSync(specFile)) {
-    designSystemFailures.push(`${page.href}: "spec" must name its spec`);
-  } else if (
-    !readFileSync(specFile, "utf8")
-      .split("\n")
-      .some(
-        (line) =>
-          /^#+ /.test(line) &&
-          headingSlug(line.replace(/^#+ /, "")) === section,
-      )
-  ) {
-    designSystemFailures.push(
-      `${page.href}: ${specFile} has no section "${section}"`,
-    );
-  }
 }
 const demonstrated = new Set(designSystemPages.flatMap((page) => page.defines));
 const sharedParts = execFileSync(

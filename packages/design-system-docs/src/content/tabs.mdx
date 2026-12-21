@@ -11,6 +11,16 @@ consumers:
   - "sites"
 defines:
   - "packages/design-system/src/Tabs.svelte"
+lookup:
+  - name: "Tabs"
+    tasks:
+      - "Change ship workspace"
+      - "Switch between workspaces or views"
+      - "Switch workspaces"
+    why: "Each workspace has its own panel."
+    defines:
+      - "packages/design-system/src/Tabs.svelte"
+    alternative: "Use SegmentedControl to change a value within the same panel."
 spec: "docs/specs/design-system/inputs/spec.md#tabs"
 ---
 

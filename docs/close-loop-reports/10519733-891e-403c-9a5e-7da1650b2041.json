@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "10519733-891e-403c-9a5e-7da1650b2041",
+  "recorded_at": "2026-12-21T18:23:29.659Z",
+  "loop": "Design system task lookup for #93",
+  "worked": [
+    "Independent review identified ambiguous results and unchecked links. Regression tests covered the fixes.",
+    "I checked the six requested matches, consumer filtering and a gap locally. All 59 repository tests and the production build passed."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The shell could not find fab-run.",
+      "effect": "I coordinated project agents directly instead of running Assemble.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "Two initial assignments returned without edits.",
+      "effect": "I split and reassigned the implementation.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The Flight controls guide shows deck flaps while the thrust pads live at /lab/controls.",
+      "effect": "The lookup needed a separate example URL and governing section for thrust.",
+      "interpretation": null
+    }
+  ]
+}
