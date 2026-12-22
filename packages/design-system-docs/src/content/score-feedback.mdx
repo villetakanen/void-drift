@@ -1,0 +1,35 @@
+---
+title: "Feedback and recovery"
+purpose: "Communicate loading, empty and failed states alongside recovery actions."
+source: "production"
+order: 31
+category: "Game · Game interface"
+tasks:
+  - "Explain the status of an action"
+  - "Recover from a failed request"
+consumers:
+  - "game"
+related:
+  - id: "actions"
+    when: "For action controls, see"
+defines:
+  - "apps/web/src/components/Leaderboard.svelte"
+spec: "docs/specs/design-system/actions/spec.md#architecture"
+---
+
+import FeedbackExample from "../components/FeedbackExample.svelte"
+import RelatedGuides from "../components/RelatedGuides.astro"
+
+# Feedback and recovery
+
+Choose **Failed**, then select **Retry**. Watch the busy state and the result while focus stays on the action. Select the other scenarios to compare their feedback.
+
+<FeedbackExample client:load />
+
+- Place a live status beside the action it describes and associate it with the relevant region.
+- Use an empty state when a request succeeds without results. Use a failed state when the result is unknown and offer recovery.
+- Show when an action is busy and prevent duplicate requests. Preserve focus on the action through recovery.
+
+[Top Scores](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/Leaderboard.svelte) uses this pattern. See the [scores](https://github.com/villetakanen/void-drift/blob/main/docs/specs/game/scores/spec.md) and [ranked result](https://github.com/villetakanen/void-drift/blob/main/docs/specs/game/game-over/ranked-result/spec.md) specs for game rules.
+
+<RelatedGuides />

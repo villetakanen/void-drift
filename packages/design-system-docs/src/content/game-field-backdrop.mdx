@@ -22,21 +22,24 @@ spec: "docs/specs/design-system/game-field-backdrop/spec.md#architecture"
 import RelatedGuides from "../components/RelatedGuides.astro";
 
 import FieldBackdrop from "@ds-host/GameFieldBackdrop";
+import BackdropMenu from "../components/BackdropMenu.svelte";
 
 # Game field backdrop
 
-The game field backdrop places a star field behind the flight scene.
+Use the decorative field behind a menu. Press Tab to reach a command, then Enter or Space to change the selection without leaving the guide. Resize the window and compare the circular orbits with the menu text. The example keeps the same seed across reloads.
+
+<section data-specimen class="preview" aria-label="Game field backdrop example">
+  <FieldBackdrop seed={1} client:load />
+  <BackdropMenu client:load />
+</section>
+
+The [backdrop](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/GameFieldBackdrop.svelte) generates a fresh system when the Title Screen, Settings or Top Scores opens. The active game field draws ships and effects from the current run. The menu advances its own planets independently and keeps them still with reduced motion.
+
+The backdrop fills the available area with sky and fits the star and orbits inside a centred 16:9 frame. It moves the outermost orbit outward when needed to cross the Title Screen panel’s upper corner.
+
+The [shared surface styles](https://github.com/villetakanen/void-drift/blob/main/packages/design-system/src/styles/surfaces.css) apply the `.scrim-stage` filter and hue tint to the field. The `.dialog-scrim` layer adds scanlines and a vignette above it. Menu text stays sharp above both layers. The scrim has no effect on keyboard input. A dialog manages focus when it opens.
 
 <RelatedGuides />
-  <section data-specimen class="preview" aria-label="Game field backdrop example">
-    <FieldBackdrop client:load />
-    <div class="sample-panel panel">
-      <p class="eyebrow">G CLASS / GENERATED SYSTEM</p>
-      <h2>Title Screen panel</h2>
-      <p>The outermost orbit crosses this panel's upper corner.</p>
-      <button type="button" class="btn btn-filled">PRESS START</button>
-    </div>
-  </section>
 
 <style>{`
 .preview {
@@ -47,20 +50,5 @@ The game field backdrop places a star field behind the flight scene.
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: var(--color-void);
-}
-.sample-panel {
-  position: absolute;
-  z-index: 4;
-  top: 50%;
-  left: 25%;
-  width: min(26rem, 21.7%);
-  transform: translate(-50%, -50%);
-  display: grid;
-  gap: var(--spacing-md);
-  text-align: center;
-}
-.sample-panel h2,
-.sample-panel p {
-  margin: 0;
 }
 `}</style>

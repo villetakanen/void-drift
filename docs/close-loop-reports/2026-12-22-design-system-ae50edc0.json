@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "ae50edc0-73cd-4722-94e8-c61039c63644",
+  "recorded_at": "2026-12-22T10:56:56Z",
+  "loop": "Design system menu backdrop and feedback and recovery guides (#97 and #98)",
+  "worked": [
+    "Comparing the title screen, Settings and Top Scores at 1280 and 1600 CSS pixels exposed differences in filter placement. Checking the foreground again caught scanlines crossing the controls after the first fix.",
+    "Offline keyboard and pointer checks showed that the simplified retry action kept focus through completion and respected focus moved elsewhere."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I implemented two simulated game screens from #98 before questioning which behaviours belonged in the design system. The user raised that boundary and approved a smaller example.",
+      "effect": "I discarded the board and ranked result simulations and repeated verification on a single feedback example.",
+      "interpretation": "I think I gave the ticket checklist too much weight when deciding what the guide should teach."
+    },
+    {
+      "area": "project",
+      "observation": "Spec lint reported 18 findings across five unchanged specs.",
+      "effect": "The standalone spec check remained red. Neither guide required a spec edit.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "The first Vitest browser run could not listen on localhost inside the sandbox.",
+      "effect": "I reran the suite with permission to listen locally. All 57 tests passed.",
+      "interpretation": null
+    }
+  ]
+}
