@@ -100,7 +100,7 @@ export const labPages = z.array(labPageSchema).parse([
 
   {
     href: "/lab/controls",
-    title: "Flight controls",
+    title: "Thrust pad bench",
     purpose: "Production touch thrust pads and their resolved action feedback.",
     group: "tools",
     source: "production",

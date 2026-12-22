@@ -30,17 +30,28 @@ import RelatedGuides from "../components/RelatedGuides.astro";
 
 import ArtScales from "../components/ArtScales.astro";
 import FacetShadeDemo from "../components/FacetShadeDemo.svelte";
+import HullShadeExample from "../components/HullShadeExample.astro";
 import { artScales } from "../components/art-scales";
 
 # Facet shade ramps
 
-These shared art definitions are not semantic interface colour roles. Game features choose whether to use them and own their feature-specific palettes.
+Use a shade ramp to show how light falls across a material. For interface states such as focus or selection, use [colour roles](/lab/ds/tokens).
 
 <RelatedGuides />
 
-Each ramp runs from `01`, the material's darkest shade, to `95`, its lightest. Labels specify order, not measured lightness or equal gaps; shades may repeat. Preserve the darkest-to-lightest order when using a ramp, even at a different granularity. `00` (black) and `100` (white) are virtual reference endpoints, not tokens or swatches. The original four ramps were seeded from the pinned ShipCAD colormap baseline; the legacy ship ramp preserves the exact standalone shades used by existing ship artwork. The Design System owns them independently.
+Each ramp runs from `01`, the darkest shade, to `95`, the lightest. The numbers give the order. The gaps can vary and shades can repeat. Keep that order when using fewer stops. Black (`00`) and white (`100`) are reference endpoints only.
 
-## A demo
+## Read a ramp on a hull
+
+**Legacy ship** preserves the colours of existing hulls such as the [Wasp](https://github.com/villetakanen/void-drift/blob/49f197a4ef16a89051cdb44fe03ad348de1066cf/packages/core/src/ships/wasp.ts). **Ship** has its own palette, so the same stop can give a different colour.
+
+Compare the nose and wing at flight scale. Each plane has one flat shade. The [LHI canopy](/lab/ds/cockpits) adds a frame and reflections that help you spot the bow.
+
+<HullShadeExample />
+
+[Download the editable SVG](/downloads/void-drift-ships-equipment.svg) to compare hulls and swatches in Inkscape. For construction, follow the [ship drawing guide](https://github.com/villetakanen/void-drift/blob/main/docs/ship-drawing.md) or the [weapon drawing guide](https://github.com/villetakanen/void-drift/blob/main/docs/weapon-drawing.md). The [ramp spec](https://github.com/villetakanen/void-drift/blob/main/docs/specs/design-system/facet-shade-ramps/spec.md) defines the shared stops.
+
+## Compare ramps under moving light
 
 An illustrative light moves around three dice: a four-facet d8 view, a d12 and a d20. Choose a ramp, play to rotate the light, or pause to hold the current shades. This is a simple directional shading demo, not the ShipCAD renderer.
 

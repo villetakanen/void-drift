@@ -1,6 +1,6 @@
 ---
 title: "Flight controls"
-purpose: "Paired deck flaps: Pause, Weapons choices and low-energy status."
+purpose: "Thrust pads and deck flaps: held input, commands and status."
 source: "production"
 order: 12
 category: "Game · Flight interface"
@@ -25,6 +25,7 @@ lookup:
 spec: "docs/specs/design-system/deck-flaps/spec.md#architecture"
 ---
 
+import LabThrustPads from "@ds-host/LabThrustPads";
 import DeckFlap from "@void-drift/design-system/DeckFlap.svelte";
 
 
@@ -32,7 +33,19 @@ export const specimen = () => {};
 
 # Flight controls
 
-Tab through the operable specimens to see keyboard focus. These examples do not issue flight commands.
+Hold thrust with the pads. Pause issues a command, while Weapons shows Auto, Off or an energy emergency. These examples do not issue flight commands. Open the [full-width thrust pad bench](/lab/controls) for a larger view.
+
+Select LR to preview both burn panes. Hold both upper pads to light all four panes, then release both. Slide one finger from the left upper pad to the lower pad to light only the burns. Release or cancel to restore the selected preview. Use `Tab` and the arrow keys to operate the state picker.
+
+In flight, `A`/`←` and `D`/`→` turn. `W`/`↑` burns, as does holding `A` and `D` together. Combine `W` with `A` or `D` to burn while turning. Controls are inverted by default, swapping left and right input.
+
+See [Thrust pads](https://github.com/villetakanen/void-drift/blob/d640a656ef1dd495950ec7544f5cfa4de074337f/docs/specs/design-system/thrust-pads/spec.md#scenarios) for preview states and [Game controls](https://github.com/villetakanen/void-drift/blob/d640a656ef1dd495950ec7544f5cfa4de074337f/docs/specs/game/controls/spec.md#feedback) for held input, appearance and action resolution. The shared pad component uses the same geometry for drawing and hit testing.
+
+<LabThrustPads client:load />
+
+## Deck flaps
+
+Use `Tab` to move through the operable specimens and see keyboard focus. In flight, Pause opens the pause dialog. A standalone `Shift` press and release toggles operable Weapons. Passive readouts show status and do not accept commands.
   <div class="specimens">
     <figure>
       <DeckFlap kind="pause" onactivate={specimen} />

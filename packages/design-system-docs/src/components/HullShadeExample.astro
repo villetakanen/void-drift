@@ -1,0 +1,194 @@
+---
+import { WASP } from "@void-drift/core";
+import {
+  FACET_RAMPS,
+  LEGACY_SHIP_SHADES,
+} from "@void-drift/design-system/canvas";
+import { BUILD_FLIGHT_SCALE } from "@void-drift/mode-a";
+import { toCockpitSvgStamp } from "./cockpit-catalog";
+
+const selections = [
+  { facet: 0, stop: "95", name: "Lit nose" },
+  { facet: 3, stop: "01", name: "Shaded wing" },
+] as const;
+
+for (const { facet, stop } of selections) {
+  const color = LEGACY_SHIP_SHADES[stop];
+  if (
+    WASP.facets[facet]?.color !== color ||
+    FACET_RAMPS["legacy-ship"][stop] !== color
+  ) {
+    throw new Error(
+      `Wasp facet ${facet} no longer matches Legacy ship ${stop}`,
+    );
+  }
+}
+
+// The average of each selected convex facet's vertices lies inside its plane.
+const anchor = (facet: number) => {
+  const points = WASP.facets[facet].points;
+  return points.reduce<[number, number]>(
+    ([x, y], [px, py]) => [x + py / points.length, y - px / points.length],
+    [0, 0],
+  );
+};
+const litAnchor = anchor(selections[0].facet);
+const shadedAnchor = anchor(selections[1].facet);
+
+const hullSvg = (scale: number, id: string) => {
+  const cockpit = WASP.facets
+    .slice(-2)
+    .flatMap(({ points }) => points.map(([x]) => -x));
+  const glass = toCockpitSvgStamp("lhi", {
+    y: (Math.min(...cockpit) + Math.max(...cockpit)) / 2,
+    instanceId: id,
+  });
+  const facets = WASP.facets
+    .map((facet) => {
+      const points = facet.points.map(([x, y]) => `${y},${-x}`).join(" ");
+      return `<polygon points="${points}" fill="${facet.color}"/>`;
+    })
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-19 -26 38 52" width="${38 * scale}" height="${52 * scale}" aria-label="Wasp hull with LHI cockpit, bow up"><defs>${glass.defs}</defs>${facets}${glass.group}</svg>`;
+};
+---
+
+<div class="example">
+  <div class="art">
+    <div class="large">
+      <div class="callout lit">
+        <span
+          >{selections[0].name}<br>
+          <strong>Legacy ship {selections[0].stop}</strong></span
+        >
+        <span
+          class="swatch"
+          style={`background: var(--facet-legacy-ship-${selections[0].stop})`}
+        ></span>
+      </div>
+      <div class="ship">
+        <div set:html={hullSvg(5, "wasp-large")}></div>
+        <svg class="leaders" viewBox="-19 -26 38 52" aria-hidden="true">
+          <path d={`M -19 -18 L ${litAnchor[0]} ${litAnchor[1]}`} />
+          <circle cx={litAnchor[0]} cy={litAnchor[1]} r="0.8" />
+          <path d={`M 19 5 L ${shadedAnchor[0]} ${shadedAnchor[1]}`} />
+          <circle cx={shadedAnchor[0]} cy={shadedAnchor[1]} r="0.8" />
+        </svg>
+      </div>
+      <div class="callout shaded">
+        <span
+          class="swatch"
+          style={`background: var(--facet-legacy-ship-${selections[1].stop})`}
+        ></span>
+        <span
+          >{selections[1].name}<br>
+          <strong>Legacy ship {selections[1].stop}</strong></span
+        >
+      </div>
+    </div>
+    <div class="caption">Enlarged · 5×</div>
+  </div>
+  <div class="details">
+    <div class="flight">
+      <div set:html={hullSvg(BUILD_FLIGHT_SCALE, "wasp-flight")}></div>
+      <div>
+        <strong>Flight artwork · {BUILD_FLIGHT_SCALE}×</strong><br>
+        <span>Same hull and LHI glass</span>
+      </div>
+    </div>
+    <p class="orientation">
+      The bow points up in SVG (↑). A quarter-turn clockwise puts it along the
+      Canvas +x axis (→).
+    </p>
+  </div>
+</div>
+<style>
+.example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xl);
+  align-items: center;
+  padding: var(--spacing-lg);
+  border: 1px solid var(--color-border);
+}
+.art {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+.large {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.ship {
+  position: relative;
+}
+.leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.leaders path {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 0.4;
+}
+.leaders circle {
+  fill: var(--color-text);
+  stroke: var(--color-void);
+  stroke-width: 0.3;
+}
+.ship :global(svg),
+.flight :global(svg) {
+  display: block;
+}
+.callout {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-label);
+  line-height: 1.4;
+  align-self: start;
+}
+.callout strong {
+  white-space: nowrap;
+}
+.lit {
+  justify-self: end;
+  text-align: right;
+  transform: translateY(calc(40px - 50%));
+}
+.shaded {
+  justify-self: start;
+  transform: translateY(calc(155px - 50%));
+}
+.swatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--color-border);
+  flex: none;
+}
+.caption {
+  text-align: center;
+  color: var(--color-text-muted);
+  margin-top: var(--spacing-sm);
+}
+.details {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+.flight {
+  display: flex;
+  gap: var(--spacing-md);
+  align-items: center;
+}
+.flight span,
+.orientation {
+  color: var(--color-text-muted);
+}
+p {
+  margin-bottom: 0;
+}
+</style>

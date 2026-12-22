@@ -116,6 +116,7 @@ export default defineConfig({
           Controls: "src/components/Controls.svelte",
           GameFieldBackdrop: "src/components/GameFieldBackdrop.svelte",
           PartCard: "src/components/hangar/PartCard.svelte",
+          LabThrustPads: "src/components/lab/LabThrustPads.svelte",
           LabEngines: "src/components/lab/LabEngines.svelte",
           LabWeaponArtwork: "src/components/lab/LabWeaponArtwork.svelte",
           LabTypographyMain: "src/components/lab/LabTypographyMain.svelte",
