@@ -1,0 +1,69 @@
+---
+title: "Equipment cards"
+purpose: "Show selection, availability and validity independently of focus."
+source: "production"
+order: 30
+category: "Game · Game interface"
+tasks:
+  - "Compare equipment choices"
+  - "Distinguish keyboard focus from selection"
+  - "Show a selected but invalid card"
+  - "Explain a blocked fitting"
+  - "Understand an unavailable selection"
+consumers:
+  - "game"
+related:
+  - id: "actions"
+    when: "For the action frame, see"
+  - id: "surfaces"
+    when: "For surface treatments, see"
+defines:
+  - "apps/web/src/components/hangar/PartCard.svelte"
+spec: "docs/specs/game/hangar/spec.md#constraints"
+---
+
+import EquipmentExample from "../components/EquipmentExample.svelte";
+import RelatedGuides from "../components/RelatedGuides.astro";
+
+# Equipment cards
+
+Use cards when people need to compare details before choosing one option.
+Keep the current selection visible as they explore alternatives.
+
+## Try the pattern
+
+Tab to **Gravity coil**. Its brackets light up while **Potential Well** stays
+selected. Press and hold before releasing to see when the selection changes.
+
+Switch to **Starts invalid**. Compare the selected card with the dimmed
+alternative beside it. Choose an available card or **Keep empty** to clear
+the alert. **Reset example** restores both examples without touching saved data.
+
+<EquipmentExample client:load />
+
+## Interaction and selection
+
+| State | What to look for |
+| --- | --- |
+| Resting | Dim brackets frame an available choice. |
+| Hover or keyboard focus | The brackets brighten. The current selection stays put. |
+| Held | A tint appears while you press an available alternative. |
+| Selected | Lit brackets and a dark surface persist when focus moves. |
+| Unavailable | The card dims but stays in the Tab order. Its accessible description explains the restriction. Activation has no effect. |
+| Selected and invalid | Red brackets and a tinted surface flag the problem. Keep the card legible and describe how to correct it. |
+
+## Anatomy and composition
+
+Group cards under one label. Put the name and short description beside the
+artwork when available. Keep figures in a consistent row with accessible
+labels so readers can compare values and units.
+
+The action frame handles focus and press feedback. The host tracks the
+selection. If an option becomes unavailable while selected, keep the selection
+visible and place the remedy next to the group.
+
+In this [Hangar example](https://github.com/villetakanen/void-drift/blob/main/docs/specs/game/hangar/spec.md#constraints),
+the hatched band identifies a preview part. [Playground rules](https://github.com/villetakanen/void-drift/blob/main/docs/specs/game/playground/spec.md#constraints)
+determine when that part is available.
+
+<RelatedGuides />

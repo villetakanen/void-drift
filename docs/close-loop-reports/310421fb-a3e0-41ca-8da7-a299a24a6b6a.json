@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "310421fb-a3e0-41ca-8da7-a299a24a6b6a",
+  "recorded_at": "2026-12-22T09:03:05Z",
+  "loop": "Scope the design system epic and document equipment card states in #96",
+  "worked": [
+    "Reusing the Hangar card in a local example preserved its appearance and kept changes out of saved fittings.",
+    "Capturing keyboard focus and a held press on the same alternative made it possible to compare both with the persistent selection at 1280 and 1600 CSS px.",
+    "The revised exercise lets readers correct an invalid selection and reset the example. All five changed-file checks passed."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially treated the epic’s delivery order and production adoption criteria as the scope of the documentation work.",
+      "effect": "The user clarified the boundary and I revised the epic and nine child tickets.",
+      "interpretation": "I gave the ticket wording more weight than the purpose of the guides."
+    },
+    {
+      "area": "project",
+      "observation": "The first guide taught mount selection and fitting rules before explaining the interaction pattern.",
+      "effect": "The user had to distinguish UX states from game states. I revised the example, guidance and captures.",
+      "interpretation": "I suspect using the game’s terminology for the exercise made the reusable pattern harder to see."
+    },
+    {
+      "area": "project",
+      "observation": "The Loading coil has no catalogue drawing. The current roster treats the Drone Launcher as sanctioned.",
+      "effect": "I kept the Loading coil as the invalid selection and used other cards to demonstrate artwork.",
+      "interpretation": null
+    }
+  ]
+}
