@@ -1,0 +1,55 @@
+---
+title: "Workbench"
+purpose: "Native number and select fields for tool settings."
+source: "production"
+order: 29
+category: "Sites · Workbench"
+tasks:
+  - "Enter an exact numeric value"
+  - "Choose an option from a list"
+consumers:
+  - "sites"
+  - "docs"
+related:
+  - id: "slider"
+    when: "To adjust a bounded value, use"
+defines:
+  - "packages/design-system/src/styles/workbench-fields.css"
+spec: "docs/specs/design-system/workbench-fields/spec.md#blueprint"
+---
+
+import "@void-drift/design-system/styles/workbench-fields.css";
+import LabWorkbench from "../components/LabWorkbench.svelte";
+import RelatedGuides from "../components/RelatedGuides.astro";
+
+# Workbench
+
+Use a number field for exact entry and a select for a choice from a list. Use a [ring slider](/lab/ds/slider) to adjust a bounded value along a range. The host owns bounds, defaults, validation and when edits take effect.
+
+Import `@void-drift/design-system/styles/workbench-fields.css` and apply `workbench-field` to each label. Include units in the label and connect hints with `aria-describedby`. Mark invalid values with `aria-invalid` and link the explanation the same way.
+
+```html
+<label class="workbench-field">Distance (km)
+  <input type="number" value="120" aria-describedby="distance-hint" />
+</label>
+<span id="distance-hint">Starting distance from the star.</span>
+<label class="workbench-field">Sample
+  <select><option>Sun</option><option>Planet</option></select>
+</label>
+```
+
+<RelatedGuides />
+
+<section aria-label="Workbench field examples" style="display: grid; gap: var(--spacing-md); max-width: 24rem;">
+  <div>
+    <label class="workbench-field">Distance (km) <input type="number" value="120" aria-describedby="distance-hint" /></label>
+    <span id="distance-hint">Starting distance from the star.</span>
+  </div>
+  <label class="workbench-field">Sample <select><option>Sun</option><option>Planet</option></select></label>
+  <div>
+    <label class="workbench-field">Energy <input type="number" value="-1" readonly aria-invalid="true" aria-describedby="energy-error" /></label>
+    <span id="energy-error">Energy must be zero or greater.</span>
+  </div>
+  <label class="workbench-field">Unavailable <input type="number" value="0" disabled /></label>
+  <LabWorkbench client:load />
+</section>

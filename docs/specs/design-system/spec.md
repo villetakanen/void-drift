@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-22T06:05:53Z"
+  at: "2026-12-22T07:08:25Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-22T06:24:44Z"
+    at: "2026-12-22T07:26:49Z"
 ---
 
 # Design system
@@ -75,6 +75,7 @@ The website runs without importing `apps/web`. The shell passes example modules 
 | [Identity](identity/spec.md) | Identity definitions and behavior |
 | [Actions](actions/spec.md) | Shared actions |
 | [Toolbar](toolbar/spec.md) | Compact developer-tool rail and standalone pressed tool control |
+| [Workbench fields](workbench-fields/spec.md) | Labelled native number and select fields for tools |
 | [Ring slider](ring-slider/spec.md) | Bounded numeric input |
 | [Thrust pads](thrust-pads/spec.md) | Flight thrust control |
 | [Deck flaps](deck-flaps/spec.md) | Pause, weapon choices and low-energy status |

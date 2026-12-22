@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "344d9596-1429-49d2-b725-1f9b72006d97",
+  "recorded_at": "2026-12-22T07:35:23+00:00",
+  "loop": "#90 Workbench fields in Suns and Render model",
+  "worked": [
+    "The verified field contract let the guide and both benches share native CSS while preserving when edits take effect.",
+    "Inspecting both widths exposed a missing gap between the unit and hint. Moving the unit into the label made it legible."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I offered an implementation waiver during ordinary feature work. The user reserves waivers for proofs of concept and prototypes.",
+      "effect": "The user had to clarify the review process before verifying the draft.",
+      "interpretation": "I should have presented the draft for verification first."
+    },
+    {
+      "area": "project",
+      "observation": "The first guide reused catalogue order 12. Type checking passed but the repository contract check caught the duplicate.",
+      "effect": "The guide needed another edit and check.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "Spec lint reported an unrelated artwork verification entry without a human identifier.",
+      "effect": "The design-system directory check remained red while the focused field check passed.",
+      "interpretation": null
+    }
+  ]
+}

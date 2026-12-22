@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type FxPass, FxSurface } from "@void-drift/core";
 import Switch from "@void-drift/design-system/Switch.svelte";
+import "@void-drift/design-system/styles/workbench-fields.css";
 import {
   FLIGHT_LAYERS,
   type FlightLayerCanvases,
@@ -410,7 +411,7 @@ const controlId = instanceId;
       <section class="layer sample-controls">
         <h2>Picture sample</h2>
         <p>180°/s · 2 s per turn · three 3 Hz beams flash for 80 ms.</p>
-        <label class="blend"
+        <label class="blend workbench-field"
           >Sample
           <select
             aria-label="Picture sample"
@@ -442,7 +443,7 @@ const controlId = instanceId;
                 ? "Accumulated light that fades while Run is active."
                 : "Fresh light redrawn without image history."}
           </p>
-          <label class="blend"
+          <label class="blend workbench-field"
             >Blend with layers beneath
             <select
               aria-label={`${layer.name} blend mode`}
@@ -456,7 +457,7 @@ const controlId = instanceId;
           {#if layer.id === "fx" || layer.id === "lfx"}
             {@const selectedFilter = layer.id === "fx" ? fxFilter : lfxFilter}
             {@const amount = layer.id === "fx" ? fxAmount : lfxAmount}
-            <label class="blend"
+            <label class="blend workbench-field"
               >Presentation filter
               <select
                 aria-label={`${layer.name} filter`}
@@ -745,13 +746,6 @@ h2 {
   flex-direction: column;
   gap: var(--spacing-xs);
   font-size: var(--font-size-label);
-}
-select {
-  padding: var(--spacing-xs) var(--spacing-sm);
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  font: inherit;
 }
 .visibility {
   display: flex;

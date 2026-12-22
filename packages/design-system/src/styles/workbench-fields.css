@@ -1,0 +1,36 @@
+/* Explicit field scope leaves shared controls and ordinary prose untouched. */
+.workbench-field {
+  display: grid;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  color: var(--color-text);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-label);
+}
+
+.workbench-field > :is(input[type="number"], select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-min-height);
+  padding: var(--spacing-sm);
+  border: 1px solid var(--color-bracket);
+  border-radius: var(--radius-sm);
+  background: var(--color-elev-2);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.workbench-field > :is(input[type="number"], select):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.workbench-field > :is(input[type="number"], select)[aria-invalid="true"] {
+  border-color: var(--color-alert);
+}
+
+.workbench-field > :is(input[type="number"], select):disabled {
+  opacity: var(--state-disabled-opacity);
+  cursor: not-allowed;
+}

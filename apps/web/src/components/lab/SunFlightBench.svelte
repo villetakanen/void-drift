@@ -15,6 +15,7 @@ import {
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import "@void-drift/design-system/styles/buttons.css";
+import "@void-drift/design-system/styles/workbench-fields.css";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 
 const loadout = defaultLoadout("wasp");
@@ -139,7 +140,7 @@ const controlId = $props.id();
     aria-label="Live standard Sun and Wasp simulation"
   ></canvas>
   <div class="controls">
-    <label
+    <label class="workbench-field number-field"
       >Start distance (u)<input
         aria-label="Start distance"
         type="number"
@@ -148,7 +149,7 @@ const controlId = $props.id();
         bind:value={distance}
       ></label
     >
-    <label
+    <label class="workbench-field number-field"
       >Starting energy (E)<input
         aria-label="Starting energy"
         type="number"
@@ -209,18 +210,13 @@ canvas {
   align-items: center;
   padding-block: 16px;
 }
-label {
+label:not(.workbench-field) {
   display: flex;
   gap: 8px;
   align-items: center;
 }
-input[type="number"] {
-  width: 80px;
-  padding: 8px;
-  font: inherit;
-  color: var(--color-text);
-  background: var(--color-elev-1);
-  border: 1px solid var(--color-border);
+.number-field {
+  width: 20ch;
 }
 .zoom {
   width: 180px;
