@@ -264,9 +264,9 @@ tokens. The Lab supports viewports 1280px wide and above.
 
 ### Constraints
 
-- Shared controls and visual tokens follow the [choice-control contract](../../design-system/choices/spec.md).
+- Shared controls and visual tokens follow the [design system](../../design-system/spec.md).
 - Inspection uses production rendering, simulation and shared controls.
-- Zoom and planet alternatives use SegmentedControl; layer and HUD settings use Switch.
+- Zoom and planet alternatives use [SegmentedControl](../../design-system/segmented-control/spec.md). Layer and HUD settings use [Switch](../../design-system/switch/spec.md).
 - Inspection state remains local and the Lab supports viewports at least 1280px wide.
 
 ## Contract

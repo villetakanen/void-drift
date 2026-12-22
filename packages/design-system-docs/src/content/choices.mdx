@@ -26,6 +26,7 @@ lookup:
       - "packages/design-system/src/SegmentedControl.svelte"
     alternative: "Use Tabs when each option opens a different panel."
   - name: "Switch"
+    spec: "docs/specs/design-system/switch/spec.md#architecture"
     tasks:
       - "Enable sound"
       - "Turn a setting on or off"
@@ -34,17 +35,37 @@ lookup:
     defines:
       - "packages/design-system/src/Switch.svelte"
     alternative: "Use SegmentedControl to choose among several sound modes."
-spec: "docs/specs/design-system/choices/spec.md#architecture"
+spec: "docs/specs/design-system/segmented-control/spec.md#architecture"
 ---
 
 import RelatedGuides from "../components/RelatedGuides.astro";
 
 import LabChoices from "../components/LabChoices.svelte";
 
-{/* Shared value and binary-setting controls: SegmentedControl and Switch. */}
 # Choices
 
-Use SegmentedControl to choose one value, such as a zoom level. Use Switch for an independent on/off setting.
+Use Switch for an independent setting, such as Speed camera. Use SegmentedControl for named alternatives, such as Plan and View, even when a boolean stores the choice. Use an ordinary checkbox to include an item in a form. Use Tabs for ship panels.
+
+A switch binds its checked state and associates its hint with the setting.
+
+```svelte
+<script lang="ts">
+  import Switch from "@void-drift/design-system/Switch.svelte";
+  let speedCamera = $state(true);
+</script>
+
+<Switch
+  label="Speed camera"
+  hint="Zooms by speed alone."
+  bind:checked={speedCamera}
+/>
+```
+
+<LabChoices client:load speedOnly />
+
+SegmentedControl uses native radios. Arrow keys select an available option. Use `disabledOptions` to keep unavailable options visible, `stretch` to fill the host, `wrap` for two columns, and `details` for supporting facts. For compact tool modes, see [Toolbar](/lab/ds/toolbar).
+
+Switch uses a native checkbox and a 44px hit area. Built-in Ion stabilizers are forced on in the Hangar.
 
 <RelatedGuides />
 

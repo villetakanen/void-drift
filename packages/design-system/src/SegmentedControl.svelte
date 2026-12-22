@@ -102,6 +102,7 @@ const name = `segmented-control-${Math.random().toString(36).slice(2, 8)}`;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: var(--spacing-sm);
   padding: var(--button-padding-y) var(--spacing-sm);
   line-height: 1;
   white-space: nowrap;
@@ -111,6 +112,8 @@ const name = `segmented-control-${Math.random().toString(36).slice(2, 8)}`;
   transition: var(--button-transition);
 }
 .wrap {
+  width: 100%;
+  min-width: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   font-size: var(--font-size-caption);
 }
@@ -126,13 +129,17 @@ const name = `segmented-control-${Math.random().toString(36).slice(2, 8)}`;
   opacity: 0.58;
 }
 .detailed .part {
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  justify-content: stretch;
+  align-items: start;
   gap: var(--spacing-sm) var(--spacing-md);
   white-space: normal;
   min-width: 0;
 }
 .detail {
+  grid-column: 1 / -1;
   font-size: var(--font-size-caption);
   color: var(--color-text-muted);
   line-height: var(--line-height-ui);

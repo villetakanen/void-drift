@@ -57,22 +57,15 @@ const groups = [
         {#each groups as group (group.key)}
           <section aria-labelledby={`${id}-${group.key}-heading`}>
             <h2 id={`${id}-${group.key}-heading`}>{group.title}</h2>
-            <div class="setting-row">
-              <div class="setting-copy">
-                <label for={`${id}-${group.key}`}>{group.name}</label>
-                <p id={`${id}-${group.key}-hint`}>
-                  {group.hint}
-                </p>
-              </div>
-              <Switch
-                id={`${id}-${group.key}`}
-                aria-describedby={`${id}-${group.key}-hint`}
-                bind:checked={
-                  () => $settings[group.key],
-                  (checked) => settings.set({ ...$settings, [group.key]: checked })
-                }
-              />
-            </div>
+            <Switch
+              id={`${id}-${group.key}`}
+              label={group.name}
+              hint={group.hint}
+              bind:checked={
+                () => $settings[group.key],
+                (checked) => settings.set({ ...$settings, [group.key]: checked })
+              }
+            />
           </section>
         {/each}
       </div>
@@ -141,29 +134,5 @@ section + section {
   margin-top: var(--spacing-md);
   padding-top: var(--spacing-md);
   border-top: 1px solid var(--color-border-subtle);
-}
-
-.setting-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-md);
-}
-
-.setting-copy {
-  min-width: 0;
-  display: grid;
-  gap: var(--spacing-xs);
-}
-
-label {
-  color: var(--color-text);
-  font-size: var(--font-size-label);
-  cursor: pointer;
-}
-
-p {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
 }
 </style>

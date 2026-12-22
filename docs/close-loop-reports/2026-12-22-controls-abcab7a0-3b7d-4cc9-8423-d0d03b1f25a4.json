@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "abcab7a0-3b7d-4cc9-8423-d0d03b1f25a4",
+  "recorded_at": "2026-12-22T06:42:09Z",
+  "loop": "Design system #88, control spec split and held-input lighting",
+  "worked": [
+    "Reviewing one control at a time clarified the role of native form controls, tabs and flight controls. The existing catalogue supported separate spec links within a shared guide.",
+    "Separating pad feedback from simulation actions preserved engine mappings. In flight I saw the left pad light while the inverted action was R.",
+    "Rendered checks at both Lab widths exposed clipped example code and awkward cockpit wrapping. Landscape touch emulation exercised settings persistence and the flight pads."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I recommended Assemble from the checkout instructions before checking whether fab-run was available.",
+      "effect": "The user had to correct the workflow. We removed the outdated guidance and used project agents.",
+      "interpretation": "I treated the written recommendation as evidence that the runner was installed."
+    },
+    {
+      "area": "context",
+      "observation": "I offered a spec waiver for production work and initially documented inverted pad lighting as intended behaviour.",
+      "effect": "The user redirected the review to verified specs and clarified the feedback for single and combined presses.",
+      "interpretation": "I gave the existing implementation and old Controls scenario too much weight when describing intent."
+    },
+    {
+      "area": "project",
+      "observation": "Repository-wide spec lint reported 18 findings outside the revised controls.",
+      "effect": "I checked the affected specs individually and reported the broader findings separately.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "A combined browser run delivered no pointerdown for a flight tap after Lab multitouch. An isolated flight run delivered the events and showed the expected lighting. A Vitest Browser frame also detached once before a successful full rerun.",
+      "effect": "I repeated the flight checks in a fresh browser session and reran the browser suite.",
+      "interpretation": "The combined touch run may have retained emulation state. I did not establish the cause of either failure."
+    }
+  ]
+}

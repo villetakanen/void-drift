@@ -65,7 +65,10 @@ for (const [task, name, contract, alternative] of [
     assert.match(match.spec, /^docs\/specs\/.+\.md#.+/);
     if (name === "ThrustPads") {
       assert.equal(match.href, "/lab/controls");
-      assert.ok(match.spec.endsWith("#thrust-pads"));
+      assert.equal(
+        match.spec,
+        "docs/specs/design-system/thrust-pads/spec.md#architecture",
+      );
     } else assert.equal(match.href, match.guideHref);
   });
 }

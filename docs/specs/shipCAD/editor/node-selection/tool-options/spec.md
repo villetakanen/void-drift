@@ -15,7 +15,7 @@ Node options is the content of the [Tool options](../../tool-options/spec.md) pa
 
 ## Blueprint
 
-Node options holds these [`RingSlider`](../../../../design-system/inputs/spec.md#ring-slider) controls in order, followed by an [Actions](../../../../design-system/actions/spec.md) command button named `Unlock`. All stay in the pane when unavailable.
+Node options holds these [`RingSlider`](../../../../design-system/ring-slider/spec.md) controls in order, followed by an [Actions](../../../../design-system/actions/spec.md) command button named `Unlock`. All stay in the pane when unavailable.
 
 | Slider | Edits | Unit | Step |
 | --- | --- | --- | --- |

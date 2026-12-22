@@ -45,14 +45,13 @@ other launch sources use the active ship.
 - **Flight.** [FlightDeck](../../../../apps/web/src/components/FlightDeck.svelte) receives the active
   ship, the mode and the return to the Hangar.
 - **Interface.** The opening composes the shared [Page header](../../design-system/page-header/spec.md)
-  with plain Hangar identity, `Switch` for the binary Playground setting, and
-  Settings navigation. Shared `Tabs` provides ship workspaces. Plan/View uses `SegmentedControl`; controls and
+  with plain Hangar identity, [Switch](../../design-system/switch/spec.md) for the binary Playground setting, and
+  Settings navigation. Shared [Tabs](../../design-system/tabs/spec.md) provides ship workspaces. Plan/View uses [SegmentedControl](../../design-system/segmented-control/spec.md); controls and
   visual tokens follow the [design system](../../design-system/spec.md).
   Parts and flight-estimate panes use the shared `cut-surface`, which owns their edges.
 
 ### Constraints
 
-- Shared controls and visual tokens follow the [choice-control contract](../../design-system/choices/spec.md).
 - **Opening.** One compact row sits above the ship chooser: the linked logo
   and plain Hangar identity on the left, the labeled Playground Switch followed
   by Settings as the last item on the right. Settings opens `/settings?from=hangar`

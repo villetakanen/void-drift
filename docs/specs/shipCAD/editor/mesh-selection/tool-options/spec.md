@@ -44,7 +44,7 @@ Limit input to the 32 characters allowed by the [model](../../../model/spec.md#c
 
 Cockpit options sits below the layer list and scrolls with the Layers pane. Enable it only for a non-empty selection containing only cockpits. Otherwise keep its controls visible, disabled and without values.
 
-Use the Design System [Choices](../../../../design-system/choices/spec.md) `SegmentedControl`, labelled `Cockpit`, to choose a [catalog master](../../../../design-system/cockpits/spec.md#manufacturer-cockpits). Use the catalog display names as segment labels, in this order by master ID: `aegis`, `aegis-advance-mk2`, `daehan`, `lhi`.
+Use the Design System [SegmentedControl](../../../../design-system/segmented-control/spec.md), labelled `Cockpit`, to choose a [catalog master](../../../../design-system/cockpits/spec.md#manufacturer-cockpits). Use the catalog display names as segment labels, in this order by master ID: `aegis`, `aegis-advance-mk2`, `daehan`, `lhi`.
 
 When enabled, check the segment for the shared master ID if all selected cockpits use it. If the IDs differ, show `Mixed` beside the group and leave all segments unchecked and available. When disabled, leave all segments unchecked and disabled, without `Mixed`. Choosing a master updates every selected cockpit. If a cockpit's name equals its previous master's [default name](../../../model/spec.md#constraints), replace it with the new default name; otherwise keep the custom name.
 
@@ -63,7 +63,7 @@ Enable the Circle controls for a non-empty selection containing only circles. Ot
 
 The `Mesh` section sits alongside Cockpit below the layer list and scrolls with the Layers pane. Enable its controls only when the selection is non-empty, contains only meshes and holds at least one node across those meshes. Otherwise keep both controls visible and disabled. They affect mesh nodes only.
 
-| [`RingSlider`](../../../../design-system/inputs/spec.md#ring-slider) | Range (inclusive) | Step | Unit | Rest | Effect on every node in the selected meshes |
+| [`RingSlider`](../../../../design-system/ring-slider/spec.md) | Range (inclusive) | Step | Unit | Rest | Effect on every node in the selected meshes |
 | --- | --- | --- | --- | --- | --- |
 | `Scale` | `50` to `200` | `5` | `%` | `100%` | Multiply `x` and `y` by the same factor about the CAD origin `(0, 0)`. Keep `z` unchanged. |
 | `Move Y` | `-64` to `64` | `0.25` | `u` | `0 u` | Add the offset to `y`, negative forward and positive aft. Keep `x` and `z` unchanged. |

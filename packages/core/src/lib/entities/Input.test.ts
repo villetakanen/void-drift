@@ -49,6 +49,44 @@ describe("Input", () => {
     vi.unstubAllGlobals();
   });
 
+  it("lights held controls independently of inversion and combines sources through release", () => {
+    input.setPointer(1, "leftLower");
+    expect(input.getLitPads()).toEqual(["leftLower", "rightLower"]);
+    input.setPointer(1, "rightLower");
+    expect(input.getLitPads()).toEqual(["leftLower", "rightLower"]);
+    input.setPointer(1, null);
+    key("keydown", "ArrowLeft");
+    expect(input.getAction(true)).toBe("R");
+    expect(input.getLitPads()).toEqual(["leftUpper"]);
+    input.setPointer(1, "rightUpper");
+    expect(input.getLitPads()).toEqual([
+      "leftUpper",
+      "rightUpper",
+      "leftLower",
+      "rightLower",
+    ]);
+    key("keyup", "ArrowLeft");
+    expect(input.getLitPads()).toEqual(["rightUpper"]);
+    input.setPointer(2, "leftLower");
+    expect(input.getLitPads()).toEqual([
+      "rightUpper",
+      "leftLower",
+      "rightLower",
+    ]);
+    input.setPointer(2, null);
+    input.setPointer(1, null);
+    expect(input.getLitPads()).toEqual([]);
+    key("keydown", "KeyW");
+    key("keydown", "KeyA");
+    expect(input.getLitPads()).toEqual([
+      "leftUpper",
+      "leftLower",
+      "rightLower",
+    ]);
+    input.reset();
+    expect(input.getLitPads()).toEqual([]);
+  });
+
   it("requires a fresh key press after a reset even if the old key repeats", () => {
     key("keydown", "KeyA");
     expect(input.getAction()).toBe("L");

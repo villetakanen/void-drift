@@ -21,14 +21,17 @@ lookup:
     defines:
       - "packages/design-system/src/Tabs.svelte"
     alternative: "Use SegmentedControl to change a value within the same panel."
-spec: "docs/specs/design-system/inputs/spec.md#tabs"
+spec: "docs/specs/design-system/tabs/spec.md#architecture"
 ---
 
 import LabTabs from "../components/LabTabs.svelte";
 
-{/* The shared Tabs pattern on its own: use, states, keys and overflow. */}
 # Tabs
 
-Tabs switch between related views while identifying the selected view.
+Each tab owns a panel. Use SegmentedControl for a value and Switch for an independent on/off setting.
+
+Use manual activation when opening a panel is slow or consequential. Arrow keys move focus and Enter or Space selects. Unavailable tabs remain focusable but cannot be selected. Home and End move to the first and last tab. Tab enters the row at the selected tab and then moves to the panel.
+
+Tabs can show two short facts and scroll horizontally when needed. Use `stretch` to share a wider host. Supply `tabs`, a bindable `value`, a row `label`, and a `panel` snippet. A selected tab that becomes unavailable stays selected until the host changes the value.
 
 <LabTabs client:load />

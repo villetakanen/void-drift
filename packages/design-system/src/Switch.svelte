@@ -4,29 +4,80 @@ let {
   "aria-describedby": describedBy,
   checked = $bindable(false),
   disabled = false,
+  label,
+  hint,
 }: {
   id?: string;
   "aria-describedby"?: string;
   checked?: boolean;
   disabled?: boolean;
+  label?: string;
+  hint?: string;
 } = $props();
+const generatedId = $props.id();
+let controlId = $derived(id ?? generatedId);
+let hintId = $derived(`${controlId}-hint`);
+let description = $derived(
+  [describedBy, label && hint ? hintId : undefined].filter(Boolean).join(" ") ||
+    undefined,
+);
 </script>
 
-<span class="switch">
-  <input
-    {id}
-    aria-describedby={describedBy}
-    class="switch__input"
-    type="checkbox"
-    bind:checked
-    {disabled}
-  >
-  <span class="switch__track" aria-hidden="true">
-    <span class="switch__thumb">{checked ? "ON" : "OFF"}</span>
+{#snippet control()}
+  <span class="switch">
+    <input
+      id={controlId}
+      aria-describedby={description}
+      class="switch__input"
+      type="checkbox"
+      bind:checked
+      {disabled}
+    >
+    <span class="switch__track" aria-hidden="true">
+      <span class="switch__thumb">{checked ? "ON" : "OFF"}</span>
+    </span>
   </span>
-</span>
+{/snippet}
+
+{#if label}
+  <div class="setting-row">
+    <div class="setting-copy">
+      <label for={controlId} class:disabled>{label}</label>
+      {#if hint}
+        <p id={hintId}>{hint}</p>
+      {/if}
+    </div>
+    {@render control()}
+  </div>
+{:else}
+  {@render control()}
+{/if}
 
 <style>
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+.setting-copy {
+  min-width: 0;
+  display: grid;
+  gap: var(--spacing-xs);
+}
+.setting-copy label {
+  color: var(--color-text);
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+.setting-copy label.disabled {
+  cursor: not-allowed;
+}
+.setting-copy p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+}
 .switch {
   position: relative;
   display: inline-flex;
@@ -62,6 +113,21 @@ let {
   height: 30px;
   padding: 2px;
   box-sizing: border-box;
+  background: var(--color-text-muted);
+  clip-path: polygon(
+    var(--cut-size-sm) 0,
+    100% 0,
+    100% calc(100% - var(--cut-size-sm)),
+    calc(100% - var(--cut-size-sm)) 100%,
+    0 100%,
+    0 var(--cut-size-sm)
+  );
+}
+
+.switch__track::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
   background: var(--color-elev-2);
   clip-path: polygon(
     var(--cut-size-sm) 0,
@@ -105,12 +171,21 @@ let {
   transform: translateX(38px);
 }
 
-.switch:has(.switch__input:hover) .switch__track {
+.switch:has(.switch__input:disabled) {
+  cursor: not-allowed;
+}
+
+.switch:has(.switch__input:disabled) .switch__track {
+  filter: saturate(0.25);
+}
+
+.switch:has(.switch__input:hover:not(:disabled)) .switch__track {
   filter: brightness(var(--state-hover-brightness));
 }
 
-.switch:has(.switch__input:disabled) {
-  opacity: var(--state-disabled-opacity);
+.switch:has(.switch__input:disabled) .switch__thumb {
+  background: var(--color-text-muted);
+  color: var(--color-elev-2);
 }
 
 .switch__input:disabled {

@@ -58,7 +58,7 @@ literal and never the palette name behind it, when rendering interface colours.
 | Border  | `--color-border-faint`              | `lch(100% 0 0 / 0.051)`              | Lab stage grids                                                                |
 | Border  | `--color-grid`                      | `lch(45.22% 12.57 223.2)`            | Builder blueprint grid                                                         |
 | Surface | `--color-void`                      | `lch(1.57% 4.76 285.25)`             | The page and the canvas clear (elevation 0)                                    |
-| Surface | `--color-elev-1`..`-3`              | see [Elevation](../inputs/spec.md)   | Panels, displays, overlay panes                                                |
+| Surface | `--color-elev-1`..`-3`              | see [elevation tokens](../../../../packages/design-system/src/styles/tokens.css)   | Panels, displays, overlay panes                                                |
 | Surface | `--color-glass`                     | `lch(1.57% 4.76 285.25 / 0.91)`      | The void over the live stage. (see [Surfaces and layers](../surfaces/spec.md)) |
 | Surface | `--color-surface-hover`             | `lch(100% 0 0 / 0.051)`              | Hover tint on any surface                                                      |
 | Scrim   | `--color-backdrop`                  | `lch(0% 0 0 / 0.11)`                 | Dims what a Lab overlay pane covers                                            |

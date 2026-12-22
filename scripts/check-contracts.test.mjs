@@ -2,8 +2,75 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   forwardLinkFailures,
+  registerGuideSpecs,
   reverseLinkFailures,
 } from "./design-system-links.mjs";
+
+test("local spec overrides register only their files with the shared guide", () => {
+  const page = {
+    id: "choices",
+    href: "/lab/ds/choices",
+    defines: ["Segmented.svelte", "Switch.svelte"],
+    spec: "docs/segmented.md#architecture",
+    lookup: [
+      { defines: ["Switch.svelte"], spec: "docs/switch.md#architecture" },
+      {
+        href: "/lab/controls",
+        defines: ["External.svelte"],
+        spec: "docs/external.md#architecture",
+      },
+    ],
+  };
+  const registered = registerGuideSpecs([page]);
+  assert.deepEqual(
+    [...registered.keys()],
+    ["docs/external.md", "docs/segmented.md", "docs/switch.md"],
+  );
+  const external =
+    "**Contract:** [`External.svelte`](../External.svelte)\n\n**Usage:** [/lab/controls](../apps/web/src/pages/lab/controls.astro)";
+  assert.deepEqual(
+    reverseLinkFailures(
+      "docs/external.md",
+      external,
+      registered.get("docs/external.md"),
+    ),
+    [],
+  );
+  assert.match(
+    reverseLinkFailures(
+      "docs/external.md",
+      external.replace("../External.svelte", "../Wrong.svelte"),
+      registered.get("docs/external.md"),
+    ).join("\n"),
+    /Contract/,
+  );
+  assert.match(
+    reverseLinkFailures(
+      "docs/external.md",
+      external.replace("controls.astro", "other.astro"),
+      registered.get("docs/external.md"),
+    ).join("\n"),
+    /Usage/,
+  );
+  for (const [spec, file, wrong] of [
+    ["docs/segmented.md", "Segmented.svelte", "Switch.svelte"],
+    ["docs/switch.md", "Switch.svelte", "Segmented.svelte"],
+  ]) {
+    const declaration = `**Contract:** \`${file}\`\n\n**Usage:** \`/lab/ds/choices\` · \`packages/design-system-docs/src/content/choices.mdx\``;
+    assert.deepEqual(
+      reverseLinkFailures(spec, declaration, registered.get(spec)),
+      [],
+    );
+    assert.match(
+      reverseLinkFailures(
+        spec,
+        declaration.replace(file, wrong),
+        registered.get(spec),
+      ).join("\n"),
+      /Contract/,
+    );
+  }
+});
 
 const pages = [
   {
@@ -67,13 +134,13 @@ test("lookup overrides resolve examples, sections and unique source owners", () 
     id: "flight-controls",
     href: "/lab/ds/flight-controls",
     defines: ["packages/design-system/src/DeckFlap.svelte"],
-    spec: "docs/specs/design-system/inputs/spec.md#deck-flaps",
+    spec: "docs/specs/design-system/deck-flaps/spec.md#architecture",
   };
   const pads = {
     name: "ThrustPads",
     href: "/lab/controls",
     defines: ["apps/web/src/components/controls/ThrustPads.svelte"],
-    spec: "docs/specs/design-system/inputs/spec.md#thrust-pads",
+    spec: "docs/specs/design-system/thrust-pads/spec.md#architecture",
   };
   const validate = (...lookup) => forwardLinkFailures([{ ...guide, lookup }]);
   assert.deepEqual(
@@ -86,7 +153,7 @@ test("lookup overrides resolve examples, sections and unique source owners", () 
     [{ defines: ["missing.svelte"] }, /missing.svelte/],
     [{ href: "/lab/missing" }, /missing example/],
     [{ spec: "docs/specs/missing/spec.md#pads" }, /must name its spec/],
-    [{ spec: guide.spec.replace("deck-flaps", "missing") }, /no section/],
+    [{ spec: guide.spec.replace("architecture", "missing") }, /no section/],
   ]) {
     assert.match(validate({ ...pads, ...override }).join("\n"), message);
   }

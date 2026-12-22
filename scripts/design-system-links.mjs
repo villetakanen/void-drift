@@ -7,6 +7,41 @@ const headingSlug = (heading) =>
     .replace(/[^a-z0-9 -]/g, "")
     .trim()
     .replace(/ +/g, "-");
+export function registerGuideSpecs(pages) {
+  const registered = new Map();
+  for (const page of pages) {
+    for (const entry of (page.lookup ?? []).filter(
+      (item) => item.href && item.spec,
+    )) {
+      const spec = entry.spec.split("#")[0];
+      const guides = registered.get(spec) ?? [];
+      guides.push({ ...entry, id: entry.name, external: true });
+      registered.set(spec, guides);
+    }
+    const overrides = (page.lookup ?? []).filter(
+      (entry) => !entry.href && entry.spec,
+    );
+    const specs = new Set(
+      [page.spec, ...overrides.map((entry) => entry.spec)]
+        .filter(Boolean)
+        .map((spec) => spec.split("#")[0]),
+    );
+    for (const spec of specs) {
+      const defines = page.defines.filter((file) => {
+        const owners = overrides.filter((entry) =>
+          entry.defines.includes(file),
+        );
+        return owners.length
+          ? owners.some((entry) => entry.spec.split("#")[0] === spec)
+          : page.spec?.split("#")[0] === spec;
+      });
+      const guides = registered.get(spec) ?? [];
+      guides.push({ ...page, defines });
+      registered.set(spec, guides);
+    }
+  }
+  return registered;
+}
 export function forwardLinkFailures(pages) {
   const failures = [];
   const definitions = new Map();
@@ -92,7 +127,10 @@ export function reverseLinkFailures(spec, text, pages, exists = existsSync) {
     const page = pages.find((candidate) => candidate.href === route);
     if (
       !page ||
-      entry !== `packages/design-system-docs/src/content/${page.id}.mdx`
+      entry !==
+        (page.external
+          ? `apps/web/src/pages${page.href}.astro`
+          : `packages/design-system-docs/src/content/${page.id}.mdx`)
     ) {
       failures.push(
         `${spec}: stale Usage ${usage}, expected a guide citing this spec (${pages.map((p) => p.href).join(", ")})`,

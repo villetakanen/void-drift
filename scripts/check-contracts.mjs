@@ -12,6 +12,7 @@ import { trackedPlaywrightImports } from "./check-playwright-imports.mjs";
 
 import {
   forwardLinkFailures,
+  registerGuideSpecs,
   reverseLinkFailures,
 } from "./design-system-links.mjs";
 
@@ -292,10 +293,7 @@ for (const page of designSystemPages)
       );
 
 designSystemFailures.push(...forwardLinkFailures(designSystemPages));
-const registered = Map.groupBy(
-  designSystemPages,
-  (page) => page.spec?.split("#")[0],
-);
+const registered = registerGuideSpecs(designSystemPages);
 const specs = new Set([
   ...registered.keys(),
   ...globSync("docs/specs/design-system/**/spec.md"),
