@@ -1,0 +1,58 @@
+---
+title: "Authoring guides"
+purpose: "Publish a decision, a working specimen and its source in the Design system."
+source: production
+order: 99
+category: "Internals"
+tasks:
+  - "Write a design system guide"
+consumers:
+  - "docs"
+related:
+  - id: "component-frame"
+    when: "For specimen sizing, see"
+  - id: "token-table"
+    when: "For token comparisons, see"
+defines:
+  - "packages/design-system-docs/src/token-rows.ts"
+spec: "docs/specs/design-system/spec.md#architecture"
+---
+
+import { Code } from "astro:components";
+import ComponentFrame from "../components/ComponentFrame.svelte";
+import LabSideSheetList from "../components/LabSideSheetList.svelte";
+import exampleSource from "../components/LabSideSheetList.svelte?raw";
+import guideSource from "./side-sheet-list.mdx?raw";
+import RelatedGuides from "../components/RelatedGuides.astro";
+
+# Authoring guides
+
+Use an MDX entry in the Design system collection to help readers choose and use a shared component. The [Side sheet list](/lab/ds/side-sheet-list) guide shows the decision and the governing intent in its collection metadata.
+
+Activate **2. Canopy**, then choose **Apply selection**. Press F2 on the row to rename it.
+
+<RelatedGuides />
+
+<ComponentFrame fit>
+  <LabSideSheetList client:load />
+</ComponentFrame>
+
+## Publish an entry
+
+1. Add an MDX file under `packages/design-system-docs/src/content/`. The collection uses the filename as the route ID.
+2. Give its frontmatter a title, purpose, source, order and category. Add tasks, consumers and related guide IDs for discovery. Use `spec` for governing intent and `defines` for the contracts the guide owns. See the [collection schema](https://github.com/villetakanen/void-drift/blob/49f197a4ef16a89051cdb44fe03ad348de1066cf/packages/design-system-docs/src/schema.mjs).
+3. Lead with the decision and an exercise. Put the specimen before the source listing. Use `RelatedGuides` for the entry's related links and `ComponentFrame` to expose the specimen's own size and spacing.
+4. Plain MDX and Astro components render guidance without client code. Use `client:load` on an interactive Svelte specimen when its controls need state or event handlers. Static specimens need no hydration.
+5. Import the same specimen with `?raw` and pass it to Astro's `Code` component. For a useful token comparison, use `tokenRows` as shown in [TokenTable](/lab/ds/token-table). Do not copy declaration values.
+
+## Guide wiring
+
+This excerpt from the Side sheet list entry includes its metadata, exercise, specimen and source listing.
+
+<Code code={guideSource.split("## Inputs and callbacks")[0].trim()} lang="mdx" />
+
+## Running source
+
+This listing is the same Svelte file as the specimen above. Its imports and state stay with the example. The guide imports the component and its raw source separately.
+
+<Code code={exampleSource.trim()} lang="svelte" />

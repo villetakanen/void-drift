@@ -123,14 +123,28 @@ const groups = groupDesignSystemEntries(designSystemPages).map(
 /* Column 2 Row 2: Main Stage */
 .main-stage {
   grid-area: main;
+  min-width: 0;
   overflow-y: auto;
   background: var(--color-void);
   border-right: 1px solid var(--color-border-subtle);
 }
 
+/* Reading blocks retain their measure when the grid stacks. */
+.documents-grid__content
+  > :global(:is(p, ul, ol, dl, blockquote):not([data-specimen])) {
+  max-width: var(--measure-prose);
+}
+.documents-grid__content > :global(h3:not([data-specimen])) {
+  font-size: var(--font-size-lead);
+  line-height: var(--line-height-heading);
+}
+
 /* Tables are authored document content, not specimen UI. */
 .documents-grid__content > :global(table:not([data-specimen])) {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
 }
 .documents-grid__content > :global(table:not([data-specimen])) :global(th),
@@ -147,6 +161,29 @@ const groups = groupDesignSystemEntries(designSystemPages).map(
   > :global(table:not([data-specimen]))
   :global(td:first-child) {
   padding-left: 0;
+}
+
+.documents-grid__content > :global(.lead:not([data-specimen])) {
+  font-size: var(--font-size-lead);
+  line-height: 1.6;
+}
+
+.documents-grid__content > :global(figure:not([data-specimen])) {
+  max-width: var(--measure-prose);
+  margin: 0;
+  font-family: var(--font-family-prose);
+}
+.documents-grid__content > :global(figure:not([data-specimen])) > :global(svg) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.documents-grid__content
+  > :global(figure:not([data-specimen]))
+  > :global(figcaption) {
+  margin-top: var(--spacing-sm);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-prose);
 }
 
 /* A top-level island is one full-width example, even with multiple roots. */

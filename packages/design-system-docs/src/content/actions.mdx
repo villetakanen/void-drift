@@ -20,13 +20,25 @@ spec: "docs/specs/design-system/actions/spec.md#architecture"
 ---
 
 import RelatedGuides from "../components/RelatedGuides.astro";
-
+import { Code } from "astro:components";
+import LabActionsExample from "../components/LabActionsExample.svelte";
+import exampleSource from "../components/LabActionsExample.svelte?raw";
 import LabActions from "../components/LabActions.svelte";
 
 {/* Shared action states and live native/directional ActionGroup examples. */}
 # Actions
 
-Action controls issue commands and show their available, focused and disabled states.
+Use a native button to run a command and a link to navigate. Use a directional group when arrow keys should move focus between actions. Use a [command bar](/lab/ds/command-bar) for compact workbench tools.
+
+Tab to **Practice** and activate it to update the result. Press Down to skip the unavailable button and focus the link without activating it.
+
+<LabActionsExample client:load />
+
+## Example source
+
+<Code code={exampleSource.trim()} lang="svelte" />
+
+The [Actions spec](https://github.com/villetakanen/void-drift/blob/49f197a4ef16a89051cdb44fe03ad348de1066cf/docs/specs/design-system/actions/spec.md) calls for 16 px horizontal padding. The current [runtime token](https://github.com/villetakanen/void-drift/blob/49f197a4ef16a89051cdb44fe03ad348de1066cf/packages/design-system/src/styles/tokens.css) resolves to 32 px. Examples use the runtime geometry.
 
 <RelatedGuides />
 

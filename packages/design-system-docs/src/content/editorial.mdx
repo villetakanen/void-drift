@@ -1,0 +1,64 @@
+---
+title: "Editorial"
+purpose: "Write readable articles and reference tables in the Design system."
+source: production
+order: 32
+category: "Sites · Editorial"
+tasks:
+  - "Write an article or reference table"
+consumers:
+  - "docs"
+defines:
+  - "packages/design-system-docs/src/layouts/DesignSystemLayout.astro"
+spec: "docs/specs/design-system/documentation-layout/spec.md#architecture"
+---
+
+import ComponentFrame from "../components/ComponentFrame.svelte";
+import EditorialHeading from "../components/EditorialHeading.svelte";
+
+# Editorial
+
+<p class="lead">A heading describes the direction a ship points, measured clockwise from north.</p>
+
+The Design system shell applies [Typography](/lab/ds/typography) and [Documents grid](/lab/ds/documents-grid) to articles like this one. The Field Guide uses its own public article shell.
+
+## Read a heading
+
+Start at north, then turn clockwise by the indicated angle. A heading of 90° points east.
+
+<figure>
+  <svg width="320" viewBox="0 0 240 180" role="img" aria-label="Compass with an arrow pointing east at 90 degrees">
+    <circle cx="120" cy="90" r="60" fill="none" stroke="currentColor" />
+    <path d="M120 45v90 M75 90h90" fill="none" stroke="currentColor" opacity="0.35" />
+    <path d="M120 82 164 90 120 98Z" fill="currentColor" />
+    <circle cx="120" cy="90" r="4" fill="currentColor" />
+    <text x="120" y="20" text-anchor="middle" fill="currentColor">N</text>
+    <text x="187" y="95" text-anchor="start" fill="currentColor">E · 90°</text>
+    <text x="120" y="172" text-anchor="middle" fill="currentColor">S</text>
+    <text x="44" y="95" text-anchor="middle" fill="currentColor">W</text>
+  </svg>
+  <figcaption>The arrow points east, one quarter turn clockwise from north.</figcaption>
+</figure>
+
+### Quarter turns
+
+| Clockwise turns | Heading | Bearing |
+| --- | --- | --- |
+| 0 | 0° | North |
+| ¼ | 90° | East |
+| ½ | 180° | South |
+| ¾ | 270° | West |
+
+## Try the controls
+
+Activate **Rotate clockwise** to advance a quarter turn. **Reset heading** returns to north.
+
+<ComponentFrame>
+  <EditorialHeading client:load />
+</ComponentFrame>
+
+## Choose a document form
+
+- A public article explains a subject with prose, figures and reference tables.
+- An interactive specimen lets readers try controls and observe their states.
+- A private [TokenTable](/lab/ds/token-table) compares token names, values and descriptions inside Design system documentation.

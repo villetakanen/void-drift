@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "19e91a28-5e6f-49f3-9d0a-c40fdac918fb",
+  "recorded_at": "2026-12-23T17:57:20+00:00",
+  "loop": "Design system guides for commands, authoring and editorial content (#89, #94, #95)",
+  "worked": [
+    "Checking the live guides at 1280 and 1600 CSS pixels confirmed that unavailable and blocked commands stayed together and exposed an overlapping compass label that I corrected.",
+    "A temporary change to one Svelte example appeared in both running specimens and both source listings. I restored the example after checking.",
+    "Checking the article without scripts and operating its controls with scripts enabled let me assess the reading and interaction paths separately."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I requested a waiver for Typography and Documents grid before continuing the Editorial guide. The verified Documentation layout spec covers this use of both shared components.",
+      "effect": "I paused #95 until the user questioned the classification.",
+      "interpretation": "I believe I confused consuming an existing component with changing its contract."
+    },
+    {
+      "area": "project",
+      "observation": "The first command guide links targeted main, which lacked the referenced CommandBar source.",
+      "effect": "I had the links pinned to a revision containing the source.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "The sandbox blocked requests to the local preview and the GitHub issue queue.",
+      "effect": "I had to rerun those checks with expanded permissions.",
+      "interpretation": null
+    }
+  ]
+}

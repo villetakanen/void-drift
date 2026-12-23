@@ -19,6 +19,8 @@ const buttonStates: State[] = [
   { name: "pointer", force: "pointer" },
   { name: "held", force: "held" },
   { name: "focus", force: "focus" },
+];
+const unavailableStates: State[] = [
   { name: "unavailable", unavailable: true },
   { name: "error-blocked", unavailable: true, blocked: true },
 ];
@@ -61,36 +63,34 @@ let message = $state("Interactive examples only; nothing is changed.");
         aria-hidden="true"
       >
         <span class="caption">{ground.name}</span>
-        <div class="line">
-          <span class="kind">Normal button</span>
-          {#each buttonStates as state}
-            <div class="state">
-              <span
-                class="btn btn-normal specimen"
-                class:btn-blocked={state.blocked}
-                data-lab-state={state.force}
-                aria-disabled={state.unavailable ? "true" : undefined}
-                >Settings</span
-              >
-              <span class="caption">{state.name}</span>
+        {#snippet buttonState(state: State, variant: string, text: string)}
+          <div class="state">
+            <span
+              class={`btn ${variant} specimen`}
+              class:btn-blocked={state.blocked}
+              data-lab-state={state.force}
+              aria-disabled={state.unavailable ? "true" : undefined}
+              >{text}</span
+            >
+            <span class="caption">{state.name}</span>
+          </div>
+        {/snippet}
+        {#each [
+          { name: "Normal button", variant: "btn-normal", text: "Settings" },
+          { name: "Call to action", variant: "btn-filled", text: "Survival" },
+        ] as button}
+          <div class="line">
+            <span class="kind">{button.name}</span>
+            {#each buttonStates as state}
+              {@render buttonState(state, button.variant, button.text)}
+            {/each}
+            <div class="state-pair">
+              {#each unavailableStates as state}
+                {@render buttonState(state, button.variant, button.text)}
+              {/each}
             </div>
-          {/each}
-        </div>
-        <div class="line">
-          <span class="kind">Call to action</span>
-          {#each buttonStates as state}
-            <div class="state">
-              <span
-                class="btn btn-filled specimen"
-                class:btn-blocked={state.blocked}
-                data-lab-state={state.force}
-                aria-disabled={state.unavailable ? "true" : undefined}
-                >Survival</span
-              >
-              <span class="caption">{state.name}</span>
-            </div>
-          {/each}
-        </div>
+          </div>
+        {/each}
         <div class="line">
           <span class="kind">Link</span>
           {#each linkStates as state}
@@ -309,38 +309,15 @@ let message = $state("Interactive examples only; nothing is changed.");
     </button>
   </section>
 
-  <section>
-    <h2>Classes and properties</h2>
-    <ul>
-      <li>
-        <code>.btn.btn-normal</code>: the normal button. Its pane is
-        <code>--button-ground</code>, elevation 2 by default and elevation 3
-        inside a <code>.panel</code>; its brackets are
-        <code>--color-bracket</code>
-        at rest and
-        <code>--color-action</code>
-        under a pointer, held and on focus.
-      </li>
-      <li>
-        <code>.btn.btn-filled</code>: the call to action. Held dims the fill to
-        <code>--state-held-brightness</code>; focus draws 2px brackets in
-        <code>--color-on-brand</code>, 3px inside the fill. Unavailable, it is
-        an empty lime frame: the one place lime marks something that cannot be
-        acted on.
-      </li>
-      <li>
-        <code>.text-link</code>, on an anchor or a <code>.btn</code>: lime words
-        on a 1px line at 20%, full lime under a pointer and on focus; muted
-        words and no line when unavailable.
-      </li>
-      <li>
-        Unavailable is native <code>disabled</code> or
-        <code>aria-disabled="true"</code>; a disabled link must also suppress
-        its activation. Bracket colour eases over
-        <code>--duration-fast</code>; reduced motion removes the easing.
-      </li>
-    </ul>
-  </section>
+  <p>
+    The
+    <a
+      href="https://github.com/villetakanen/void-drift/blob/49f197a4ef16a89051cdb44fe03ad348de1066cf/packages/design-system/src/styles/buttons.css"
+      >button styles</a
+    >
+    define the available classes and properties. Suppress activation for an
+    aria-disabled link.
+  </p>
 </section>
 
 <section aria-label="Part card brackets and sanction band">
@@ -395,8 +372,6 @@ let message = $state("Interactive examples only; nothing is changed.");
   gap: var(--spacing-md);
 }
 .kind {
-  /* Narrow enough that five production-width buttons share a line on a
-     panel at 1280px. */
   flex: 0 0 6rem;
   align-self: center;
   font: var(--font-weight-bold) var(--font-size-label) var(--font-family-ui);
@@ -405,6 +380,10 @@ let message = $state("Interactive examples only; nothing is changed.");
   display: grid;
   gap: var(--spacing-xs);
   justify-items: start;
+}
+.state-pair {
+  display: flex;
+  gap: var(--spacing-md);
 }
 .specimen {
   min-width: 8.5rem;

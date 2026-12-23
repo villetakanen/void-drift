@@ -19,10 +19,13 @@ import ComponentFrame from "../components/ComponentFrame.svelte";
 import LabCommandBar from "../components/LabCommandBar.svelte";
 import exampleSource from "../components/LabCommandBar.svelte?raw";
 import TokenTable from "../components/TokenTable.astro";
+import { tokenRows } from "../token-rows";
 
 # Command bar
 
-Hover over the dimmed icon to read its name, then activate **Rotate clockwise** to turn the preview 90° and enable **Reset heading**.
+Use a command bar for compact, local workbench commands. For player-sized commands, navigation links and directional groups, use [Actions](/lab/ds/actions).
+
+Activate **Rotate clockwise** to turn the preview 90° and enable **Reset heading**. Activate Reset to return to 0°.
 
 <ComponentFrame fit>
   <LabCommandBar client:load />
@@ -32,15 +35,7 @@ Hover over the dimmed icon to read its name, then activate **Rotate clockwise** 
 
 <Code code={exampleSource.trim()} lang="svelte" />
 
-## Inputs and placement
-
-| Input | Host responsibility |
-| --- | --- |
-| `label` | Give the group an accessible name that identifies the work it affects. |
-| `commands` | Supply commands in display order. Give each a unique, stable `id`, a stable `label`, an `available` flag and an `onActivate()` callback that performs the action. |
-| `icon(id)` | Render the icon for each command in its 16 × 16 CSS px slot. The command label supplies its accessible name. |
-
-Place the group near the work it affects. Allow room for one horizontal row of 24 × 24 CSS px targets and for the name hints to open.
+Place the group near the work it affects. Allow room for one horizontal row of 24 × 24 CSS px targets and for the name hints to open. The [component](https://github.com/villetakanen/void-drift/blob/49f197a4ef16a89051cdb44fe03ad348de1066cf/packages/design-system/src/CommandBar.svelte) declares its inputs.
 
 ## Activation and keyboard
 
@@ -54,19 +49,9 @@ Place the group near the work it affects. Allow room for one horizontal row of 2
 
 ## Consumed tokens
 
-<TokenTable rows={[
-  { token: "--color-elev-1", value: "lch(5.5% 10 290)", description: "Continuous bar surface." },
-  { token: "--color-text-muted", value: "lch(56.7% 0 0)", description: "Resting icon." },
-  { token: "--color-surface-hover", value: "lch(100% 0 0 / 0.051)", description: "Hovered command background." },
-  { token: "--color-text", value: "lch(99.7% 7.45 104.72)", description: "Hovered and held icons and hint text." },
-  { token: "--color-elev-3", value: "lch(16.5% 20 290)", description: "Held command background and hint surface." },
-  { token: "--state-disabled-opacity", value: "0.45", description: "Opacity of the unavailable icon." },
-  { token: "--focus-ring-width", value: "2px", description: "Keyboard focus outline thickness." },
-  { token: "--color-focus-ring", value: "var(--color-text)", description: "Keyboard focus outline colour." },
-  { token: "--color-border", value: "lch(100% 0 0 / 0.141)", description: "Hint border." },
-  { token: "--spacing-xs", value: "4px", description: "Hint block padding." },
-  { token: "--spacing-sm", value: "8px", description: "Hint inline padding." },
-  { token: "--font-size-caption", value: "0.75rem", description: "Hint text size." },
-  { token: "--font-family-ui", value: '"B612 Mono", ui-monospace, SFMono-Regular, Consolas, monospace', description: "Hint typeface." },
-  { token: "--layer-hud", value: "10", description: "Stacks the hint above neighbouring controls." },
-]} />
+<TokenTable rows={tokenRows("command-bar", [
+  { token: "--color-elev-1", description: "Continuous bar surface." },
+  { token: "--color-text-muted", description: "Resting icon." },
+  { token: "--color-text", description: "Hovered and held icons and hint text." },
+  { token: "--color-elev-3", description: "Held command background and hint surface." },
+])} />
