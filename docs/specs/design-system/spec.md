@@ -1,17 +1,19 @@
 ---
 generated:
-  by: "claude-code/claude-fable-5-2"
-  at: "2026-12-07T13:37:33Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-24T10:07:18Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-07T13:40:18Z"
+    at: "2026-12-24T10:09:01Z"
 ---
 
 # Design system
 
 ## Context
 
-Game and tool makers need shared visual definitions to keep the HUD, menus and Lab in the same utilitarian sci-fi neon register.
+Void Drift’s design system defines the visual and interaction language shared by the game, its tools and its publications. It establishes how typography, colour, surfaces, artwork and controls work together as a coherent whole.
+
+The system is expressed through shared design foundations, reusable components and executable documentation. These give each design decision a canonical home and make it possible to extend the language consistently.
 
 ## Blueprint
 
@@ -23,7 +25,7 @@ A component consists of three artefacts. Each answers one question and none rest
 | --- | --- | --- |
 | Spec | Why the component exists and what it must do | `docs/specs/design-system/<name>/spec.md` |
 | Contract | What a consumer may rely on: props, variants, classes and tokens | CSS, Astro and Svelte source in `packages/design-system/src/`; documentation helpers in `packages/design-system-docs/src/components/` |
-| Usage page | How to use the component, shown running | An MDX entry in `packages/design-system-docs/src/content/`, served at `/lab/ds/<page>` |
+| Usage page | How to use the component, shown running | An MDX entry in `packages/design-system-docs/src/content/`, served at `/lab/ds/<subject>/<guide>` |
 
 ### Architecture
 
@@ -86,7 +88,7 @@ The [Surfaces and layers spec](surfaces/spec.md) governs shared dialog appearanc
 - Publish Design System documentation as MDX-authored collection entries only. **Legacy standalone `.astro` documentation pages are deprecated:** they are migration inputs, not a supported publishing format or alternate authoring path. Astro still hosts the site, provides the collection and routes the docs; MDX may use `.astro` components.
 - `/lab/ds` is the canonical overview. Its main document gives a short introduction and contains no list of reference pages. Browse references in the existing grouped [Tray](documentation-layout/spec.md#architecture). Keep source-file and spec references in collection metadata and repository checks; do not surface them in replacement UI.
 - Exactly one usage page covers each component; a page may cover several components. A leaf spec opens its Blueprint with a `**Contract:**` line that lists the source files in its usage page's `defines`, then a `**Usage:**` line that links the page's route to its MDX entry, as in [Tray](tray/spec.md#blueprint). Every shared input and stylesheet is covered. Raise a gap in shared-part coverage instead of rebuilding the part locally.
-- Historical Design System addresses are unsupported: do not serve the docs or issue redirects at those addresses. Keep their content and live examples in the Design System layout under `/lab/ds`, with the same slugs.
+- Design System URLs may change during alpha. Publish guides and their live examples in the Design System layout at descriptive subject and guide paths under `/lab/ds`.
 - Components and Canvas use shared token roles. Interface information uses text roles; identity, actions and selection use their matching roles. The Canvas role and typography API is framework-free. Canvas mirrors match the corresponding CSS tokens. The shell’s `theme-color` matches the CSS `--color-void` token.
 - Screens compose shared primitives; hosts own content and layout, while [game-specific artwork](colour/spec.md#game-and-status-colours) and physics values retain their game-owned definitions. Feature specs use current shared names rather than local replacements. Shared controls and stateful consumers retain their specified keyboard, pointer and touch behavior.
 - Documentation and examples are not reachable from the player entry. Study-local decisions and historical records retain their own scope. Changing appearance preserves authored data and gameplay state.
@@ -101,9 +103,9 @@ Feature: Design system
     Given Choices, Instrument parts and Tray are published
     When I open /lab/ds
     Then the main document shows a short introduction without a list of reference pages
-    And the grouped Tray links to those references, with Tray itself under Components
+    And the grouped Tray links to each of those references by its collection title
     When I follow Instrument parts
-    Then /lab/ds/instrument-parts documents instrument-scoped parts together and distinguishes shared parts from specific displays
+    Then the guide documents instrument-scoped parts together and distinguishes shared parts from specific displays
 
   Scenario: Check reference metadata
     Given Choices and Tray are published
@@ -114,7 +116,7 @@ Feature: Design system
   Scenario: Find the three artefacts of a component
     Given SegmentedControl and Switch are shared components covered by the Choices page
     When I read the spec that governs them
-    Then its Blueprint opens with a Contract line naming both source files and a Usage line linking /lab/ds/choices to its MDX entry
+    Then its Blueprint opens with a Contract line naming both source files and a Usage line linking its canonical route to its MDX entry
     And their source files alone define their props, variants, classes and tokens
     And no other collection entry names either source file in defines
 
@@ -127,20 +129,11 @@ Feature: Design system
     Then the page and those discovery entries are absent
     And remaining pages retain their relative display order without edits to extra page lists
 
-  Scenario Outline: Open an unsupported historical address
-    Given the migrated entry is published at <canonical>
-    When I open <historical> directly
-    Then it neither serves Design System documentation nor redirects
-    And Design System discovery links to <canonical> instead of <historical>
-    When I open <canonical> directly
-    Then the migrated content and live examples work in the Design System layout
-
-    Examples:
-      | historical      | canonical          |
-      | /lab/tokens     | /lab/ds/tokens     |
-      | /lab/typography | /lab/ds/typography |
-      | /lab/surfaces   | /lab/ds/surfaces   |
-      | /lab/logomark   | /lab/ds/logomark   |
+  Scenario: Follow an internal link to a guide
+    Given a guide has a canonical subject and guide path in the collection
+    When I follow any repository link to the guide, including links in other guides, specs and Lab pages
+    Then its canonical page opens with its content, live examples and working controls
+    And its MDX filename, page heading and collection title use the same guide name
 
   Scenario: Rename a shared primitive
     Given a shared control has production, Lab and study consumers

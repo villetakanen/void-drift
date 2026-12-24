@@ -2,8 +2,7 @@
 title: "Viewport notice"
 purpose: "Welcome visitors and help players recover when flight needs more room."
 source: production
-order: 28
-category: "Components"
+order: 8
 defines:
   - "packages/design-system/src/ViewportNotice.svelte"
 spec: "docs/specs/design-system/viewport-notice/spec.md#architecture"
@@ -14,7 +13,7 @@ verified: []
 ---
 
 import ViewportNotice from "@void-drift/design-system/ViewportNotice.svelte";
-import ViewportInterruptionDemo from "../components/ViewportInterruptionDemo.svelte";
+import ViewportInterruptionDemo from "../../components/ViewportInterruptionDemo.svelte";
 
 # Viewport notice
 
@@ -55,7 +54,7 @@ Interruption offers a way back, not links away. Say flight is paused only when i
 
 ## Hosting an interruption
 
-Compose a modal interruption with the shared [Dialog](/lab/ds/surfaces#modal-dialog-over-the-stage), which isolates the surrounding interface and contains focus.
+Compose a modal interruption with the shared [Dialog](/lab/ds/foundations/surfaces#modal-dialog-over-the-stage), which isolates the surrounding interface and contains focus.
 
 <ViewportInterruptionDemo client:load />
 

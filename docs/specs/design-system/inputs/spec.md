@@ -20,7 +20,7 @@ Tabs, bounded numeric inputs and flight thrust pads share input foundations whil
 **Source of truth:** `packages/design-system/src/styles/tokens.css`,
 `packages/design-system/src/SegmentedControl.svelte`, `packages/design-system/src/RingSlider.svelte`,
 `packages/design-system/src/Switch.svelte`.
-**References:** `/lab/ds/surfaces`, `/lab/ds/choices`, `/lab/ds/slider`.
+**References:** `/lab/ds/foundations/surfaces`, `/lab/ds/game-interface/choices`, `/lab/ds/game-interface/slider`.
 
 | Token               | Value                                              | Use                       |
 | ------------------- | -------------------------------------------------- | ------------------------- |
@@ -36,7 +36,7 @@ Tabs, bounded numeric inputs and flight thrust pads share input foundations whil
   see [Colour](../colour/spec.md).
 #### Ring slider
 
-**Reference:** `/lab/ds/slider`.
+**Reference:** `/lab/ds/game-interface/slider`.
 
 - `RingSlider` wraps a native range input (keys, touch and forms unchanged) at a
   44px touch height; `compact` hides its label line where the host shows it. Its
@@ -62,7 +62,7 @@ Tabs, bounded numeric inputs and flight thrust pads share input foundations whil
 #### Tabs
 
 **Source of truth:** `packages/design-system/src/Tabs.svelte`.
-**Reference:** `/lab/ds/tabs`. Behaviour follows the WAI-ARIA Authoring
+**Reference:** `/lab/ds/game-interface/tabs`. Behaviour follows the WAI-ARIA Authoring
 Practices tabs pattern.
 
 The [choice-control contract](../choices/spec.md) distinguishes values and on/off settings from panels:
@@ -148,7 +148,7 @@ to [Game Screen](../../game/game-screen/spec.md).
 
 The operable Weapons control pairs an upward Shift arrow (`⇧`) with `SHIFT`.
 Only operable flaps show focus, hover and press feedback; readouts do not.
-The [canonical example](/lab/ds/flight-controls) shows the production variants
+The [canonical example](/lab/ds/game-interface/flight-controls) shows the production variants
 and keyboard focus without a flight simulation or editor.
 [`DeckFlap.svelte`](../../../../packages/design-system/src/DeckFlap.svelte)
 owns exact geometry, token mixes and stripe spacing.

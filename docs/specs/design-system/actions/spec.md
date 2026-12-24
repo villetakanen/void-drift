@@ -13,7 +13,7 @@ verified: []
 
 **Contract:** `packages/design-system/src/styles/buttons.css`, `packages/design-system/src/ActionGroup.svelte`
 
-**Usage:** [/lab/ds/actions](../../../../packages/design-system-docs/src/content/actions.mdx)
+**Usage:** [/lab/ds/game-interface/actions](../../../../packages/design-system-docs/src/content/game-interface/actions.mdx)
 
 ### Context
 
@@ -23,7 +23,7 @@ Commands, navigation links and fitting cards share recognizable action and avail
 
 Shared definitions live in `packages/design-system/src/styles/buttons.css`,
 `tokens.css` and `packages/design-system/src/ActionGroup.svelte`;
-`/lab/ds/actions` demonstrates action states and live group navigation. The
+`/lab/ds/game-interface/actions` demonstrates action states and live group navigation. The
 accepted reference is `/lab/studies/buttons-2026-11-11#whole`.
 
 - Actions include commands and navigation. Commands use native buttons; navigation uses native links. Use a single filled call to
@@ -71,7 +71,7 @@ pointer, keyboard focus, held feedback and transitions, with a transparent
 resting body and no pressed underline. Its composed owner supplies the fitted
 or blocked fill. An `unsanctioned-band` is as wide as the button corner cut,
 uses the host's `--btn-edge`, and follows that edge through dim, lit and red
-states. `/lab/ds/actions` demonstrates these shared definitions.
+states. `/lab/ds/game-interface/actions` demonstrates these shared definitions.
 
 #### Action-group navigation
 

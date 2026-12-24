@@ -137,7 +137,7 @@ onMount(() => {
         point {PARTS[id].mount} u along its slot.
         {#if PARTS[id].testingOnly}
           It carries the optional decorative
-          <a href="/lab/ds/parts">testing-only marking</a>.
+          <a href="/lab/ds/game-art/parts">testing-only marking</a>.
         {/if}
       </p>
       <div class="engine-row">

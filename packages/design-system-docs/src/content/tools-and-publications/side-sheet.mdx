@@ -2,7 +2,7 @@
 title: "Side sheet"
 purpose: "Docked, independently collapsible controls beside an interactive workspace."
 source: production
-order: 21
+order: 6
 defines:
   - "packages/design-system/src/SideSheet.svelte"
   - "packages/design-system/src/SideSheetDock.svelte"
@@ -16,13 +16,13 @@ generated:
 verified: []
 ---
 
-import ComponentFrame from "../components/ComponentFrame.svelte";
-import LabSideSheet from "../components/LabSideSheet.svelte";
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import LabSideSheet from "../../components/LabSideSheet.svelte";
 
 
 # Side sheet
 
-A standard side sheet docks supplementary controls beside a workspace. It does not cover the workspace or interrupt its input. For a sheet over an instrument preview, use the [instrument overlay](/lab/ds/instrument-parts#parameter-side-sheet).
+A standard side sheet docks supplementary controls beside a workspace. It does not cover the workspace or interrupt its input. For a sheet over an instrument preview, use the [instrument overlay](/lab/ds/tools-and-publications/instrument-parts#parameter-side-sheet).
 
 ## Live example
 
@@ -56,7 +56,7 @@ Place a `SideSheetDock` beside a flexible workspace. Supply sheets in outer-to-i
 | `SideSheet` `children` | Host-supplied ordered sections and controls. |
 | `SideSheetSection` `title`, `titleId`, `meta`, `children` | Section heading, optional heading ID, optional metadata snippet and content snippet. |
 
-The host owns layout, available size, values, validation and effects. Set `--side-sheet-width` to choose the expanded width (default `296px`); the collapsed edge strip is `36px`. Give each sheet a distinct name. Use a [side sheet list](/lab/ds/side-sheet-list) to browse rows and mark the selection in a titled section.
+The host owns layout, available size, values, validation and effects. Set `--side-sheet-width` to choose the expanded width (default `296px`); the collapsed edge strip is `36px`. Give each sheet a distinct name. Use a [side sheet list](/lab/ds/tools-and-publications/side-sheet-list) to browse rows and mark the selection in a titled section.
 
 ## States, keyboard and accessibility
 

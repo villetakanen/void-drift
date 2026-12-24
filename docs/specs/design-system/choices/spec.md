@@ -12,7 +12,7 @@ verified: []
 
 Choice controls let players and Lab users select a value or enable a setting.
 Their names describe their task, even when they share a cut-corner appearance.
-The comparison with content-owning Tabs is `/lab/ds/tabs`.
+The comparison with content-owning Tabs is `/lab/ds/game-interface/tabs`.
 
 The [ShipCAD cockpit selector](../../shipCAD/editor/mesh-selection/tool-options/spec.md#cockpit-options)
 uses the wrapped rendition to keep long names such as `Aegis/Advance Mk.2`
@@ -22,7 +22,7 @@ readable in the Layers pane.
 
 **Contract:** `packages/design-system/src/SegmentedControl.svelte`, `packages/design-system/src/Switch.svelte`
 
-**Usage:** [/lab/ds/choices](../../../../packages/design-system-docs/src/content/choices.mdx)
+**Usage:** [/lab/ds/game-interface/choices](../../../../packages/design-system-docs/src/content/game-interface/choices.mdx)
 
 ### Architecture
 
@@ -63,7 +63,7 @@ readable in the Layers pane.
 - Switch has an 88×44px hit area, an 80×30px track and a cut marker displaying OFF or ON.
 - Switch names stay stable as state changes; optional supporting copy is a description.
 - Focus, hover, disabled and reduced-motion treatments use shared foundations.
-- The canonical Lab at `/lab/ds/choices` shows the wrapped two-column rendition
+- The canonical Lab at `/lab/ds/game-interface/choices` shows the wrapped two-column rendition
   with a long label that wraps, alongside other segmented variants, unavailable
   choices, suffixes and described/off/on/disabled switches.
 - Renaming a component preserves its prop contract, bindings, appearance and input semantics.

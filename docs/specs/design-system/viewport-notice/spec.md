@@ -20,7 +20,7 @@ interrupted needs a way back to what they were doing, without being sent away.
 
 **Contract:** `packages/design-system/src/ViewportNotice.svelte`
 
-**Usage:** [/lab/ds/viewport-notice](../../../../packages/design-system-docs/src/content/viewport-notice.mdx)
+**Usage:** [/lab/ds/game-interface/viewport-notice](../../../../packages/design-system-docs/src/content/game-interface/viewport-notice.mdx)
 
 | Presentation | What the notice communicates and offers |
 | --- | --- |

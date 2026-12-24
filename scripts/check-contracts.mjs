@@ -7,6 +7,7 @@ import { dirname, relative, resolve } from "node:path";
 import {
   designSystemEntrySchema,
   designSystemHref,
+  designSystemIdSchema,
 } from "../packages/design-system-docs/src/schema.mjs";
 import { trackedPlaywrightImports } from "./check-playwright-imports.mjs";
 
@@ -220,22 +221,22 @@ const { parseFrontmatter } = await import(
 );
 const designSystemFailures = [];
 const designSystemPages = [];
-for (const entry of readdirSync(contentDir, { withFileTypes: true })) {
-  if (!entry.isFile() || !entry.name.endsWith(".mdx")) {
-    designSystemFailures.push(
-      `${contentDir}/${entry.name}: expected a flat MDX entry`,
-    );
-    continue;
+const contentFiles = [];
+function collectContent(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) collectContent(path);
+    else if (entry.isFile() && entry.name.endsWith(".mdx"))
+      contentFiles.push(path);
+    else designSystemFailures.push(`${path}: expected an MDX entry`);
   }
-  const id = entry.name.slice(0, -4);
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
-    designSystemFailures.push(`${entry.name}: invalid routable id`);
-    continue;
-  }
+}
+collectContent(contentDir);
+for (const file of contentFiles) {
+  const id = file.slice(contentDir.length + 1, -4);
   try {
-    const { frontmatter } = parseFrontmatter(
-      readFileSync(`${contentDir}/${entry.name}`, "utf8"),
-    );
+    designSystemIdSchema.parse(id);
+    const { frontmatter } = parseFrontmatter(readFileSync(file, "utf8"));
     const data = designSystemEntrySchema.parse(frontmatter);
     designSystemPages.push({
       ...data,
@@ -244,12 +245,16 @@ for (const entry of readdirSync(contentDir, { withFileTypes: true })) {
       defines: data.defines ?? [],
     });
   } catch (error) {
-    designSystemFailures.push(
-      `${entry.name}: invalid frontmatter: ${error.message}`,
-    );
+    designSystemFailures.push(`${file}: invalid entry: ${error.message}`);
   }
 }
-for (const id of ["index", "tokens", "typography", "surfaces", "logomark"]) {
+for (const id of [
+  "index",
+  "foundations/colour-roles",
+  "foundations/typography",
+  "foundations/surfaces",
+  "foundations/logomark",
+]) {
   if (!designSystemPages.some((page) => page.id === id))
     designSystemFailures.push(
       `Missing canonical design-system entry ${id}.mdx`,
@@ -263,11 +268,14 @@ for (const page of designSystemPages) {
     designSystemFailures.push(
       `${page.id}: duplicate id or destination ${page.href}`,
     );
-  if (orders.has(page.order))
-    designSystemFailures.push(`${page.id}: duplicate order ${page.order}`);
+  const orderKey = `${page.id.split("/")[0]}:${page.order}`;
+  if (orders.has(orderKey))
+    designSystemFailures.push(
+      `${page.id}: duplicate subject order ${page.order}`,
+    );
   ids.add(page.id);
   hrefs.add(page.href);
-  orders.add(page.order);
+  orders.add(orderKey);
   const expected = page.id === "index" ? "/lab/ds" : `/lab/ds/${page.id}`;
   if (page.href !== expected)
     designSystemFailures.push(`${page.id}: expected destination ${expected}`);
@@ -328,7 +336,7 @@ const sharedParts = execFileSync(
 for (const file of sharedParts)
   if (!demonstrated.has(file))
     designSystemFailures.push(
-      `${file} is a shared part with no design-system page: add one at /lab/ds/<name> or name the file in an existing page's "defines"`,
+      `${file} is a shared part with no design-system page: add one at /lab/ds/<subject>/<guide> or name the file in an existing page's "defines"`,
     );
 for (const failure of designSystemFailures) console.error(`FAIL: ${failure}`);
 assert.equal(

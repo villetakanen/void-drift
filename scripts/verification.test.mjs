@@ -350,7 +350,9 @@ test("changed paths select the checks that fit them", () => {
 test("Design System docs select a production build without browser or backend suites", () => {
   assert.deepEqual(
     selectSteps(
-      ["packages/design-system-docs/src/content/toolbar.mdx"],
+      [
+        "packages/design-system-docs/src/content/tools-and-publications/toolbar.mdx",
+      ],
       stages,
     ),
     ["check:repo", "lint", "check:types", "test", "build"],

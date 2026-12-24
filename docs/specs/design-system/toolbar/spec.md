@@ -17,7 +17,7 @@ A view can need many tools available at once without letting the controls take o
 
 **Contract:** `packages/design-system/src/Toolbar.svelte`, `packages/design-system/src/ToolRail.svelte`, `packages/design-system/src/ToolToggleRail.svelte`, `packages/design-system/src/ToolToggle.svelte`, `packages/design-system/src/ToolButton.svelte`
 
-**Usage:** [/lab/ds/toolbar](../../../../packages/design-system-docs/src/content/toolbar.mdx)
+**Usage:** [/lab/ds/tools-and-publications/toolbar](../../../../packages/design-system-docs/src/content/tools-and-publications/toolbar.mdx)
 
 A **ToolRail** selects one editing mode. A **ToolToggleRail** holds tools that turn on or off independently, any number on at once. A **ToolToggle** turns one tool on or off outside a rail, near the work it affects. A **ToolButton** runs one command each time it is activated and holds no state. The [Design system](../spec.md) shares the controls, not the workbench workflow.
 
@@ -31,7 +31,7 @@ A **ToolRail** selects one editing mode. A **ToolToggleRail** holds tools that t
 | Pressed tool | [`ToolToggle.svelte`](../../../../packages/design-system/src/ToolToggle.svelte) | Standalone native button with a stable accessible name and host-supplied `aria-pressed` state. |
 | Command button | `ToolButton.svelte` in `packages/design-system/src/` | Standalone native button with a stable accessible name, a host-supplied unavailable state and an activation request to the host. It has no `aria-pressed` or checked state. |
 | Workbench | For example, [ShipCAD selection tools](../../shipCAD/selection/tools/spec.md) | Supplies names, icons, availability and state. Owns placement, tool effects, focus handoff outside the controls and shortcut bindings. A shortcut on a tool advertises the key; it does not bind it. |
-| Canonical reference | [`toolbar.mdx`](../../../../packages/design-system-docs/src/content/toolbar.mdx), served at `/lab/ds/toolbar` | Demonstrates the real controls in the shared documentation layout and explains how to compose them. Its collection metadata follows the [Design system](../spec.md#architecture) source-file and contract reference rule. |
+| Canonical reference | [`toolbar.mdx`](../../../../packages/design-system-docs/src/content/tools-and-publications/toolbar.mdx), served at `/lab/ds/tools-and-publications/toolbar` | Demonstrates the real controls in the shared documentation layout and explains how to compose them. Its collection metadata follows the [Design system](../spec.md#architecture) source-file and contract reference rule. |
 
 The docs package consumes the runtime controls. No control depends on docs, the Astro shell, ShipCAD or the game. Docs and their live examples stay out of the player entry under the [workspace boundary](../../../ARCHITECTURE.md#workspace-structure).
 
@@ -58,7 +58,7 @@ Feature: Toolbar
 
   Scenario: Open the canonical reference
     Given I am browsing Design system components
-    When I open Toolbar at /lab/ds/toolbar
+    When I open Toolbar at /lab/ds/tools-and-publications/toolbar
     Then the MDX page shows a framed live mode rail and an independent pressed tool
     And the example includes an unavailable mode
     And the reference explains anatomy, states, keyboard operation, inputs, host responsibilities and consumed tokens with their source values

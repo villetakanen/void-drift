@@ -2,7 +2,7 @@
 title: "Instrument parts"
 purpose: "Shared parts for instrumentation views, led by the parameter side sheet."
 source: production
-order: 20
+order: 8
 defines:
   - "apps/web/src/components/lab/instrument/BurnRow.svelte"
   - "apps/web/src/components/lab/instrument/Legend.svelte"
@@ -16,7 +16,7 @@ generated:
 verified: []
 ---
 
-import ComponentFrame from "../components/ComponentFrame.svelte";
+import ComponentFrame from "../../components/ComponentFrame.svelte";
 import InstrumentPartsExample from "@ds-host/InstrumentPartsExample";
 
 
@@ -25,7 +25,7 @@ import InstrumentPartsExample from "@ds-host/InstrumentPartsExample";
 Parts used to compose Lab instrumentation views and study instruments. Their
 contracts belong together because they make sense in the context of a host
 instrument. They are instrument-scoped pieces, not app-wide controls. For compact
-workbench mode and pressed controls, see [Toolbar](/lab/ds/toolbar).
+workbench mode and pressed controls, see [Toolbar](/lab/ds/tools-and-publications/toolbar).
 
 ## Shared instrument parts
 
@@ -143,4 +143,4 @@ mapping across the instrument's diagrams.
 Instrument hosts own the experiment, layout and controls. These parts receive
 the values needed to display or edit that experiment, while the host decides
 which parts belong in its view. General controls such as
-[`RingSlider`](/lab/ds/slider) remain documented on their own design system pages.
+[`RingSlider`](/lab/ds/game-interface/slider) remain documented on their own design system pages.

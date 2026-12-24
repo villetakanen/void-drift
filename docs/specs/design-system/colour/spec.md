@@ -17,7 +17,7 @@ Colour roles distinguish identity, action, selection and information across CSS 
 
 **Contract:** `packages/design-system/src/styles/tokens.css`, `packages/design-system/src/canvas/colors.ts`
 
-**Usage:** [/lab/ds/tokens](../../../../packages/design-system-docs/src/content/tokens.mdx)
+**Usage:** [/lab/ds/foundations/colour-roles](../../../../packages/design-system-docs/src/content/foundations/colour-roles.mdx)
 
 ### Architecture
 
@@ -137,7 +137,7 @@ Scenario: Identify a correctable blocking condition
   Then both use the shared alert role rather than a screen-local palette colour
 
 Scenario: Keep neutral navigation scoped to Tray
-  Given the shared Tray in a live rail or its framed demo at /lab/ds/tray
+  Given the shared Tray in a live rail or its framed demo at /lab/ds/tools-and-publications/tray
   When its navigation renders
   Then resting links use the text role on the void
   And current-page text and edge use the selected role

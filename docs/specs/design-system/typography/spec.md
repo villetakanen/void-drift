@@ -11,7 +11,7 @@ verified: []
 
 **Contract:** `packages/design-system/src/styles/reset.css`, `packages/design-system/src/styles/typography.css`, `packages/design-system/src/styles/fonts.css`, `packages/design-system/src/canvas/typography.ts`
 
-**Usage:** [/lab/ds/typography](../../../../packages/design-system-docs/src/content/typography.mdx)
+**Usage:** [/lab/ds/foundations/typography](../../../../packages/design-system-docs/src/content/foundations/typography.mdx)
 
 ### Context
 

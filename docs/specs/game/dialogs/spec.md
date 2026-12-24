@@ -21,7 +21,7 @@ operating the game behind it. A dialog interrupts a stage by covering the game
 
 `packages/design-system/src/Dialog.svelte` and `packages/design-system/src/styles/surfaces.css`
 implement the shared [dialog appearance](../../design-system/spec.md#surfaces-and-layers),
-shown in a live, keyboard-operable demo at `/lab/ds/surfaces`.
+shown in a live, keyboard-operable demo at `/lab/ds/foundations/surfaces`.
 
 Every dialog uses `Dialog.svelte`; no other shared component sets `role="dialog"`.
 Props: `label` (accessible name), `onclose` (Escape calls it; omit it where

@@ -49,7 +49,7 @@ flowchart LR
 `apps/web` declares `@void-drift/ship-cad` as a `workspace:*` dependency and adds the package's integration to its Astro configuration. The route, the editor and the CAD logic live in that one pnpm workspace package. ShipCAD has no separate deployment.
 
 For shared Core [cockpit artwork](../design-system/cockpits/spec.md#architecture),
-ShipCAD uses the same standalone SVG master as `/lab/ds/cockpits` and places it
+ShipCAD uses the same standalone SVG master as `/lab/ds/game-art/cockpits` and places it
 as a cockpit stamp.
 
 ### Constraints

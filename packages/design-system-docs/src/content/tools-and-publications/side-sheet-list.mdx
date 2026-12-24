@@ -2,17 +2,17 @@
 title: "Side sheet list"
 purpose: "Browse, activate and rename rows while the host controls selection and labels."
 source: production
-order: 26
+order: 7
 defines:
   - "packages/design-system/src/SideSheetList.svelte"
 spec: "docs/specs/design-system/side-sheet/list/spec.md#blueprint"
 ---
 
 import { Code } from "astro:components";
-import ComponentFrame from "../components/ComponentFrame.svelte";
-import LabSideSheetList from "../components/LabSideSheetList.svelte";
-import exampleSource from "../components/LabSideSheetList.svelte?raw";
-import TokenTable from "../components/TokenTable.astro";
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import LabSideSheetList from "../../components/LabSideSheetList.svelte";
+import exampleSource from "../../components/LabSideSheetList.svelte?raw";
+import TokenTable from "../../components/TokenTable.astro";
 
 # Side sheet list
 
@@ -35,7 +35,7 @@ Click the pencil on **2. Canopy**, or focus the row and press F2. The field sele
 | `entries` | Ordered rows with a stable, unique string `id` and visible `label`. Optional `trailing` text appears beside the label. Set `disabled: true` to make a row unavailable. |
 | `entries[].editable` | Set to `true` to show a rename pencil when an available row has pointer hover or keyboard focus. |
 | `entries[].editableName` | Text selected when the field opens. Defaults to the visible label. Supply the stored name if the label includes a prefix or suffix. |
-| `labelledby` | ID of the visible section heading. Pass the same ID to the [section’s](/lab/ds/side-sheet) `titleId`. |
+| `labelledby` | ID of the visible section heading. Pass the same ID to the [section’s](/lab/ds/tools-and-publications/side-sheet) `titleId`. |
 | `selectedIds` | String array of IDs to mark. Supply an empty array, one ID or several IDs. |
 | `entryId` | Optional ID of the preferred row for the next Tab entry. |
 | `onactivate(id)` | Clicking an available row's label or pressing Enter on the row reports its ID once. The host updates `selectedIds` to change the markers. |
