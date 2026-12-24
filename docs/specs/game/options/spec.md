@@ -44,7 +44,7 @@ first visit or an upgrade does not introduce sound the player did not choose.
 | Display | Combat HUD | On | Controls [flight contact cues](../render/flight-contacts/spec.md) in all playable flight modes. |
 | Sound | Sound (experimental) | Off | The group's only switch. On opts in to both Ion engine voices and hull resonance; Off opts out of both. The [ship voice model](../../core/sound/spec.md) governs what plays and how changes take effect during flight. |
 
-Use the shared binary [Switch](../../design-system/choices/spec.md#blueprint)
+Use the shared binary [Switch](../../design-system/switch/spec.md#blueprint)
 for Speed camera, Combat HUD and Sound (experimental). Every setting works
 with pointer, keyboard and touch. Each control uses the setting name as its
 accessible name and its supporting copy as its accessible description.

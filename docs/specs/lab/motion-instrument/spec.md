@@ -58,7 +58,7 @@ The [Suns charging comparison](../../../../apps/web/src/components/studies/suns/
 
 - The agent supplies the initial document. The designer adjusts exposed controls and copies the current JSON for discussion; there is no designer-facing import. Export omits empty override groups and neither approves settings nor applies them to the game.
 - Live instances follow current production laws under the configured conditions. Written findings and captures preserve historical observations; embedded experiments do not pin old simulation versions.
-- The screen follows the Lab viewport minimum of 1280px and the shared [choice controls](../../design-system/choices/spec.md) for analysis, burn and scale.
+- The screen follows the Lab viewport minimum of 1280px and the shared [SegmentedControl](../../design-system/segmented-control/spec.md) and [Switch](../../design-system/switch/spec.md) contracts for analysis, burn and scale.
 
 ## Scenarios
 

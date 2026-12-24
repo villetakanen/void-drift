@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-24T10:07:18Z"
+  at: "2026-12-24T15:52:45Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-24T10:09:01Z"
+    at: "2026-12-24T16:51:11Z"
 ---
 
 # Design system
@@ -28,6 +28,8 @@ A component consists of three artefacts. Each answers one question and none rest
 | Usage page | How to use the component, shown running | An MDX entry in `packages/design-system-docs/src/content/`, served at `/lab/ds/<subject>/<guide>` |
 
 ### Architecture
+
+The [Choices guide](../../../packages/design-system-docs/src/content/game-interface/choices.mdx) points its single `spec` field here. [SegmentedControl](segmented-control/spec.md) governs named values and [Switch](switch/spec.md) governs independent on/off settings.
 
 ```mermaid
 flowchart LR
@@ -73,8 +75,12 @@ Docs do not depend on `apps/web`: the shell passes owner examples to the [docs i
 | [Identity](identity/spec.md) | Identity definitions and behavior |
 | [Actions](actions/spec.md) | Shared actions |
 | [Toolbar](toolbar/spec.md) | Compact developer-tool rail and standalone pressed tool control |
-| [Input presentation](inputs/spec.md) | Tabs, RingSlider, thrust-pad presentation and [deck flaps](inputs/spec.md#deck-flaps) |
-| [Choice controls](choices/spec.md) | SegmentedControl, Switch and usage boundaries |
+| [Switch](switch/spec.md) | Independent on/off settings |
+| [SegmentedControl](segmented-control/spec.md) | One named value from a fixed set |
+| [RingSlider](ring-slider/spec.md) | Bounded numeric values |
+| [Tabs](tabs/spec.md) | Sibling panels |
+| [ThrustPads](thrust-pads/spec.md) | Flight gutter panes and their Lab example |
+| [DeckFlap](deck-flaps/spec.md) | Pause and Weapons glass on the flight deck |
 | [Initials](initials/spec.md) | Three-letter player-tag entry |
 | [Viewport notice](viewport-notice/spec.md) | Shared welcome and interruption presentation |
 | [Game field backdrop](game-field-backdrop/spec.md) | Shared generated decorative field and scrim for Title Screen, Settings and Top Scores |
@@ -87,7 +93,7 @@ The [Surfaces and layers spec](surfaces/spec.md) governs shared dialog appearanc
 
 - Publish Design System documentation as MDX-authored collection entries only. **Legacy standalone `.astro` documentation pages are deprecated:** they are migration inputs, not a supported publishing format or alternate authoring path. Astro still hosts the site, provides the collection and routes the docs; MDX may use `.astro` components.
 - `/lab/ds` is the canonical overview. Its main document gives a short introduction and contains no list of reference pages. Browse references in the existing grouped [Tray](documentation-layout/spec.md#architecture). Keep source-file and spec references in collection metadata and repository checks; do not surface them in replacement UI.
-- Exactly one usage page covers each component; a page may cover several components. A leaf spec opens its Blueprint with a `**Contract:**` line that lists the source files in its usage page's `defines`, then a `**Usage:**` line that links the page's route to its MDX entry, as in [Tray](tray/spec.md#blueprint). Every shared input and stylesheet is covered. Raise a gap in shared-part coverage instead of rebuilding the part locally.
+- Exactly one usage page covers each component; a page may cover several components. A leaf spec opens its Blueprint with a `**Contract:**` line that lists the source files governed by that component, then a `**Usage:**` line that links the page's route to its MDX entry, as in [Tray](tray/spec.md#blueprint). The ThrustPads Usage line links to its live example at [/lab/controls](../../../apps/web/src/pages/lab/controls.astro). Every shared input and stylesheet is covered. Raise a gap in shared-part coverage instead of rebuilding the part locally.
 - Design System URLs may change during alpha. Publish guides and their live examples in the Design System layout at descriptive subject and guide paths under `/lab/ds`.
 - Components and Canvas use shared token roles. Interface information uses text roles; identity, actions and selection use their matching roles. The Canvas role and typography API is framework-free. Canvas mirrors match the corresponding CSS tokens. The shell’s `theme-color` matches the CSS `--color-void` token.
 - Screens compose shared primitives; hosts own content and layout, while [game-specific artwork](colour/spec.md#game-and-status-colours) and physics values retain their game-owned definitions. Feature specs use current shared names rather than local replacements. Shared controls and stateful consumers retain their specified keyboard, pointer and touch behavior.
@@ -110,13 +116,14 @@ Feature: Design system
   Scenario: Check reference metadata
     Given Choices and Tray are published
     When I inspect their collection entries
-    Then Choices names the SegmentedControl and Switch source files in defines and points to their spec section in spec
+    Then Choices names the SegmentedControl and Switch source files in defines and links to this Architecture section in spec
+    And that section links to both component specs
     And Tray names its current source file and spec section in the same fields
 
   Scenario: Find the three artefacts of a component
     Given SegmentedControl and Switch are shared components covered by the Choices page
-    When I read the spec that governs them
-    Then its Blueprint opens with a Contract line naming both source files and a Usage line linking its canonical route to its MDX entry
+    When I read each component’s spec
+    Then its Blueprint opens with a Contract line naming that component’s source file and a Usage line linking its canonical route to its MDX entry
     And their source files alone define their props, variants, classes and tokens
     And no other collection entry names either source file in defines
 
@@ -139,5 +146,6 @@ Feature: Design system
     Given a shared control has production, Lab and study consumers
     When its public component name changes
     Then all live shared-component imports and collection entry source-file references use the current name
-    And its state contract and input behavior remain intact
+    And its props, bindings, appearance and input behavior remain intact
+    And studies using the shared control use its current API and retain ownership of local experiments and historical terminology
 ```

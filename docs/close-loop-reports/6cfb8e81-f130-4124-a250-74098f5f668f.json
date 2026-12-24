@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "run_id": "6cfb8e81-f130-4124-a250-74098f5f668f",
+  "recorded_at": "2026-12-24T17:16:01Z",
+  "loop": "Recover six design system input specs and repair guide references for #94",
+  "worked": [
+    "Comparing the frozen specs with current flight rules let us reuse the component split while preserving resolved-action lighting.",
+    "Linking Choices through the parent architecture section kept both component specs reachable within the existing guide schema."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "The design system spec check reported an existing invalid verifier in the Artwork spec.",
+      "effect": "The recursive check remained red, so we checked the affected leaf directories separately and compared the full findings with the baseline.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "The frozen commit combined the spec split with changes to flight feedback and the Options layout.",
+      "effect": "We had to reconcile the recovered scenarios with current behaviour before reusing them.",
+      "interpretation": null
+    }
+  ]
+}
