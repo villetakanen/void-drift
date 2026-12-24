@@ -38,14 +38,6 @@ Voice-led space shooter inspired by Star Control 2: Super Melee and 1990s indie 
 - Retain keyboard and iPad landscape touch controls connected to the game loop.
 - Follow `docs/WRITING.md` for technical writing. Track planned work in [GitHub Issues](https://github.com/villetakanen/void-drift/issues).
 
-## Factory
-
-First mates and agents looking for subagents: prefer Assemble for a scoped build that needs implementation, review and integration. It runs subtasks sequentially, then critiques the combined result before human acceptance. For a single specialist task, use a project agent instead. If the user has not requested factory execution, propose Assemble before starting it.
-
-Run `fab-run plan` from the checkout root to inspect the workflow, stages and assigned workers without starting a run. `fab-run list` shows past and current runs, not available capabilities.
-
-When the user requests factory execution, run `fab-run run --task "<task>" --scope "<path>"` with the narrowest applicable checkout-relative scope. This starts the whole workflow, not an individual worker. Follow the rules above, never dispatch recursively from a factory worker, and leave human approval gates to the user.
-
 ## Context map
 
 ```yaml

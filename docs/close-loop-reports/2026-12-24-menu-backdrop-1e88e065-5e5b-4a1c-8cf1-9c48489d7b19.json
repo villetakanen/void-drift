@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "run_id": "1e88e065-5e5b-4a1c-8cf1-9c48489d7b19",
+  "recorded_at": "2026-12-24T07:52:42Z",
+  "loop": "Menu backdrop filtering (#97) and Assemble removal",
+  "worked": [
+    "Comparing the same sky with reduced motion at two widths revealed that Settings shared the Title filter.",
+    "Moving the filter into the shared backdrop kept scanlines sharp across the menus and the live design-system example."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The workflow preview rejected pi-readonly.",
+      "effect": "I could not preview Assemble. The user requested its removal and I used project agents for the menu work.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "Top Scores displayed its load error during the visual check.",
+      "effect": "I checked the backdrop with the error panel but could not inspect populated rows.",
+      "interpretation": null
+    }
+  ]
+}

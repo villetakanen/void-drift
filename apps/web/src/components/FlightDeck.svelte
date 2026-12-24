@@ -957,7 +957,6 @@ onMount(() => {
     >
       <div
         class="flight-stage-layer"
-        class:scrim-stage={Boolean(landing)}
         data-stage={landing ? undefined : ""}
         style:opacity={sceneOpacity}
       >
