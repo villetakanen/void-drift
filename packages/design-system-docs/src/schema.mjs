@@ -8,9 +8,10 @@ export const designSystemEntrySchema = z
     order: z.number().int().nonnegative(),
     category: z.never().optional(),
     defines: z.array(z.string().trim().min(1)).optional(),
-    spec: z
-      .string()
-      .regex(/^docs\/specs\/.+\.md#[a-z0-9-]+$/)
+    spec: z.never().optional(),
+    specs: z
+      .array(z.string().regex(/^docs\/specs\/.+\.md#[a-z0-9-]+$/))
+      .min(1)
       .optional(),
   })
   .passthrough();

@@ -5,7 +5,8 @@ source: "production"
 order: 4
 defines:
   - "packages/design-system/src/Tabs.svelte"
-spec: "docs/specs/design-system/tabs/spec.md#architecture"
+specs:
+  - "docs/specs/design-system/tabs/spec.md#architecture"
 ---
 
 import LabTabs from "../../components/LabTabs.svelte";
@@ -13,6 +14,25 @@ import LabTabs from "../../components/LabTabs.svelte";
 {/* The shared Tabs pattern on its own: use, states, keys and overflow. */}
 # Tabs
 
-Tabs switch between related views while identifying the selected view.
+Tabs show one panel among sibling views. Use [SegmentedControl](/lab/ds/game-interface/choices) for one named value and Switch for an independent on/off setting. Use links for page navigation and buttons for commands.
+
+## Activation and keyboard
+
+Automatic activation is the default. Moving focus to an available tab selects it and shows its panel. Use `activation="manual"` when opening a panel is slow or consequential. Arrows move focus without changing selection, and Enter or Space selects the focused tab. Unavailable tabs can receive focus but cannot be selected. A selected tab that becomes unavailable stays selected until another available tab is activated.
+
+| Key | Result |
+| --- | --- |
+| Tab | Enter the row at the selected tab. Tab again moves to the panel. |
+| Left / Right | Move focus to the previous or next tab, wrapping at the ends. |
+| Home / End | Focus the first or last tab. |
+| Enter / Space | Select the focused tab in manual mode. |
+
+## Content and layout
+
+Each tab has a name and up to two short facts. Richer content belongs in its panel. Facts describe the tab, while its label supplies the accessible name. Tabs stay on one row and scroll horizontally when wider than their host, bringing the focused tab into view. `stretch` shares available width. Shorten facts or choose another pattern if a row overflows at its normal width.
+
+## Contract
+
+Provide `tabs` with an `id`, `label` and optional `facts` and `unavailable` state, a row `label`, a bindable selected `value`, and a `panel` snippet. The component links each tab to its panel. The host supplies panel content. The panel is a tab stop. See the [Tabs implementation](https://github.com/villetakanen/void-drift/blob/05d00375fe25bb646eee9af3613f121619d129a4/packages/design-system/src/Tabs.svelte) and [spec](https://github.com/villetakanen/void-drift/blob/05d00375fe25bb646eee9af3613f121619d129a4/docs/specs/design-system/tabs/spec.md).
 
 <LabTabs client:load />

@@ -29,8 +29,6 @@ A component consists of three artefacts. Each answers one question and none rest
 
 ### Architecture
 
-The [Choices guide](../../../packages/design-system-docs/src/content/game-interface/choices.mdx) points its single `spec` field here. [SegmentedControl](segmented-control/spec.md) governs named values and [Switch](switch/spec.md) governs independent on/off settings.
-
 ```mermaid
 flowchart LR
     Runtime["@void-drift/design-system · UI, styles, tokens, self-hosted fonts and Canvas API"]
@@ -53,7 +51,7 @@ flowchart LR
     Shell -->|owns navigation| LabRail
 ```
 
-The collection is the registry for page identity, destination, description, source classification (production or record), display order and documentation category. Each reference entry records the contract files it covers in `defines` and the governing spec section in `spec`. The [repository checks](../../../scripts/check-contracts.mjs) validate the metadata, file and section references, and shared-part coverage. No separate routing or navigation inventory enumerates the same pages.
+The collection is the registry for page identity, destination, description, source classification (production or record), display order and documentation category. Each reference entry records the contract files it covers in `defines` and lists every governing spec section in the `specs` frontmatter array, even when only one section governs the entry. The [repository checks](../../../scripts/check-contracts.mjs) validate the metadata, each referenced file and section, and shared-part coverage. No separate routing or navigation inventory enumerates the same pages.
 
 Docs do not depend on `apps/web`: the shell passes owner examples to the [docs integration](../../../packages/design-system-docs/src/integration.mjs), and docs import them only through its `@ds-host/*` alias. The runtime library and game do not depend on docs. The [workspace boundary](../../ARCHITECTURE.md#workspace-structure) governs dependencies.
 
@@ -116,9 +114,9 @@ Feature: Design system
   Scenario: Check reference metadata
     Given Choices and Tray are published
     When I inspect their collection entries
-    Then Choices names the SegmentedControl and Switch source files in defines and links to this Architecture section in spec
-    And that section links to both component specs
-    And Tray names its current source file and spec section in the same fields
+    Then Choices names the SegmentedControl and Switch source files in defines
+    And its specs array links directly to the Architecture section of each component spec
+    And Tray names its source file in defines and its governing section in a one-element specs array
 
   Scenario: Find the three artefacts of a component
     Given SegmentedControl and Switch are shared components covered by the Choices page

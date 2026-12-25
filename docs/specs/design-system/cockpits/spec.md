@@ -47,7 +47,7 @@ SVG on a ShipCAD stage or in an exported SVG master.
 
 `@void-drift/design-system-docs` publishes the canonical MDX collection entry at
 `/lab/ds/game-art/cockpits`. Its `defines` names the cockpit catalog and stamp API, and
-its `spec` links to this section (`#architecture`). The page explains what
+its `specs` array links to this section (`#architecture`). The page explains what
 cockpits are, shows their display names from the catalog, and explains their
 manufacturer visual rules and placement on ship bodies. It shows every master
 at both enlarged and [flight scales](../../../ship-drawing.md#character-and-construction)

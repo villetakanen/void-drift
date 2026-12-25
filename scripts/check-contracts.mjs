@@ -288,7 +288,6 @@ const headingSlug = (heading) =>
     .trim()
     .replace(/ +/g, "-");
 for (const page of designSystemPages) {
-  if (page.id === "index" && !page.defines.length && !page.spec) continue;
   if (page.id !== "index" && page.defines.length === 0)
     designSystemFailures.push(
       `${page.href}: name the shared files it demonstrates in "defines"`,
@@ -298,22 +297,27 @@ for (const page of designSystemPages) {
       designSystemFailures.push(
         `${page.href}: defines ${file}, which is missing`,
       );
-  if (page.id === "index" && !page.spec) continue;
-  const [specFile, section] = (page.spec ?? "").split("#");
-  if (!specFile || !existsSync(specFile)) {
-    designSystemFailures.push(`${page.href}: "spec" must name its spec`);
-  } else if (
-    !readFileSync(specFile, "utf8")
-      .split("\n")
-      .some(
-        (line) =>
-          /^#+ /.test(line) &&
-          headingSlug(line.replace(/^#+ /, "")) === section,
-      )
-  ) {
+  if (page.id !== "index" && !page.specs)
     designSystemFailures.push(
-      `${page.href}: ${specFile} has no section "${section}"`,
+      `${page.href}: list governing sections in "specs"`,
     );
+  for (const reference of page.specs ?? []) {
+    const [specFile, section] = reference.split("#");
+    if (!existsSync(specFile)) {
+      designSystemFailures.push(`${page.href}: missing spec ${specFile}`);
+    } else if (
+      !readFileSync(specFile, "utf8")
+        .split("\n")
+        .some(
+          (line) =>
+            /^#+ /.test(line) &&
+            headingSlug(line.replace(/^#+ /, "")) === section,
+        )
+    ) {
+      designSystemFailures.push(
+        `${page.href}: ${specFile} has no section "${section}"`,
+      );
+    }
   }
 }
 const demonstrated = new Set(designSystemPages.flatMap((page) => page.defines));
