@@ -17,7 +17,7 @@ A view can need many tools available at once without letting the controls take o
 
 **Contract:** `packages/design-system/src/Toolbar.svelte`, `packages/design-system/src/ToolRail.svelte`, `packages/design-system/src/ToolToggleRail.svelte`, `packages/design-system/src/ToolToggle.svelte`, `packages/design-system/src/ToolButton.svelte`
 
-**Usage:** [/lab/ds/toolbar](../../../../packages/design-system-docs/src/content/toolbar.mdx)
+**Usage:** [/lab/ds/tools-and-publications/toolbar](../../../../packages/design-system-docs/src/content/tools-and-publications/toolbar.mdx)
 
 A **ToolRail** selects one editing mode. A **ToolToggleRail** holds tools that turn on or off independently, any number on at once. A **ToolToggle** turns one tool on or off outside a rail, near the work it affects. A **ToolButton** runs one command each time it is activated and holds no state. The [Design system](../spec.md) shares the controls, not the workbench workflow.
 
@@ -31,7 +31,7 @@ A **ToolRail** selects one editing mode. A **ToolToggleRail** holds tools that t
 | Pressed tool | [`ToolToggle.svelte`](../../../../packages/design-system/src/ToolToggle.svelte) | Standalone native button with a stable accessible name and host-supplied `aria-pressed` state. |
 | Command button | `ToolButton.svelte` in `packages/design-system/src/` | Standalone native button with a stable accessible name, a host-supplied unavailable state and an activation request to the host. It has no `aria-pressed` or checked state. |
 | Workbench | For example, [ShipCAD selection tools](../../shipCAD/selection/tools/spec.md) | Supplies names, icons, availability and state. Owns placement, tool effects, focus handoff outside the controls and shortcut bindings. A shortcut on a tool advertises the key; it does not bind it. |
-| Canonical reference | [`toolbar.mdx`](../../../../packages/design-system-docs/src/content/toolbar.mdx), served at `/lab/ds/toolbar` | Demonstrates the real controls in the shared documentation layout and explains how to compose them. Its collection metadata follows the [Design system](../spec.md#architecture) source-file and contract reference rule. |
+| Canonical reference | [`toolbar.mdx`](../../../../packages/design-system-docs/src/content/tools-and-publications/toolbar.mdx), served at `/lab/ds/tools-and-publications/toolbar` | Demonstrates the real controls in the shared documentation layout and explains how to compose them. Its collection metadata follows the [Design system](../spec.md#architecture) source-file and contract reference rule. |
 
 The docs package consumes the runtime controls. No control depends on docs, the Astro shell, ShipCAD or the game. Docs and their live examples stay out of the player entry under the [workspace boundary](../../../ARCHITECTURE.md#workspace-structure).
 
@@ -39,7 +39,7 @@ The docs package consumes the runtime controls. No control depends on docs, the 
 
 | Boundary | Rule |
 | --- | --- |
-| Density | Rail targets are 28 × 28 CSS px. Pressed tools and command buttons are at least 24 CSS px on both axes. This pattern is for dense workbenches and their demonstrations under the [developer-facing application guidance](../../../DESIGN.md#developer-facing-applications). It does not change the [Actions](../actions/spec.md) minimum, replace [Choices](../choices/spec.md), or extend compact targets to player controls. |
+| Density | Rail targets are 28 × 28 CSS px. Pressed tools and command buttons are at least 24 CSS px on both axes. This pattern is for dense workbenches and their demonstrations under the [developer-facing application guidance](../../../DESIGN.md#developer-facing-applications). It does not change the [Actions](../actions/spec.md) minimum, replace [SegmentedControl](../segmented-control/spec.md) or [Switch](../switch/spec.md), or extend compact targets to player controls. |
 | Composition | A mode rail contains only named mode radios and a toggle rail only named toggles: neither holds the other's items, commands or nested groups. A toolbar may place separate named rails of either kind on one surface, separated only between nonempty rails; it does not create an ARIA toolbar or combine their state or keyboard navigation. A standalone toggle has its own native Tab stop when enabled and never joins rail navigation. A command button is likewise standalone: it is its own native Tab stop and sits in neither rail kind. A host may place several command buttons together in a group it names, including a [command bar](command-bar/spec.md); the group adds no shared state or arrow-key navigation. |
 | Mode state | The host supplies a non-null mode. Only a matching item is checked, even when disabled. An absent ID checks nothing without changing the host value; this fallback is not a neutral mode. A host update alone neither activates a tool nor moves focus. |
 | Toggle state | The host supplies the on IDs: none, some or all. An item is on only when its ID is listed, even when disabled; a listed ID without an item turns nothing on. Being on is not a selection. A host update alone neither requests a change nor moves focus. |
@@ -58,7 +58,7 @@ Feature: Toolbar
 
   Scenario: Open the canonical reference
     Given I am browsing Design system components
-    When I open Toolbar at /lab/ds/toolbar
+    When I open Toolbar at /lab/ds/tools-and-publications/toolbar
     Then the MDX page shows a framed live mode rail and an independent pressed tool
     And the example includes an unavailable mode
     And the reference explains anatomy, states, keyboard operation, inputs, host responsibilities and consumed tokens with their source values

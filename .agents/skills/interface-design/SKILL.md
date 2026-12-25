@@ -12,7 +12,7 @@ three artefacts, and each one guides a different decision.
 | --- | --- | --- |
 | Spec | Intent: why the component exists and what it must do | `docs/specs/design-system/<name>/spec.md` |
 | Contract | What a consumer may rely on: props, variants, classes and tokens | `packages/design-system/src/`, in Svelte, Astro and CSS |
-| Usage | How to use it, shown running | An MDX page in `packages/design-system-docs/src/content/`, at `/lab/ds/<page>`, linked from the spec |
+| Usage | How to use it, shown running | An MDX page in `packages/design-system-docs/src/content/`, at `/lab/ds/<subject>/<guide>`, linked from the spec |
 
 One usage page may cover several components.
 

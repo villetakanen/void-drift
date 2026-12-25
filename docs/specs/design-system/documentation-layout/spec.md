@@ -1,17 +1,19 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-03T12:16:40Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-24T09:31:39Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-03T10:45:37Z"
+    at: "2026-12-24T09:31:55Z"
 ---
 
 # Documentation layout
 
 ## Context
 
-Readers move between the Design system overview and individual references. A fixed shell keeps navigation in the same place and puts explanations and live examples together in the document.
+The Design system documentation is the executable reference for Void Drift’s visual and interaction language. It brings design guidance, usage examples and working specimens together in a single browsable collection.
+
+The documentation layout gives that collection a consistent structure. It establishes how subjects are organised, how individual guides are presented and how their relationship to the wider system is made visible.
 
 ## Blueprint
 
@@ -23,12 +25,7 @@ The shell applies the shared [Documents grid](../documents-grid/spec.md) once to
 
 The layout supplies Tray’s `activeHref` from the current path. It selects the most specific eligible destination that matches the path exactly or as a slash-delimited prefix. Only Overview and published Design system destinations are eligible.
 
-The Tray groups published references by collection category. Entries without an explicit
-category appear in Components, except Overview, the standalone first Tray link.
-[Facet shade ramps](../facet-shade-ramps/spec.md) appears under Game art, separate from
-Components. [Color Token](../color-token/spec.md) appears under Helpers. Entries retain their
-relative display order within each group. The Lab index lists published entries in its
-Design system section.
+Each guide’s folder in the [collection](../spec.md#architecture) determines its subject. The Tray preserves collection display order within each subject.
 
 ### Constraints
 
@@ -51,18 +48,20 @@ Feature: Documentation layout
     Given I am on the overview at /lab/ds
     When I inspect the labelled tray navigation
     Then the first link is Overview to /lab/ds, and only Overview is marked current
-    And the Components group lists its published entries, excluding Overview
     And the tray has no footer links
-    When I follow Tray to /lab/ds/tray
-    Then only Tray is marked current
 
-  Scenario: Find Facet shade ramps
-    Given Facet shade ramps is published in the collection
+  Scenario Outline: Find and read a guide by subject
+    Given the viewport is <width> pixels wide
     When I browse the Design system Tray
-    Then it lists Facet shade ramps under Game art, not Components
-    And other published entries retain their grouping and relative order
-    When I browse the Lab index
-    Then its Design system section lists Facet shade ramps
-    When I follow the Facet shade ramps link in the Tray
-    Then only that link is marked current and /lab/ds/lch-colour-scales opens in the shared documentation layout
+    Then I can reach every guide under Foundations, Game interface, Game art, Tools and publications, or Documentation
+    And each guide label is fully readable
+    And Game art groups hull shades, engines, weapons and cockpits together
+    When I follow a guide
+    Then its page header uses the same guide title and only its Tray link is marked current
+    And the Design system section of the Lab index links that title to the same page
+
+    Examples:
+      | width |
+      | 1280  |
+      | 1600  |
 ```

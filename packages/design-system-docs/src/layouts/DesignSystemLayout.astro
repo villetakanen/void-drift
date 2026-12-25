@@ -82,6 +82,18 @@ const groups = groupDesignSystemEntries(designSystemPages).map(
   </body>
 </html>
 
+<script>
+const rail = document.querySelector<HTMLElement>(".nav-rail");
+const current = rail?.querySelector<HTMLElement>('[aria-current="page"]');
+if (rail && current) {
+  const railBounds = rail.getBoundingClientRect();
+  const currentBounds = current.getBoundingClientRect();
+  if (currentBounds.bottom > railBounds.bottom) {
+    rail.scrollTop += currentBounds.bottom - railBounds.bottom;
+  }
+}
+</script>
+
 <style>
 :global(body) {
   margin: 0;

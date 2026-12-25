@@ -23,6 +23,7 @@ import { page } from "vitest/browser";
 import { settings } from "../lib/stores/settings";
 import { setExperimentalSetting } from "../lib/stores/ship-setup";
 import CameraTestEntry from "./CameraTestEntry.svelte";
+import GameFieldBackdrop from "./GameFieldBackdrop.svelte";
 import GameWrapper from "./GameWrapper.svelte";
 import Settings from "./Settings.svelte";
 
@@ -158,6 +159,37 @@ function startFlight() {
   expect(deck.dataset.phase).toBe("playing");
   return deck;
 }
+
+test("decorative backdrops filter an opaque field beneath a crisp scrim", async () => {
+  for (const standalone of [false, true]) {
+    mounted = mount(GameFieldBackdrop, { target: host, props: { standalone } });
+    flushSync();
+    const stage = element<HTMLElement>(host, ".scrim-stage");
+    const scrim = element<HTMLElement>(host, ".dialog-scrim");
+    expect(stage.parentElement).toBe(scrim.parentElement);
+    expect(stage.contains(scrim)).toBe(false);
+    expect(getComputedStyle(stage).filter).toContain("blur(2px)");
+    expect(getComputedStyle(stage).backgroundColor).not.toBe(
+      "rgba(0, 0, 0, 0)",
+    );
+    expect(getComputedStyle(stage, "::after").zIndex).toBe("1");
+    expect(getComputedStyle(scrim).filter).toBe("none");
+    await unmountScreen();
+  }
+
+  mounted = mount(GameWrapper, { target: host });
+  flushSync();
+  expect(
+    element(host, ".scrim-stage")
+      .closest(".flight-stage-layer")
+      ?.classList.contains("scrim-stage"),
+  ).toBe(false);
+  await unmountScreen();
+
+  startFlight();
+  expect(host.querySelector(".scrim-stage")).toBeNull();
+  expect(host.querySelector(".dialog-scrim")).toBeNull();
+});
 
 async function unmountScreen() {
   if (mounted) await unmount(mounted);

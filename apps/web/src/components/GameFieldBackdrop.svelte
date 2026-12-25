@@ -224,7 +224,9 @@ onMount(() => {
   class:decorative
   aria-hidden={decorative ? "true" : undefined}
 >
-  <GameField bind:canvases {background} {cameraX} {cameraY} {width} {label} />
+  <div class="field-stage" class:scrim-stage={decorative}>
+    <GameField bind:canvases {background} {cameraX} {cameraY} {width} {label} />
+  </div>
   {#if decorative}
     <div class="dialog-scrim"></div>
   {/if}
@@ -236,9 +238,18 @@ onMount(() => {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  isolation: isolate;
 }
 .field-backdrop.standalone {
   position: fixed;
+}
+.field-stage {
+  position: absolute;
+  inset: 0;
+  background: var(--color-void);
+}
+.field-stage:global(.scrim-stage)::after {
+  z-index: 1;
 }
 /* Match the title's centred 16:9 framing without confining the sky or scrim. */
 .field-backdrop.decorative :global(.flight-layers) {

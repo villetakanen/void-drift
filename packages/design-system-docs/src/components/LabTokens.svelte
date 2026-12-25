@@ -167,7 +167,7 @@ const fmt = (ratio: number | undefined) =>
       <button class="btn btn-ghost" type="button" aria-pressed="true">
         Selected
       </button>
-      <a href="/lab/ds/surfaces">Surfaces page</a>
+      <a href="/lab/ds/foundations/surfaces">Surfaces page</a>
     </div>
   </section>
 
@@ -255,7 +255,7 @@ const fmt = (ratio: number | undefined) =>
     <h2>Surfaces and scrim</h2>
     <p>
       The void is the page. The elevation steps from the
-      <a href="/lab/ds/surfaces">surfaces page</a>
+      <a href="/lab/ds/foundations/surfaces">surfaces page</a>
       are the raised surfaces; glass is the void at 91% over the stage. Hover
       tints any surface, and the backdrop dims what an overlay covers.
     </p>
@@ -300,7 +300,8 @@ const fmt = (ratio: number | undefined) =>
     <p>
       Spacing steps are multiples of a 4px grid unit. The size steps set padding
       and separation; <code>--spacing-gap</code> names the space between sibling
-      items, such as the slots of the <a href="/lab/ds/initials">initials</a>
+      items, such as the slots of the
+      <a href="/lab/ds/game-interface/initials">initials</a>
       input.
     </p>
     <div class="spacing">

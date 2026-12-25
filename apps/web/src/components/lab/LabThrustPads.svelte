@@ -1,6 +1,8 @@
 <script lang="ts">
 import {
   type HeldDirections,
+  heldPadFeedback,
+  holdFeedbackPad,
   holdPad,
   type InputAction,
   litPads,
@@ -29,7 +31,12 @@ const pressing = $derived(Object.keys(pointers).length > 0);
 const action = $derived<InputAction | null>(
   pressing ? live : shown === "none" ? null : (shown as InputAction),
 );
-const lit = $derived(litPads(action));
+const lit = $derived.by(() => {
+  if (!pressing) return litPads(action);
+  const held: HeldDirections = { left: false, right: false, forward: false };
+  for (const pad of Object.values(pointers)) holdFeedbackPad(held, pad);
+  return heldPadFeedback(held.left, held.right, held.forward);
+});
 
 function press(pointerId: number, pad: ThrustPad | null) {
   const next = { ...pointers };
@@ -49,7 +56,7 @@ let stageHeight = $state(0);
     in the bottom corner, split by a seam sloping down from the screen edge
     inward. The panes are borderless translucent glass, blue at rest and a thin
     yellow wash when lit, the burn pad denser in both. Press the pads with a
-    pointer, or pick a state; pads light for the resolved action.
+    pointer, or pick a state; live pads light for the controls held.
     <a href="/lab/studies/in-game-controllers#part-02-6">Study →</a>
   </p>
   <div class="example">
@@ -86,7 +93,9 @@ let stageHeight = $state(0);
   <p>
     <code>ThrustPads</code>: <code>side</code> (<code>left</code>
     or
-    <code>right</code>), <code>lit</code> pads from <code>litPads</code>, and
+    <code>right</code>), <code>lit</code> pads from held controls (or
+    <code>litPads</code>
+    for illustrative action states), and
     <code>onpress(pointerId, pad)</code>
     for each pointer's pad, <code>null</code> on release, cancel, lost capture
     or leaving the assembly. It fills the width and height its host gives it;

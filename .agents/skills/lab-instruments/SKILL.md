@@ -22,7 +22,7 @@ lifecycle; a navigation entry does not establish an embed API.
 | Sky generation | [Sky](../../../docs/specs/lab/sky-instrument/spec.md), `/lab/sky-instrument` | Standalone tool; no configurable embed API |
 | System layout | [System](../../../docs/specs/lab/system-instrument/spec.md), `/lab/system-instrument` | Standalone tool; no configurable embed API |
 | Gravity and targeting workloads | [Gravity](../../../docs/specs/lab/gravity-tuning/spec.md), `/lab/gravity-tuning`; [Targeting](../../../docs/specs/lab/targeting-bench/spec.md), `/lab/targeting` | Specialised benches; inspect their contracts before adapting |
-| Other tools or a different composition | [Lab registry](../../../apps/web/src/data/lab-pages.ts); `/lab/ds/instrument-parts` | Find an existing tool or compose shared parts |
+| Other tools or a different composition | [Lab registry](../../../apps/web/src/data/lab-pages.ts); `/lab/ds/tools-and-publications/instrument-parts` | Find an existing tool or compose shared parts |
 
 Reuse when the instrument fits the question. Extend when the missing capability
 belongs to that instrument. Build a bespoke instrument when its workflow differs,

@@ -17,7 +17,7 @@ its host's available width.
 
 **Contract:** `packages/design-system/src/styles/documents-grid.css`
 
-**Usage:** [/lab/ds/documents-grid](../../../../packages/design-system-docs/src/content/documents-grid.mdx)
+**Usage:** [/lab/ds/tools-and-publications/documents-grid](../../../../packages/design-system-docs/src/content/tools-and-publications/documents-grid.mdx)
 
 ### Architecture
 
@@ -28,7 +28,7 @@ query when needed. [Typography](../typography/spec.md) owns shared prose
 styling. [Surfaces and layers](../surfaces/spec.md#panels) owns the panel
 treatment of document asides.
 
-The canonical MDX reference at `/lab/ds/documents-grid` demonstrates the column
+The canonical MDX reference at `/lab/ds/tools-and-publications/documents-grid` demonstrates the column
 placements and the source-order fallback. Its [collection metadata](../spec.md#architecture)
 names the stylesheet and this contract.
 
@@ -85,6 +85,6 @@ Scenario: Stack content below the threshold
 Scenario: Use the shared layout and find its reference
   Given the Design system overview at /lab/ds
   When I follow Documents grid in the Tray
-  Then its canonical MDX page opens at /lab/ds/documents-grid
+  Then its canonical MDX page opens at /lab/ds/tools-and-publications/documents-grid
   And the overview and reference both get the grid from DesignSystemLayout's main content area
 ```

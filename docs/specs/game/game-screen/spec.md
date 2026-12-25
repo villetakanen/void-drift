@@ -76,7 +76,7 @@ The [Lab](../../lab/spec.md) has its own viewport constraints.
 
 At every suitable height, the side gutters fit their instruments, flaps and
 full-height pads without overlap. No part of the deck covers the active area.
-Every mode uses the [paired deck flaps](../../design-system/inputs/spec.md#deck-flaps).
+Every mode uses the [paired deck flaps](../../design-system/deck-flaps/spec.md).
 
 | Position | Deck contents |
 | --- | --- |

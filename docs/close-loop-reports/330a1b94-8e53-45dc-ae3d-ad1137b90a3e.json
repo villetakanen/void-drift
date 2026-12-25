@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "run_id": "330a1b94-8e53-45dc-ae3d-ad1137b90a3e",
+  "recorded_at": "2026-12-25T07:05:53.986634+00:00",
+  "loop": "#88 Choices and Tabs guides",
+  "worked": [
+    "Checking initial HTML separately from the interactive examples confirmed the guidance survives without hydration.",
+    "Keyboard and pointer inspection at both widths showed how manual activation separates focus from selection."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The issue linked older guide locations and the new component specs were absent from local origin/main.",
+      "effect": "I located the moved guides and pinned links to a commit containing all six files.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The first draft left duplicate comparison notes in LabTabs.",
+      "effect": "A second editing pass removed the notes and obsolete table styles.",
+      "interpretation": null
+    }
+  ]
+}

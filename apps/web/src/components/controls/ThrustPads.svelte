@@ -6,7 +6,7 @@ import { hitPad, type PadSide, padAssembly, svgPoints } from "./thrust-pads";
 // pads it is given, and reports each pointer's pad. It never resolves actions.
 interface Props {
   side: PadSide;
-  /** Pads to light, from the resolved action (`litPads`). */
+  /** Pads to light for the held controls or a Lab preview. */
   lit?: readonly ThrustPad[];
   /** A pointer pressed `pad`, slid onto it, or released (`null`). */
   onpress?: (pointerId: number, pad: ThrustPad | null) => void;

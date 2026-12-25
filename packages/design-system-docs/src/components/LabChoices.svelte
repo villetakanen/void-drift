@@ -22,18 +22,6 @@ let { label = "Choices design system" }: { label?: string } = $props();
 <section class="catalog" aria-label={label}>
   <section>
     <h2>Segmented control</h2>
-    <p>
-      One button-shaped control split into equal parts, one per option. The
-      outer edge has the buttons' cut corners; the split inside is straight. The
-      selected part is filled lime; the others sit on the elevation 2 surface,
-      as the switch track and tabs do, and take a faint lime tint under a
-      pointer. Native radios select one named value; arrow keys move the
-      selection. Use Switch for an independent on/off setting and Tabs for
-      sibling panels. Two named values, such as Plan/View, are still a segmented
-      choice. For compact developer tool modes and pressed tools, see
-      <a href="/lab/ds/toolbar">Toolbar</a>.
-      <a href="/lab/studies/lab-instrument-2026-11-01#toggle">Study →</a>
-    </p>
     <div class="example">
       <span class="caption"
         >Five zoom levels · 8px inline padding per option</span
@@ -105,29 +93,10 @@ let { label = "Choices design system" }: { label?: string } = $props();
         />
       </div>
     </div>
-    <p>
-      <code>SegmentedControl</code>: <code>options</code>, bindable
-      <code>value</code>,
-      <code>label</code>
-      for the group. Every option has 8px inline padding;
-      <code>stretch</code>
-      to fill the width; <code>wrap</code> arranges long labels in two columns.
-      Optional
-      <code>details</code>
-      maps option names to supporting facts;
-      <code>disabledOptions</code>
-      leaves unavailable choices visible and disables their native radios for
-      pointer and keyboard input.
-    </p>
   </section>
 
   <section>
     <h2>Switch</h2>
-    <p>
-      A square marker slides between labeled states for an independent on/off
-      setting. The control keeps a 44px hit area around its shorter track. It
-      uses a native checkbox for keyboard behavior.
-    </p>
     <div class="example switch-examples">
       <div class="switch-example">
         <span class="switch-example__copy"
@@ -159,13 +128,6 @@ let { label = "Choices design system" }: { label?: string } = $props();
         ><Switch id="lab-forcedOn" bind:checked={forcedOn} disabled /></label
       >
     </div>
-    <p>
-      <code>Switch</code>
-      exposes a bindable boolean and optional <code>disabled</code> state. The
-      adjacent setting name labels the checkbox; ON/OFF stays visible in the
-      sliding square. Optional <code>aria-describedby</code> links supporting
-      copy as an accessible description.
-    </p>
   </section>
 </section>
 
