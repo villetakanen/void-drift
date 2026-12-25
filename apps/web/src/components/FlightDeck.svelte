@@ -5,7 +5,6 @@ import {
   createRockMaterial,
   Input,
   type InputAction,
-  litPads,
   PLANET_MAPS,
   paintCountdown,
   Renderer,
@@ -167,7 +166,7 @@ let activeZoomSteps = $state(5);
 let ticks = $state(0);
 let runSeed = $state(0);
 let action = $state<InputAction | null>(null);
-const lit = $derived(litPads(action));
+let lit = $state<readonly ThrustPad[]>([]);
 let cause = $state("");
 const completedGauntlet = $derived(mode === "gauntlet" ? gauntletResult : null);
 const outcome = $derived.by((): GameOverOutcome => {
@@ -298,6 +297,7 @@ function reset(start = false, previousSeed?: number) {
   pendingWeaponsShift = undefined;
   input?.reset();
   action = null;
+  lit = [];
   accumulator = 0;
   lastFrameTime = performance.now();
   simulation = new Simulation(
@@ -533,6 +533,7 @@ function suspend() {
   pendingWeaponsShift = undefined;
   input?.reset();
   action = null;
+  lit = [];
   lastFrameTime = performance.now();
   if (!paused && (status === "PLAYING" || phase === "starting")) {
     paused = true;
@@ -740,6 +741,7 @@ onMount(() => {
     const invert = settings.get().invertControls;
     const controls = input.getEffectiveState(invert);
     action = input.getAction(invert);
+    lit = input.getLitPads();
     if (
       !blocked &&
       phase === "playing" &&

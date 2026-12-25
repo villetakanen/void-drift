@@ -2,17 +2,17 @@
 title: "ThrustPads"
 generated:
   by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-24T15:52:45Z"
+  at: "2026-12-25T08:07:51Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-24T16:51:11Z"
+    at: "2026-12-25T10:00:51Z"
 ---
 
 # ThrustPads
 
 ## Context
 
-Players hold turn or burn controls in the two side gutters. Stars remain visible through the panes. In flight, the panes show the action resolved from player input.
+Players hold turn or burn controls in the two side gutters. Stars remain visible through the panes. In flight, the panes show the controls the player holds.
 
 ## Blueprint
 
@@ -37,7 +37,7 @@ Feature: ThrustPads
     Given no pointer is pressing a pad on /lab/controls
     When I select <state>
     Then the readout shows "Shown: <state>"
-    And only <panes> light over the Practice starfield
+    And only <panes> light over the Practice starfield in this illustrative preset
 
     Examples:
       | state | panes                         |
@@ -51,7 +51,7 @@ Feature: ThrustPads
   Scenario: Live presses override the preview
     Given I have selected L on /lab/controls
     When I hold both upper turn panes with separate pointers
-    Then only the two burn panes light and the readout shows "Pressed: LR"
+    Then all four panes light and the readout shows "Pressed: LR"
     When I release the left pointer
     Then only the right turn pane lights and the readout shows "Pressed: R"
     When I release the remaining pointer

@@ -1,6 +1,6 @@
 ---
 title: "Flight controls"
-purpose: "Paired deck flaps: Pause, Weapons choices and low-energy status."
+purpose: "Thrust pads and deck flaps: held input, commands and status."
 source: "production"
 order: 5
 defines:
@@ -15,6 +15,10 @@ import DeckFlap from "@void-drift/design-system/DeckFlap.svelte";
 export const specimen = () => {};
 
 # Flight controls
+
+Hold thrust with the [thrust pads](/lab/controls); their lighting follows held controls. The Lab example also offers illustrative action presets. Pause issues a command, while Weapons shows Auto, Off or an energy emergency.
+
+## Deck flaps
 
 Tab through the operable specimens to see keyboard focus. These examples do not issue flight commands.
   <div class="specimens">

@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-14T07:09:59Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-22T06:14:54Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-14T07:33:34Z"
+    at: "2026-12-22T06:19:40Z"
 ---
 
 # Controls
@@ -17,13 +17,13 @@ A pilot flies with five actions: turn left (`L`), turn right (`R`), forward
 (`LR`, also called `F`), and forward while turning left or right (`LF`, `RF`).
 Keyboard and touch players reach all five. On touch, each thumb can turn or
 burn on its own side without crossing the screen, and the pads show which
-action is held. Every input source drives the same simulation, so replays and
+controls they hold. Every input source drives the same simulation, so replays and
 scores do not depend on how the player flew.
 
 ### Architecture
 
 - `packages/core/src/lib/entities/Input.ts` resolves keyboard and pointer input
-  into one of the five actions, exposes it for pad feedback, and writes the
+  into one of the five actions and writes the
   simulation's `InputState` (`leftThruster`, `rightThruster`, `fire`).
 - Which engines an action fires depends on the chassis, stabilizers and linked
   engines; `packages/mode-a/src/lib/build-flight.ts` owns that mapping.
@@ -41,6 +41,8 @@ scores do not depend on how the player flew.
 
 #### Actions
 
+The table shows actions with inversion off.
+
 | Action     | Keyboard                           | Touch                                |
 | ---------- | ---------------------------------- | ------------------------------------ |
 | `L`        | `A` / `←`                          | upper pad, left gutter               |
@@ -57,8 +59,7 @@ scores do not depend on how the player flew.
   schema extended first.
 - `invertControls` swaps the player's left and right input before it
   resolves, so `L` and `R` swap, and so do `LF` and `RF`. It never remaps
-  engines; the engine mapping sees only the resolved action. The pads light for
-  that action.
+  engines; the engine mapping sees only the resolved action.
 - Thrust comes only from the pads; touches in the central fly area issue no
   action.
 
@@ -107,10 +108,11 @@ scores do not depend on how the player flew.
   show through. At rest they are blue (`--color-elev-3`), the burn pad denser
   than the turn pad. A lit pad turns to a thin yellow wash
   (`--color-selected`), again denser on the burn pad.
-- Pads light for the resolved action, whatever the source: `L` or `R` lights
-  that side's turn pad; `LR` lights both burn pads, even when it comes from
-  the two upper pads, so forward always looks the same; `LF` or `RF` lights
-  both burn pads and that side's turn pad.
+- Held keys and pads contribute lighting cues together, independently of
+  inversion and engine output. Each turn key or upper pad lights its own
+  upper pad. Holding turns on both sides also lights both lower pads.
+  Either lower pad or the forward key (W or ↑) lights both lower pads.
+  Only cues from controls still held are visible.
 - Each pad carries a white (`--color-text`) two-line marking, an arrow and a
   caption (`◀ TURN · LEFT ENGINE`, `▶ TURN · RIGHT ENGINE`,
   `▲ BURN · BOTH ENGINES`), set at the same distance from the screen edge on
@@ -128,8 +130,7 @@ scores do not depend on how the player flew.
 - A pointer sliding across the seam switches pad without lifting; leaving
   the assembly, release, cancellation and lost capture clear that pointer's
   press; independent pointers combine.
-- Pads light for the resolved action from any source, `LR` on the burn pads
-  only.
+- Keyboard and touch follow the same pad feedback rules.
 - Each side gutter shows the pad assembly with the arrangement, glass
   states and markings above.
 - Each assembly stands at the bottom of its gutter, 320 CSS px tall; no
@@ -223,21 +224,28 @@ Scenario: Forward from two thumbs
   Given a touch player in flight
   When they hold the left and right upper pads
   Then the action is LR and both thrusters fire
-  And only the two burn pads light
+  And all four pads light
 
 Scenario: Forward while turning
-  Given a touch player in flight
+  Given a touch player in flight with inversion off
   When they hold the left lower pad
   Then the action is LF
-  And both burn pads and the left turn pad light
+  And only the two burn pads light
 
 Scenario: Keyboard forward while turning
-  Given a keyboard player in flight
+  Given a keyboard player in flight with inversion off
   When they hold W and A
-  Then the action is LF and lights the same pads as the left lower pad
+  Then the action is LF and only the left turn pad and both burn pads light
+
+Scenario: Mixed inputs retain their own cues
+  Given a player holding only the left arrow with inversion on
+  When they also press the right upper pad
+  Then all four pads light
+  When they release the arrow
+  Then only the right turn pad lights
 
 Scenario: Slide across the seam
-  Given a thumb holding the left upper pad
+  Given inversion is off and a thumb holds the left upper pad
   When it slides onto the left lower pad without lifting
   Then the action changes from L to LF
 
@@ -260,6 +268,6 @@ Scenario: Focus lost while thrusting
 
 Scenario: Inverted controls
   Given invertControls is on
-  When the player holds the left upper pad
-  Then the action is R, the right thruster fires and the right turn pad lights
+  When the player holds only the left upper pad or only the left arrow
+  Then the action is R, the right thruster fires and only the left turn pad lights
 ```

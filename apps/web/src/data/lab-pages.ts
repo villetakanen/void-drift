@@ -101,7 +101,7 @@ export const labPages = z.array(labPageSchema).parse([
   {
     href: "/lab/controls",
     title: "Flight controls",
-    purpose: "Production touch thrust pads and their resolved action feedback.",
+    purpose: "Production touch thrust pads and their held-control feedback.",
     group: "tools",
     source: "production",
     defines: ["apps/web/src/components/controls/ThrustPads.svelte"],
