@@ -35,7 +35,7 @@ workbench mode and pressed controls, see [Toolbar](/lab/ds/tools-and-publication
 
 ## Instrument composition
 
-`Instrument` places a live activity and operating controls beside a standard docked [Side sheet](/lab/ds/tools-and-publications/side-sheet). The host supplies all three as snippets and manages their state. The instrument fills its host and responds to its available size.
+`Instrument` places a live activity and operating controls with a docked or overlay [Side sheet](/lab/ds/tools-and-publications/side-sheet). The host supplies all three as snippets and manages their state. The instrument fills its host and responds to its available size.
 
 Open the full-window study and scroll between its passages and the instrument. Close it or press Escape to return to this guide. The study retains its settings when reopened.
 
@@ -45,7 +45,11 @@ The same activity fits a bounded workbench. Drag the lower-right corner to resiz
 
 <InstrumentExample client:load />
 
-This guide opens the study in a full-window dialog because its navigation and reading pane constrain the inline page. Use `InstrumentBand` in a reading flow for a viewport-sized example. Place `Instrument` directly in a sized host for a workbench. Supply the `activity` snippet and optionally add `controls` and `sheet`. The sheet can contain the standard `SideSheet` or `SideSheetDock`.
+The same activity and settings also work in an overlay. Open Orbit, expand Supplementary defaults and scroll inside the sheet to edit Companion opacity. Close and reopen the section and sheet to resume the edit. Resize the workbench to see the overlay follow its width while the preview retains its size when the sheet opens.
+
+<InstrumentExample client:load placement="overlay" />
+
+This guide opens the study in a full-window dialog because its navigation and reading pane constrain the inline page. Use `InstrumentBand` in a reading flow for a viewport-sized example. Place `Instrument` directly in a sized host for a workbench. Supply the `activity` snippet and optionally add `controls` and `sheet`. The sheet can contain `SideSheet` or `SideSheetDock`; set `placement="overlay"` on `SideSheet` for an overlay.
 
 ```svelte
 <InstrumentBand>
@@ -59,7 +63,7 @@ This guide opens the study in a full-window dialog because its navigation and re
 
 ## Legacy Lab parts
 
-The following Lab-specific parts remain in use. Their parameter side sheet is a legacy overlay. The Instrument composition above uses the standard docked sheet.
+The following Lab-specific parts remain in use. Their parameter side sheet is a separate legacy implementation; use the shared `SideSheet` for new compositions.
 
 ## Shared instrument parts
 
@@ -68,9 +72,7 @@ their data, content and placement.
 
 ### Parameter side sheet (legacy overlay)
 
-`SideSheet` is the instrument's secondary surface for parameters, controls and
-readouts. It is shared by the Motion and Planet inspectors, the Flight Scene
-instrument, and study instruments. The host chooses what appears inside it.
+The legacy Lab `SideSheet` supplies parameters, controls and readouts to the Motion and Planet inspectors, the Flight Scene instrument, and study instruments. The host chooses what appears inside it.
 
 The sheet defaults to the upper-right edge of a positioned instrument host.
 A host may choose the left edge to keep a right-hand subject visible, as in the

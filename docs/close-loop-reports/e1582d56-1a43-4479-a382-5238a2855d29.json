@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "e1582d56-1a43-4479-a382-5238a2855d29",
+  "recorded_at": "2026-12-26T09:40:55Z",
+  "loop": "Developer instruments #115 shared Side sheet placements and disclosure",
+  "worked": [
+    "Independent review identified lost guarantees before verification.",
+    "Using the same orbit preview made it possible to measure the width reclaimed by docking and confirm stable overlay sizing at both viewport widths."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I presented the first draft after lint without independent review. It repeated an Instrument decision in Side sheet.",
+      "effect": "The user identified the ownership problem, prompting review and revision.",
+      "interpretation": "I treated a ticket acceptance criterion as authority to duplicate a rule."
+    },
+    {
+      "area": "context",
+      "observation": "I described overlay placement itself as legacy.",
+      "effect": "The user clarified that future instruments need both placements. We updated both specs and the issue.",
+      "interpretation": "I conflated the earlier Lab implementation with its placement."
+    },
+    {
+      "area": "harness",
+      "observation": "A path argument to pnpm lint:fix still formatted files being edited by other agents.",
+      "effect": "I reran formatting and lint after the edits settled.",
+      "interpretation": null
+    }
+  ]
+}

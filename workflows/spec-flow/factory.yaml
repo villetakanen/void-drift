@@ -1,0 +1,25 @@
+schemaVersion: "0.2.0"
+name: SpecFlow
+repositories: []
+workerDefaults:
+  harness: { type: vd-neon, model: gemini-4-neon-high }
+blueprint:
+  worker: foreman
+  start: { to: draft }
+  stages:
+    draft:
+      worker: spec-writer
+      prompt: Write or amend the authorized spec using the skill and template.
+      xFab: { context: [draft, review], requireModel: true }
+      to: review
+    review:
+      worker: spec-reviewer
+      prompt: Review the entire affected spec against the brief.
+      xFab:
+        {
+          context: [draft],
+          required: true,
+          requireModel: true,
+          requireEvidence: true,
+        }
+      to: { completed: end, findings: draft }

@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-26T07:14:26Z"
+  at: "2026-12-26T08:49:27Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-26T07:15:24Z"
+    at: "2026-12-26T08:50:55Z"
 ---
 
 # Instrument
@@ -17,7 +17,7 @@ Studies and workbenches share this composition but have different spatial requir
 
 ## Blueprint
 
-**Contract:** Public Instrument composition in `@void-drift/design-system`, including the standard docked [Side sheet](../side-sheet/spec.md#standard).
+**Contract:** [Instrument](../../../../packages/design-system/src/Instrument.svelte) and [InstrumentBand](../../../../packages/design-system/src/InstrumentBand.svelte) compose the activity with the shared [Side sheet](../side-sheet/spec.md) in the placement chosen by the composition.
 
 **Usage:** [/lab/ds/tools-and-publications/instrument-parts](../../../../packages/design-system-docs/src/content/tools-and-publications/instrument-parts.mdx).
 
@@ -44,7 +44,7 @@ Feature: Instrument
     Scenario Outline: Resize the same instrument in a workbench
       Given a workbench hosts the same activity and controls as the document
       When I change the <dimension> of its instrument area while examining a feature in the drawing
-      Then the instrument fills the resized area and the live view fits the space beside the sheet
+      Then the instrument fills the resized area and the live view fits its available space
       And I retain my current view of the feature
       And the operating and configuration controls keep their intended size independently of the drawing
 
@@ -53,10 +53,10 @@ Feature: Instrument
         | width     |
         | height    |
 
-  Rule: Configuration stays beside the live activity
+  Rule: The composition places configuration beside or over the live activity
 
     Scenario Outline: Operate the activity and change its configuration without hover
-      Given the viewport is <width> CSS pixels wide and the configuration sheet is expanded
+      Given the viewport is <width> CSS pixels wide and the docked configuration sheet is expanded
       When I use <input> to change a setting and activate an operating control
       Then I can see the effect in the live view alongside the sheet
       When I collapse the sheet using <input>
@@ -74,4 +74,11 @@ Feature: Instrument
         | 1600  | mouse    |
         | 1600  | keyboard |
         | 1600  | pen      |
+
+    Scenario: Inspect configuration over a running activity
+      Given the instrument uses an overlay and I am examining a feature in the drawing
+      When I open the sheet
+      Then the uncovered part of the drawing retains its position and scale
+      When I close the sheet
+      Then the full activity is visible at its original size and my current view is preserved
 ```

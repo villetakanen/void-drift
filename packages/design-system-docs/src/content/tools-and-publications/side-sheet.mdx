@@ -1,6 +1,6 @@
 ---
 title: "Side sheet"
-purpose: "Docked, independently collapsible controls beside an interactive workspace."
+purpose: "Docked or overlay controls for an interactive workspace."
 source: production
 order: 6
 defines:
@@ -23,7 +23,7 @@ import LabSideSheet from "../../components/LabSideSheet.svelte";
 
 # Side sheet
 
-A standard side sheet docks supplementary controls beside a workspace. It does not cover the workspace or interrupt its input. For a sheet over an instrument preview, use the [instrument overlay](/lab/ds/tools-and-publications/instrument-parts#parameter-side-sheet).
+A side sheet places controls beside a workspace or over an instrument preview. The [instrument examples](/lab/ds/tools-and-publications/instrument-parts#instrument-composition) show the same activity and settings in both placements.
 
 ## Live example
 
@@ -53,9 +53,11 @@ Place a `SideSheetDock` beside a flexible workspace. Supply sheets in outer-to-i
 | `SideSheet` `title`, `label` | Visible title and accessible sheet name. Buttons derive their names from the title. |
 | `SideSheetDock` `sheets` | Outer-to-inner ordered descriptors: stable `id`, `title`, `label`, `content` snippet and optional `initialOpen` (default true). |
 | `SideSheet` `side` | Standalone edge: `right` (default); `left` is deprecated and retained for existing compositions. |
-| `SideSheet` `open`, `onToggle(open)` | Bindable expanded state, initially true, and optional notification of user toggles. |
+| `SideSheet` `placement` | `docked` (default) or `overlay`. Overlay accepts either edge. |
+| `SideSheet` `open`, `onToggle(open)` | Bindable expanded state, initially true for docked and false for overlay, and optional notification of user toggles. |
 | `SideSheet` `children` | Host-supplied ordered sections and controls. |
 | `SideSheetSection` `title`, `titleId`, `meta`, `children` | Section heading, optional heading ID, optional metadata snippet and content snippet. |
+| `SideSheetSection` `collapsible` | Enables disclosure; the section starts collapsed. |
 
 The host owns layout, available size, values, validation and effects. Set `--side-sheet-width` to choose the expanded width (default `296px`); the collapsed edge strip is `36px`. Give each sheet a distinct name. Use a [side sheet list](/lab/ds/tools-and-publications/side-sheet-list) to browse rows and mark the selection in a titled section.
 
@@ -66,7 +68,7 @@ The host owns layout, available size, values, validation and effects. Set `--sid
 | Expanded | The named collapse button exposes `aria-expanded="true"` and `aria-controls`; the body scrolls independently. |
 | Collapsed | The named restore button exposes `aria-expanded="false"` and `aria-controls`; mounted content is hidden and excluded from Tab navigation. |
 
-Activating collapse moves focus to restore; activating restore focuses collapse. For standalone `SideSheet`, a host collapse that hides focused content also moves focus to restore, while a host-driven restore does not move focus. `SideSheetDock` owns its state; `initialOpen` sets only the initial state for each ID. Its `restore(id)` instance method opens a sheet without moving focus; `isRestoreFocused(id)` reports whether that sheet's restore control has focus. Tab moves normally between the workspace and sheets, and Enter and Space activate the native buttons. There is no backdrop or focus trap; workspace interaction does not collapse sheets. Each control keeps its own keyboard behaviour.
+For docked sheets, activating collapse moves focus to restore; activating restore focuses collapse. For standalone `SideSheet`, a host collapse that hides focused content also moves focus to restore, while a host-driven restore does not move focus. `SideSheetDock` owns its state; `initialOpen` sets only the initial state for each ID. Its `restore(id)` instance method opens a sheet without moving focus; `isRestoreFocused(id)` reports whether that sheet's restore control has focus. Tab moves normally between the workspace and docked sheets; there is no backdrop or focus trap. Overlay opens with its menu button, covers the host with a backdrop and closes with its close button or Escape from inside the pane, returning focus to the menu. Both placements preserve edits when closed. Collapsible sections hide their fields from Tab until expanded.
 
 ## Consumed tokens
 

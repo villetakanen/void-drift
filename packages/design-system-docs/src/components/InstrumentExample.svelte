@@ -7,10 +7,16 @@ import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte"
 import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import ToolToggle from "@void-drift/design-system/ToolToggle.svelte";
 
-let { band = false }: { band?: boolean } = $props();
+let {
+  band = false,
+  placement = "docked",
+}: { band?: boolean; placement?: "docked" | "overlay" } = $props();
 let phase = $state(38);
 let spread = $state(55);
 let trails = $state(true);
+let glow = $state(35);
+let markerSize = $state(5);
+let companionOpacity = $state(32);
 const x = $derived(500 + 285 * Math.cos((phase / 100) * Math.PI * 2));
 const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
 </script>
@@ -25,15 +31,18 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
           aria-label={`Orbital position ${phase} percent`}
         >
           <defs>
-            <radialGradient id="glow-{band}">
-              <stop stop-color="var(--color-action)" stop-opacity=".35" />
+            <radialGradient id="glow-{band}-{placement}">
+              <stop
+                stop-color="var(--color-action)"
+                stop-opacity={glow / 100}
+              />
               <stop
                 offset="1"
                 stop-color="var(--color-action)"
                 stop-opacity="0"
               />
             </radialGradient>
-            <linearGradient id="orbit-{band}">
+            <linearGradient id="orbit-{band}-{placement}">
               <stop stop-color="var(--color-action)" />
               <stop
                 offset="1"
@@ -43,7 +52,12 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
             </linearGradient>
           </defs>
           <rect width="1000" height="600" fill="var(--color-void)" />
-          <circle cx="510" cy="300" r="250" fill="url(#glow-{band})" />
+          <circle
+            cx="510"
+            cy="300"
+            r="250"
+            fill="url(#glow-{band}-{placement})"
+          />
           <g fill="var(--color-text)" opacity=".55">
             <circle cx="100" cy="100" r="2" />
             <circle cx="192" cy="435" r="1.5" />
@@ -54,7 +68,7 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
             <circle cx="86" cy="340" r="1" />
             <circle cx="930" cy="230" r="1" />
           </g>
-          <g fill="none" stroke="url(#orbit-{band})">
+          <g fill="none" stroke="url(#orbit-{band}-{placement})">
             <ellipse cx="500" cy="300" rx="285" ry="150" stroke-width="2" />
             {#if trails}
               <ellipse
@@ -62,14 +76,14 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
                 cy="300"
                 rx={285 + spread}
                 ry={150 + spread * 0.45}
-                opacity=".32"
+                opacity={companionOpacity / 100}
               />
               <ellipse
                 cx="500"
                 cy="300"
                 rx={285 - spread}
                 ry={150 - spread * 0.45}
-                opacity=".32"
+                opacity={companionOpacity / 100}
               />
             {/if}
           </g>
@@ -88,7 +102,7 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
             fill="var(--color-action)"
             opacity=".18"
           />
-          <circle cx={x} cy={y} r="5" fill="var(--color-text)" />
+          <circle cx={x} cy={y} r={markerSize} fill="var(--color-text)" />
         </svg>
         <div class="scene-label">
           <span>ORBIT STUDY / 01</span>
@@ -110,8 +124,8 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
       </div>
     {/snippet}
     {#snippet sheet()}
-      <SideSheet title="Orbit" label="Orbit settings">
-        <SideSheetSection title="Path">
+      <SideSheet title="Orbit" label="Orbit settings" {placement}>
+        <SideSheetSection title="Primary settings">
           <RingSlider
             label="Position"
             min={0}
@@ -131,6 +145,31 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
             label="Show companion paths"
             pressed={trails}
             onToggle={(value) => (trails = value)}
+          />
+        </SideSheetSection>
+        <SideSheetSection title="Supplementary defaults" collapsible>
+          <RingSlider
+            label="Glow"
+            min={0}
+            max={100}
+            step={1}
+            bind:value={glow}
+            unit="%"
+          />
+          <RingSlider
+            label="Marker size"
+            min={2}
+            max={20}
+            step={1}
+            bind:value={markerSize}
+          />
+          <RingSlider
+            label="Companion opacity"
+            min={0}
+            max={100}
+            step={1}
+            bind:value={companionOpacity}
+            unit="%"
           />
         </SideSheetSection>
       </SideSheet>

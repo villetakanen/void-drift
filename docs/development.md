@@ -75,9 +75,11 @@ changes against HEAD:
 
 Full `pnpm verify` stays a release gate. A changed-mode report is partial
 verification, like a quick run.
-For spec edits, run `pnpm check:specs docs/specs/<feature>`. The current
-`write-spec` template uses Context, Blueprint and Scenarios as its three H2
-sections. The checker also supports the previous lean format and the
+
+Use [SpecFlow](../workflows/spec-flow/README.md) to create or substantively amend
+a spec. It runs the writer, checks and independent review. For formatting and
+link fixes, run `pnpm check:specs docs/specs/<feature>` directly. The current
+`write-spec` template uses Context, optional Blueprint and Scenarios. The checker also supports the previous lean format and the
 Blueprint/Contract format in the same tree.
 
 `pnpm verify:quick` runs repository checks (including factory regression tests), lint, types
