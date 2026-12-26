@@ -1,7 +1,7 @@
 # SpecFlow
 
 Use one run per new or substantively amended spec. Start in the root of a
-trusted Void Drift checkout. Keep other editors out of the checkout during a run.
+trusted Void Drift checkout. With fab-run 0.3.0 and an initial commit, the runtime creates a managed worktree.
 Put the exact path first, followed by the agreed behaviour, sources and limits.
 
 ```sh
@@ -14,7 +14,11 @@ AGY Neon High writes using the repository skill and template. The host checks
 generation metadata, preserves human verification and runs the spec linter.
 Codex Astra 6.3 High reviews the entire file read-only against the original and
 brief. Findings return to Neon for another draft and review. A clean run leaves
-the text for human verification. It never commits or pushes.
+the text for human verification. From the original checkout inspect
+`fab-run diff --run "$id"`. For an authorized pending result run
+`fab-run apply --run "$id"`. This leaves human verification outstanding
+and does not commit or push. Use `fab-run discard --run "$id"` to remove
+the workspace when its remaining edits are no longer needed.
 
 For a decision pause, use the run ID and pending candidate from status.
 

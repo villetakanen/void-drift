@@ -47,7 +47,7 @@
   outline-offset: var(--focus-ring-offset-inset);
 }
 
-/* Ghost variant (default) */
+/* Ghost variant */
 .btn-ghost {
   background: var(--color-action);
   color: var(--color-action);
@@ -146,7 +146,7 @@
   inherits: true;
   initial-value: transparent;
 }
-.btn-normal,
+.btn:not(:where(.btn-filled, .btn-ghost, .btn-danger, .btn-link, .text-link)),
 .btn-filled {
   --_edge-width: 1px;
   --_edge-inset: 0px;
@@ -156,7 +156,9 @@
     /* biome-ignore lint/correctness/noMissingVarFunction: this names the registered property. */
     --btn-edge var(--duration-fast) var(--ease-standard);
 }
-.btn-normal::after,
+.btn:not(
+  :where(.btn-filled, .btn-ghost, .btn-danger, .btn-link, .text-link)
+)::after,
 .btn-filled::after {
   /* The inner corner of a diagonal edge sits 0.414 × its width further in. */
   --_inner: calc(var(--_cut-size) + 0.4142 * var(--_edge-width));
@@ -191,36 +193,65 @@
   );
 }
 
-/* The normal button: a pane on the ground, a regular label, dim brackets.
-   Pointer and focus light the brackets; held tints the pane. */
-.btn-normal {
+/* Normal is the default; explicit variants own their own appearance. */
+.btn:not(:where(.btn-filled, .btn-ghost, .btn-danger, .btn-link, .text-link)) {
   --_fill: var(--button-ground);
   --btn-edge: var(--color-bracket);
   background: none;
   color: var(--color-text);
   font-weight: var(--font-weight-regular);
-}
-.btn-normal::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: var(--layer-under);
-  pointer-events: none;
-  background: var(--_fill);
-  transition: background var(--duration-fast) var(--ease-standard);
-}
-.btn-normal:is(
-  :hover,
-  :focus-visible,
-  :active,
-  [data-lab-state="pointer"],
-  [data-lab-state="focus"],
-  [data-lab-state="held"]
-) {
-  --btn-edge: var(--color-action);
-}
-.btn-normal:is(:active, [data-lab-state="held"]) {
-  --_fill: color-mix(in srgb, var(--color-action) 28%, transparent);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: var(--layer-under);
+    pointer-events: none;
+    background: var(--_fill);
+    transition: background var(--duration-fast) var(--ease-standard);
+  }
+  &:not(.btn-card)[aria-pressed="true"] {
+    box-shadow: none;
+
+    &::before {
+      box-shadow: inset 0 calc(-1 * var(--state-selected-indicator-width))
+        var(--color-selected);
+    }
+  }
+  &:is(
+      :hover,
+      :focus-visible,
+      :active,
+      [data-lab-state="pointer"],
+      [data-lab-state="focus"],
+      [data-lab-state="held"]
+    ) {
+    --btn-edge: var(--color-action);
+  }
+  &:is(:active, [data-lab-state="held"]) {
+    --_fill: color-mix(in srgb, var(--color-action) 28%, transparent);
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:is(:disabled, [aria-disabled="true"]) {
+    --_fill: transparent;
+    --_edge-width: 1px;
+    --_edge-inset: 0px;
+    --btn-edge: var(--color-bracket);
+    background: none;
+    color: var(--color-text-muted);
+    filter: none;
+    opacity: 1;
+  }
+  &.btn-blocked:is(:disabled, [aria-disabled="true"]) {
+    --_fill: color-mix(in lch, var(--color-alert) 12%, transparent);
+    --btn-edge: color-mix(in srgb, var(--color-alert) 65%, transparent);
+    color: color-mix(in srgb, var(--color-alert) 65%, var(--color-text-muted));
+  }
+  &.btn-card {
+    --_fill: transparent;
+  }
 }
 
 /* The call to action keeps its fill at rest and under a pointer. Held dims
@@ -242,7 +273,6 @@
 }
 
 /* Focus is the brackets, not the shared ring. */
-.btn-normal:focus-visible,
 .btn-filled:focus-visible {
   outline: none;
 }
@@ -250,34 +280,22 @@
 /* Unavailable: an empty frame and a muted label, with no fade and no change
    under a pointer. The call to action's frame stays lime, the one place lime
    marks something that cannot be acted on. Declared after every state. */
-.btn-normal:is(:disabled, [aria-disabled="true"]),
 .btn-filled:is(:disabled, [aria-disabled="true"]) {
   --_fill: transparent;
   --_edge-width: 1px;
   --_edge-inset: 0px;
+  --btn-edge: var(--color-action);
   background: none;
   color: var(--color-text-muted);
   filter: none;
   opacity: 1;
 }
-.btn-normal:is(:disabled, [aria-disabled="true"]) {
-  --btn-edge: var(--color-bracket);
-}
-.btn-filled:is(:disabled, [aria-disabled="true"]) {
-  --btn-edge: var(--color-action);
-}
 
 /* A correctable prerequisite blocks this action, not a destructive command.
    Alert brackets and a softened alert label belong to the tinted ground. */
-.btn-normal.btn-blocked:is(:disabled, [aria-disabled="true"]),
 .btn-filled.btn-blocked:is(:disabled, [aria-disabled="true"]) {
   --btn-edge: color-mix(in srgb, var(--color-alert) 65%, transparent);
   color: color-mix(in srgb, var(--color-alert) 65%, var(--color-text-muted));
-}
-.btn-normal.btn-blocked:is(:disabled, [aria-disabled="true"]) {
-  --_fill: color-mix(in lch, var(--color-alert) 12%, transparent);
-}
-.btn-filled.btn-blocked:is(:disabled, [aria-disabled="true"]) {
   background: color-mix(in lch, var(--color-alert) 12%, transparent);
 }
 
@@ -380,9 +398,6 @@
 }
 
 /* Part-choice cards share action geometry without a raised body or pressed bar. */
-.btn-normal.btn-card {
-  --_fill: transparent;
-}
 .btn.btn-card[aria-pressed="true"] {
   box-shadow: none;
 }

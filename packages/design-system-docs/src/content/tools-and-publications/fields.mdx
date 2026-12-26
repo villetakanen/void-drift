@@ -1,0 +1,51 @@
+---
+title: "Fields"
+purpose: "Choose a named option or enter an exact numeric value."
+source: production
+order: 9
+defines:
+  - "packages/design-system/src/FieldShell.svelte"
+  - "packages/design-system/src/SelectField.svelte"
+  - "packages/design-system/src/NumberField.svelte"
+  - "packages/design-system/src/number-field.ts"
+specs:
+  - "docs/specs/design-system/fields/spec.md#architecture"
+---
+
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import LabFields from "../../components/LabFields.svelte";
+
+# Fields
+
+Use a native selection for longer or dynamic lists, especially in a narrow sheet. Use an exact numeric field for values that need more precision than a slider step.
+
+## Live example
+
+This workbench uses [Instrument](/lab/ds/tools-and-publications/instrument-parts#instrument-composition). The `activity` snippet draws the trajectory, `controls` holds Reset and the offset reading, and `sheet` contains the configuration fields.
+
+Choose a trajectory and enter `18.3754` as the exact offset. Press Enter, then focus the slider and press ArrowRight. The field, slider and readout all show `18.3854`. Collapse Navigation or drag the lower-right corner to resize the workbench. The drawing adapts and the offset stays the same.
+
+Try a negative offset such as `-12.5` or an incomplete draft such as `-` or `12.`. Press Enter or leave the field to commit. This example rejects `999` and values with more than four decimal places. Correct the draft or use Escape or Cancel to restore the accepted value. Reset changes the trajectory and offset together. Scroll the sheet to see disabled fields.
+
+<ComponentFrame>
+  <LabFields client:load />
+</ComponentFrame>
+
+## Choose a control
+
+| Need | Control |
+| --- | --- |
+| A long or dynamic list, or long names in a narrow column | `SelectField` |
+| A small fixed set of short choices visible together, such as Plan and Side above | [SegmentedControl](/lab/ds/game-interface/choices) |
+| Bounded scrubbing and stepping | [RingSlider](/lab/ds/game-interface/slider), paired with `NumberField` when exact entry also helps |
+| An independent on/off setting | [Switch](/lab/ds/game-interface/choices) |
+
+## Host responsibilities
+
+`SelectField` accepts `label`, `options` and a bindable `value`; each option has a `value`, `label` and optional `disabled` flag. The host owns the options and selection. A disabled option remains visible, including when it is already selected.
+
+`NumberField` receives the host's accepted `value` and proposes a finite number through `oncommit`. Update the value to accept it, or return a message to reject it. The field retains invalid and rejected drafts until corrected or cancelled. The host owns validation, formatting, defaults and application timing; `oninput` supports immediate application and `onempty` lets the host apply an empty-input default. Host value changes replace stale drafts.
+
+`NumberField` displays two decimal places by default. Set `digits={0}` for integers or supply `format` for custom formatting. The host receives the full numeric proposal and decides which values to accept. Pass the same `digits` to both controls and format the preview to match. This example uses four decimal places and the slider’s default `0.01` step.
+
+Both fields accept optional `hint`, `unit` and `disabled` props; selection also accepts `feedback`. Labels, hints and feedback stay visible without hover. Keep the slider independent and bind both controls to the same accepted value.

@@ -6,6 +6,7 @@ import SideSheet from "@void-drift/design-system/SideSheet.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import ToolToggle from "@void-drift/design-system/ToolToggle.svelte";
+import InstrumentWorkbench from "./InstrumentWorkbench.svelte";
 
 let {
   band = false,
@@ -180,20 +181,10 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
 {#if band}
   <InstrumentBand>{@render instrument()}</InstrumentBand>
 {:else}
-  <div class="workbench">{@render instrument()}</div>
+  <InstrumentWorkbench>{@render instrument()}</InstrumentWorkbench>
 {/if}
 
 <style>
-.workbench {
-  width: 100%;
-  height: 480px;
-  min-width: 500px;
-  min-height: 260px;
-  max-width: 100%;
-  resize: both;
-  overflow: auto;
-  border: 1px solid var(--color-border-subtle);
-}
 .scene {
   position: relative;
   width: 100%;

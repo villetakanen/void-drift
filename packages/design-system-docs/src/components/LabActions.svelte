@@ -34,6 +34,7 @@ const grounds = [
 ];
 
 let message = $state("Interactive examples only; nothing is changed.");
+let pressed = $state(true);
 </script>
 
 <section class="catalog" aria-label={label}>
@@ -59,19 +60,22 @@ let message = $state("Interactive examples only; nothing is changed.");
         class={ground.panel ? "ground panel" : "ground on-void"}
         data-testid={`actions-${ground.id}`}
         aria-hidden="true"
+        inert
       >
         <span class="caption">{ground.name}</span>
         <div class="line">
           <span class="kind">Normal button</span>
           {#each buttonStates as state}
             <div class="state">
-              <span
-                class="btn btn-normal specimen"
+              <button
+                type="button"
+                class="btn specimen"
                 class:btn-blocked={state.blocked}
                 data-lab-state={state.force}
-                aria-disabled={state.unavailable ? "true" : undefined}
-                >Settings</span
+                disabled={state.unavailable}
               >
+                Settings
+              </button>
               <span class="caption">{state.name}</span>
             </div>
           {/each}
@@ -124,14 +128,12 @@ let message = $state("Interactive examples only; nothing is changed.");
         <div class="row">
           <button
             type="button"
-            class="btn btn-normal"
+            class="btn"
             onclick={() => (message = "Practice selected.")}
           >
             Practice
           </button>
-          <button type="button" class="btn btn-normal" disabled>
-            Gauntlet
-          </button>
+          <button type="button" class="btn" disabled>Gauntlet</button>
           <button
             type="button"
             class="btn btn-filled"
@@ -140,6 +142,14 @@ let message = $state("Interactive examples only; nothing is changed.");
             Survival
           </button>
           <button type="button" class="btn btn-filled" disabled>Launch</button>
+          <button
+            type="button"
+            class="btn btn-blocked"
+            disabled
+            aria-describedby="blocked-action-example"
+          >
+            Blocked practice
+          </button>
           <button
             type="button"
             class="btn btn-filled btn-blocked"
@@ -169,14 +179,14 @@ let message = $state("Interactive examples only; nothing is changed.");
           </button>
           <button
             type="button"
-            class="btn btn-normal"
+            class="btn"
             onclick={() => (message = "Hangar selected.")}
           >
             HANGAR
           </button>
           <button
             type="button"
-            class="btn btn-normal"
+            class="btn"
             onclick={() => (message = "Settings selected.")}
           >
             SETTINGS
@@ -188,6 +198,61 @@ let message = $state("Interactive examples only; nothing is changed.");
       </div>
     </div>
     <p role="status" id="scoring">{message}</p>
+  </section>
+
+  <section>
+    <h2>Explicit variants</h2>
+    <p>
+      Tab to each action and use the pointer to inspect its feedback.
+      Unavailable examples use native disabled controls.
+    </p>
+    <div class="row variants">
+      <button
+        type="button"
+        class="btn btn-ghost"
+        onclick={() => (message = "Ghost activated.")}
+      >
+        Ghost
+      </button>
+      <button type="button" class="btn btn-ghost" disabled>
+        Unavailable ghost
+      </button>
+      <button
+        type="button"
+        class="btn btn-danger"
+        onclick={() => (message = "Danger activated.")}
+      >
+        Danger
+      </button>
+      <button type="button" class="btn btn-danger" disabled>
+        Unavailable danger
+      </button>
+      <button
+        type="button"
+        class="btn btn-link"
+        onclick={() => (message = "Link button activated.")}
+      >
+        Link button
+      </button>
+      <button type="button" class="btn btn-link" disabled>
+        Unavailable link button
+      </button>
+      <button
+        type="button"
+        class="btn text-link"
+        onclick={() => (message = "Text link button activated.")}
+      >
+        Text link button
+      </button>
+      <button
+        type="button"
+        class="btn"
+        aria-pressed={pressed}
+        onclick={() => (pressed = !pressed)}
+      >
+        Pressed
+      </button>
+    </div>
   </section>
 
   <section aria-labelledby="group-navigation">
@@ -232,16 +297,12 @@ let message = $state("Interactive examples only; nothing is changed.");
     </ul>
     <h3>Native group</h3>
     <ActionGroup layout="horizontal" label="Native navigation">
-      <button
-        type="button"
-        class="btn btn-normal"
-        onclick={() => (message = "Saved.")}
-      >
+      <button type="button" class="btn" onclick={() => (message = "Saved.")}>
         Save
       </button>
       <button
         type="button"
-        class="btn btn-normal"
+        class="btn"
         onclick={() => (message = "Cancelled.")}
       >
         Cancel
@@ -256,18 +317,16 @@ let message = $state("Interactive examples only; nothing is changed.");
     >
       <button
         type="button"
-        class="btn btn-normal"
+        class="btn"
         onclick={() => (message = "Previous activated.")}
       >
         Previous
       </button>
-      <button type="button" class="btn btn-normal" disabled>Unavailable</button>
-      <a class="btn btn-normal" href="#group-navigation"
-        >Navigation documentation</a
-      >
+      <button type="button" class="btn" disabled>Unavailable</button>
+      <a class="btn" href="#group-navigation">Navigation documentation</a>
       <button
         type="button"
-        class="btn btn-normal"
+        class="btn"
         onclick={() => (message = "Next activated.")}
       >
         Next
@@ -286,7 +345,7 @@ let message = $state("Interactive examples only; nothing is changed.");
       >
         <button
           type="button"
-          class="btn btn-normal"
+          class="btn"
           onclick={() => (message = "Back activated.")}
         >
           Back
@@ -302,7 +361,7 @@ let message = $state("Interactive examples only; nothing is changed.");
     </div>
     <button
       type="button"
-      class="btn btn-normal"
+      class="btn"
       onclick={() => (message = "Outside the groups.")}
     >
       After the groups
@@ -313,7 +372,9 @@ let message = $state("Interactive examples only; nothing is changed.");
     <h2>Classes and properties</h2>
     <ul>
       <li>
-        <code>.btn.btn-normal</code>: the normal button. Its pane is
+        <code>.btn</code>: the normal action.
+        <code>.btn.btn-normal</code>
+        remains a compatible alias. Its pane is
         <code>--button-ground</code>, elevation 2 by default and elevation 3
         inside a <code>.panel</code>; its brackets are
         <code>--color-bracket</code>
@@ -327,6 +388,22 @@ let message = $state("Interactive examples only; nothing is changed.");
         <code>--color-on-brand</code>, 3px inside the fill. Unavailable, it is
         an empty lime frame: the one place lime marks something that cannot be
         acted on.
+      </li>
+      <li>
+        <code>.btn.btn-ghost</code>, <code>.btn.btn-danger</code> and
+        <code>.btn.btn-link</code>
+        are independent variants with the shared focus ring and disabled fade.
+      </li>
+      <li>
+        <code>.btn-blocked</code>
+        marks an unavailable normal or filled action blocked by a correctable
+        prerequisite. Associate a visible explanation with the action.
+      </li>
+      <li>
+        <code>.btn.btn-card</code>
+        supplies a transparent part-choice frame;
+        <code>.unsanctioned-band</code>
+        follows its edge.
       </li>
       <li>
         <code>.text-link</code>, on an anchor or a <code>.btn</code>: lime words
@@ -349,19 +426,15 @@ let message = $state("Interactive examples only; nothing is changed.");
     Cards use the action frame without a raised fill or pressed bar. The band
     follows the edge.
   </p>
-  <button type="button" class="btn btn-normal btn-card">
+  <button type="button" class="btn btn-card" aria-pressed="true">
     Unsanctioned<span class="unsanctioned-band" aria-hidden="true"></span>
   </button>
-  <button
-    type="button"
-    class="btn btn-normal btn-card"
-    data-lab-state="pointer"
-  >
+  <button type="button" class="btn btn-card" data-lab-state="pointer">
     Lit edge<span class="unsanctioned-band" aria-hidden="true"></span>
   </button>
   <button
     type="button"
-    class="btn btn-normal btn-card"
+    class="btn btn-card"
     style="--btn-edge: var(--color-red)"
   >
     Must come off<span class="unsanctioned-band" aria-hidden="true"></span>
@@ -376,6 +449,7 @@ let message = $state("Interactive examples only; nothing is changed.");
   overflow: auto;
 }
 .ground {
+  min-width: 0;
   display: grid;
   gap: var(--spacing-md);
   margin-block-end: var(--spacing-lg);
@@ -395,8 +469,7 @@ let message = $state("Interactive examples only; nothing is changed.");
   gap: var(--spacing-md);
 }
 .kind {
-  /* Narrow enough that five production-width buttons share a line on a
-     panel at 1280px. */
+  /* Specimens wrap when the available width cannot hold every state. */
   flex: 0 0 6rem;
   align-self: center;
   font: var(--font-weight-bold) var(--font-size-label) var(--font-family-ui);
@@ -422,6 +495,7 @@ let message = $state("Interactive examples only; nothing is changed.");
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-md);
 }
 .sentence {

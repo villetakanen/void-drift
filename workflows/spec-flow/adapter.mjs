@@ -249,11 +249,25 @@ async function work() {
 try {
   console.log(JSON.stringify(await work()));
 } catch (error) {
-  console.log(
-    JSON.stringify(
-      done(String(error.stdout || error.stderr || error.message).slice(-1800), {
-        outcome: "blocked",
-      }),
-    ),
-  );
+  if (error instanceof SyntaxError) {
+    console.log(
+      JSON.stringify(
+        done("Malformed provider JSON", {
+          outcome: "execution_failed",
+          failure: "invalid_response",
+        }),
+      ),
+    );
+  } else {
+    console.log(
+      JSON.stringify(
+        done(
+          String(error.stdout || error.stderr || error.message).slice(-1800),
+          {
+            outcome: "blocked",
+          },
+        ),
+      ),
+    );
+  }
 }

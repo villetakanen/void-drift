@@ -19,6 +19,7 @@ const target='docs/specs/example/spec.md'
 const result={text:'ok',outcome:'completed',findings:[]}
 if(flag('--model')==='gemini-4-neon-high'){
  const p=flag('-p')
+ if(p.includes('malformed provider fixture')) { console.log('{'); process.exit(0) }
  if(!p.includes('write-spec/template.md')||!p.includes('project spec-writer'))throw Error('Missing writer instructions')
  const stamp=p.match(/generated.at to (\S+)\. Preserve/)[1]
  const spec=fs.readFileSync('.agents/skills/write-spec/template.md','utf8').replace('<producer/version or human:id>','antigravity/gemini-4-neon-high').replace('<current RFC 3339 timestamp>',stamp)
@@ -62,6 +63,19 @@ test("SpecFlow requires independent review after repair", (t) => {
   const run = (cmd, ...args) =>
     execFileSync(cmd, args, { cwd, env, encoding: "utf8" });
   run("git", "init", "-q");
+  run("git", "add", ".");
+  run(
+    "git",
+    "-c",
+    "commit.gpgSign=false",
+    "-c",
+    "user.name=pilot",
+    "-c",
+    "user.email=pilot@example.invalid",
+    "commit",
+    "-qm",
+    "fixture",
+  );
   run(process.execPath, "workflows/spec-flow/install.mjs");
   const target = "docs/specs/example/spec.md";
   function flow(task) {
@@ -81,6 +95,10 @@ test("SpecFlow requires independent review after repair", (t) => {
         .at(-1),
     );
   }
+  assert.equal(
+    flow("malformed provider fixture").pending.kind,
+    "invalid_response",
+  );
   const result = flow("write fixture");
   assert.equal(
     result.status,
@@ -88,6 +106,10 @@ test("SpecFlow requires independent review after repair", (t) => {
     JSON.stringify(result.pending ?? result.error),
   );
   assert.deepEqual(result.attempts, { draft: 2, review: 2 });
+  assert.equal(result.integration, "pending");
+  assert.throws(() => readFileSync(join(cwd, target)));
+  run("fab-run", "apply", "--run", result.run_id);
+  run("fab-run", "discard", "--run", result.run_id);
   assert.match(readFileSync(join(cwd, target), "utf8"), /# Export rows/);
   assert.match(
     JSON.stringify(flow("incomplete fixture").pending),
