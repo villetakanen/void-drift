@@ -33,7 +33,9 @@
     "./ToolButton.svelte": "./src/ToolButton.svelte",
     "./CommandBar.svelte": "./src/CommandBar.svelte",
     "./tool-rail": "./src/tool-rail.ts",
-    "./Tray.svelte": "./src/Tray.svelte"
+    "./Tray.svelte": "./src/Tray.svelte",
+    "./Instrument.svelte": "./src/Instrument.svelte",
+    "./InstrumentBand.svelte": "./src/InstrumentBand.svelte"
   },
   "peerDependencies": {
     "svelte": "^5.0.0"

@@ -1,22 +1,27 @@
 ---
 title: "Instrument parts"
-purpose: "Shared parts for instrumentation views, led by the parameter side sheet."
+purpose: "Compose a live instrument in a document or workbench, and use legacy Lab parts."
 source: production
 order: 8
 defines:
+  - "packages/design-system/src/Instrument.svelte"
+  - "packages/design-system/src/InstrumentBand.svelte"
   - "apps/web/src/components/lab/instrument/BurnRow.svelte"
   - "apps/web/src/components/lab/instrument/Legend.svelte"
   - "apps/web/src/components/lab/instrument/PathPane.svelte"
   - "apps/web/src/components/lab/instrument/SideSheet.svelte"
   - "apps/web/src/components/lab/instrument/TimeGraph.svelte"
 specs:
+  - "docs/specs/design-system/instrument/spec.md#architecture"
   - "docs/specs/design-system/side-sheet/spec.md#architecture"
 generated:
-  by: "codex/gpt-6.2"
-  at: "2026-11-21T19:27:06+00:00"
+  by: "openai-codex/gpt-6"
+  at: "2026-12-26T07:33:04Z"
 verified: []
 ---
 
+import InstrumentExample from "../../components/InstrumentExample.svelte";
+import InstrumentStudy from "../../components/InstrumentStudy.svelte";
 import ComponentFrame from "../../components/ComponentFrame.svelte";
 import InstrumentPartsExample from "@ds-host/InstrumentPartsExample";
 
@@ -28,12 +33,40 @@ contracts belong together because they make sense in the context of a host
 instrument. They are instrument-scoped pieces, not app-wide controls. For compact
 workbench mode and pressed controls, see [Toolbar](/lab/ds/tools-and-publications/toolbar).
 
+## Instrument composition
+
+`Instrument` places a live activity and operating controls beside a standard docked [Side sheet](/lab/ds/tools-and-publications/side-sheet). The host supplies all three as snippets and manages their state. The instrument fills its host and responds to its available size.
+
+Open the full-window study and scroll between its passages and the instrument. Close it or press Escape to return to this guide. The study retains its settings when reopened.
+
+<InstrumentStudy client:load />
+
+The same activity fits a bounded workbench. Drag the lower-right corner to resize it. The drawing fits the available space while its controls retain their size.
+
+<InstrumentExample client:load />
+
+This guide opens the study in a full-window dialog because its navigation and reading pane constrain the inline page. Use `InstrumentBand` in a reading flow for a viewport-sized example. Place `Instrument` directly in a sized host for a workbench. Supply the `activity` snippet and optionally add `controls` and `sheet`. The sheet can contain the standard `SideSheet` or `SideSheetDock`.
+
+```svelte
+<InstrumentBand>
+  <Instrument>
+    {#snippet activity()}…{/snippet}
+    {#snippet controls()}…{/snippet}
+    {#snippet sheet()}<SideSheet title="Settings" label="Settings">…</SideSheet>{/snippet}
+  </Instrument>
+</InstrumentBand>
+```
+
+## Legacy Lab parts
+
+The following Lab-specific parts remain in use. Their parameter side sheet is a legacy overlay. The Instrument composition above uses the standard docked sheet.
+
 ## Shared instrument parts
 
 These parts recur across different instrumentation views. The host supplies
 their data, content and placement.
 
-### Parameter side sheet
+### Parameter side sheet (legacy overlay)
 
 `SideSheet` is the instrument's secondary surface for parameters, controls and
 readouts. It is shared by the Motion and Planet inspectors, the Flight Scene
@@ -57,14 +90,14 @@ focus to the opener.
 | `side` | Optional `left` or `right`; defaults to `right`. |
 | children | Parameters, controls and readouts supplied by the host. |
 
-The host must be positioned. The side sheet owns opening, dismissal and focus
-return; the host owns the values and controls it contains.
+The host must be positioned. The side sheet handles opening, dismissal and focus
+return; the host manages the values and controls it contains.
 
 ### Burn row
 
 `BurnRow` pairs a three-choice burn selector with the two engine-input lanes
 for the selected program. The active input brightens at the supplied time
-marker. Motion and Flight Scene use it; each host owns its time slider and
+marker. Motion and Flight Scene use it; each host manages its time slider and
 playback controls.
 
 <ComponentFrame>
@@ -141,7 +174,7 @@ mapping across the instrument's diagrams.
 
 ## Composition boundary
 
-Instrument hosts own the experiment, layout and controls. These parts receive
+Instrument hosts manage the experiment, layout and controls. These parts receive
 the values needed to display or edit that experiment, while the host decides
 which parts belong in its view. General controls such as
 [`RingSlider`](/lab/ds/game-interface/slider) remain documented on their own design system pages.

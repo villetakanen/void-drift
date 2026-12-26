@@ -57,6 +57,7 @@ Docs do not depend on `apps/web`: the shell passes owner examples to the [docs i
 
 | Child spec | Scope |
 | --- | --- |
+| [Instrument](instrument/spec.md) | Live activity in a document or bounded workbench |
 | [Side sheet](side-sheet/spec.md) | Standard tool options and instrument overlays |
 | [Page header](page-header/spec.md) | Page identity, navigation and container adaptation |
 | [Component frame](component-frame/spec.md) | Dashed example box and width container |
