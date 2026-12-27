@@ -1,0 +1,46 @@
+---
+title: "Readout pane"
+purpose: "Grouped live measurements for inspectors and side sheets."
+source: production
+order: 10
+defines:
+  - "packages/design-system/src/ReadoutPane.svelte"
+specs:
+  - "docs/specs/design-system/readout-pane/spec.md#architecture"
+---
+
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import LabReadoutPane from "../../components/LabReadoutPane.svelte";
+
+# Readout pane
+
+Use a readout pane to present grouped measurements in an inspector or a [standard side sheet](/lab/ds/tools-and-publications/side-sheet).
+
+## Live example
+
+Both placements show the same host readings. Pause retains the readings and disables sample changes. Resume restarts updates. Resolve sample changes the waiting reading to zero and Reset sample returns it to waiting.
+
+<ComponentFrame fit>
+  <LabReadoutPane client:load />
+</ComponentFrame>
+
+## Host responsibilities
+
+Pass `groups` in display order. Each group has a `label` and an ordered `readings` array. A reading has a `label` and either a `value` (string or number) with an optional `unit`, or a `state` of `waiting` or `unavailable`. Supply zero as a value.
+
+```svelte
+<script lang="ts">
+  import ReadoutPane, { type ReadoutGroup } from "@void-drift/design-system/ReadoutPane.svelte";
+
+  let groups: readonly ReadoutGroup[] = [
+    { label: "Flight", readings: [
+      { label: "Velocity", value: "124.50", unit: "u/s" },
+      { label: "First sample", state: "waiting" },
+    ] },
+  ];
+</script>
+
+<ReadoutPane {groups} />
+```
+
+The host owns measurement, formatting, sampling, pause and placement. Update `groups` when a sample arrives. Use a formatted string to preserve precision and set `--side-sheet-width` for a standard sheet.

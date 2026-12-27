@@ -6,6 +6,7 @@
   "exports": {
     "./RingSlider.svelte": "./src/RingSlider.svelte",
     "./PageHeader.svelte": "./src/PageHeader.svelte",
+    "./ReadoutPane.svelte": "./src/ReadoutPane.svelte",
     "./Logo.svelte": "./src/Logo.svelte",
     "./ViewportNotice.svelte": "./src/ViewportNotice.svelte",
     "./development-sites": "./src/development-sites.ts",

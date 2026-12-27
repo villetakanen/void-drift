@@ -77,7 +77,8 @@ Full `pnpm verify` stays a release gate. A changed-mode report is partial
 verification, like a quick run.
 
 Use [SpecFlow](../workflows/spec-flow/README.md) to create or substantively amend
-a spec. It runs the writer, checks and independent review. For formatting and
+a spec. It runs the writer and a separate review. Run the spec checker yourself
+in the managed worktree and record the result separately. For formatting and
 link fixes, run `pnpm check:specs docs/specs/<feature>` directly. The current
 `write-spec` template uses Context, optional Blueprint and Scenarios. The checker also supports the previous lean format and the
 Blueprint/Contract format in the same tree.

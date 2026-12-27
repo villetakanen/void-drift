@@ -1,0 +1,36 @@
+{
+  "schema_version": 2,
+  "run_id": "24c3e722-2675-4602-8ebd-eb7db7660dcc",
+  "recorded_at": "2026-12-27T06:06:30Z",
+  "loop": "Void Drift #117 Readout pane specification, implementation and live guide",
+  "worked": [
+    "Independent spec review clarified host ownership and extended alignment checks to both placements.",
+    "Using the same readings in both panes made layout differences easy to spot. Browser checks at 1280 and 1600 CSS px confirmed stable alignment and controls through pause, resume and sample changes."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The first SpecFlow run reported a blocked draft twice, citing pending verification and future implementation details. The retry accepted no clarification.",
+      "effect": "I commissioned a fresh run with explicit completion criteria for the draft before independent review could start.",
+      "interpretation": "The writer may have treated later delivery steps as drafting prerequisites."
+    },
+    {
+      "area": "project",
+      "observation": "The guide applied prose typography inside the measurement groups. The wide inspector also spread labels and readings far apart at 1600 CSS px.",
+      "effect": "I had the example marked as a specimen and bounded its width, then rechecked both placements.",
+      "interpretation": "The document selectors for sections matched the embedded definition lists."
+    },
+    {
+      "area": "project",
+      "observation": "Workspace lint reported a formatting error in the concurrently edited SpecFlow factory. The full spec check reported 18 findings in other specs.",
+      "effect": "The workspace checks stayed red while the scoped component and spec checks passed.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "I had desktop Chromium for input checks and no physical iPad for pen testing.",
+      "effect": "Physical pen behaviour remained unverified.",
+      "interpretation": null
+    }
+  ]
+}

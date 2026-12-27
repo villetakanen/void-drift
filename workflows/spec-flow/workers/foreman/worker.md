@@ -1,4 +1,4 @@
 ---
 workerRole: foreman
 ---
-Route work using the fixed blueprint only.
+Follow the declared blueprint. Do not edit files or delegate.
