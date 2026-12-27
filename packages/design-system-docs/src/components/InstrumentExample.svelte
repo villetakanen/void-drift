@@ -4,7 +4,6 @@ import InstrumentBand from "@void-drift/design-system/InstrumentBand.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SideSheet from "@void-drift/design-system/SideSheet.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
-import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import ToolToggle from "@void-drift/design-system/ToolToggle.svelte";
 import InstrumentWorkbench from "./InstrumentWorkbench.svelte";
 
@@ -113,15 +112,11 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
     {/snippet}
     {#snippet controls()}
       <div class="controls">
-        <ToolButton
-          label="Advance position"
-          onActivate={() => (phase = (phase + 10) % 100)}
-          >Advance +10</ToolButton
-        >
-        <ToolButton label="Reset position" onActivate={() => (phase = 38)}
-          >Reset</ToolButton
-        >
-        <span>Position {phase}%</span>
+        <ToolToggle
+          label="Show companion paths"
+          pressed={trails}
+          onToggle={(value) => (trails = value)}
+        />
       </div>
     {/snippet}
     {#snippet sheet()}
@@ -141,11 +136,6 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
             max={90}
             step={1}
             bind:value={spread}
-          />
-          <ToolToggle
-            label="Show companion paths"
-            pressed={trails}
-            onToggle={(value) => (trails = value)}
           />
         </SideSheetSection>
         <SideSheetSection title="Supplementary defaults" collapsible>
@@ -220,9 +210,6 @@ const y = $derived(300 + 150 * Math.sin((phase / 100) * Math.PI * 2));
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-sm);
-  padding: var(--spacing-sm);
-  background: var(--color-elev-1);
-  color: var(--color-text-muted);
   font: var(--font-size-caption) var(--font-family-ui);
 }
 </style>

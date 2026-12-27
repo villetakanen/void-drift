@@ -17,8 +17,8 @@ let dialog: HTMLDialogElement;
   <div class="passage">
     <h2 id="study-title">Orbit study</h2>
     <p>
-      Scroll to the instrument. Change Position or Spread, advance the marker,
-      and collapse and restore Orbit.
+      Scroll to the instrument. Change Position or Spread, toggle the companion
+      paths, and collapse and restore Orbit.
     </p>
   </div>
   <InstrumentExample band />

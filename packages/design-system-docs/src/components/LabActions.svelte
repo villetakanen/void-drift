@@ -51,9 +51,9 @@ let pressed = $state(true);
     <h2>Every state</h2>
     <p>
       A normal button is a pane one step above what it stands on, with a bracket
-      around each end. The call to action is the one lime fill. A link is lime
-      words on a faint lime line. States are forced so they can be compared; the
-      examples below them are live.
+      around each end, 2px wide and inset 3px. The call to action is the one
+      lime fill. A link is lime words on a faint lime line. States are forced so
+      they can be compared; the examples below them are live.
     </p>
     {#each grounds as ground}
       <div
@@ -384,10 +384,9 @@ let pressed = $state(true);
       </li>
       <li>
         <code>.btn.btn-filled</code>: the call to action. Held dims the fill to
-        <code>--state-held-brightness</code>; focus draws 2px brackets in
-        <code>--color-on-brand</code>, 3px inside the fill. Unavailable, it is
-        an empty lime frame: the one place lime marks something that cannot be
-        acted on.
+        <code>--state-held-brightness</code>; focus draws brackets in
+        <code>--color-on-brand</code>. Unavailable, it is an empty lime frame:
+        the one place lime marks something that cannot be acted on.
       </li>
       <li>
         <code>.btn.btn-ghost</code>, <code>.btn.btn-danger</code> and

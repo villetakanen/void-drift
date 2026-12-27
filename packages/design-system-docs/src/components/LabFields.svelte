@@ -182,8 +182,6 @@ function reset() {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-sm);
-  padding: var(--spacing-sm);
-  background: var(--color-elev-1);
 }
 .scene {
   position: relative;

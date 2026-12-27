@@ -1,6 +1,6 @@
 ---
 title: "Instrument parts"
-purpose: "Compose a live instrument in a document or workbench, and use legacy Lab parts."
+purpose: "Compose an instrument with controls over the activity, a settings sheet and shared Lab displays."
 source: production
 order: 8
 defines:
@@ -9,7 +9,6 @@ defines:
   - "apps/web/src/components/lab/instrument/BurnRow.svelte"
   - "apps/web/src/components/lab/instrument/Legend.svelte"
   - "apps/web/src/components/lab/instrument/PathPane.svelte"
-  - "apps/web/src/components/lab/instrument/SideSheet.svelte"
   - "apps/web/src/components/lab/instrument/TimeGraph.svelte"
 specs:
   - "docs/specs/design-system/instrument/spec.md#architecture"
@@ -28,14 +27,11 @@ import InstrumentPartsExample from "@ds-host/InstrumentPartsExample";
 
 # Instrument parts
 
-Parts used to compose Lab instrumentation views and study instruments. Their
-contracts belong together because they make sense in the context of a host
-instrument. They are instrument-scoped pieces, not app-wide controls. For compact
-workbench mode and pressed controls, see [Toolbar](/lab/ds/tools-and-publications/toolbar).
+Use [Burn row](#burn-row) to select a burn, [Path pane](#path-pane) to inspect trajectories, [Time graph](#time-graph) to compare measurements and [Track legend](#track-legend) to identify vehicles.
 
 ## Instrument composition
 
-Use `Instrument` to compose a live activity, operating controls and a docked or overlay [Side sheet](/lab/ds/tools-and-publications/side-sheet). The host sets the available space and manages the experiment’s state. The instrument fits the activity and controls into that space.
+Place operating controls over the activity in `Instrument`. Toggle **Show companion paths** directly on the drawing. Use the [Side sheet](/lab/ds/tools-and-publications/side-sheet) to adjust Position or Spread. The host owns the experiment’s state and sets the available space.
 
 Use the same composition in studies and component guides. The [Fields example](/lab/ds/tools-and-publications/fields#live-example) supplies a trajectory drawing, a reset control and a settings sheet. If a study needs a layout the shared instrument cannot express, raise the missing capability before building a separate shell.
 
@@ -47,7 +43,7 @@ The same activity fits a bounded workbench. Drag the lower-right corner to resiz
 
 <InstrumentExample client:load />
 
-The same activity and settings also work in an overlay. Open Orbit, expand Supplementary defaults and scroll inside the sheet to edit Companion opacity. Close and reopen the section and sheet to resume the edit. Resize the workbench to see the overlay follow its width while the preview retains its size when the sheet opens.
+The Orbit settings below overlay the drawing. Collapse Orbit to uncover the right edge while keeping the drawing at the same scale. The [Side sheet guide](/lab/ds/tools-and-publications/side-sheet#live-example) lets you switch placement on a single sheet.
 
 <InstrumentExample client:load placement="overlay" />
 
@@ -63,46 +59,11 @@ This guide opens the study in a full-window dialog because its navigation and re
 </InstrumentBand>
 ```
 
-## Legacy Lab parts
-
-The following Lab-specific parts remain in use. Their parameter side sheet is a separate legacy implementation; use the shared `SideSheet` for new compositions.
-
-## Shared instrument parts
-
-These parts recur across different instrumentation views. The host supplies
-their data, content and placement.
-
-### Parameter side sheet (legacy overlay)
-
-The legacy Lab `SideSheet` supplies parameters, controls and readouts to the Motion and Planet inspectors, the Flight Scene instrument, and study instruments. The host chooses what appears inside it.
-
-The sheet defaults to the upper-right edge of a positioned instrument host.
-A host may choose the left edge to keep a right-hand subject visible, as in the
-[weapons flap study](/lab/studies/flight-deck-weapons-2026-11-24#weapons-instrument). It
-covers the full height and 38.2% of the host width, above an 11% scrim. Its
-corner button opens it; the close button or Escape dismisses it and returns
-focus to the opener.
-
-<ComponentFrame>
-<InstrumentPartsExample client:load part="side-sheet" />
-</ComponentFrame>
-
-| Input | Purpose |
-| --- | --- |
-| `title` | Visible heading and the text used by the open and close buttons. |
-| `label` | Accessible name of the side sheet. |
-| `side` | Optional `left` or `right`; defaults to `right`. |
-| children | Parameters, controls and readouts supplied by the host. |
-
-The host must be positioned. The side sheet handles opening, dismissal and focus
-return; the host manages the values and controls it contains.
-
-### Burn row
+## Burn row
 
 `BurnRow` pairs a three-choice burn selector with the two engine-input lanes
 for the selected program. The active input brightens at the supplied time
-marker. Motion and Flight Scene use it; each host manages its time slider and
-playback controls.
+marker. Motion, Flight Scene and Ship Sound use it. Each host manages playback.
 
 <ComponentFrame>
 <InstrumentPartsExample client:load part="burn-row" />
@@ -155,7 +116,7 @@ battery change; plus gravity and distance to a well.
 
 | Input | Purpose |
 | --- | --- |
-| `measure` | Speed, acceleration or turn acceleration. |
+| `measure` | The trace to plot, such as `speed`, `turn` or `battery`. |
 | `tracks`, `tick` | Trace data and the current sample index. |
 | `width`, `height` | Drawing size in logical pixels; 672 × 208 in Motion. |
 

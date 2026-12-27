@@ -9,11 +9,20 @@ blueprint:
   stages:
     draft:
       worker: spec-writer
-      prompt: Write or amend only the named spec to express the authorized behaviour.
+      prompt: Write or amend only the named spec. Resolve the latest review and lint findings, preserving all accepted requirements.
       x-fab: {}
       to: review
     review:
       worker: spec-reviewer
       prompt: Assess the entire current spec against the brief and repository writing rules.
       x-fab: { required: true }
-      to: end
+      to:
+        - { stage: lint, when: "outcome == completed" }
+        - { stage: draft, when: "outcome == findings" }
+    lint:
+      worker: lint
+      prompt: Verify the current candidate.
+      x-fab: { required: true, requireEvidence: true }
+      to:
+        - { stage: end, when: "outcome == completed" }
+        - { stage: draft, when: "outcome == findings" }

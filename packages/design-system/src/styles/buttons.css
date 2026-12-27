@@ -137,7 +137,7 @@
 /* Actions (actions study, 2026-11-11, 02.14): the normal button, the call to
    action and the link. A normal button is a pane standing one step above its
    ground with a bracket around each end; the call to action is the one lime
-   fill. Both draw their edge on ::after, inside the button's own clip: a 1px
+   fill. Both draw their edge on ::after, inside the button's own clip: a 2px
    edge along the cut, left open across the middle 40% of the top and bottom.
    `data-lab-state` forces pointer, held or focus for the Lab's reference
    page; nothing in the game sets it. */
@@ -148,8 +148,8 @@
 }
 .btn:not(:where(.btn-filled, .btn-ghost, .btn-danger, .btn-link, .text-link)),
 .btn-filled {
-  --_edge-width: 1px;
-  --_edge-inset: 0px;
+  --_edge-width: 2px;
+  --_edge-inset: 3px;
   --_arm: 30%;
   --_transition:
     var(--button-transition),
@@ -236,8 +236,6 @@
   }
   &:is(:disabled, [aria-disabled="true"]) {
     --_fill: transparent;
-    --_edge-width: 1px;
-    --_edge-inset: 0px;
     --btn-edge: var(--color-bracket);
     background: none;
     color: var(--color-text-muted);
@@ -268,8 +266,6 @@
 }
 .btn-filled:is(:focus-visible, [data-lab-state="focus"]) {
   --btn-edge: var(--color-on-brand);
-  --_edge-width: 2px;
-  --_edge-inset: 3px;
 }
 
 /* Focus is the brackets, not the shared ring. */
@@ -282,8 +278,6 @@
    marks something that cannot be acted on. Declared after every state. */
 .btn-filled:is(:disabled, [aria-disabled="true"]) {
   --_fill: transparent;
-  --_edge-width: 1px;
-  --_edge-inset: 0px;
   --btn-edge: var(--color-action);
   background: none;
   color: var(--color-text-muted);

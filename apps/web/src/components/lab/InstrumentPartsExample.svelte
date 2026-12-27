@@ -14,13 +14,12 @@ import { STARTER_DOCUMENT } from "../../lib/instrument/starter";
 import BurnRow from "./instrument/BurnRow.svelte";
 import Legend from "./instrument/Legend.svelte";
 import PathPane from "./instrument/PathPane.svelte";
-import SideSheet from "./instrument/SideSheet.svelte";
 import TimeGraph from "./instrument/TimeGraph.svelte";
 
 let {
   part,
 }: {
-  part: "side-sheet" | "burn-row" | "path-pane" | "time-graph" | "legend";
+  part: "burn-row" | "path-pane" | "time-graph" | "legend";
 } = $props();
 
 const doc = InstrumentConfig.parse(STARTER_DOCUMENT);
@@ -54,14 +53,7 @@ let time = $state(7);
 const tick = $derived(Math.round(time * TICK_RATE));
 </script>
 
-{#if part === "side-sheet"}
-  <div class="demo side-sheet-host">
-    <p class="caption">The host supplies the sheet's contents.</p>
-    <SideSheet title="Parameters" label="Instrument parameters">
-      <p>Experiment values, controls and readouts.</p>
-    </SideSheet>
-  </div>
-{:else if part === "burn-row"}
+{#if part === "burn-row"}
   <div class="demo timeline-demo">
     <BurnRow bind:burn {tick} />
     <RingSlider
@@ -120,14 +112,6 @@ const tick = $derived(Math.round(time * TICK_RATE));
   padding: var(--spacing-md);
   background: var(--color-elev-1);
   font-family: var(--font-family-ui);
-}
-.side-sheet-host {
-  position: relative;
-  justify-self: center;
-  height: 360px;
-  max-width: 840px;
-  overflow: hidden;
-  background: var(--surface-display);
 }
 .timeline-demo {
   max-width: 900px;

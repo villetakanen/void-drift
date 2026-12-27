@@ -34,6 +34,23 @@ const edge = (element: Element) =>
   style(element).getPropertyValue("--btn-edge").trim();
 const transparent = "rgba(0, 0, 0, 0)";
 
+test("bracketed actions share inset geometry across states", (context) => {
+  const host = fixture(context);
+  for (const variant of ["", "btn-card", "btn-filled"]) {
+    for (const state of ["rest", "focus", "unavailable", "blocked"]) {
+      const element = action(host, "button", `btn ${variant}`);
+      if (state === "focus") element.dataset.labState = "focus";
+      if (state === "unavailable" || state === "blocked")
+        element.disabled = true;
+      if (state === "blocked") element.classList.add("btn-blocked");
+      expect(style(element, "::after").inset).toBe("3px");
+      expect(style(element).getPropertyValue("--_edge-width").trim()).toBe(
+        "2px",
+      );
+    }
+  }
+});
+
 test("bare buttons and links draw the normal pane and brackets on each ground, like the legacy alias", (context) => {
   const host = fixture(context);
   for (const ground of ["rgb(21, 31, 41)", "rgb(31, 41, 51)"]) {

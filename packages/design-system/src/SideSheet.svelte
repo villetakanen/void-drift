@@ -8,7 +8,7 @@ let {
   label,
   side = "right",
   placement = "docked",
-  open = $bindable(placement === "docked"),
+  open = $bindable(true),
   onToggle,
   children,
 }: {
@@ -34,17 +34,6 @@ $effect.pre(() => {
   }
   previousOpen = next;
 });
-function keydown(event: KeyboardEvent) {
-  if (
-    placement === "overlay" &&
-    event.key === "Escape" &&
-    open &&
-    sheet?.contains(document.activeElement)
-  ) {
-    event.stopPropagation();
-    setOpen(false);
-  }
-}
 function setOpen(next: boolean) {
   open = next;
   onToggle?.(next);
@@ -53,141 +42,47 @@ function setOpen(next: boolean) {
   });
 }
 </script>
-{#if placement === "overlay"}
-  <button
-    bind:this={restoreButton}
-    type="button"
-    class="corner menu"
-    class:left={side === "left"}
-    aria-label={`Open ${title.toLowerCase()}`}
-    aria-expanded={open}
-    aria-controls={id}
-    onclick={() => setOpen(true)}
-  >
-    ☰
-  </button>
-  <div class="scrim" hidden={!open}></div>
-  <aside
-    bind:this={sheet}
-    {id}
-    class="overlay"
-    class:left={side === "left"}
-    hidden={!open}
-    aria-label={label}
-    onkeydown={keydown}
-  >
-    <div class="head" class:left={side === "left"}>
-      <h3>{title}</h3>
-      <button
-        bind:this={collapseButton}
-        type="button"
-        class="corner"
-        aria-label={`Close ${title.toLowerCase()}`}
-        onclick={() => setOpen(false)}
-      >
-        ×
-      </button>
-    </div>
-    {@render children()}
-  </aside>
-{:else}
-  <aside
-    bind:this={sheet}
-    aria-label={label}
-    class="sheet"
-    class:collapsed={!open}
-    class:left={side === "left"}
-    data-side-sheet={side}
-    data-collapsed={!open}
-  >
-    {#if !open}
-      <SideSheetRestore
-        {id}
-        {title}
-        {side}
-        onRestore={() => setOpen(true)}
-        bind:button={restoreButton}
-      />
-    {/if}
-    <SideSheetPanel
+<aside
+  bind:this={sheet}
+  aria-label={label}
+  class="sheet"
+  class:overlay={placement === "overlay"}
+  class:collapsed={!open}
+  class:left={side === "left"}
+  data-side-sheet={side}
+  data-collapsed={!open}
+>
+  {#if !open}
+    <SideSheetRestore
       {id}
       {title}
-      {label}
-      standalone={true}
       {side}
-      {open}
-      onCollapse={() => setOpen(false)}
-      bind:button={collapseButton}
-      >{@render children()}</SideSheetPanel
-    >
-  </aside>
-{/if}
+      onRestore={() => setOpen(true)}
+      bind:button={restoreButton}
+    />
+  {/if}
+  <SideSheetPanel
+    {id}
+    {title}
+    {label}
+    standalone={true}
+    {side}
+    {open}
+    onCollapse={() => setOpen(false)}
+    bind:button={collapseButton}
+    >{@render children()}</SideSheetPanel
+  >
+</aside>
 <style>
-.corner {
-  width: 48px;
-  min-height: var(--control-min-height);
-  padding: 0;
-  background: transparent;
-  color: var(--color-action);
-  border: 1px solid var(--color-action);
-  font: 20px var(--font-family-ui);
-  cursor: pointer;
-}
-.corner:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-.menu {
-  position: absolute;
-  top: var(--spacing-sm);
-  right: var(--spacing-sm);
-}
-.menu.left {
-  right: auto;
-  left: var(--spacing-sm);
-}
-.scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--color-backdrop);
-}
-.overlay {
+.sheet.overlay {
   position: absolute;
   inset-block: 0;
   right: 0;
   z-index: var(--layer-raised);
-  width: 38.196601125%;
-  box-sizing: border-box;
-  overflow: auto;
-  padding: 0 var(--spacing-md) var(--spacing-md);
-  background: var(--color-elev-3);
-  color: var(--color-text);
-  font: 15px var(--font-family-ui);
 }
-.overlay.left {
+.sheet.overlay.left {
   right: auto;
   left: 0;
-}
-.scrim[hidden],
-.overlay[hidden] {
-  display: none;
-}
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-right: calc(var(--spacing-sm) - var(--spacing-md));
-  padding-top: var(--spacing-sm);
-}
-.head.left {
-  flex-direction: row-reverse;
-  margin-right: 0;
-  margin-left: calc(var(--spacing-sm) - var(--spacing-md));
-}
-h3 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: normal;
 }
 .sheet {
   width: var(--side-sheet-width, 296px);

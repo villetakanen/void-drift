@@ -38,19 +38,22 @@ let {
   color: var(--color-text);
 }
 .main {
-  display: flex;
+  position: relative;
+  isolation: isolate;
   flex: 1 1 0;
-  flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
 .activity {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 0;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
 }
 .controls {
-  flex: 0 1 auto;
+  position: absolute;
+  bottom: var(--spacing-sm);
+  left: var(--spacing-sm);
+  max-width: calc(100% - 2 * var(--spacing-sm));
   min-width: 0;
   max-height: 50%;
   overflow: auto;
