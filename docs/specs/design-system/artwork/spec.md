@@ -17,12 +17,12 @@ verified:
 
 ### Context
 
-The Parts page at `/lab/ds/parts` owns the shared part-design guidance;
+The Parts page at `/lab/ds/game-art/parts` owns the shared part-design guidance;
 family pages expose procedural artwork and its source masters to designers.
 
 ### Architecture
 
-The Plasma rifle's canonical example is `/lab/ds/weapons`: it compares the
+The Plasma rifle's canonical example is `/lab/ds/game-art/weapons`: it compares the
 unlit SVG master with its derived Canvas paths, shared catalog drawing and
 production hull fittings. `scripts/plasma-rifle-art-from-svg.mjs` derives paths,
 transforms and conservative bounds from the master; `--check` verifies parity.
@@ -32,14 +32,14 @@ Ship parts, the engines, weapons and support parts a player fits, are game art
 drawn procedurally on canvas. [Parts](../../game/parts/spec.md) requires each
 new part's art to have an SVG master, technical artefacts converted from it and
 a design-system page. This section says where those pages live and defines the
-marks that ship part art shares. `/lab/ds/parts` presents these shared aesthetic
+marks that ship part art shares. `/lab/ds/game-art/parts` presents these shared aesthetic
 principles and links to the family examples; it is not a study or a gameplay
 status inspector.
 
 #### Pages
 
-- Ship part art is shown by family, one page per family at `/lab/ds/<family>`:
-  `/lab/ds/engines` for engines and `/lab/ds/weapons` for weapons. Each page lists its parts from the catalog.
+- Ship part art is shown by family, one page per family at `/lab/ds/game-art/<family>`:
+  `/lab/ds/game-art/engines` for engines and `/lab/ds/game-art/weapons` for weapons. Each page lists its parts from the catalog.
 - For each part with a master, the page shows the SVG master beside canvas
   renderings of its technical artefacts: every pose, the part on a ship, and
   for an engine its plume at full output. Parts without a master are listed
@@ -79,7 +79,7 @@ sanctioning semantics and imposes no requirement that a part be used for testing
 - Family pages show each available SVG master beside its rendered poses and fittings.
 - Engines include a full-output plume example.
 - Missing masters are identified explicitly.
-- `/lab/ds/parts` explains the optional, purely aesthetic marking and links to family examples.
+- `/lab/ds/game-art/parts` explains the optional, purely aesthetic marking and links to family examples.
 - When included in artwork, the marking follows the shared geometry and uses a cached flight stamp.
 
 ### Regression guardrails

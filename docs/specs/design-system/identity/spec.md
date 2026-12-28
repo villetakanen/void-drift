@@ -11,7 +11,7 @@ verified: []
 
 **Contract:** `packages/design-system/src/Logo.svelte`
 
-**Usage:** [/lab/ds/logomark](../../../../packages/design-system-docs/src/content/logomark.mdx)
+**Usage:** [/lab/ds/foundations/logomark](../../../../packages/design-system-docs/src/content/foundations/logomark.mdx)
 
 ### Context
 

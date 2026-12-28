@@ -180,7 +180,7 @@ missing shared foundations, and structural CSS/fixtures. Record derivations and
 ownership, rather than demanding a public token for every value. Existing global
 `--button-*` names remain compatibility aliases. Shared buttons now own private
 composition properties; shared button groups own `--_group-spacing` and
-`--_stack-max`. The canonical `/lab/ds/actions` and application consume these same
+`--_stack-max`. The canonical `/lab/ds/game-interface/actions` and application consume these same
 definitions from `packages/design-system/src/styles/buttons.css`.
 
 ## Ship builder alpha — 0.4.0

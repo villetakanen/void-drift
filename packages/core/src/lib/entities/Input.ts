@@ -66,9 +66,34 @@ const LIT_PADS = {
   RF: Object.freeze(["leftLower", "rightLower", "rightUpper"] as const),
 } satisfies Readonly<Record<InputAction, readonly ThrustPad[]>>;
 
-/** Pads that light for a resolved action; forward always lights the burn pads only. */
+/** Illustrative pads for a resolved action; live feedback uses held controls. */
 export function litPads(action: InputAction | null): readonly ThrustPad[] {
   return action === null ? NO_PADS : LIT_PADS[action];
+}
+
+// Cached combinations keep feedback stable without allocating during flight.
+const FEEDBACK = Array.from({ length: 8 }, (_, mask): readonly ThrustPad[] => {
+  const pads: ThrustPad[] = [];
+  if (mask & 1) pads.push("leftUpper");
+  if (mask & 2) pads.push("rightUpper");
+  if (mask & 4 || (mask & 3) === 3) pads.push("leftLower", "rightLower");
+  return Object.freeze(pads);
+});
+
+/** Lighting cues from physically held turn controls and forward controls. */
+export function heldPadFeedback(
+  left: boolean,
+  right: boolean,
+  forward: boolean,
+): readonly ThrustPad[] {
+  return FEEDBACK[Number(left) | (Number(right) << 1) | (Number(forward) << 2)];
+}
+
+/** Folds a physical pad into lighting cues without adding its simulation turn. */
+export function holdFeedbackPad(held: HeldDirections, pad: ThrustPad): void {
+  if (pad === "leftUpper") held.left = true;
+  else if (pad === "rightUpper") held.right = true;
+  else held.forward = true;
 }
 
 const KEY_DIRECTIONS: Readonly<Record<string, keyof HeldDirections>> = {
@@ -93,6 +118,12 @@ export class Input {
     fire: false,
   };
   private held: HeldDirections = { left: false, right: false, forward: false };
+  private feedback: readonly ThrustPad[] = FEEDBACK[0];
+  private feedbackHeld: HeldDirections = {
+    left: false,
+    right: false,
+    forward: false,
+  };
   private resolved: InputAction | null = null;
   private resolvedInverted: InputAction | null = null;
   private keys = new Set<string>();
@@ -135,7 +166,18 @@ export class Input {
   private sync() {
     this.held.left = this.held.right = this.held.forward = false;
     for (const code of this.keys) this.held[KEY_DIRECTIONS[code]] = true;
-    for (const pad of this.pointers.values()) holdPad(this.held, pad);
+    this.feedbackHeld.left = this.held.left;
+    this.feedbackHeld.right = this.held.right;
+    this.feedbackHeld.forward = this.held.forward;
+    for (const pad of this.pointers.values()) {
+      holdPad(this.held, pad);
+      holdFeedbackPad(this.feedbackHeld, pad);
+    }
+    this.feedback = heldPadFeedback(
+      this.feedbackHeld.left,
+      this.feedbackHeld.right,
+      this.feedbackHeld.forward,
+    );
     this.resolved = resolveAction(this.held);
     this.resolvedInverted = resolveAction(this.held, true);
     applyAction(this.resolved, this.state);
@@ -145,7 +187,10 @@ export class Input {
     this.pointers.clear();
     this.sync();
   };
-  /** The action held input resolves to, with `invertControls` applied to the input; drives pad feedback. */
+  getLitPads(): readonly ThrustPad[] {
+    return this.feedback;
+  }
+  /** The action held input resolves to, with `invertControls` applied to the input. */
   getAction(invert = false): InputAction | null {
     return invert ? this.resolvedInverted : this.resolved;
   }

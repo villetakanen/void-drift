@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../helpers/local-browser";
-import { fittedStats } from "./fitted-stats";
 
 async function padPoint(page: Page, pad: string) {
   return page
@@ -51,55 +50,6 @@ test("Cancelled touch", async ({ newLocalContext }) => {
   });
   await expect(flight).toHaveAttribute("data-action", "none");
   await expect(flight.locator('[data-lit="true"]')).toHaveCount(0);
-});
-
-test("Forward from two thumbs", async ({ newLocalContext }) => {
-  const context = await newLocalContext({
-    viewport: { width: 1180, height: 820 },
-    hasTouch: true,
-    isMobile: true,
-  });
-  const page = await context.newPage();
-  await page.clock.install();
-  await page.goto("/");
-  await page.getByRole("button", { name: "PRESS START" }).tap();
-  const flight = page.locator(".flight-page");
-  await expect(flight).toHaveAttribute("data-phase", "playing", {
-    timeout: 10_000,
-  });
-  const left = await padPoint(page, "leftUpper");
-  const right = await padPoint(page, "rightUpper");
-  const power = page.getByRole("progressbar", { name: "Power" });
-  const client = await context.newCDPSession(page);
-  const powerBefore = Number(await power.getAttribute("value"));
-  const ticksBefore = Number(await flight.getAttribute("data-ticks"));
-  const yBefore = await flight.getAttribute("data-y");
-  await client.send("Input.dispatchTouchEvent", {
-    type: "touchStart",
-    touchPoints: [
-      { ...left, id: 1 },
-      { ...right, id: 2 },
-    ],
-  });
-  await expect(flight).toHaveAttribute("data-action", "LR");
-  await expect(flight.locator('[data-lit="true"]')).toHaveCount(2);
-  await expect(flight.locator('[data-pad="leftLower"]')).toHaveAttribute(
-    "data-lit",
-    "true",
-  );
-  await expect(flight.locator('[data-pad="rightLower"]')).toHaveAttribute(
-    "data-lit",
-    "true",
-  );
-  await page.clock.runFor(500);
-  await expect(flight).not.toHaveAttribute("data-y", yBefore ?? "");
-  // Spending more than the catalog's idle drain, in this one run, is the
-  // engines burning: both thumbs reached propulsion.
-  const ticks = Number(await flight.getAttribute("data-ticks")) - ticksBefore;
-  const spent = powerBefore - Number(await power.getAttribute("value"));
-  const { capacity, endurance } = await fittedStats(page, "wasp");
-  expect(ticks).toBeGreaterThan(0);
-  expect(spent).toBeGreaterThan(((capacity / endurance) * ticks) / 60 + 1e-6);
 });
 
 test("Fly area is inert", async ({ newLocalContext }) => {

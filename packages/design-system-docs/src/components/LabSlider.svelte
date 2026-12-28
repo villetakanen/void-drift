@@ -6,6 +6,7 @@ let { label = "Slider design system" }: { label?: string } = $props();
 let time = $state(7);
 let thrust = $state(38000);
 let height = $state(2.5);
+let precise = $state(18.3754);
 let mixed = $state(true);
 function setHeight(value: number) {
   height = value;
@@ -42,6 +43,13 @@ function setHeight(value: number) {
         bind:value={thrust}
       />
       <RingSlider
+        label="Precise host value"
+        min={-64}
+        max={64}
+        digits={4}
+        bind:value={precise}
+      />
+      <RingSlider
         label="Height, mixed until moved"
         unit="u"
         digits={1}
@@ -63,12 +71,18 @@ function setHeight(value: number) {
       />
     </div>
     <p>
-      <code>RingSlider</code>: <code>min</code>, <code>max</code>,
-      <code>step</code>, bindable <code>value</code>, <code>label</code>,
-      <code>unit</code>, <code>digits</code>; <code>compact</code> hides the
-      label line where the host shows it. <code>valueText</code> replaces the
-      shown and announced value, unit included, such as <code>Mixed</code>; an
-      empty string shows no value, fill or knob. <code>disabled</code>
+      <code>RingSlider</code>: <code>min</code>, <code>max</code>, optional
+      <code>step</code>
+      (default 0.01), bindable <code>value</code>,
+      <code>label</code>, <code>unit</code>, <code>digits</code> (default 2, or
+      0 for an integer value with an integer step). Arrow keys step from the
+      value the host applies, including values between steps.
+      <code>compact</code>
+      hides the label line where the host shows it.
+      <code>valueText</code>
+      replaces the shown and announced value, unit included, such as
+      <code>Mixed</code>; an empty string shows no value, fill or knob.
+      <code>disabled</code>
       disables the input.
     </p>
   </section>

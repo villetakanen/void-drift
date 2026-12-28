@@ -19,12 +19,12 @@ cockpit-language page shows the same standalone artwork that ShipCAD places.
 
 **Contract:** `packages/design-system/src/cockpits/index.ts`
 
-**Usage:** [/lab/ds/cockpits](../../../../packages/design-system-docs/src/content/cockpits.mdx)
+**Usage:** [/lab/ds/game-art/cockpits](../../../../packages/design-system-docs/src/content/game-art/cockpits.mdx)
 
 ### Architecture
 
 For [Core ship artwork](../../core/ships/spec.md#architecture) used by both
-[ShipCAD](../../shipCAD/spec.md) and `/lab/ds/cockpits`, the two consumers import
+[ShipCAD](../../shipCAD/spec.md) and `/lab/ds/game-art/cockpits`, the two consumers import
 the same standalone SVG master from Core. Other catalog masters can remain in
 the [Design System](../spec.md).
 
@@ -46,8 +46,8 @@ multiple instances, including copies of the same cockpit, can share one host
 SVG on a ShipCAD stage or in an exported SVG master.
 
 `@void-drift/design-system-docs` publishes the canonical MDX collection entry at
-`/lab/ds/cockpits`. Its `defines` names the cockpit catalog and stamp API, and
-its `spec` links to this section (`#architecture`). The page explains what
+`/lab/ds/game-art/cockpits`. Its `defines` names the cockpit catalog and stamp API, and
+its `specs` array links to this section (`#architecture`). The page explains what
 cockpits are, shows their display names from the catalog, and explains their
 manufacturer visual rules and placement on ship bodies. It shows every master
 at both enlarged and [flight scales](../../../ship-drawing.md#character-and-construction)
@@ -106,7 +106,7 @@ Feature: Ship cockpits
 
   Scenario: Inspect the manufacturer examples
     Given the cockpit documentation entry is published
-    When I open /lab/ds/cockpits
+    When I open /lab/ds/game-art/cockpits
     Then I can compare every catalog master at enlarged and flight scales under its catalog display name
     And I can find the cockpit SVG imports and the linked cockpit architecture contract
     And ship-specific non-manufacturer canopies are not offered as catalog cockpits

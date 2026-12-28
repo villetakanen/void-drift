@@ -11,7 +11,7 @@ verified: []
 
 **Contract:** `packages/design-system/src/Initials.svelte`
 
-**Usage:** [/lab/ds/initials](../../../../packages/design-system-docs/src/content/initials.mdx)
+**Usage:** [/lab/ds/game-interface/initials](../../../../packages/design-system-docs/src/content/game-interface/initials.mdx)
 
 ### Context
 
@@ -24,8 +24,8 @@ records that in its own contract.
 ### Architecture
 
 - `packages/design-system/src/Initials.svelte` owns the component, its
-  key handling and its styles. `packages/design-system-docs/src/content/initials.mdx` owns
-  the canonical page at `/lab/ds/initials`, and the Design system registry
+  key handling and its styles. `packages/design-system-docs/src/content/game-interface/initials.mdx` owns
+  the canonical page at `/lab/ds/game-interface/initials`, and the Design system registry
   names both the source and this contract.
 - The component is one native text field inside one `label` element. Three
   decorative slots drawn under the field show the letters and are hidden from
@@ -126,7 +126,7 @@ Accessibility
   slots and keeps its value to zero to three uppercase letters A–Z.
 - The canonical page shows the component on each host elevation and documents
   its inputs, keys, accessibility, both accepted losses and consumed tokens.
-- The Design system registry entry for `/lab/ds/initials` names the component
+- The Design system registry entry for `/lab/ds/game-interface/initials` names the component
   file and this contract.
 
 ### Regression guardrails
@@ -233,7 +233,7 @@ Scenario: Focus the first empty slot
   Then the field has focus and the second slot is selected
 
 Scenario: Inspect the canonical page
-  Given the page at /lab/ds/initials
+  Given the page at /lab/ds/game-interface/initials
   When I read it
   Then it shows the component on the void, on elevation 1 and on elevation 2, and disabled
   And it documents the inputs, the keys, both accepted losses of accessibility and the consumed tokens

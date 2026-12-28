@@ -45,7 +45,7 @@ The seeded Hull and each new mesh start with `ship`, regardless of the active or
 
 ### Choose a colormap
 
-Use the Design System [SegmentedControl](../../../design-system/choices/spec.md), labelled `Colormap`, with the [colormap names](#mesh-colormaps) in catalog order. Each named segment has a swatch from its ramp. Follow native radio keyboard behavior.
+Use the Design System [SegmentedControl](../../../design-system/segmented-control/spec.md), labelled `Colormap`, with the [colormap names](#mesh-colormaps) in catalog order. Each named segment has a swatch from its ramp. Follow native radio keyboard behavior.
 
 | Selected meshes and circles | Chooser state |
 | --- | --- |

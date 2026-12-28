@@ -69,7 +69,7 @@ scores without exposing those details on the board.
   client's schema without treating them as a load error. It shows score and
   time, labels scores as casual and player-reported, and hides the fitting,
   stabilizers and linked-engines choices. The shared
-  [SegmentedControl](../../design-system/choices/spec.md#architecture) offers
+  [SegmentedControl](../../design-system/segmented-control/spec.md#architecture) offers
   **By score** (default) and **By time** as a single radio choice.
 - **Availability.** No score feature blocks starting, playing or finishing a
   run. Missing Firebase configuration or a failed save leaves play available

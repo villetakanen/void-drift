@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "run_id": "be7ff1c9-c03c-43b4-ba8a-da290055bf07",
+  "recorded_at": "2026-12-24T10:12:43Z",
+  "loop": "Organise the Void Drift design system guides by subject and migrate guide addresses for #87.",
+  "worked": [
+    "Using the collection folders for both navigation and URLs kept the Lab index and Tray aligned.",
+    "Inspecting every guide at both target widths helped me catch and correct the initial scroll position and ordering."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The issue asked to preserve URLs. Ville clarified that links should move with the guides.",
+      "effect": "I recorded the correction on the issue and included inbound links in the migration.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "Spec lint reported 18 existing findings across five specs.",
+      "effect": "I could check the revised layout separately, but the repository-wide spec check remained red.",
+      "interpretation": null
+    }
+  ]
+}
