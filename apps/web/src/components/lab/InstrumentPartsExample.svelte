@@ -1,5 +1,7 @@
 <script lang="ts">
+import InstrumentBand from "@void-drift/design-system/InstrumentBand.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import {
   type BurnId,
   calculate,
@@ -56,13 +58,48 @@ const legendTracks: Track[] = [
   samples: [],
   traces: { speed: [], acceleration: [], turn: [] },
 }));
+let dialog = $state<HTMLDialogElement>();
+let studying = $state(false);
 let burn = $state<BurnId>("course");
 let time = $state(7);
 const tick = $derived(Math.round(time * TICK_RATE));
 </script>
 
 {#if part === "scene"}
-  <InstrumentSceneExample />
+  <div class="stage"><InstrumentSceneExample /></div>
+  <ToolButton
+    label="Open full-window study"
+    onActivate={() => {
+      if (!dialog) return;
+      studying = true;
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    }}
+  />
+
+  <dialog
+    bind:this={dialog}
+    aria-labelledby="study-title"
+    onclose={() => (studying = false)}
+  >
+    <div class="close">
+      <ToolButton label="Close study" onActivate={() => dialog?.close()} />
+    </div>
+    <div class="passage">
+      <h2 id="study-title">Flight study</h2>
+      <p>Scroll to the scene. Choose a zoom level and seek through the burn.</p>
+    </div>
+    {#if studying}
+      <InstrumentBand><InstrumentSceneExample /></InstrumentBand>
+    {/if}
+    <div class="passage">
+      <h2>Continue reading</h2>
+      <p>
+        Scroll back to inspect the same instant or press Escape to return to the
+        guide.
+      </p>
+    </div>
+  </dialog>
 {:else if part === "measurement"}
   <InstrumentMeasurementExample />
 {:else if part === "burn-row"}
@@ -131,6 +168,46 @@ const tick = $derived(Math.round(time * TICK_RATE));
 {/if}
 
 <style>
+.stage {
+  width: 100%;
+  height: 640px;
+  margin-bottom: var(--spacing-md);
+}
+dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  overflow-x: clip;
+  scroll-snap-type: y proximity;
+  background: var(--color-void);
+  color: var(--color-text);
+  font-family: var(--font-family-ui);
+}
+dialog::backdrop {
+  background: var(--color-void);
+}
+.close {
+  position: fixed;
+  top: var(--spacing-md);
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+}
+.passage {
+  box-sizing: border-box;
+  max-width: 48rem;
+  min-height: 60vh;
+  margin-inline: auto;
+  padding: 6rem var(--spacing-lg);
+}
+
 .demo {
   display: grid;
   justify-items: start;

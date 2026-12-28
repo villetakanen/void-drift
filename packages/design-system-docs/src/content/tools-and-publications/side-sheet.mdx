@@ -23,7 +23,9 @@ import LabSideSheet from "../../components/LabSideSheet.svelte";
 
 # Side sheet
 
-Use `SideSheet` for settings and readouts at the edge of an instrument or editing area. **Placement changes only how the sheet occupies space.** Docking reserves room beside the activity. An overlay covers part of the activity while keeping its full dimensions.
+Use `SideSheet` for settings and readouts at the edge of an instrument or editing area. Choose **Docked** when the activity should fit beside the settings. Choose **Overlay** when opening settings should keep the drawing at the same scale.
+
+In an [instrument](/lab/ds/tools-and-publications/instrument-parts#instrument-composition), put `SideSheet` in the `sheet` snippet so the sheet stays outside the scaled drawing. [Flight Scene](/lab/ds/tools-and-publications/instrument-parts#operate-a-scene) shows an overlay that starts collapsed with `open={false}`.
 
 ## Live example
 
@@ -35,7 +37,7 @@ Edit **Draft width**, expand **View** and choose **Side**. Switch between **Dock
 
 Scroll inside Geometry to reach Notes. The header stays visible. Try **Edit workspace** while the sheet is expanded. Both placements leave the uncovered workspace interactive.
 
-## Anatomy and placement
+## Placement in a custom workspace
 
 Give the parent a defined height and a flexible activity. Position the parent query container outside the scaled drawing so the sheet follows the workspace edges and its controls keep their size. Change `placement` on the mounted sheet to switch layouts.
 

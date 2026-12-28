@@ -1,6 +1,6 @@
 ---
 title: "Instrument parts"
-purpose: "Compose an instrument with controls over the activity, a settings sheet and shared Lab displays."
+purpose: "Choose an instrument area, burn row, path pane, time graph or track legend and connect them to a shared timeline."
 source: production
 order: 8
 defines:
@@ -19,78 +19,22 @@ generated:
 verified: []
 ---
 
-import InstrumentExample from "../../components/InstrumentExample.svelte";
-import InstrumentStudy from "../../components/InstrumentStudy.svelte";
 import ComponentFrame from "../../components/ComponentFrame.svelte";
 import InstrumentPartsExample from "@ds-host/InstrumentPartsExample";
 
 
 # Instrument parts
 
-Choose [Operate a scene](#operate-a-scene) to inspect events in flight, or [Compare paths and measurements](#compare-paths-and-measurements) to compare vehicles under the same burn. Reuse the composition or its parts before building a variant.
+For a complete instrument, [operate a flight scene](#operate-a-scene) or [compare paths and measurements](#compare-paths-and-measurements).
 
-## Operate a scene
-
-The host supplies a scene document and a bounded height (640 px here). Zoom sits at the upper left. Burn selection shares the lower edge with playback, seeking and elapsed time. Set `fixedBurn` to give the timeline the whole lower row. Flight Scene always provides zoom and time controls.
-
-This example omits the instrument’s `pane` snippet and places a shared overlay sheet over the activity. Omit the `sheet` snippet on `Instrument` when there are no settings.
-
-<InstrumentPartsExample client:load part="scene" />
-
-```svelte
-<FlightSceneInstrument config={document} label="Flight scene" {fixedBurn} {layers} />
-```
-
-Use [Flight Scene](/lab/flight-scene) for the canonical tool. The [instrument source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/flight-scene/FlightSceneInstrument.svelte), [document-only embed](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/flight-scene/FlightSceneEmbed.astro), [Derelict consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/DerelictInstrument.svelte) and [Flight scene spec](https://github.com/villetakanen/void-drift/blob/main/docs/specs/lab/flight-scene-instrument/spec.md) describe the host contract. A study wrapper can supply a pane and reactive choices. See the [Side sheet guide](/lab/ds/tools-and-publications/side-sheet) for placement and API.
-
-## Compare paths and measurements
-
-The selected burn determines the tracks. One time index drives the burn lanes, path markers and graph values. The legend uses the same track labels and colours. Change the burn or time to inspect their relationship. The overlay sheet controls vehicle visibility. The host scales a 1440 × 900 logical canvas to its available space.
-
-<InstrumentPartsExample client:load part="measurement" />
-
-Place the square path pane above the burn row on the left. Stack the three graphs above the time slider on the right, with one legend across both columns. Calculate tracks when the burn changes. Scrubbing updates only `tick`. The host owns the time slider and visibility state. Omitting a sheet leaves the diagrams and time controls available.
-
-```svelte
-<BurnRow bind:burn {tick} />
-<PathPane {tracks} {tick} {size} {scale} />
-<TimeGraph measure="speed" {tracks} {tick} {width} {height} />
-<Legend {tracks} />
-```
-
-[Motion](/lab/instrument) uses [MotionInstrumentScreen](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte). [ShipTuning](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/ShipTuning.svelte) and its [study embed](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/InstrumentEmbed.astro) supply the configured host. See the [Motion spec](https://github.com/villetakanen/void-drift/blob/main/docs/specs/lab/motion-instrument/spec.md) for calculation and sizing. The [02.11 study](/lab/studies/lab-instrument-2026-11-01#0211-the-composed-view) shows the same layout at seven seconds for [B1](/studies/lab-instrument-2026-11-01/0211-composed-b1-course.png), [B2](/studies/lab-instrument-2026-11-01/0211-composed-b2-turn.png) and [B3](/studies/lab-instrument-2026-11-01/0211-composed-b3-weave.png).
-
-Use [Burn row](#burn-row), [Path pane](#path-pane), [Time graph](#time-graph) and [Track legend](#track-legend) individually when the full composition does not fit the question.
-
-## Instrument composition
-
-Place operating controls over the activity in `Instrument`. Toggle **Show companion paths** directly on the drawing. Use the [Side sheet](/lab/ds/tools-and-publications/side-sheet) to adjust Position or Spread. The host owns the experiment’s state and sets the available space.
-
-Use the same composition in studies and component guides. The [Fields example](/lab/ds/tools-and-publications/fields#live-example) supplies a trajectory drawing, a reset control and a settings sheet. If a study needs a layout the shared instrument cannot express, raise the missing capability before building a separate shell.
-
-Open the full-window study and scroll between its passages and the instrument. Close it or press Escape to return to this guide. The study retains its settings when reopened.
-
-<InstrumentStudy client:load />
-
-The same activity fits a bounded workbench. Drag the lower-right corner to resize it. The drawing fits the available space while its controls retain their size.
-
-<InstrumentExample client:load />
-
-The Orbit settings below overlay the drawing. Collapse Orbit to uncover the right edge while keeping the drawing at the same scale. The [Side sheet guide](/lab/ds/tools-and-publications/side-sheet#live-example) lets you switch placement on a single sheet.
-
-<InstrumentExample client:load placement="overlay" />
-
-This guide opens the study in a full-window dialog because its navigation and reading pane constrain the inline page. Use `InstrumentBand` in a reading flow for a viewport-sized example. Place `Instrument` directly in a sized host for a workbench. Supply the `activity` snippet and optionally add `controls` and `sheet`. The sheet can contain `SideSheet` or `SideSheetDock`; set `placement="overlay"` on `SideSheet` for an overlay.
-
-```svelte
-<InstrumentBand>
-  <Instrument>
-    {#snippet activity()}…{/snippet}
-    {#snippet controls()}…{/snippet}
-    {#snippet sheet()}<SideSheet title="Settings" label="Settings">…</SideSheet>{/snippet}
-  </Instrument>
-</InstrumentBand>
-```
+| Part | Use it to |
+| --- | --- |
+| [Burn row](#burn-row) | Select a manoeuvre and follow both engines at the current time. |
+| [Path pane](#path-pane) | Compare positions and trajectories. |
+| [Time graph](#time-graph) | Read a measurement for each vehicle at the same instant. |
+| [Track legend](#track-legend) | Match vehicle names to colours across the displays. |
+| [Instrument area](#instrument-composition) | Place controls and settings around a live activity. |
+| [Side sheet](/lab/ds/tools-and-publications/side-sheet) | Keep settings beside or over the activity. |
 
 ## Burn row
 
@@ -98,7 +42,7 @@ This guide opens the study in a full-window dialog because its navigation and re
 
 `BurnRow` pairs a three-choice burn selector with the two engine-input lanes
 for the selected program. The active input brightens at the supplied time
-marker. Motion, Flight Scene and Ship Sound use it. Each host manages playback.
+marker. Motion, Flight Scene and Ship Sound use it.
 
 <ComponentFrame>
 <InstrumentPartsExample client:load part="burn-row" />
@@ -109,16 +53,9 @@ marker. Motion, Flight Scene and Ship Sound use it. Each host manages playback.
 | `burn` | Bindable selection: course, turn or weave (B1–B3). |
 | `tick` | Current sample index, shared with the instrument's time display. |
 
-Each burn spans 14 seconds. B1 is Course, B2 is Turn and B3 is Weave.
+Choose B2 and drag the time slider through the 14-second turn. The slider belongs to the example. `BurnRow` reads `tick` and leaves playback and seeking to the enclosing instrument.
 
-## Instrument display parts
-
-These display components read the same track data and time index, keeping
-paths, traces and vehicle colours aligned. They are used by the Motion
-instrument and comparison studies; `PathPane` also supports the Gravity tuning
-bench.
-
-### Path pane
+## Path pane
 
 [Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/PathPane.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
 
@@ -138,12 +75,12 @@ field bodies and a callback for moving a well. See the [Gravity host](https://gi
 | `scale` | Host scale, so pointer movement maps to world movement. |
 | `bodies`, `onmovewell` | Optional field bodies and well-drag callback for Gravity tuning. |
 
-### Time graph
+## Time graph
 
 [Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/TimeGraph.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
 
 `TimeGraph` plots one measure for each vehicle over the 14-second run. It
-chooses a readable value range from the data; signed measures stay symmetric
+chooses a readable value range from the data. Signed measures stay symmetric
 around zero. The measure, units and current values sit above the plot, with all
 labels outside the data area. Supported measures cover flight speed,
 acceleration and turn; resource collection, consumption, net charging and
@@ -159,11 +96,11 @@ battery change; plus gravity and distance to a well.
 | `tracks`, `tick` | Trace data and the current sample index. |
 | `width`, `height` | Drawing size in logical pixels; 672 × 208 in Motion. |
 
-The graph draws in its own coordinates; the host scales it with the rest of the
+The graph draws in its own coordinates. The host scales it with the rest of the
 instrument. Its plot margins are exported as `GRAPH_MARGIN` for lining up
 controls with the time axis.
 
-### Track legend
+## Track legend
 
 [Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/Legend.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
 
@@ -178,9 +115,51 @@ mapping across the instrument's diagrams.
 | --- | --- |
 | `tracks` | Vehicles to name and their assigned colours. |
 
-## Composition boundary
+## Instrument composition
 
-Instrument hosts manage the experiment, layout and controls. These parts receive
-the values needed to display or edit that experiment, while the host decides
-which parts belong in its view. General controls such as
-[`RingSlider`](/lab/ds/game-interface/slider) remain documented on their own design system pages.
+Give `Instrument` a parent with a width and height. Supply the drawing or an existing instrument as `activity`. Add `controls` for actions at the lower left and `sheet` for settings. Both are optional.
+
+```svelte
+<Instrument>
+  {#snippet activity()}…{/snippet}
+  {#snippet controls()}…{/snippet}
+  {#snippet sheet()}
+    <SideSheet title="Settings" label="Flight settings" placement="overlay">
+      …
+    </SideSheet>
+  {/snippet}
+</Instrument>
+```
+
+[Fields](/lab/ds/tools-and-publications/fields#live-example) shows a resizable workbench with Reset in `controls`. For an instrument between passages of a study, wrap `Instrument` in `InstrumentBand` to fill the viewport.
+
+## Operate a scene
+
+Use [Flight Scene](/lab/flight-scene) when you need zoom, burn selection, playback and seeking together. `FlightSceneInstrument` positions zoom at the upper left and the burn row and timeline along the bottom. Pass the whole scene as `activity` and leave `controls` empty.
+
+Choose B2, press Play and drag the timeline to pause. Open **Settings** and enable **Fix selected burn**. The timeline expands into the space left by the burn row. Try the same scene between passages in the full-window study.
+
+<InstrumentPartsExample client:load part="scene" />
+
+```svelte
+<FlightSceneInstrument config={document} label="Flight scene" {fixedBurn} {layers} />
+```
+
+This example supplies the overlay through the `sheet` snippet on `Instrument` and omits the scene’s own `pane`. Use [FlightSceneEmbed](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/flight-scene/FlightSceneEmbed.astro) for a study with a fixed document. See the [Flight Scene spec](https://github.com/villetakanen/void-drift/blob/main/docs/specs/lab/flight-scene-instrument/spec.md) for scene inputs.
+
+## Compare paths and measurements
+
+Choose B3 and scrub back and forth. Follow the same instant across the engine lanes, path markers and three graphs. Open **Vehicles** and hide one vehicle to see its path, traces and legend entry disappear together.
+
+<InstrumentPartsExample client:load part="measurement" />
+
+Recalculate `tracks` when the burn or visible vehicles change. Share the same array with the path pane, graphs and legend. Convert the [time slider](/lab/ds/game-interface/slider) value in seconds to a sample index with `Math.round(seconds * TICK_RATE)`. Seeking changes only `tick`.
+
+```svelte
+<BurnRow bind:burn {tick} />
+<PathPane {tracks} {tick} {size} {scale} />
+<TimeGraph measure="speed" {tracks} {tick} {width} {height} />
+<Legend {tracks} />
+```
+
+The example arranges these parts on a 1440 × 900 drawing and scales them together. For the complete [Motion instrument](/lab/instrument), use [ShipTuning](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/ShipTuning.svelte) or its [study embed](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/InstrumentEmbed.astro). See the [Motion spec](https://github.com/villetakanen/void-drift/blob/main/docs/specs/lab/motion-instrument/spec.md) for calculations and sizing.
