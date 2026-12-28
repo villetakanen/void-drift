@@ -10,6 +10,12 @@ specimen when motion or interaction adds no useful evidence.
 
 ## Choose
 
+Start with the live examples in the Instrument parts guide.
+[Operate a scene](/lab/ds/tools-and-publications/instrument-parts#operate-a-scene)
+leads to Flight Scene. [Compare paths and measurements](/lab/ds/tools-and-publications/instrument-parts#compare-paths-and-measurements)
+leads to Motion. Reuse the matching composition or its applicable parts and
+identify the unmet need before adding a variant.
+
 Read the relevant spec and inspect its canonical implementation and rendered
 page before composing it. Check supported inputs, outputs, sizing and state
 lifecycle; a navigation entry does not establish an embed API.

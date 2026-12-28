@@ -11,6 +11,8 @@ import {
   traces,
 } from "../../lib/instrument";
 import { STARTER_DOCUMENT } from "../../lib/instrument/starter";
+import InstrumentMeasurementExample from "./InstrumentMeasurementExample.svelte";
+import InstrumentSceneExample from "./InstrumentSceneExample.svelte";
 import BurnRow from "./instrument/BurnRow.svelte";
 import Legend from "./instrument/Legend.svelte";
 import PathPane from "./instrument/PathPane.svelte";
@@ -19,68 +21,95 @@ import TimeGraph from "./instrument/TimeGraph.svelte";
 let {
   part,
 }: {
-  part: "burn-row" | "path-pane" | "time-graph" | "legend";
+  part:
+    | "burn-row"
+    | "path-pane"
+    | "time-graph"
+    | "legend"
+    | "measurement"
+    | "scene";
 } = $props();
 
 const doc = InstrumentConfig.parse(STARTER_DOCUMENT);
-const tracks = doc.vehicles.map((vehicle, i) => {
-  const samples = calculate(vehicle, doc.burn, {}, doc.properties);
-  return {
-    label: vehicle.label,
-    color: TRACK_COLORS[i],
-    samples,
-    traces: traces(samples),
-  };
-});
-const legendTracks = (labels: string[]): Track[] =>
-  labels.map((label, i) => ({
-    label,
-    color: TRACK_COLORS[i],
-    samples: [],
-    traces: { speed: [], acceleration: [], turn: [] },
-  }));
-const threeTracks = legendTracks(["Scout", "Fighter", "Corvette"]);
-const sixTracks = legendTracks([
+const tracks = $derived(
+  part === "path-pane" || part === "time-graph"
+    ? doc.vehicles.map((vehicle, i) => {
+        const samples = calculate(vehicle, doc.burn, {}, doc.properties);
+        return {
+          label: vehicle.label,
+          color: TRACK_COLORS[i],
+          samples,
+          traces: traces(samples),
+        };
+      })
+    : [],
+);
+const legendTracks: Track[] = [
+  ...doc.vehicles.map((vehicle) => vehicle.label),
   "Scout",
   "Fighter",
   "Corvette",
-  "Ion",
   "Fusion",
-  "Plasma",
-]);
+].map((label, i) => ({
+  label,
+  color: TRACK_COLORS[i],
+  samples: [],
+  traces: { speed: [], acceleration: [], turn: [] },
+}));
 let burn = $state<BurnId>("course");
 let time = $state(7);
 const tick = $derived(Math.round(time * TICK_RATE));
 </script>
 
-{#if part === "burn-row"}
+{#if part === "scene"}
+  <InstrumentSceneExample />
+{:else if part === "measurement"}
+  <InstrumentMeasurementExample />
+{:else if part === "burn-row"}
   <div class="demo timeline-demo">
-    <BurnRow bind:burn {tick} />
-    <RingSlider
-      label="Time for the example"
-      unit="s"
-      digits={2}
-      min={0}
-      max={SECONDS}
-      step={1 / TICK_RATE}
-      bind:value={time}
-    />
+    <div class="specimen-width"><BurnRow bind:burn {tick} /></div>
+    <div class="specimen-width">
+      <RingSlider
+        label="Time for the example"
+        unit="s"
+        digits={2}
+        min={0}
+        max={SECONDS}
+        step={1 / TICK_RATE}
+        bind:value={time}
+      />
+    </div>
   </div>
 {:else if part === "path-pane"}
   <div class="demo display-demo">
+    <div class="specimen-width">
+      <RingSlider
+        label="Time for the path"
+        unit="s"
+        digits={2}
+        min={0}
+        max={SECONDS}
+        step={1 / TICK_RATE}
+        bind:value={time}
+      />
+    </div>
     <PathPane {tracks} {tick} size={672} />
+    <Legend {tracks} />
   </div>
 {:else if part === "time-graph"}
   <div class="demo display-demo">
-    <RingSlider
-      label="Time for the examples"
-      unit="s"
-      digits={2}
-      min={0}
-      max={SECONDS}
-      step={1 / TICK_RATE}
-      bind:value={time}
-    />
+    <div class="specimen-width">
+      <RingSlider
+        label="Time for the examples"
+        unit="s"
+        digits={2}
+        min={0}
+        max={SECONDS}
+        step={1 / TICK_RATE}
+        bind:value={time}
+      />
+    </div>
+    <Legend {tracks} />
     <div class="graph-stack">
       <div>
         <p class="caption">Speed</p>
@@ -95,8 +124,8 @@ const tick = $derived(Math.round(time * TICK_RATE));
 {:else}
   <div class="demo display-demo">
     <div class="legend-stack">
-      <Legend tracks={threeTracks} />
-      <Legend tracks={sixTracks} />
+      <Legend tracks={legendTracks.slice(0, 2)} />
+      <Legend tracks={legendTracks} />
     </div>
   </div>
 {/if}
@@ -115,6 +144,10 @@ const tick = $derived(Math.round(time * TICK_RATE));
 }
 .timeline-demo {
   max-width: 900px;
+  min-width: 672px;
+}
+.specimen-width {
+  width: 672px;
 }
 .display-demo {
   overflow-x: auto;

@@ -50,8 +50,10 @@ the designer directs it or the conversation establishes what to investigate next
 
 Work in useful increments, numbered 02.1, 02.2 and so on. A step may develop the
 apparatus, compare possibilities, tune a selected direction or investigate behaviour.
-Choose the means around what the designer needs to judge or manipulate. Use
-[lab-instruments](../lab-instruments/SKILL.md) when choosing or building tools.
+Choose the means around what the designer needs to judge or manipulate.
+Before copying a study or building bespoke UI, use
+[lab-instruments](../lab-instruments/SKILL.md#choose) to choose a live instrument
+example, inspect its rendered host and identify any unmet need.
 A static specimen, editable instrument, simulation or discussion may each be right.
 
 Before coding a new visual or spatial prototype, state and align on two separate

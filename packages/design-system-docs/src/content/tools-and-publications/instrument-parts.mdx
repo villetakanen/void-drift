@@ -27,7 +27,40 @@ import InstrumentPartsExample from "@ds-host/InstrumentPartsExample";
 
 # Instrument parts
 
-Use [Burn row](#burn-row) to select a burn, [Path pane](#path-pane) to inspect trajectories, [Time graph](#time-graph) to compare measurements and [Track legend](#track-legend) to identify vehicles.
+Choose [Operate a scene](#operate-a-scene) to inspect events in flight, or [Compare paths and measurements](#compare-paths-and-measurements) to compare vehicles under the same burn. Reuse the composition or its parts before building a variant.
+
+## Operate a scene
+
+The host supplies a scene document and a bounded height (640 px here). Zoom sits at the upper left. Burn selection shares the lower edge with playback, seeking and elapsed time. Set `fixedBurn` to give the timeline the whole lower row. Flight Scene always provides zoom and time controls.
+
+This example omits the instrument’s `pane` snippet and places a shared overlay sheet over the activity. Omit the `sheet` snippet on `Instrument` when there are no settings.
+
+<InstrumentPartsExample client:load part="scene" />
+
+```svelte
+<FlightSceneInstrument config={document} label="Flight scene" {fixedBurn} {layers} />
+```
+
+Use [Flight Scene](/lab/flight-scene) for the canonical tool. The [instrument source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/flight-scene/FlightSceneInstrument.svelte), [document-only embed](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/flight-scene/FlightSceneEmbed.astro), [Derelict consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/DerelictInstrument.svelte) and [Flight scene spec](https://github.com/villetakanen/void-drift/blob/main/docs/specs/lab/flight-scene-instrument/spec.md) describe the host contract. A study wrapper can supply a pane and reactive choices. See the [Side sheet guide](/lab/ds/tools-and-publications/side-sheet) for placement and API.
+
+## Compare paths and measurements
+
+The selected burn determines the tracks. One time index drives the burn lanes, path markers and graph values. The legend uses the same track labels and colours. Change the burn or time to inspect their relationship. The overlay sheet controls vehicle visibility. The host scales a 1440 × 900 logical canvas to its available space.
+
+<InstrumentPartsExample client:load part="measurement" />
+
+Place the square path pane above the burn row on the left. Stack the three graphs above the time slider on the right, with one legend across both columns. Calculate tracks when the burn changes. Scrubbing updates only `tick`. The host owns the time slider and visibility state. Omitting a sheet leaves the diagrams and time controls available.
+
+```svelte
+<BurnRow bind:burn {tick} />
+<PathPane {tracks} {tick} {size} {scale} />
+<TimeGraph measure="speed" {tracks} {tick} {width} {height} />
+<Legend {tracks} />
+```
+
+[Motion](/lab/instrument) uses [MotionInstrumentScreen](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte). [ShipTuning](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/ShipTuning.svelte) and its [study embed](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/InstrumentEmbed.astro) supply the configured host. See the [Motion spec](https://github.com/villetakanen/void-drift/blob/main/docs/specs/lab/motion-instrument/spec.md) for calculation and sizing. The [02.11 study](/lab/studies/lab-instrument-2026-11-01#0211-the-composed-view) shows the same layout at seven seconds for [B1](/studies/lab-instrument-2026-11-01/0211-composed-b1-course.png), [B2](/studies/lab-instrument-2026-11-01/0211-composed-b2-turn.png) and [B3](/studies/lab-instrument-2026-11-01/0211-composed-b3-weave.png).
+
+Use [Burn row](#burn-row), [Path pane](#path-pane), [Time graph](#time-graph) and [Track legend](#track-legend) individually when the full composition does not fit the question.
 
 ## Instrument composition
 
@@ -61,6 +94,8 @@ This guide opens the study in a full-window dialog because its navigation and re
 
 ## Burn row
 
+[Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/BurnRow.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
+
 `BurnRow` pairs a three-choice burn selector with the two engine-input lanes
 for the selected program. The active input brightens at the supplied time
 marker. Motion, Flight Scene and Ship Sound use it. Each host manages playback.
@@ -85,10 +120,12 @@ bench.
 
 ### Path pane
 
+[Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/PathPane.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
+
 `PathPane` draws a square plan view of vehicle paths with a marker at the
 current time. The selector fits all paths or switches to the default scale
 (0.2 px/u), which can be panned by dragging. Gravity tuning can also supply
-field bodies and a callback for moving a well.
+field bodies and a callback for moving a well. See the [Gravity host](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/gravity-tuning/GravityTuning.svelte).
 
 <ComponentFrame>
 <InstrumentPartsExample client:load part="path-pane" />
@@ -102,6 +139,8 @@ field bodies and a callback for moving a well.
 | `bodies`, `onmovewell` | Optional field bodies and well-drag callback for Gravity tuning. |
 
 ### Time graph
+
+[Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/TimeGraph.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
 
 `TimeGraph` plots one measure for each vehicle over the 14-second run. It
 chooses a readable value range from the data; signed measures stay symmetric
@@ -125,6 +164,8 @@ instrument. Its plot margins are exported as `GRAPH_MARGIN` for lining up
 controls with the time axis.
 
 ### Track legend
+
+[Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/Legend.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
 
 `Legend` gives each vehicle a short line in its track colour and preserves that
 mapping across the instrument's diagrams.
