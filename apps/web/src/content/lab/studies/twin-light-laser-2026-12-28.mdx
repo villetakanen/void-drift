@@ -1,0 +1,123 @@
+---
+title: Twin Light Laser
+question: How should sustained laser contact look and behave in flight, and how much power should it take to stay ready and fire?
+phase: problem
+status: open
+---
+
+<section>
+
+## 01 / Develop the problem
+
+The pilot brings an enemy into the forward arc. The turret turns to track it
+and deals high, continuous damage for as long as it holds the beam on target
+and the ship can supply power. Precision comes from the turret. The pilot’s
+job is to keep the enemy in reach and decide when the ship can afford to fight.
+
+An energy-rich ship should be able to sustain a long engagement. On a ship
+with little power to spare, even keeping the laser ready should cost enough
+to make **Weapons Off** useful between passes.
+
+### Beam and contact
+
+The beam stops at the first object in its path. If a fragment crosses in
+front of a ship, the fragment intercepts the beam and the ship stops taking
+damage. Damage per second stays constant from the first instant of contact
+until contact breaks.
+
+The clearest sign of a hit is a plume rising from the surface. In open space
+the beam may be faint or invisible. Where it passes through the plume, a
+short stretch of the beam becomes visible. As the point of contact moves,
+the source of the plume moves with it.
+
+The pilot should perceive continuous fire. Both barrels could emit together,
+or rapid alternating pulses could produce the same impression. The timing
+and alignment of the two emitters remain open.
+
+### Targeting and tracking
+
+The Twin Light Laser is an offensive weapon. Each turret selects its own
+target, so two turrets on the same ship can engage different enemies.
+Derelicts are also eligible. The turret ignores splinters from derelicts
+and asteroids when selecting a target, but they can still intercept a beam.
+
+The turret fires only while aligned with its target. A fast crossing target
+can outrun the turret even inside its arc and range. Emission stops as soon
+as alignment breaks and can resume when the turret catches up.
+
+### Readiness at a glance
+
+The two lines along the barrels carry the weapon state. A pilot should be
+able to see whether the laser is drawing power before it finds a target.
+
+<figure>
+  <img src="/studies/twin-light-laser-2026-12-28/01-channels.svg" width="720" height="300" alt="The same twin turret with dark channels when off, violet channels when ready and near-white channels while firing." />
+  <figcaption>Provisional Mantle artwork, enlarged. Only the channel colours change. The firing view omits the beams and impact light.</figcaption>
+</figure>
+
+| Weapon state | Channel colour | Proposed power draw |
+| --- | --- | --- |
+| Weapons Off | Dark | None |
+| Auto, waiting or tracking | Violet | Standby draw even without a target |
+| Auto, firing | Near-white | Full draw throughout contact |
+
+The current Laser fires individual pulses. The Twin Light Laser needs to
+make the start and end of sustained damage as clear as a single shot. The
+existing Auto and Off controls give the pilot a way to manage standby power
+without a separate laser control.
+
+### Sustained fire and power loss
+
+With enough power, an aligned turret can fire indefinitely. There is no
+separate heat limit. At the ship’s energy reserve, emission stops immediately.
+Energy must recover enough to prevent rapid cycling as generation and demand
+cross the reserve. The restart threshold remains open.
+
+Two Twin Light Lasers are a valid, power-hungry fit. A much larger future
+ship could carry batteries on both flanks and four forward-facing turrets.
+The same tradeoff applies at either scale. Every enabled turret draws standby
+power, even when the enemy is outside its arc.
+
+### Equipment reference
+
+[Mantle, the provisional ShipCAD master](/studies/twin-light-laser-2026-12-28/01-mantle.svg),
+pairs two violet lines with the Light Ion Cannon’s single blue line. The
+narrow barrels and swept sides give it the character of a precision instrument.
+On the Wasp, the wing hides part of the rear housing but leaves both channels
+visible. The base is 8 world units across and the barrel centres are 2.5 units
+apart.
+
+### What needs tuning
+
+- **Contact.** Follow a target across the arc and pass a fragment between
+  it and the turret. Check whether the plume makes the change of contact
+  clear at 8× and 1×. Check whether a pilot can distinguish interception
+  from a break in tracking.
+- **Target retention and aim.** Bring a second enemy into the arc during
+  sustained fire. Compare holding the first target with switching to the
+  new one. On a rotating target, compare aiming at the centre with tracking
+  a point on the surface.
+- **Reach.** Start with Mantle’s 30° total traverse and compare 25° to 45°.
+  Aim for substantial range with a practical limit set by targeting. Tune
+  tracking speed and range together so a pilot can tell when turning the ship
+  will restore contact.
+- **Power and recovery.** Start with standby at 10–20% of full firing draw as
+  a trial range. Compare the same pass on ships with ample and limited power.
+  Measure time on target, interruptions and energy left to manoeuvre.
+  Repeat with Weapons Off between passes to see what the pilot gains.
+
+### Compare damage across weapons
+
+Give damage per second (DPS) its own exploration step before setting the
+laser’s output. Compare all damage-dealing weapons against the same target
+over an interval long enough to include complete firing and recovery cycles.
+First measure sustained DPS with every shot landing and ample power. Then
+repeat against a moving target with a limited energy supply, counting misses
+and interruptions in the elapsed time.
+
+The laser’s advantage is reliable damage while it holds contact. Report
+damage per unit of energy separately, including standby costs on the second
+pass. Both the DPS relative to the Light Ion Cannon and the energy efficiency
+remain open.
+
+</section>

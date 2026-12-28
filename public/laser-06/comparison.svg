@@ -1,0 +1,2288 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  xmlns:xlink="http://www.w3.org/1999/xlink"
+  width="1320"
+  height="1290"
+  viewBox="0 0 1320 1290"
+>
+  <title>Twin laser round 06 · equipment comparison</title>
+  <rect width="100%" height="100%" fill="#08111a" />
+  <text
+    x="45"
+    y="53"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    VOID DRIFT / 06 + TWIN LASERS
+  </text>
+  <text
+    x="44"
+    y="110"
+    text-anchor="start"
+    font-family="Helvetica Neue"
+    font-size="46"
+    fill="#d4eced"
+  >
+    Twin violet lines
+  </text>
+  <text
+    x="1270"
+    y="100"
+    text-anchor="end"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    BARREL CENTRES / TOTAL ARC
+  </text>
+  <text
+    x="295"
+    y="139"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="13"
+    fill="#c6a6ff"
+  >
+    2.25 WU
+  </text>
+  <text
+    x="571"
+    y="139"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="13"
+    fill="#c6a6ff"
+  >
+    2.50 WU
+  </text>
+  <text
+    x="847"
+    y="139"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="13"
+    fill="#c6a6ff"
+  >
+    3.00 WU
+  </text>
+  <text
+    x="1123"
+    y="139"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="13"
+    fill="#c6a6ff"
+  >
+    3.50 WU
+  </text>
+  <path d="M44 148h1230" stroke="#304050" />
+  <text
+    x="46"
+    y="190"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="14"
+    fill="#c6a6ff"
+  >
+    01 — 04
+  </text>
+  <text
+    x="45"
+    y="226"
+    text-anchor="start"
+    font-family="Helvetica Neue"
+    font-size="22"
+    fill="#d4eced"
+  >
+    Stiletto
+  </text>
+  <text
+    x="46"
+    y="445"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    8×
+  </text>
+  <text
+    x="46"
+    y="495"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    1×
+  </text>
+  <path d="M44 528h1230" stroke="#304050" />
+  <text
+    x="46"
+    y="570"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="14"
+    fill="#c6a6ff"
+  >
+    05 — 08
+  </text>
+  <text
+    x="45"
+    y="606"
+    text-anchor="start"
+    font-family="Helvetica Neue"
+    font-size="22"
+    fill="#d4eced"
+  >
+    Low sight
+  </text>
+  <text
+    x="46"
+    y="825"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    8×
+  </text>
+  <text
+    x="46"
+    y="875"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    1×
+  </text>
+  <path d="M44 908h1230" stroke="#304050" />
+  <text
+    x="46"
+    y="950"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="14"
+    fill="#c6a6ff"
+  >
+    09 — 12
+  </text>
+  <text
+    x="45"
+    y="986"
+    text-anchor="start"
+    font-family="Helvetica Neue"
+    font-size="22"
+    fill="#d4eced"
+  >
+    Surveyor
+  </text>
+  <text
+    x="46"
+    y="1205"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    8×
+  </text>
+  <text
+    x="46"
+    y="1255"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    1×
+  </text>
+  <defs>
+    <g id="Stylet">
+      <defs>
+        <linearGradient
+          id="Stylet-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Stylet-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Stylet-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Stylet-1)" />
+      <path
+        d="M 0.4 -9.5 L 0.6755 -9.5 L 0.6212500000000001 3 Z M 0.4 -9.5 L 0.6212500000000001 3 L 0.3125 3 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -0.6212500000000001 3 L -0.6755 -9.5 L -0.4 -9.5 Z M -0.3125 3 L -0.6212500000000001 3 L -0.4 -9.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 0.6755 -9.5 L 1.5745 -9.5 L 1.62875 3 Z M 0.6755 -9.5 L 1.62875 3 L 0.6212500000000001 3 Z M -1.62875 3 L -1.5745 -9.5 L -0.6755 -9.5 Z M -0.6212500000000001 3 L -1.62875 3 L -0.6755 -9.5 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 1.5745 -9.5 L 1.85 -9.5 L 1.9375 3 Z M 1.5745 -9.5 L 1.9375 3 L 1.62875 3 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -1.9375 3 L -1.85 -9.5 L -1.5745 -9.5 Z M -1.62875 3 L -1.9375 3 L -1.5745 -9.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 0.7125 -9.5 L 1.5375 -9.5 L 1.5375 2.75 Z M 0.7125 -9.5 L 1.5375 2.75 L 0.7125 2.75 Z M -1.5375 2.75 L -1.5375 -9.5 L -0.7125 -9.5 Z M -0.7125 2.75 L -1.5375 2.75 L -0.7125 -9.5 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.4 -9.5 L 0.65 -9.75 L 1.6 -9.75 Z M 0.4 -9.5 L 1.6 -9.75 L 1.85 -9.5 Z M 0.4 -9.5 L 1.85 -9.5 L 1.6 -9.3125 Z M 0.4 -9.5 L 1.6 -9.3125 L 0.65 -9.3125 Z M -1.6 -9.75 L -0.65 -9.75 L -0.4 -9.5 Z M -1.85 -9.5 L -1.6 -9.75 L -0.4 -9.5 Z M -1.6 -9.3125 L -1.85 -9.5 L -0.4 -9.5 Z M -0.65 -9.3125 L -1.6 -9.3125 L -0.4 -9.5 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 0.9325 -9.75 L 1.3175 -9.75 L 1.3175 -1 Z M 0.9325 -9.75 L 1.3175 -1 L 0.9325 -1 Z M -1.3175 -1 L -1.3175 -9.75 L -0.9325 -9.75 Z M -0.9325 -1 L -1.3175 -1 L -0.9325 -9.75 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.0675 -9.75 L 1.1825 -9.75 L 1.1825 -1 Z M 1.0675 -9.75 L 1.1825 -1 L 1.0675 -1 Z M -1.1825 -1 L -1.1825 -9.75 L -1.0675 -9.75 Z M -1.0675 -1 L -1.1825 -1 L -1.0675 -9.75 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 1.85 -8 L 3.5 -2.25 L 3.5 2 Z M 1.85 -8 L 3.5 2 L 1.85 3.25 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -3.5 2 L -3.5 -2.25 L -1.85 -8 Z M -1.85 3.25 L -3.5 2 L -1.85 -8 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 1.85 -8 L 3.5 -2.25 L 3 -1.75 Z" fill="#27455f" />
+      <path
+        d="M -3 -1.75 L -3.5 -2.25 L -1.85 -8 Z M 0 -1 L 2.25 -1 L 2.25 -0.25 Z M 0 -1 L 2.25 -0.25 L 0 -0.25 Z M -2.25 -0.25 L -2.25 -1 L 0 -1 Z M 0 -0.25 L -2.25 -0.25 L 0 -1 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 -0.25 L 2.25 -0.25 L 1.75 0.175 Z M 0 -0.25 L 1.75 0.175 L 0 0.175 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -1.75 0.175 L -2.25 -0.25 L 0 -0.25 Z M 0 0.175 L -1.75 0.175 L 0 -0.25 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -1.25 L 0.6 -0.5 L 0.6 2.5 Z M 0 -1.25 L 0.6 2.5 L 0 3.25 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -0.6 2.5 L -0.6 -0.5 L 0 -1.25 Z M 0 3.25 L -0.6 2.5 L 0 -1.25 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 0 -0.5 L 0.25 -0.5 L 0.25 0.25 Z M 0 -0.5 L 0.25 0.25 L 0 0.25 Z M -0.25 0.25 L -0.25 -0.5 L 0 -0.5 Z M 0 0.25 L -0.25 0.25 L 0 -0.5 Z"
+        fill="#b0e2e2"
+      />
+    </g>
+  </defs>
+  <text
+    x="195"
+    y="190"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    01
+  </text>
+  <text
+    x="295"
+    y="190"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Stylet
+  </text>
+  <text
+    x="391"
+    y="190"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    25°
+  </text>
+  <g transform="translate(295 341) rotate(0) scale(13)">
+    <use xlink:href="#Stylet" />
+  </g>
+  <g transform="translate(213 452) rotate(-12.5) scale(4)">
+    <use xlink:href="#Stylet" />
+  </g>
+  <g transform="translate(213 493) rotate(-12.5) scale(0.5)">
+    <use xlink:href="#Stylet" />
+  </g>
+  <g transform="translate(295 452) rotate(0) scale(4)">
+    <use xlink:href="#Stylet" />
+  </g>
+  <g transform="translate(295 493) rotate(0) scale(0.5)">
+    <use xlink:href="#Stylet" />
+  </g>
+  <g transform="translate(377 452) rotate(12.5) scale(4)">
+    <use xlink:href="#Stylet" />
+  </g>
+  <g transform="translate(377 493) rotate(12.5) scale(0.5)">
+    <use xlink:href="#Stylet" />
+  </g>
+  <defs>
+    <g id="StilettoII">
+      <defs>
+        <linearGradient
+          id="StilettoII-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="StilettoII-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#StilettoII-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#StilettoII-1)" />
+      <path
+        d="M 0.4125 -8.75 L 0.73075 -8.75 L 0.6765 3 Z M 0.4125 -8.75 L 0.6765 3 L 0.32499999999999996 3 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -0.6765 3 L -0.73075 -8.75 L -0.4125 -8.75 Z M -0.32499999999999996 3 L -0.6765 3 L -0.4125 -8.75 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 0.73075 -8.75 L 1.76925 -8.75 L 1.8234999999999997 3 Z M 0.73075 -8.75 L 1.8234999999999997 3 L 0.6765 3 Z M -1.8234999999999997 3 L -1.76925 -8.75 L -0.73075 -8.75 Z M -0.6765 3 L -1.8234999999999997 3 L -0.73075 -8.75 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 1.76925 -8.75 L 2.0875 -8.75 L 2.175 3 Z M 1.76925 -8.75 L 2.175 3 L 1.8234999999999997 3 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -2.175 3 L -2.0875 -8.75 L -1.76925 -8.75 Z M -1.8234999999999997 3 L -2.175 3 L -1.76925 -8.75 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 0.725 -8.75 L 1.775 -8.75 L 1.775 2.75 Z M 0.725 -8.75 L 1.775 2.75 L 0.725 2.75 Z M -1.775 2.75 L -1.775 -8.75 L -0.725 -8.75 Z M -0.725 2.75 L -1.775 2.75 L -0.725 -8.75 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.4125 -8.75 L 0.6625 -9 L 1.8375 -9 Z M 0.4125 -8.75 L 1.8375 -9 L 2.0875 -8.75 Z M 0.4125 -8.75 L 2.0875 -8.75 L 1.8375 -8.5625 Z M 0.4125 -8.75 L 1.8375 -8.5625 L 0.6625 -8.5625 Z M -1.8375 -9 L -0.6625 -9 L -0.4125 -8.75 Z M -2.0875 -8.75 L -1.8375 -9 L -0.4125 -8.75 Z M -1.8375 -8.5625 L -2.0875 -8.75 L -0.4125 -8.75 Z M -0.6625 -8.5625 L -1.8375 -8.5625 L -0.4125 -8.75 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 1.0575 -9 L 1.4425 -9 L 1.4425 -1 Z M 1.0575 -9 L 1.4425 -1 L 1.0575 -1 Z M -1.4425 -1 L -1.4425 -9 L -1.0575 -9 Z M -1.0575 -1 L -1.4425 -1 L -1.0575 -9 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.1925 -9 L 1.3075 -9 L 1.3075 -1 Z M 1.1925 -9 L 1.3075 -1 L 1.1925 -1 Z M -1.3075 -1 L -1.3075 -9 L -1.1925 -9 Z M -1.1925 -1 L -1.3075 -1 L -1.1925 -9 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 2.0875 -7.25 L 4 -1.75 L 4 1.75 Z M 2.0875 -7.25 L 4 1.75 L 2.0875 3.25 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -4 1.75 L -4 -1.75 L -2.0875 -7.25 Z M -2.0875 3.25 L -4 1.75 L -2.0875 -7.25 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 2.0875 -7.25 L 4 -1.75 L 3.5 -1.25 Z" fill="#27455f" />
+      <path
+        d="M -3.5 -1.25 L -4 -1.75 L -2.0875 -7.25 Z M 0 -1 L 2.75 -1 L 2.75 -0.125 Z M 0 -1 L 2.75 -0.125 L 0 -0.125 Z M -2.75 -0.125 L -2.75 -1 L 0 -1 Z M 0 -0.125 L -2.75 -0.125 L 0 -1 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 -0.125 L 2.75 -0.125 L 2.25 0.3 Z M 0 -0.125 L 2.25 0.3 L 0 0.3 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -2.25 0.3 L -2.75 -0.125 L 0 -0.125 Z M 0 0.3 L -2.25 0.3 L 0 -0.125 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -2 L 0.8 -1.25 L 0.8 2.75 Z M 0 -2 L 0.8 2.75 L 0 3.5 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -0.8 2.75 L -0.8 -1.25 L 0 -2 Z M 0 3.5 L -0.8 2.75 L 0 -2 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 0 -1.25 L 0.25 -1.25 L 0.25 -0.5 Z M 0 -1.25 L 0.25 -0.5 L 0 -0.5 Z M -0.25 -0.5 L -0.25 -1.25 L 0 -1.25 Z M 0 -0.5 L -0.25 -0.5 L 0 -1.25 Z"
+        fill="#b0e2e2"
+      />
+    </g>
+  </defs>
+  <text
+    x="471"
+    y="190"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    02
+  </text>
+  <text
+    x="571"
+    y="190"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Stiletto II
+  </text>
+  <text
+    x="667"
+    y="190"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    30°
+  </text>
+  <g transform="translate(571 341) rotate(0) scale(13)">
+    <use xlink:href="#StilettoII" />
+  </g>
+  <g transform="translate(489 452) rotate(-15) scale(4)">
+    <use xlink:href="#StilettoII" />
+  </g>
+  <g transform="translate(489 493) rotate(-15) scale(0.5)">
+    <use xlink:href="#StilettoII" />
+  </g>
+  <g transform="translate(571 452) rotate(0) scale(4)">
+    <use xlink:href="#StilettoII" />
+  </g>
+  <g transform="translate(571 493) rotate(0) scale(0.5)">
+    <use xlink:href="#StilettoII" />
+  </g>
+  <g transform="translate(653 452) rotate(15) scale(4)">
+    <use xlink:href="#StilettoII" />
+  </g>
+  <g transform="translate(653 493) rotate(15) scale(0.5)">
+    <use xlink:href="#StilettoII" />
+  </g>
+  <defs>
+    <g id="Rapier">
+      <defs>
+        <linearGradient
+          id="Rapier-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Rapier-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Rapier-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Rapier-1)" />
+      <path
+        d="M 0.75 -9.75 L 1.0350000000000001 -9.75 L 0.98075 2.5 Z M 0.75 -9.75 L 0.98075 2.5 L 0.6625 2.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -0.98075 2.5 L -1.0350000000000001 -9.75 L -0.75 -9.75 Z M -0.6625 2.5 L -0.98075 2.5 L -0.75 -9.75 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 1.0350000000000001 -9.75 L 1.9649999999999999 -9.75 L 2.01925 2.5 Z M 1.0350000000000001 -9.75 L 2.01925 2.5 L 0.98075 2.5 Z M -2.01925 2.5 L -1.9649999999999999 -9.75 L -1.0350000000000001 -9.75 Z M -0.98075 2.5 L -2.01925 2.5 L -1.0350000000000001 -9.75 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 1.9649999999999999 -9.75 L 2.25 -9.75 L 2.3375 2.5 Z M 1.9649999999999999 -9.75 L 2.3375 2.5 L 2.01925 2.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -2.3375 2.5 L -2.25 -9.75 L -1.9649999999999999 -9.75 Z M -2.01925 2.5 L -2.3375 2.5 L -1.9649999999999999 -9.75 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 1.0625 -9.75 L 1.9375 -9.75 L 1.9375 2.25 Z M 1.0625 -9.75 L 1.9375 2.25 L 1.0625 2.25 Z M -1.9375 2.25 L -1.9375 -9.75 L -1.0625 -9.75 Z M -1.0625 2.25 L -1.9375 2.25 L -1.0625 -9.75 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.75 -9.75 L 1 -10 L 2 -10 Z M 0.75 -9.75 L 2 -10 L 2.25 -9.75 Z M 0.75 -9.75 L 2.25 -9.75 L 2 -9.5625 Z M 0.75 -9.75 L 2 -9.5625 L 1 -9.5625 Z M -2 -10 L -1 -10 L -0.75 -9.75 Z M -2.25 -9.75 L -2 -10 L -0.75 -9.75 Z M -2 -9.5625 L -2.25 -9.75 L -0.75 -9.75 Z M -1 -9.5625 L -2 -9.5625 L -0.75 -9.75 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 1.3075 -10 L 1.6925 -10 L 1.6925 -0.5 Z M 1.3075 -10 L 1.6925 -0.5 L 1.3075 -0.5 Z M -1.6925 -0.5 L -1.6925 -10 L -1.3075 -10 Z M -1.3075 -0.5 L -1.6925 -0.5 L -1.3075 -10 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.4425 -10 L 1.5575 -10 L 1.5575 -0.5 Z M 1.4425 -10 L 1.5575 -0.5 L 1.4425 -0.5 Z M -1.5575 -0.5 L -1.5575 -10 L -1.4425 -10 Z M -1.4425 -0.5 L -1.5575 -0.5 L -1.4425 -10 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 2.25 -6.5 L 4 -1.5 L 3.25 2.5 Z M 2.25 -6.5 L 3.25 2.5 L 2.25 3.25 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -3.25 2.5 L -4 -1.5 L -2.25 -6.5 Z M -2.25 3.25 L -3.25 2.5 L -2.25 -6.5 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 2.25 -6.5 L 4 -1.5 L 3.25 -0.75 Z" fill="#27455f" />
+      <path d="M -3.25 -0.75 L -4 -1.5 L -2.25 -6.5 Z" fill="#6eadbb" />
+      <path
+        d="M 0 -0.75 L 3 -1.25 L 3 -0.375 Z M 0 -0.75 L 3 -0.375 L 0 0.125 Z M -3 -0.375 L -3 -1.25 L 0 -0.75 Z M 0 0.125 L -3 -0.375 L 0 -0.75 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 0.125 L 3 -0.375 L 2.625 0.125 Z M 0 0.125 L 2.625 0.125 L 0 0.625 Z"
+        fill="#2e5670"
+      />
+      <path
+        d="M -2.625 0.125 L -3 -0.375 L 0 0.125 Z M 0 0.625 L -2.625 0.125 L 0 0.125 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -0.75 L 0.75 0.25 L 0.75 2.75 Z M 0 -0.75 L 0.75 2.75 L 0 3.75 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -0.75 2.75 L -0.75 0.25 L 0 -0.75 Z M 0 3.75 L -0.75 2.75 L 0 -0.75 Z"
+        fill="#52575e"
+      />
+    </g>
+  </defs>
+  <text
+    x="747"
+    y="190"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    03
+  </text>
+  <text
+    x="847"
+    y="190"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Rapier
+  </text>
+  <text
+    x="943"
+    y="190"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    25°
+  </text>
+  <g transform="translate(847 341) rotate(0) scale(13)">
+    <use xlink:href="#Rapier" />
+  </g>
+  <g transform="translate(765 452) rotate(-12.5) scale(4)">
+    <use xlink:href="#Rapier" />
+  </g>
+  <g transform="translate(765 493) rotate(-12.5) scale(0.5)">
+    <use xlink:href="#Rapier" />
+  </g>
+  <g transform="translate(847 452) rotate(0) scale(4)">
+    <use xlink:href="#Rapier" />
+  </g>
+  <g transform="translate(847 493) rotate(0) scale(0.5)">
+    <use xlink:href="#Rapier" />
+  </g>
+  <g transform="translate(929 452) rotate(12.5) scale(4)">
+    <use xlink:href="#Rapier" />
+  </g>
+  <g transform="translate(929 493) rotate(12.5) scale(0.5)">
+    <use xlink:href="#Rapier" />
+  </g>
+  <defs>
+    <g id="Quill">
+      <defs>
+        <linearGradient
+          id="Quill-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Quill-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Quill-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Quill-1)" />
+      <path
+        d="M 0.9 -8.25 L 1.223 -8.25 L 1.16875 2.75 Z M 0.9 -8.25 L 1.16875 2.75 L 0.8125 2.75 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -1.16875 2.75 L -1.223 -8.25 L -0.9 -8.25 Z M -0.8125 2.75 L -1.16875 2.75 L -0.9 -8.25 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 1.223 -8.25 L 2.277 -8.25 L 2.33125 2.75 Z M 1.223 -8.25 L 2.33125 2.75 L 1.16875 2.75 Z M -2.33125 2.75 L -2.277 -8.25 L -1.223 -8.25 Z M -1.16875 2.75 L -2.33125 2.75 L -1.223 -8.25 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 2.277 -8.25 L 2.6 -8.25 L 2.6875 2.75 Z M 2.277 -8.25 L 2.6875 2.75 L 2.33125 2.75 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -2.6875 2.75 L -2.6 -8.25 L -2.277 -8.25 Z M -2.33125 2.75 L -2.6875 2.75 L -2.277 -8.25 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 1.2125 -8.25 L 2.2875 -8.25 L 2.2875 2.5 Z M 1.2125 -8.25 L 2.2875 2.5 L 1.2125 2.5 Z M -2.2875 2.5 L -2.2875 -8.25 L -1.2125 -8.25 Z M -1.2125 2.5 L -2.2875 2.5 L -1.2125 -8.25 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.9 -8.25 L 1.15 -8.5 L 2.35 -8.5 Z M 0.9 -8.25 L 2.35 -8.5 L 2.6 -8.25 Z M 0.9 -8.25 L 2.6 -8.25 L 2.35 -8.0625 Z M 0.9 -8.25 L 2.35 -8.0625 L 1.15 -8.0625 Z M -2.35 -8.5 L -1.15 -8.5 L -0.9 -8.25 Z M -2.6 -8.25 L -2.35 -8.5 L -0.9 -8.25 Z M -2.35 -8.0625 L -2.6 -8.25 L -0.9 -8.25 Z M -1.15 -8.0625 L -2.35 -8.0625 L -0.9 -8.25 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 1.5575 -8.5 L 1.9425 -8.5 L 1.9425 -1 Z M 1.5575 -8.5 L 1.9425 -1 L 1.5575 -1 Z M -1.9425 -1 L -1.9425 -8.5 L -1.5575 -8.5 Z M -1.5575 -1 L -1.9425 -1 L -1.5575 -8.5 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.6925 -8.5 L 1.8075 -8.5 L 1.8075 -1 Z M 1.6925 -8.5 L 1.8075 -1 L 1.6925 -1 Z M -1.8075 -1 L -1.8075 -8.5 L -1.6925 -8.5 Z M -1.6925 -1 L -1.8075 -1 L -1.6925 -8.5 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 2.6 -8 L 4.25 -1.25 L 4.25 1.5 Z M 2.6 -8 L 4.25 1.5 L 2.6 3 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -4.25 1.5 L -4.25 -1.25 L -2.6 -8 Z M -2.6 3 L -4.25 1.5 L -2.6 -8 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 2.6 -8 L 4.25 -1.25 L 3.75 -0.75 Z" fill="#27455f" />
+      <path
+        d="M -3.75 -0.75 L -4.25 -1.25 L -2.6 -8 Z M 0 0.25 L 3 -1.25 L 3 0 Z M 0 0.25 L 3 0 L 0 1.5 Z M -3 0 L -3 -1.25 L 0 0.25 Z M 0 1.5 L -3 0 L 0 0.25 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 -3 L 0.9 -2.25 L 0.9 2.75 Z M 0 -3 L 0.9 2.75 L 0 3.5 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -0.9 2.75 L -0.9 -2.25 L 0 -3 Z M 0 3.5 L -0.9 2.75 L 0 -3 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 0 -2.25 L 0.25 -2.25 L 0.25 -1.5 Z M 0 -2.25 L 0.25 -1.5 L 0 -1.5 Z M -0.25 -1.5 L -0.25 -2.25 L 0 -2.25 Z M 0 -1.5 L -0.25 -1.5 L 0 -2.25 Z"
+        fill="#b0e2e2"
+      />
+    </g>
+  </defs>
+  <text
+    x="1023"
+    y="190"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    04
+  </text>
+  <text
+    x="1123"
+    y="190"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Quill
+  </text>
+  <text
+    x="1219"
+    y="190"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    35°
+  </text>
+  <g transform="translate(1123 341) rotate(0) scale(13)">
+    <use xlink:href="#Quill" />
+  </g>
+  <g transform="translate(1041 452) rotate(-17.5) scale(4)">
+    <use xlink:href="#Quill" />
+  </g>
+  <g transform="translate(1041 493) rotate(-17.5) scale(0.5)">
+    <use xlink:href="#Quill" />
+  </g>
+  <g transform="translate(1123 452) rotate(0) scale(4)">
+    <use xlink:href="#Quill" />
+  </g>
+  <g transform="translate(1123 493) rotate(0) scale(0.5)">
+    <use xlink:href="#Quill" />
+  </g>
+  <g transform="translate(1205 452) rotate(17.5) scale(4)">
+    <use xlink:href="#Quill" />
+  </g>
+  <g transform="translate(1205 493) rotate(17.5) scale(0.5)">
+    <use xlink:href="#Quill" />
+  </g>
+  <defs>
+    <g id="Pivot">
+      <defs>
+        <linearGradient
+          id="Pivot-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Pivot-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Pivot-2"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.8944271909999159"
+          y1="-0.19721359549995793"
+          x2="0.8944271909999159"
+          y2="0.6972135954999579"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Pivot-3"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.7043614129124337"
+          y1="-0.10218070645621685"
+          x2="0.7043614129124337"
+          y2="0.6021807064562168"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Pivot-4"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.5478366544874484"
+          y1="-0.023918327243724224"
+          x2="0.5478366544874484"
+          y2="0.5239183272437242"
+        >
+          <stop offset="0%" stop-color="#376781" />
+          <stop offset="100%" stop-color="#99d1d4" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Pivot-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Pivot-1)" />
+      <path
+        d="M 0.375 -8 L 0.66 -8 L 0.60575 2.5 Z M 0.375 -8 L 0.60575 2.5 L 0.2875 2.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -0.60575 2.5 L -0.66 -8 L -0.375 -8 Z M -0.2875 2.5 L -0.60575 2.5 L -0.375 -8 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 0.66 -8 L 1.5899999999999999 -8 L 1.64425 2.5 Z M 0.66 -8 L 1.64425 2.5 L 0.60575 2.5 Z M -1.64425 2.5 L -1.5899999999999999 -8 L -0.66 -8 Z M -0.60575 2.5 L -1.64425 2.5 L -0.66 -8 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 1.5899999999999999 -8 L 1.875 -8 L 1.9625 2.5 Z M 1.5899999999999999 -8 L 1.9625 2.5 L 1.64425 2.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -1.9625 2.5 L -1.875 -8 L -1.5899999999999999 -8 Z M -1.64425 2.5 L -1.9625 2.5 L -1.5899999999999999 -8 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 0.6875 -8 L 1.5625 -8 L 1.5625 2.25 Z M 0.6875 -8 L 1.5625 2.25 L 0.6875 2.25 Z M -1.5625 2.25 L -1.5625 -8 L -0.6875 -8 Z M -0.6875 2.25 L -1.5625 2.25 L -0.6875 -8 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.375 -8 L 0.625 -8.25 L 1.625 -8.25 Z M 0.375 -8 L 1.625 -8.25 L 1.875 -8 Z M 0.375 -8 L 1.875 -8 L 1.625 -7.8125 Z M 0.375 -8 L 1.625 -7.8125 L 0.625 -7.8125 Z M -1.625 -8.25 L -0.625 -8.25 L -0.375 -8 Z M -1.875 -8 L -1.625 -8.25 L -0.375 -8 Z M -1.625 -7.8125 L -1.875 -8 L -0.375 -8 Z M -0.625 -7.8125 L -1.625 -7.8125 L -0.375 -8 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 0.9325 -8.25 L 1.3175 -8.25 L 1.3175 -1.5 Z M 0.9325 -8.25 L 1.3175 -1.5 L 0.9325 -1.5 Z M -1.3175 -1.5 L -1.3175 -8.25 L -0.9325 -8.25 Z M -0.9325 -1.5 L -1.3175 -1.5 L -0.9325 -8.25 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.0675 -8.25 L 1.1825 -8.25 L 1.1825 -1.5 Z M 1.0675 -8.25 L 1.1825 -1.5 L 1.0675 -1.5 Z M -1.1825 -1.5 L -1.1825 -8.25 L -1.0675 -8.25 Z M -1.0675 -1.5 L -1.1825 -1.5 L -1.0675 -8.25 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 1.875 -5.25 L 3.75 -2.25 L 3.75 1.5 Z M 1.875 -5.25 L 3.75 1.5 L 1.875 3.25 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -3.75 1.5 L -3.75 -2.25 L -1.875 -5.25 Z M -1.875 3.25 L -3.75 1.5 L -1.875 -5.25 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 1.875 -5.25 L 3.75 -2.25 L 3.25 -1.75 Z" fill="#27455f" />
+      <path
+        d="M -3.25 -1.75 L -3.75 -2.25 L -1.875 -5.25 Z M 0 -1.5 L 2.5 -1.5 L 2.5 -0.5 Z M 0 -1.5 L 2.5 -0.5 L 0 -0.5 Z M -2.5 -0.5 L -2.5 -1.5 L 0 -1.5 Z M 0 -0.5 L -2.5 -0.5 L 0 -1.5 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 -0.5 L 2.5 -0.5 L 2 -0.07500000000000001 Z M 0 -0.5 L 2 -0.07500000000000001 L 0 -0.07500000000000001 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -2 -0.07500000000000001 L -2.5 -0.5 L 0 -0.5 Z M 0 -0.07500000000000001 L -2 -0.07500000000000001 L 0 -0.5 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -1.25 L 1 -0.25 L 1 2.5 Z M 0 -1.25 L 1 2.5 L 0 3.5 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -1 2.5 L -1 -0.25 L 0 -1.25 Z M 0 3.5 L -1 2.5 L 0 -1.25 Z"
+        fill="#52575e"
+      />
+      <circle cx="0" cy="0.25" r="1" fill="url(#Pivot-2)" />
+      <circle cx="0" cy="0.25" r="0.7875" fill="url(#Pivot-3)" />
+      <circle cx="0" cy="0.25" r="0.6125" fill="url(#Pivot-4)" />
+      <path
+        d="M 0 0.155 L 0.5625 0.155 L 0.5625 0.345 Z M 0 0.155 L 0.5625 0.345 L 0 0.345 Z M -0.5625 0.345 L -0.5625 0.155 L 0 0.155 Z M 0 0.345 L -0.5625 0.345 L 0 0.155 Z"
+        fill="#b563ff"
+      />
+    </g>
+  </defs>
+  <text
+    x="195"
+    y="570"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    05
+  </text>
+  <text
+    x="295"
+    y="570"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Pivot
+  </text>
+  <text
+    x="391"
+    y="570"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    35°
+  </text>
+  <g transform="translate(295 721) rotate(0) scale(13)">
+    <use xlink:href="#Pivot" />
+  </g>
+  <g transform="translate(213 832) rotate(-17.5) scale(4)">
+    <use xlink:href="#Pivot" />
+  </g>
+  <g transform="translate(213 873) rotate(-17.5) scale(0.5)">
+    <use xlink:href="#Pivot" />
+  </g>
+  <g transform="translate(295 832) rotate(0) scale(4)">
+    <use xlink:href="#Pivot" />
+  </g>
+  <g transform="translate(295 873) rotate(0) scale(0.5)">
+    <use xlink:href="#Pivot" />
+  </g>
+  <g transform="translate(377 832) rotate(17.5) scale(4)">
+    <use xlink:href="#Pivot" />
+  </g>
+  <g transform="translate(377 873) rotate(17.5) scale(0.5)">
+    <use xlink:href="#Pivot" />
+  </g>
+  <defs>
+    <g id="Sextant">
+      <defs>
+        <linearGradient
+          id="Sextant-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Sextant-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Sextant-2"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.9167878707749136"
+          y1="-0.20839393538745682"
+          x2="0.9167878707749136"
+          y2="0.7083939353874569"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Sextant-3"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.7267220926874315"
+          y1="-0.11336104634371574"
+          x2="0.7267220926874315"
+          y2="0.6133610463437158"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Sextant-4"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.5701973342624463"
+          y1="-0.03509866713122317"
+          x2="0.5701973342624463"
+          y2="0.5350986671312232"
+        >
+          <stop offset="0%" stop-color="#376781" />
+          <stop offset="100%" stop-color="#99d1d4" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Sextant-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Sextant-1)" />
+      <path
+        d="M 0.5 -9.5 L 0.785 -9.5 L 0.73075 2.25 Z M 0.5 -9.5 L 0.73075 2.25 L 0.4125 2.25 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -0.73075 2.25 L -0.785 -9.5 L -0.5 -9.5 Z M -0.4125 2.25 L -0.73075 2.25 L -0.5 -9.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 0.785 -9.5 L 1.7149999999999999 -9.5 L 1.76925 2.25 Z M 0.785 -9.5 L 1.76925 2.25 L 0.73075 2.25 Z M -1.76925 2.25 L -1.7149999999999999 -9.5 L -0.785 -9.5 Z M -0.73075 2.25 L -1.76925 2.25 L -0.785 -9.5 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 1.7149999999999999 -9.5 L 2 -9.5 L 2.0875 2.25 Z M 1.7149999999999999 -9.5 L 2.0875 2.25 L 1.76925 2.25 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -2.0875 2.25 L -2 -9.5 L -1.7149999999999999 -9.5 Z M -1.76925 2.25 L -2.0875 2.25 L -1.7149999999999999 -9.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 0.8125 -9.5 L 1.6875 -9.5 L 1.6875 2 Z M 0.8125 -9.5 L 1.6875 2 L 0.8125 2 Z M -1.6875 2 L -1.6875 -9.5 L -0.8125 -9.5 Z M -0.8125 2 L -1.6875 2 L -0.8125 -9.5 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.5 -9.5 L 0.75 -9.75 L 1.75 -9.75 Z M 0.5 -9.5 L 1.75 -9.75 L 2 -9.5 Z M 0.5 -9.5 L 2 -9.5 L 1.75 -9.3125 Z M 0.5 -9.5 L 1.75 -9.3125 L 0.75 -9.3125 Z M -1.75 -9.75 L -0.75 -9.75 L -0.5 -9.5 Z M -2 -9.5 L -1.75 -9.75 L -0.5 -9.5 Z M -1.75 -9.3125 L -2 -9.5 L -0.5 -9.5 Z M -0.75 -9.3125 L -1.75 -9.3125 L -0.5 -9.5 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 1.0575 -9.75 L 1.4425 -9.75 L 1.4425 -0.75 Z M 1.0575 -9.75 L 1.4425 -0.75 L 1.0575 -0.75 Z M -1.4425 -0.75 L -1.4425 -9.75 L -1.0575 -9.75 Z M -1.0575 -0.75 L -1.4425 -0.75 L -1.0575 -9.75 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.1925 -9.75 L 1.3075 -9.75 L 1.3075 -0.75 Z M 1.1925 -9.75 L 1.3075 -0.75 L 1.1925 -0.75 Z M -1.3075 -0.75 L -1.3075 -9.75 L -1.1925 -9.75 Z M -1.1925 -0.75 L -1.3075 -0.75 L -1.1925 -9.75 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 2 -8.75 L 2.75 -4 L 2.75 2.5 Z M 2 -8.75 L 2.75 2.5 L 2 3 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -2.75 2.5 L -2.75 -4 L -2 -8.75 Z M -2 3 L -2.75 2.5 L -2 -8.75 Z"
+        fill="#b0e2e2"
+      />
+      <path
+        d="M 2.75 -3.75 L 4 -1.5 L 4 1.25 Z M 2.75 -3.75 L 4 1.25 L 2.75 2.5 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -4 1.25 L -4 -1.5 L -2.75 -3.75 Z M -2.75 2.5 L -4 1.25 L -2.75 -3.75 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 2.75 -3.75 L 4 -1.5 L 3.5 -1 Z" fill="#27455f" />
+      <path
+        d="M -3.5 -1 L -4 -1.5 L -2.75 -3.75 Z M 0 -0.75 L 3 -0.75 L 3 0 Z M 0 -0.75 L 3 0 L 0 0 Z M -3 0 L -3 -0.75 L 0 -0.75 Z M 0 0 L -3 0 L 0 -0.75 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 0 L 3 0 L 2.5 0.425 Z M 0 0 L 2.5 0.425 L 0 0.425 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -2.5 0.425 L -3 0 L 0 0 Z M 0 0.425 L -2.5 0.425 L 0 0 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -1 L 1.075 0 L 1.075 2.5 Z M 0 -1 L 1.075 2.5 L 0 3.5 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -1.075 2.5 L -1.075 0 L 0 -1 Z M 0 3.5 L -1.075 2.5 L 0 -1 Z"
+        fill="#52575e"
+      />
+      <circle cx="0" cy="0.25" r="1.025" fill="url(#Sextant-2)" />
+      <circle cx="0" cy="0.25" r="0.8124999999999999" fill="url(#Sextant-3)" />
+      <circle cx="0" cy="0.25" r="0.6375" fill="url(#Sextant-4)" />
+      <path
+        d="M 0 0.155 L 0.5874999999999999 0.155 L 0.5874999999999999 0.345 Z M 0 0.155 L 0.5874999999999999 0.345 L 0 0.345 Z M -0.5874999999999999 0.345 L -0.5874999999999999 0.155 L 0 0.155 Z M 0 0.345 L -0.5874999999999999 0.345 L 0 0.155 Z"
+        fill="#b563ff"
+      />
+    </g>
+  </defs>
+  <text
+    x="471"
+    y="570"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    06
+  </text>
+  <text
+    x="571"
+    y="570"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Sextant
+  </text>
+  <text
+    x="667"
+    y="570"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    30°
+  </text>
+  <g transform="translate(571 721) rotate(0) scale(13)">
+    <use xlink:href="#Sextant" />
+  </g>
+  <g transform="translate(489 832) rotate(-15) scale(4)">
+    <use xlink:href="#Sextant" />
+  </g>
+  <g transform="translate(489 873) rotate(-15) scale(0.5)">
+    <use xlink:href="#Sextant" />
+  </g>
+  <g transform="translate(571 832) rotate(0) scale(4)">
+    <use xlink:href="#Sextant" />
+  </g>
+  <g transform="translate(571 873) rotate(0) scale(0.5)">
+    <use xlink:href="#Sextant" />
+  </g>
+  <g transform="translate(653 832) rotate(15) scale(4)">
+    <use xlink:href="#Sextant" />
+  </g>
+  <g transform="translate(653 873) rotate(15) scale(0.5)">
+    <use xlink:href="#Sextant" />
+  </g>
+  <defs>
+    <g id="Meridian">
+      <defs>
+        <linearGradient
+          id="Meridian-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Meridian-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Meridian-2"
+          gradientUnits="userSpaceOnUse"
+          x1="-1.0062305898749053"
+          y1="-1.0031152949374527"
+          x2="1.0062305898749053"
+          y2="0.0031152949374526617"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Meridian-3"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.8161648117874232"
+          y1="-0.9080824058937116"
+          x2="0.8161648117874232"
+          y2="-0.09191759410628841"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Meridian-4"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.6596400533624379"
+          y1="-0.829820026681219"
+          x2="0.6596400533624379"
+          y2="-0.17017997331878104"
+        >
+          <stop offset="0%" stop-color="#376781" />
+          <stop offset="100%" stop-color="#99d1d4" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Meridian-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Meridian-1)" />
+      <path
+        d="M 0.6875 -8.75 L 0.9962500000000001 -8.75 L 0.942 2.5 Z M 0.6875 -8.75 L 0.942 2.5 L 0.6 2.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -0.942 2.5 L -0.9962500000000001 -8.75 L -0.6875 -8.75 Z M -0.6 2.5 L -0.942 2.5 L -0.6875 -8.75 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 0.9962500000000001 -8.75 L 2.00375 -8.75 L 2.058 2.5 Z M 0.9962500000000001 -8.75 L 2.058 2.5 L 0.942 2.5 Z M -2.058 2.5 L -2.00375 -8.75 L -0.9962500000000001 -8.75 Z M -0.942 2.5 L -2.058 2.5 L -0.9962500000000001 -8.75 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 2.00375 -8.75 L 2.3125 -8.75 L 2.4 2.5 Z M 2.00375 -8.75 L 2.4 2.5 L 2.058 2.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -2.4 2.5 L -2.3125 -8.75 L -2.00375 -8.75 Z M -2.058 2.5 L -2.4 2.5 L -2.00375 -8.75 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 1 -8.75 L 2 -8.75 L 2 2.25 Z M 1 -8.75 L 2 2.25 L 1 2.25 Z M -2 2.25 L -2 -8.75 L -1 -8.75 Z M -1 2.25 L -2 2.25 L -1 -8.75 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.6875 -8.75 L 0.9375 -9 L 2.0625 -9 Z M 0.6875 -8.75 L 2.0625 -9 L 2.3125 -8.75 Z M 0.6875 -8.75 L 2.3125 -8.75 L 2.0625 -8.5625 Z M 0.6875 -8.75 L 2.0625 -8.5625 L 0.9375 -8.5625 Z M -2.0625 -9 L -0.9375 -9 L -0.6875 -8.75 Z M -2.3125 -8.75 L -2.0625 -9 L -0.6875 -8.75 Z M -2.0625 -8.5625 L -2.3125 -8.75 L -0.6875 -8.75 Z M -0.9375 -8.5625 L -2.0625 -8.5625 L -0.6875 -8.75 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 1.3075 -9 L 1.6925 -9 L 1.6925 -1 Z M 1.3075 -9 L 1.6925 -1 L 1.3075 -1 Z M -1.6925 -1 L -1.6925 -9 L -1.3075 -9 Z M -1.3075 -1 L -1.6925 -1 L -1.3075 -9 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.4425 -9 L 1.5575 -9 L 1.5575 -1 Z M 1.4425 -9 L 1.5575 -1 L 1.4425 -1 Z M -1.5575 -1 L -1.5575 -9 L -1.4425 -9 Z M -1.4425 -1 L -1.5575 -1 L -1.4425 -9 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 2.3125 -7.5 L 4 -2 L 4 2 Z M 2.3125 -7.5 L 4 2 L 2.3125 3 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -4 2 L -4 -2 L -2.3125 -7.5 Z M -2.3125 3 L -4 2 L -2.3125 -7.5 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 2.3125 -7.5 L 4 -2 L 3.5 -1.5 Z" fill="#27455f" />
+      <path
+        d="M -3.5 -1.5 L -4 -2 L -2.3125 -7.5 Z M 0 -1 L 3 -1.5 L 3 -0.625 Z M 0 -1 L 3 -0.625 L 0 -0.125 Z M -3 -0.625 L -3 -1.5 L 0 -1 Z M 0 -0.125 L -3 -0.625 L 0 -1 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 -0.125 L 3 -0.625 L 2.625 -0.125 Z M 0 -0.125 L 2.625 -0.125 L 0 0.375 Z"
+        fill="#2e5670"
+      />
+      <path
+        d="M -2.625 -0.125 L -3 -0.625 L 0 -0.125 Z M 0 0.375 L -2.625 -0.125 L 0 -0.125 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -2.25 L 1.175 -1.25 L 1.175 2.75 Z M 0 -2.25 L 1.175 2.75 L 0 3.75 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -1.175 2.75 L -1.175 -1.25 L 0 -2.25 Z M 0 3.75 L -1.175 2.75 L 0 -2.25 Z"
+        fill="#52575e"
+      />
+      <circle cx="0" cy="-0.5" r="1.125" fill="url(#Meridian-2)" />
+      <circle cx="0" cy="-0.5" r="0.9125" fill="url(#Meridian-3)" />
+      <circle cx="0" cy="-0.5" r="0.7375" fill="url(#Meridian-4)" />
+      <path
+        d="M 0 -0.595 L 0.6875 -0.595 L 0.6875 -0.405 Z M 0 -0.595 L 0.6875 -0.405 L 0 -0.405 Z M -0.6875 -0.405 L -0.6875 -0.595 L 0 -0.595 Z M 0 -0.405 L -0.6875 -0.405 L 0 -0.595 Z"
+        fill="#b563ff"
+      />
+    </g>
+  </defs>
+  <text
+    x="747"
+    y="570"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    07
+  </text>
+  <text
+    x="847"
+    y="570"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Meridian
+  </text>
+  <text
+    x="943"
+    y="570"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    30°
+  </text>
+  <g transform="translate(847 721) rotate(0) scale(13)">
+    <use xlink:href="#Meridian" />
+  </g>
+  <g transform="translate(765 832) rotate(-15) scale(4)">
+    <use xlink:href="#Meridian" />
+  </g>
+  <g transform="translate(765 873) rotate(-15) scale(0.5)">
+    <use xlink:href="#Meridian" />
+  </g>
+  <g transform="translate(847 832) rotate(0) scale(4)">
+    <use xlink:href="#Meridian" />
+  </g>
+  <g transform="translate(847 873) rotate(0) scale(0.5)">
+    <use xlink:href="#Meridian" />
+  </g>
+  <g transform="translate(929 832) rotate(15) scale(4)">
+    <use xlink:href="#Meridian" />
+  </g>
+  <g transform="translate(929 873) rotate(15) scale(0.5)">
+    <use xlink:href="#Meridian" />
+  </g>
+  <defs>
+    <g id="Compass">
+      <defs>
+        <linearGradient
+          id="Compass-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Compass-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Compass-2"
+          gradientUnits="userSpaceOnUse"
+          x1="-1.1851160280748885"
+          y1="-0.09255801403744424"
+          x2="1.1851160280748885"
+          y2="1.0925580140374442"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Compass-3"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.9950502499874064"
+          y1="0.002474875006296784"
+          x2="0.9950502499874064"
+          y2="0.9975251249937032"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Compass-4"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.8385254915624211"
+          y1="0.08073725421878947"
+          x2="0.8385254915624211"
+          y2="0.9192627457812106"
+        >
+          <stop offset="0%" stop-color="#376781" />
+          <stop offset="100%" stop-color="#99d1d4" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Compass-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Compass-1)" />
+      <path
+        d="M 0.85 -7.5 L 1.192 -7.5 L 1.13775 2.5 Z M 0.85 -7.5 L 1.13775 2.5 L 0.7625 2.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -1.13775 2.5 L -1.192 -7.5 L -0.85 -7.5 Z M -0.7625 2.5 L -1.13775 2.5 L -0.85 -7.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 1.192 -7.5 L 2.308 -7.5 L 2.36225 2.5 Z M 1.192 -7.5 L 2.36225 2.5 L 1.13775 2.5 Z M -2.36225 2.5 L -2.308 -7.5 L -1.192 -7.5 Z M -1.13775 2.5 L -2.36225 2.5 L -1.192 -7.5 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 2.308 -7.5 L 2.65 -7.5 L 2.7375 2.5 Z M 2.308 -7.5 L 2.7375 2.5 L 2.36225 2.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -2.7375 2.5 L -2.65 -7.5 L -2.308 -7.5 Z M -2.36225 2.5 L -2.7375 2.5 L -2.308 -7.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 1.1625 -7.5 L 2.3375 -7.5 L 2.3375 2.25 Z M 1.1625 -7.5 L 2.3375 2.25 L 1.1625 2.25 Z M -2.3375 2.25 L -2.3375 -7.5 L -1.1625 -7.5 Z M -1.1625 2.25 L -2.3375 2.25 L -1.1625 -7.5 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.85 -7.5 L 1.1 -7.75 L 2.4 -7.75 Z M 0.85 -7.5 L 2.4 -7.75 L 2.65 -7.5 Z M 0.85 -7.5 L 2.65 -7.5 L 2.4 -7.3125 Z M 0.85 -7.5 L 2.4 -7.3125 L 1.1 -7.3125 Z M -2.4 -7.75 L -1.1 -7.75 L -0.85 -7.5 Z M -2.65 -7.5 L -2.4 -7.75 L -0.85 -7.5 Z M -2.4 -7.3125 L -2.65 -7.5 L -0.85 -7.5 Z M -1.1 -7.3125 L -2.4 -7.3125 L -0.85 -7.5 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 1.5575 -7.75 L 1.9425 -7.75 L 1.9425 -1.25 Z M 1.5575 -7.75 L 1.9425 -1.25 L 1.5575 -1.25 Z M -1.9425 -1.25 L -1.9425 -7.75 L -1.5575 -7.75 Z M -1.5575 -1.25 L -1.9425 -1.25 L -1.5575 -7.75 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.6925 -7.75 L 1.8075 -7.75 L 1.8075 -1.25 Z M 1.6925 -7.75 L 1.8075 -1.25 L 1.6925 -1.25 Z M -1.8075 -1.25 L -1.8075 -7.75 L -1.6925 -7.75 Z M -1.6925 -1.25 L -1.8075 -1.25 L -1.6925 -7.75 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 2.65 -6 L 4.25 -0.75 L 4.25 1.25 Z M 2.65 -6 L 4.25 1.25 L 2.25 3.25 Z M 2.65 -6 L 2.25 3.25 L 2.25 -0.5 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -4.25 1.25 L -4.25 -0.75 L -2.65 -6 Z M -2.25 3.25 L -4.25 1.25 L -2.65 -6 Z M -2.25 -0.5 L -2.25 3.25 L -2.65 -6 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 2.65 -6 L 4.25 -0.75 L 3.5 -1 Z" fill="#27455f" />
+      <path
+        d="M -3.5 -1 L -4.25 -0.75 L -2.65 -6 Z M 0 -1.25 L 3 -1.25 L 3 -0.25 Z M 0 -1.25 L 3 -0.25 L 0 -0.25 Z M -3 -0.25 L -3 -1.25 L 0 -1.25 Z M 0 -0.25 L -3 -0.25 L 0 -1.25 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 -0.25 L 3 -0.25 L 2.5 0.175 Z M 0 -0.25 L 2.5 0.175 L 0 0.175 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -2.5 0.175 L -3 -0.25 L 0 -0.25 Z M 0 0.175 L -2.5 0.175 L 0 -0.25 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -1.5 L 1.375 -0.5 L 1.375 2.5 Z M 0 -1.5 L 1.375 2.5 L 0 3.5 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -1.375 2.5 L -1.375 -0.5 L 0 -1.5 Z M 0 3.5 L -1.375 2.5 L 0 -1.5 Z"
+        fill="#52575e"
+      />
+      <circle cx="0" cy="0.5" r="1.325" fill="url(#Compass-2)" />
+      <circle cx="0" cy="0.5" r="1.1125" fill="url(#Compass-3)" />
+      <circle cx="0" cy="0.5" r="0.9375" fill="url(#Compass-4)" />
+      <path
+        d="M 0 0.405 L 0.8875 0.405 L 0.8875 0.595 Z M 0 0.405 L 0.8875 0.595 L 0 0.595 Z M -0.8875 0.595 L -0.8875 0.405 L 0 0.405 Z M 0 0.595 L -0.8875 0.595 L 0 0.405 Z"
+        fill="#b563ff"
+      />
+    </g>
+  </defs>
+  <text
+    x="1023"
+    y="570"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    08
+  </text>
+  <text
+    x="1123"
+    y="570"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Compass
+  </text>
+  <text
+    x="1219"
+    y="570"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    40°
+  </text>
+  <g transform="translate(1123 721) rotate(0) scale(13)">
+    <use xlink:href="#Compass" />
+  </g>
+  <g transform="translate(1041 832) rotate(-20) scale(4)">
+    <use xlink:href="#Compass" />
+  </g>
+  <g transform="translate(1041 873) rotate(-20) scale(0.5)">
+    <use xlink:href="#Compass" />
+  </g>
+  <g transform="translate(1123 832) rotate(0) scale(4)">
+    <use xlink:href="#Compass" />
+  </g>
+  <g transform="translate(1123 873) rotate(0) scale(0.5)">
+    <use xlink:href="#Compass" />
+  </g>
+  <g transform="translate(1205 832) rotate(20) scale(4)">
+    <use xlink:href="#Compass" />
+  </g>
+  <g transform="translate(1205 873) rotate(20) scale(0.5)">
+    <use xlink:href="#Compass" />
+  </g>
+  <defs>
+    <g id="Transit">
+      <defs>
+        <linearGradient
+          id="Transit-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Transit-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Transit-2"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.7714434522374275"
+          y1="-1.8857217261187138"
+          x2="0.7714434522374275"
+          y2="-1.1142782738812862"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Transit-3"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.5813776741499453"
+          y1="-1.7906888370749727"
+          x2="0.5813776741499453"
+          y2="-1.2093111629250273"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Transit-4"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.42485291572496003"
+          y1="-1.71242645786248"
+          x2="0.42485291572496003"
+          y2="-1.28757354213752"
+        >
+          <stop offset="0%" stop-color="#376781" />
+          <stop offset="100%" stop-color="#99d1d4" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Transit-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Transit-1)" />
+      <path
+        d="M 0.4375 -9 L 0.69875 -9 L 0.6445000000000001 2.5 Z M 0.4375 -9 L 0.6445000000000001 2.5 L 0.35 2.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -0.6445000000000001 2.5 L -0.69875 -9 L -0.4375 -9 Z M -0.35 2.5 L -0.6445000000000001 2.5 L -0.4375 -9 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 0.69875 -9 L 1.55125 -9 L 1.6055 2.5 Z M 0.69875 -9 L 1.6055 2.5 L 0.6445000000000001 2.5 Z M -1.6055 2.5 L -1.55125 -9 L -0.69875 -9 Z M -0.6445000000000001 2.5 L -1.6055 2.5 L -0.69875 -9 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 1.55125 -9 L 1.8125 -9 L 1.9 2.5 Z M 1.55125 -9 L 1.9 2.5 L 1.6055 2.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -1.9 2.5 L -1.8125 -9 L -1.55125 -9 Z M -1.6055 2.5 L -1.9 2.5 L -1.55125 -9 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 0.75 -9 L 1.5 -9 L 1.5 2.25 Z M 0.75 -9 L 1.5 2.25 L 0.75 2.25 Z M -1.5 2.25 L -1.5 -9 L -0.75 -9 Z M -0.75 2.25 L -1.5 2.25 L -0.75 -9 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.4375 -9 L 0.6875 -9.25 L 1.5625 -9.25 Z M 0.4375 -9 L 1.5625 -9.25 L 1.8125 -9 Z M 0.4375 -9 L 1.8125 -9 L 1.5625 -8.8125 Z M 0.4375 -9 L 1.5625 -8.8125 L 0.6875 -8.8125 Z M -1.5625 -9.25 L -0.6875 -9.25 L -0.4375 -9 Z M -1.8125 -9 L -1.5625 -9.25 L -0.4375 -9 Z M -1.5625 -8.8125 L -1.8125 -9 L -0.4375 -9 Z M -0.6875 -8.8125 L -1.5625 -8.8125 L -0.4375 -9 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 0.9325 -9.25 L 1.3175 -9.25 L 1.3175 -0.75 Z M 0.9325 -9.25 L 1.3175 -0.75 L 0.9325 -0.75 Z M -1.3175 -0.75 L -1.3175 -9.25 L -0.9325 -9.25 Z M -0.9325 -0.75 L -1.3175 -0.75 L -0.9325 -9.25 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.0675 -9.25 L 1.1825 -9.25 L 1.1825 -0.75 Z M 1.0675 -9.25 L 1.1825 -0.75 L 1.0675 -0.75 Z M -1.1825 -0.75 L -1.1825 -9.25 L -1.0675 -9.25 Z M -1.0675 -0.75 L -1.1825 -0.75 L -1.0675 -9.25 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 1.8125 -7.25 L 3.5 -1.5 L 3.5 1.75 Z M 1.8125 -7.25 L 3.5 1.75 L 1.8125 3 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -3.5 1.75 L -3.5 -1.5 L -1.8125 -7.25 Z M -1.8125 3 L -3.5 1.75 L -1.8125 -7.25 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 1.8125 -7.25 L 3.5 -1.5 L 3 -1 Z" fill="#27455f" />
+      <path
+        d="M -3 -1 L -3.5 -1.5 L -1.8125 -7.25 Z M 0 -0.75 L 2.5 -0.75 L 2.5 0 Z M 0 -0.75 L 2.5 0 L 0 0 Z M -2.5 0 L -2.5 -0.75 L 0 -0.75 Z M 0 0 L -2.5 0 L 0 -0.75 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 0 L 2.5 0 L 2 0.425 Z M 0 0 L 2 0.425 L 0 0.425 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -2 0.425 L -2.5 0 L 0 0 Z M 0 0.425 L -2 0.425 L 0 0 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -3.75 L 0.85 -2.75 L 0.85 2.25 Z M 0 -3.75 L 0.85 2.25 L 0 3.25 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -0.85 2.25 L -0.85 -2.75 L 0 -3.75 Z M 0 3.25 L -0.85 2.25 L 0 -3.75 Z"
+        fill="#52575e"
+      />
+      <circle cx="0" cy="-1.5" r="0.8625" fill="url(#Transit-2)" />
+      <circle cx="0" cy="-1.5" r="0.65" fill="url(#Transit-3)" />
+      <circle cx="0" cy="-1.5" r="0.47500000000000003" fill="url(#Transit-4)" />
+      <path
+        d="M 0 -1.595 L 0.42500000000000004 -1.595 L 0.42500000000000004 -1.405 Z M 0 -1.595 L 0.42500000000000004 -1.405 L 0 -1.405 Z M -0.42500000000000004 -1.405 L -0.42500000000000004 -1.595 L 0 -1.595 Z M 0 -1.405 L -0.42500000000000004 -1.405 L 0 -1.595 Z"
+        fill="#b563ff"
+      />
+    </g>
+  </defs>
+  <text
+    x="195"
+    y="950"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    09
+  </text>
+  <text
+    x="295"
+    y="950"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Transit
+  </text>
+  <text
+    x="391"
+    y="950"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    30°
+  </text>
+  <g transform="translate(295 1101) rotate(0) scale(13)">
+    <use xlink:href="#Transit" />
+  </g>
+  <g transform="translate(213 1212) rotate(-15) scale(4)">
+    <use xlink:href="#Transit" />
+  </g>
+  <g transform="translate(213 1253) rotate(-15) scale(0.5)">
+    <use xlink:href="#Transit" />
+  </g>
+  <g transform="translate(295 1212) rotate(0) scale(4)">
+    <use xlink:href="#Transit" />
+  </g>
+  <g transform="translate(295 1253) rotate(0) scale(0.5)">
+    <use xlink:href="#Transit" />
+  </g>
+  <g transform="translate(377 1212) rotate(15) scale(4)">
+    <use xlink:href="#Transit" />
+  </g>
+  <g transform="translate(377 1253) rotate(15) scale(0.5)">
+    <use xlink:href="#Transit" />
+  </g>
+  <defs>
+    <g id="SurveyorII">
+      <defs>
+        <linearGradient
+          id="SurveyorII-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="SurveyorII-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="SurveyorII-2"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.8944271909999159"
+          y1="-2.197213595499958"
+          x2="0.8944271909999159"
+          y2="-1.3027864045000421"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="SurveyorII-3"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.7043614129124337"
+          y1="-2.102180706456217"
+          x2="0.7043614129124337"
+          y2="-1.3978192935437832"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="SurveyorII-4"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.5478366544874484"
+          y1="-2.0239183272437242"
+          x2="0.5478366544874484"
+          y2="-1.4760816727562758"
+        >
+          <stop offset="0%" stop-color="#376781" />
+          <stop offset="100%" stop-color="#99d1d4" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#SurveyorII-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#SurveyorII-1)" />
+      <path
+        d="M 0.5 -8.25 L 0.785 -8.25 L 0.73075 2.5 Z M 0.5 -8.25 L 0.73075 2.5 L 0.4125 2.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -0.73075 2.5 L -0.785 -8.25 L -0.5 -8.25 Z M -0.4125 2.5 L -0.73075 2.5 L -0.5 -8.25 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 0.785 -8.25 L 1.7149999999999999 -8.25 L 1.76925 2.5 Z M 0.785 -8.25 L 1.76925 2.5 L 0.73075 2.5 Z M -1.76925 2.5 L -1.7149999999999999 -8.25 L -0.785 -8.25 Z M -0.73075 2.5 L -1.76925 2.5 L -0.785 -8.25 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 1.7149999999999999 -8.25 L 2 -8.25 L 2.0875 2.5 Z M 1.7149999999999999 -8.25 L 2.0875 2.5 L 1.76925 2.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -2.0875 2.5 L -2 -8.25 L -1.7149999999999999 -8.25 Z M -1.76925 2.5 L -2.0875 2.5 L -1.7149999999999999 -8.25 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 0.8125 -8.25 L 1.6875 -8.25 L 1.6875 2.25 Z M 0.8125 -8.25 L 1.6875 2.25 L 0.8125 2.25 Z M -1.6875 2.25 L -1.6875 -8.25 L -0.8125 -8.25 Z M -0.8125 2.25 L -1.6875 2.25 L -0.8125 -8.25 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.5 -8.25 L 0.75 -8.5 L 1.75 -8.5 Z M 0.5 -8.25 L 1.75 -8.5 L 2 -8.25 Z M 0.5 -8.25 L 2 -8.25 L 1.75 -8.0625 Z M 0.5 -8.25 L 1.75 -8.0625 L 0.75 -8.0625 Z M -1.75 -8.5 L -0.75 -8.5 L -0.5 -8.25 Z M -2 -8.25 L -1.75 -8.5 L -0.5 -8.25 Z M -1.75 -8.0625 L -2 -8.25 L -0.5 -8.25 Z M -0.75 -8.0625 L -1.75 -8.0625 L -0.5 -8.25 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 1.0575 -8.5 L 1.4425 -8.5 L 1.4425 -0.75 Z M 1.0575 -8.5 L 1.4425 -0.75 L 1.0575 -0.75 Z M -1.4425 -0.75 L -1.4425 -8.5 L -1.0575 -8.5 Z M -1.0575 -0.75 L -1.4425 -0.75 L -1.0575 -8.5 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.1925 -8.5 L 1.3075 -8.5 L 1.3075 -0.75 Z M 1.1925 -8.5 L 1.3075 -0.75 L 1.1925 -0.75 Z M -1.3075 -0.75 L -1.3075 -8.5 L -1.1925 -8.5 Z M -1.1925 -0.75 L -1.3075 -0.75 L -1.1925 -8.5 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 2 -6.25 L 4 -1.5 L 4 1.75 Z M 2 -6.25 L 4 1.75 L 2 3 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -4 1.75 L -4 -1.5 L -2 -6.25 Z M -2 3 L -4 1.75 L -2 -6.25 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 2 -6.25 L 4 -1.5 L 3.5 -1 Z" fill="#27455f" />
+      <path
+        d="M -3.5 -1 L -4 -1.5 L -2 -6.25 Z M 0 -0.75 L 2.75 -0.75 L 2.75 0.25 Z M 0 -0.75 L 2.75 0.25 L 0 0.25 Z M -2.75 0.25 L -2.75 -0.75 L 0 -0.75 Z M 0 0.25 L -2.75 0.25 L 0 -0.75 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 0.25 L 2.75 0.25 L 2.25 0.675 Z M 0 0.25 L 2.25 0.675 L 0 0.675 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -2.25 0.675 L -2.75 0.25 L 0 0.25 Z M 0 0.675 L -2.25 0.675 L 0 0.25 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -4.25 L 1 -3.25 L 1 2.25 Z M 0 -4.25 L 1 2.25 L 0 3.25 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -1 2.25 L -1 -3.25 L 0 -4.25 Z M 0 3.25 L -1 2.25 L 0 -4.25 Z"
+        fill="#52575e"
+      />
+      <circle cx="0" cy="-1.75" r="1" fill="url(#SurveyorII-2)" />
+      <circle cx="0" cy="-1.75" r="0.7875" fill="url(#SurveyorII-3)" />
+      <circle cx="0" cy="-1.75" r="0.6125" fill="url(#SurveyorII-4)" />
+      <path
+        d="M 0 -1.845 L 0.5625 -1.845 L 0.5625 -1.655 Z M 0 -1.845 L 0.5625 -1.655 L 0 -1.655 Z M -0.5625 -1.655 L -0.5625 -1.845 L 0 -1.845 Z M 0 -1.655 L -0.5625 -1.655 L 0 -1.845 Z"
+        fill="#b563ff"
+      />
+    </g>
+  </defs>
+  <text
+    x="471"
+    y="950"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    10
+  </text>
+  <text
+    x="571"
+    y="950"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Surveyor II
+  </text>
+  <text
+    x="667"
+    y="950"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    35°
+  </text>
+  <g transform="translate(571 1101) rotate(0) scale(13)">
+    <use xlink:href="#SurveyorII" />
+  </g>
+  <g transform="translate(489 1212) rotate(-17.5) scale(4)">
+    <use xlink:href="#SurveyorII" />
+  </g>
+  <g transform="translate(489 1253) rotate(-17.5) scale(0.5)">
+    <use xlink:href="#SurveyorII" />
+  </g>
+  <g transform="translate(571 1212) rotate(0) scale(4)">
+    <use xlink:href="#SurveyorII" />
+  </g>
+  <g transform="translate(571 1253) rotate(0) scale(0.5)">
+    <use xlink:href="#SurveyorII" />
+  </g>
+  <g transform="translate(653 1212) rotate(17.5) scale(4)">
+    <use xlink:href="#SurveyorII" />
+  </g>
+  <g transform="translate(653 1253) rotate(17.5) scale(0.5)">
+    <use xlink:href="#SurveyorII" />
+  </g>
+  <defs>
+    <g id="Zenith">
+      <defs>
+        <linearGradient
+          id="Zenith-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Zenith-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Zenith-2"
+          gradientUnits="userSpaceOnUse"
+          x1="-1.0062305898749053"
+          y1="-3.0031152949374524"
+          x2="1.0062305898749053"
+          y2="-1.9968847050625473"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Zenith-3"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.8161648117874232"
+          y1="-2.908082405893712"
+          x2="0.8161648117874232"
+          y2="-2.091917594106288"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Zenith-4"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.6596400533624379"
+          y1="-2.829820026681219"
+          x2="0.6596400533624379"
+          y2="-2.170179973318781"
+        >
+          <stop offset="0%" stop-color="#376781" />
+          <stop offset="100%" stop-color="#99d1d4" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Zenith-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Zenith-1)" />
+      <path
+        d="M 0.7 -9.25 L 1.004 -9.25 L 0.94975 3 Z M 0.7 -9.25 L 0.94975 3 L 0.6124999999999999 3 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -0.94975 3 L -1.004 -9.25 L -0.7 -9.25 Z M -0.6124999999999999 3 L -0.94975 3 L -0.7 -9.25 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 1.004 -9.25 L 1.9959999999999998 -9.25 L 2.05025 3 Z M 1.004 -9.25 L 2.05025 3 L 0.94975 3 Z M -2.05025 3 L -1.9959999999999998 -9.25 L -1.004 -9.25 Z M -0.94975 3 L -2.05025 3 L -1.004 -9.25 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 1.9959999999999998 -9.25 L 2.3 -9.25 L 2.3875 3 Z M 1.9959999999999998 -9.25 L 2.3875 3 L 2.05025 3 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -2.3875 3 L -2.3 -9.25 L -1.9959999999999998 -9.25 Z M -2.05025 3 L -2.3875 3 L -1.9959999999999998 -9.25 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 1.0125 -9.25 L 1.9874999999999998 -9.25 L 1.9874999999999998 2.75 Z M 1.0125 -9.25 L 1.9874999999999998 2.75 L 1.0125 2.75 Z M -1.9874999999999998 2.75 L -1.9874999999999998 -9.25 L -1.0125 -9.25 Z M -1.0125 2.75 L -1.9874999999999998 2.75 L -1.0125 -9.25 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.7 -9.25 L 0.95 -9.5 L 2.05 -9.5 Z M 0.7 -9.25 L 2.05 -9.5 L 2.3 -9.25 Z M 0.7 -9.25 L 2.3 -9.25 L 2.05 -9.0625 Z M 0.7 -9.25 L 2.05 -9.0625 L 0.95 -9.0625 Z M -2.05 -9.5 L -0.95 -9.5 L -0.7 -9.25 Z M -2.3 -9.25 L -2.05 -9.5 L -0.7 -9.25 Z M -2.05 -9.0625 L -2.3 -9.25 L -0.7 -9.25 Z M -0.95 -9.0625 L -2.05 -9.0625 L -0.7 -9.25 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 1.3075 -9.5 L 1.6925 -9.5 L 1.6925 -0.5 Z M 1.3075 -9.5 L 1.6925 -0.5 L 1.3075 -0.5 Z M -1.6925 -0.5 L -1.6925 -9.5 L -1.3075 -9.5 Z M -1.3075 -0.5 L -1.6925 -0.5 L -1.3075 -9.5 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.4425 -9.5 L 1.5575 -9.5 L 1.5575 -0.5 Z M 1.4425 -9.5 L 1.5575 -0.5 L 1.4425 -0.5 Z M -1.5575 -0.5 L -1.5575 -9.5 L -1.4425 -9.5 Z M -1.4425 -0.5 L -1.5575 -0.5 L -1.4425 -9.5 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 2.3 -7.75 L 3.5 -3.75 L 4 1.25 Z M 2.3 -7.75 L 4 1.25 L 2.3 3 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -4 1.25 L -3.5 -3.75 L -2.3 -7.75 Z M -2.3 3 L -4 1.25 L -2.3 -7.75 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 2.3 -7.75 L 3.5 -3.75 L 3 -3 Z" fill="#27455f" />
+      <path
+        d="M -3 -3 L -3.5 -3.75 L -2.3 -7.75 Z M 0 -0.75 L 3 -1.25 L 3 -0.25 Z M 0 -0.75 L 3 -0.25 L 0 0.25 Z M -3 -0.25 L -3 -1.25 L 0 -0.75 Z M 0 0.25 L -3 -0.25 L 0 -0.75 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 0.25 L 3 -0.25 L 2.625 0.25 Z M 0 0.25 L 2.625 0.25 L 0 0.75 Z"
+        fill="#2e5670"
+      />
+      <path
+        d="M -2.625 0.25 L -3 -0.25 L 0 0.25 Z M 0 0.75 L -2.625 0.25 L 0 0.25 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -5.25 L 1.15 -4.25 L 1.15 2.5 Z M 0 -5.25 L 1.15 2.5 L 0 3.5 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -1.15 2.5 L -1.15 -4.25 L 0 -5.25 Z M 0 3.5 L -1.15 2.5 L 0 -5.25 Z"
+        fill="#52575e"
+      />
+      <circle cx="0" cy="-2.5" r="1.125" fill="url(#Zenith-2)" />
+      <circle cx="0" cy="-2.5" r="0.9125" fill="url(#Zenith-3)" />
+      <circle cx="0" cy="-2.5" r="0.7375" fill="url(#Zenith-4)" />
+      <path
+        d="M 0 -2.595 L 0.6875 -2.595 L 0.6875 -2.405 Z M 0 -2.595 L 0.6875 -2.405 L 0 -2.405 Z M -0.6875 -2.405 L -0.6875 -2.595 L 0 -2.595 Z M 0 -2.405 L -0.6875 -2.405 L 0 -2.595 Z"
+        fill="#b563ff"
+      />
+    </g>
+  </defs>
+  <text
+    x="747"
+    y="950"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    11
+  </text>
+  <text
+    x="847"
+    y="950"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Zenith
+  </text>
+  <text
+    x="943"
+    y="950"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    30°
+  </text>
+  <g transform="translate(847 1101) rotate(0) scale(13)">
+    <use xlink:href="#Zenith" />
+  </g>
+  <g transform="translate(765 1212) rotate(-15) scale(4)">
+    <use xlink:href="#Zenith" />
+  </g>
+  <g transform="translate(765 1253) rotate(-15) scale(0.5)">
+    <use xlink:href="#Zenith" />
+  </g>
+  <g transform="translate(847 1212) rotate(0) scale(4)">
+    <use xlink:href="#Zenith" />
+  </g>
+  <g transform="translate(847 1253) rotate(0) scale(0.5)">
+    <use xlink:href="#Zenith" />
+  </g>
+  <g transform="translate(929 1212) rotate(15) scale(4)">
+    <use xlink:href="#Zenith" />
+  </g>
+  <g transform="translate(929 1253) rotate(15) scale(0.5)">
+    <use xlink:href="#Zenith" />
+  </g>
+  <defs>
+    <g id="Parallax">
+      <defs>
+        <linearGradient
+          id="Parallax-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Parallax-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Parallax-2"
+          gradientUnits="userSpaceOnUse"
+          x1="-1.1739356881873895"
+          y1="-2.336967844093695"
+          x2="1.1739356881873895"
+          y2="-1.1630321559063053"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Parallax-3"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.9838699100999075"
+          y1="-2.241934955049954"
+          x2="0.9838699100999075"
+          y2="-1.2580650449500461"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+        <linearGradient
+          id="Parallax-4"
+          gradientUnits="userSpaceOnUse"
+          x1="-0.8273451516749222"
+          y1="-2.1636725758374613"
+          x2="0.8273451516749222"
+          y2="-1.336327424162539"
+        >
+          <stop offset="0%" stop-color="#376781" />
+          <stop offset="100%" stop-color="#99d1d4" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Parallax-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Parallax-1)" />
+      <path
+        d="M 0.875 -8 L 1.2075 -8 L 1.1532499999999999 2.5 Z M 0.875 -8 L 1.1532499999999999 2.5 L 0.7875 2.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -1.1532499999999999 2.5 L -1.2075 -8 L -0.875 -8 Z M -0.7875 2.5 L -1.1532499999999999 2.5 L -0.875 -8 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 1.2075 -8 L 2.2925 -8 L 2.34675 2.5 Z M 1.2075 -8 L 2.34675 2.5 L 1.1532499999999999 2.5 Z M -2.34675 2.5 L -2.2925 -8 L -1.2075 -8 Z M -1.1532499999999999 2.5 L -2.34675 2.5 L -1.2075 -8 Z"
+        fill="#31353c"
+      />
+      <path
+        d="M 2.2925 -8 L 2.625 -8 L 2.7125 2.5 Z M 2.2925 -8 L 2.7125 2.5 L 2.34675 2.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -2.7125 2.5 L -2.625 -8 L -2.2925 -8 Z M -2.34675 2.5 L -2.7125 2.5 L -2.2925 -8 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 1.1875 -8 L 2.3125 -8 L 2.3125 2.25 Z M 1.1875 -8 L 2.3125 2.25 L 1.1875 2.25 Z M -2.3125 2.25 L -2.3125 -8 L -1.1875 -8 Z M -1.1875 2.25 L -2.3125 2.25 L -1.1875 -8 Z"
+        fill="#1a1e23"
+      />
+      <path
+        d="M 0.875 -8 L 1.125 -8.25 L 2.375 -8.25 Z M 0.875 -8 L 2.375 -8.25 L 2.625 -8 Z M 0.875 -8 L 2.625 -8 L 2.375 -7.8125 Z M 0.875 -8 L 2.375 -7.8125 L 1.125 -7.8125 Z M -2.375 -8.25 L -1.125 -8.25 L -0.875 -8 Z M -2.625 -8 L -2.375 -8.25 L -0.875 -8 Z M -2.375 -7.8125 L -2.625 -8 L -0.875 -8 Z M -1.125 -7.8125 L -2.375 -7.8125 L -0.875 -8 Z"
+        fill="#494e55"
+      />
+      <path
+        d="M 1.5575 -8.25 L 1.9425 -8.25 L 1.9425 -0.75 Z M 1.5575 -8.25 L 1.9425 -0.75 L 1.5575 -0.75 Z M -1.9425 -0.75 L -1.9425 -8.25 L -1.5575 -8.25 Z M -1.5575 -0.75 L -1.9425 -0.75 L -1.5575 -8.25 Z"
+        fill="#b563ff"
+      />
+      <path
+        d="M 1.6925 -8.25 L 1.8075 -8.25 L 1.8075 -0.75 Z M 1.6925 -8.25 L 1.8075 -0.75 L 1.6925 -0.75 Z M -1.8075 -0.75 L -1.8075 -8.25 L -1.6925 -8.25 Z M -1.6925 -0.75 L -1.8075 -0.75 L -1.6925 -8.25 Z"
+        fill="#e1cbff"
+      />
+      <path
+        d="M 2.625 -7 L 4.25 -1.5 L 4.25 1.75 Z M 2.625 -7 L 4.25 1.75 L 2.625 3 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -4.25 1.75 L -4.25 -1.5 L -2.625 -7 Z M -2.625 3 L -4.25 1.75 L -2.625 -7 Z"
+        fill="#c8f4f0"
+      />
+      <path d="M 2.625 -7 L 4.25 -1.5 L 3.75 -1 Z" fill="#27455f" />
+      <path
+        d="M -3.75 -1 L -4.25 -1.5 L -2.625 -7 Z M 0 -0.75 L 3.25 -0.75 L 3.25 0.25 Z M 0 -0.75 L 3.25 0.25 L 0 0.25 Z M -3.25 0.25 L -3.25 -0.75 L 0 -0.75 Z M 0 0.25 L -3.25 0.25 L 0 -0.75 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 0.25 L 3.25 0.25 L 2.75 0.675 Z M 0 0.25 L 2.75 0.675 L 0 0.675 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -2.75 0.675 L -3.25 0.25 L 0 0.25 Z M 0 0.675 L -2.75 0.675 L 0 0.25 Z"
+        fill="#4d8aa0"
+      />
+      <path
+        d="M 0 -4.5 L 1.35 -3.5 L 1.35 2.5 Z M 0 -4.5 L 1.35 2.5 L 0 3.5 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -1.35 2.5 L -1.35 -3.5 L 0 -4.5 Z M 0 3.5 L -1.35 2.5 L 0 -4.5 Z"
+        fill="#52575e"
+      />
+      <circle cx="0" cy="-1.75" r="1.3125" fill="url(#Parallax-2)" />
+      <circle cx="0" cy="-1.75" r="1.1" fill="url(#Parallax-3)" />
+      <circle cx="0" cy="-1.75" r="0.925" fill="url(#Parallax-4)" />
+      <path
+        d="M 0 -1.845 L 0.875 -1.845 L 0.875 -1.655 Z M 0 -1.845 L 0.875 -1.655 L 0 -1.655 Z M -0.875 -1.655 L -0.875 -1.845 L 0 -1.845 Z M 0 -1.655 L -0.875 -1.655 L 0 -1.845 Z"
+        fill="#b563ff"
+      />
+    </g>
+  </defs>
+  <text
+    x="1023"
+    y="950"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#c6a6ff"
+  >
+    12
+  </text>
+  <text
+    x="1123"
+    y="950"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="23"
+    fill="#d4eced"
+  >
+    Parallax
+  </text>
+  <text
+    x="1219"
+    y="950"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    35°
+  </text>
+  <g transform="translate(1123 1101) rotate(0) scale(13)">
+    <use xlink:href="#Parallax" />
+  </g>
+  <g transform="translate(1041 1212) rotate(-17.5) scale(4)">
+    <use xlink:href="#Parallax" />
+  </g>
+  <g transform="translate(1041 1253) rotate(-17.5) scale(0.5)">
+    <use xlink:href="#Parallax" />
+  </g>
+  <g transform="translate(1123 1212) rotate(0) scale(4)">
+    <use xlink:href="#Parallax" />
+  </g>
+  <g transform="translate(1123 1253) rotate(0) scale(0.5)">
+    <use xlink:href="#Parallax" />
+  </g>
+  <g transform="translate(1205 1212) rotate(17.5) scale(4)">
+    <use xlink:href="#Parallax" />
+  </g>
+  <g transform="translate(1205 1253) rotate(17.5) scale(0.5)">
+    <use xlink:href="#Parallax" />
+  </g>
+</svg>
