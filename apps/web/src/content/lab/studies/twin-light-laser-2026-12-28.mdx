@@ -1,9 +1,11 @@
 ---
 title: Twin Light Laser
 question: How should sustained laser contact look and behave in flight, and how much power should it take to stay ready and fire?
-phase: problem
+phase: exploration
 status: open
 ---
+
+import FxInstrument from '../../../components/studies/twin-light-laser/FxInstrument.svelte';
 
 <section>
 
@@ -121,3 +123,59 @@ pass. Both the DPS relative to the Light Ion Cannon and the energy efficiency
 remain open.
 
 </section>
+
+<section>
+
+## 02.1 / Where the energy goes
+
+We pictured a hair-thin violet beam, barely visible in open space.
+Holding it on target would drain power fast. We wanted to feel where
+all that energy went.
+
+We suspected most of that satisfaction would come from watching the
+armour give way. To get a better idea of what that might look like, we
+asked ChatGPT and Gemini for pictures of a laser hitting a ship.
+
+<figure>
+  <img src="/studies/twin-light-laser-2026-12-28/02-1-grazing.jpg" width="1280" height="720" alt="Overhead view of a violet beam grazing the upper wing of a triangular ship." />
+</figure>
+
+<figure>
+  <img src="/studies/twin-light-laser-2026-12-28/02-1-plume.jpg" width="1280" height="720" alt="A violet laser strikes stepped armour between two copper-coloured wings." />
+</figure>
+
+<figure>
+  <img src="/studies/twin-light-laser-2026-12-28/02-1-ejecta.jpg" width="1280" height="720" alt="A blue-white beam strikes a cracked hull and throws bright sparks and pieces of armour to the right." />
+</figure>
+
+The long cuts in the first two pictures were a distraction. We don’t
+want the laser to carve a trench across the hull. What caught our eye
+was how little of the violet beam it took to make the hit convincing.
+In the second picture you can follow it into the plume. Farther up,
+against black space, two tiny bursts of light pick it out again.
+
+The last picture shows just how much material can come flying out of
+one tiny spot. That’s the contrast we want during sustained fire.
+**Precision turns to destruction.**
+
+So the first thing to work on is the receiving end. As the ceramic
+armour boils away, the steam and debris could reveal the beam itself.
+We can try building the plume and secondary explosions from stamps on FX
+and blending the fine, steady beam over them with `hard-light` on LFX.
+The violet should be strongest in the plume, with brief flashes farther
+away wherever a secondary explosion catches the beam.
+
+</section>
+
+<section>
+
+## 02.2 / FX instrument
+
+We stripped the encounter down to a pipe and a ceramic ball so we could
+watch the same spot take a full second of sustained fire. Pause during
+contact and switch between FX and LFX to see what the plume and beam
+each contribute. Scene puts them back together.
+
+</section>
+
+<FxInstrument client:only="svelte" />
