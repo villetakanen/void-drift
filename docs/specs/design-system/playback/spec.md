@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6"
-  at: "2026-12-29T18:57:36Z"
+  at: "2026-12-29T19:47:28Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-29T18:59:04Z"
+    at: "2026-12-29T19:52:03Z"
 ---
 
 # Playback
@@ -28,7 +28,7 @@ Playback provides a common way to inspect both running simulations and recorded 
 | Part | Role |
 | --- | --- |
 | Timeline and elapsed time | Show the selected tick and its time. The timeline fills the remaining width. |
-| Play/Pause (optional) | Starts and pauses playback. |
+| Play/Pause (optional) | Uses the standard [cut button](../actions/spec.md) to start and pause playback. |
 | Left extension (optional) | Shares the selected tick with the timeline, as in Lab’s BurnRow. |
 
 The host supplies the timebase, duration, current tick and extension. It owns the clock, replay and what happens at the end.
@@ -49,6 +49,7 @@ Feature: Playback
     Then the animation and timeline advance together
     When I press Pause
     Then both hold at the current tick
+    And the timeline keeps its position and width through both button label changes
 
   Scenario Outline: Seek during playback
     Given a five-second animation is playing at 20 ticks per second with BurnRow

@@ -57,14 +57,8 @@ export function projection(
   height: number,
   gap: number,
   zoom: number | "Fit",
-  anchor: string,
 ) {
-  const centre =
-    zoom === "Fit" || anchor === "Centre"
-      ? (gap - 3) / 2
-      : anchor === "Pipe"
-        ? 0
-        : gap + 16;
+  const centre = (gap - 3) / 2;
   // Keep the experiment centred even when the 296px sheet covers the right edge.
   const scale =
     zoom === "Fit"
@@ -81,11 +75,10 @@ export function stage(
   height: number,
   zoom: number | "Fit",
   gap: number,
-  anchor: string,
 ) {
   const { world, fx, lfx } = canvases;
   if (!world || !fx || !lfx || !width || !height) return;
-  const { centre, scale } = projection(width, height, gap, zoom, anchor);
+  const { centre, scale } = projection(width, height, gap, zoom);
   const ratio = 1080 / height;
   function setup(canvas: HTMLCanvasElement) {
     canvas.width = Math.round(width * ratio);

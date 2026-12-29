@@ -28,6 +28,9 @@ test("overlay sheet preserves activity geometry and independent controls", async
         render: () =>
           '<div data-activity style="width:100%;height:100%"></div>',
       })),
+      readout: createRawSnippet(() => ({
+        render: () => "<span data-readout>Reading</span>",
+      })),
       controls: createRawSnippet(() => ({
         render: () => '<button type="button">Operate</button>',
       })),
@@ -53,6 +56,14 @@ test("overlay sheet preserves activity geometry and independent controls", async
     const { x, y, width, height } = activity.getBoundingClientRect();
     return { x, y, width, height };
   };
+  const readout = host.querySelector<HTMLElement>("[data-readout]");
+  assert(readout);
+  const controlsBounds = () =>
+    control.parentElement?.getBoundingClientRect().toJSON();
+  const initialControls = controlsBounds();
+  expect(readout.getBoundingClientRect().right).toBeLessThanOrEqual(
+    sheet.getBoundingClientRect().left,
+  );
   const initial = geometry();
   expect(initial.width).toBe(1000);
   expect(initial.height).toBe(500);
@@ -74,6 +85,7 @@ test("overlay sheet preserves activity geometry and independent controls", async
   expect(open.current).toBe(false);
   expect(geometry()).toEqual(initial);
   expect(sheet.offsetWidth).toBe(36);
+  expect(controlsBounds()).toEqual(initialControls);
   const restore = host.querySelector<HTMLButtonElement>(
     '[aria-label="Restore Settings"]',
   );

@@ -9,6 +9,7 @@ let {
   activity,
   controls,
   zoom,
+  readout,
   active = $bindable(false),
   sheet,
   sheetTitle,
@@ -20,6 +21,7 @@ let {
   activity: Snippet;
   controls?: Snippet;
   zoom?: Snippet;
+  readout?: Snippet;
   active?: boolean;
   sheet: Snippet;
   sheetTitle: string;
@@ -55,13 +57,15 @@ async function copySnapshot() {
 <div
   class="instrument"
   data-mode={mode}
-  class:sheet-open={sheetOpen}
   use:activityVisibility={(visible) => (active = visible)}
 >
   <div class="main">
     <div class="activity">{@render activity()}</div>
     {#if zoom}
       <div class="zoom">{@render zoom()}</div>
+    {/if}
+    {#if readout}
+      <div class="readout">{@render readout()}</div>
     {/if}
     {#if controls}
       <div class="controls">{@render controls()}</div>
@@ -103,6 +107,7 @@ async function copySnapshot() {
   container-type: size;
   background: var(--color-elev-1);
   color: var(--color-text);
+  font: var(--font-size-body) / var(--line-height-ui) var(--font-family-ui);
 }
 .instrument[data-mode="study"] {
   width: 100vw;
@@ -127,18 +132,29 @@ async function copySnapshot() {
   top: var(--spacing-sm);
   left: var(--spacing-sm);
 }
+.readout {
+  position: absolute;
+  top: var(--spacing-sm);
+  right: calc(var(--side-sheet-width, 296px) + var(--spacing-sm));
+  box-sizing: border-box;
+  width: 220px;
+  max-width: calc(
+    100% -
+    var(--side-sheet-width, 296px) -
+    2 *
+    var(--spacing-sm)
+  );
+  padding: var(--spacing-sm);
+  background: var(--color-elev-1);
+}
 .controls {
   position: absolute;
   bottom: var(--spacing-sm);
   left: var(--spacing-sm);
-  right: calc(36px + var(--spacing-sm));
+  right: calc(var(--side-sheet-width, 296px) + var(--spacing-sm));
   min-width: 0;
   max-height: 50%;
   overflow: auto;
-}
-
-.sheet-open .controls {
-  right: calc(var(--side-sheet-width, 296px) + var(--spacing-sm));
 }
 
 .snapshot {

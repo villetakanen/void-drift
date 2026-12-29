@@ -40,6 +40,7 @@ let expanded = $state(false);
 </section>
 <style>
 section {
+  margin: 0;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 header {

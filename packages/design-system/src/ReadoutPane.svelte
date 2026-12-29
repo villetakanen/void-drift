@@ -41,6 +41,9 @@ let { groups }: { groups: readonly ReadoutGroup[] } = $props();
   font-family: var(--font-family-ui);
   font-size: var(--font-size-caption);
 }
+.group {
+  margin: 0;
+}
 .group + .group {
   border-top: 1px solid var(--color-border-subtle);
   margin-top: var(--spacing-sm);

@@ -1,8 +1,8 @@
 <script lang="ts">
 import Instrument from "@void-drift/design-system/Instrument.svelte";
 import Playback from "@void-drift/design-system/Playback.svelte";
+import ReadoutPane from "@void-drift/design-system/ReadoutPane.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
-import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
 import Zoom from "@void-drift/design-system/Zoom.svelte";
@@ -24,8 +24,7 @@ let canvases = $state<FlightLayerCanvases>({});
 let width = $state(0),
   height = $state(0);
 let gap = $state(120),
-  magnification = $state("Fit"),
-  anchor = $state("Centre");
+  magnification = $state("Fit");
 let active = $state(false);
 let tick = $state(Math.round(1.5 / STEP)),
   playing = $state(false);
@@ -44,20 +43,6 @@ const names = {
   lfx: "LFX",
 };
 const keys = Object.keys(names) as (keyof typeof names)[];
-let solo = $state("Scene");
-function snapshot() {
-  const enabled = keys
-    .filter((key) => layers[key])
-    .map((key) => key.toUpperCase())
-    .join("+");
-  const layerLabel = solo === "Scene" ? "LYR" : "SCENE_LYR";
-  const focus = magnification === "Fit" ? "CENTRE" : anchor.toUpperCase();
-  return [
-    `TLL/FX  T=${(tick * STEP).toFixed(2)}s  TICK=${tick} @ ${1 / STEP}Hz  ${playing ? "PLAYING" : "PAUSED"}`,
-    `DIST=${gap}u  Z=${magnification}  FOC=${focus}  VIEW=${width}×${height} CSS px`,
-    `DISP=${solo.toUpperCase()}  ${layerLabel}=${enabled || "NONE"}`,
-  ].join("\n");
-}
 const draw = $derived(
   active && experiment
     ? stage(
@@ -69,7 +54,6 @@ const draw = $derived(
           ? "Fit"
           : Number.parseInt(magnification, 10) / 2,
         gap,
-        anchor,
       )
     : undefined,
 );
@@ -96,14 +80,13 @@ $effect(() => {
   mode="study"
   sheetTitle="FX instrument"
   sheetLabel="FX instrument settings"
-  {snapshot}
   bind:active
 >
   {#snippet activity()}
     <div
       data-fx-instrument
       class="field"
-      class:hideSharp={solo === "Scene" && !layers.fx}
+      class:hideSharp={!layers.fx}
       bind:clientWidth={width}
       bind:clientHeight={height}
     >
@@ -111,20 +94,28 @@ $effect(() => {
         bind:canvases
         label="Laser fired from a pipe into a ceramic ball"
         width={height ? (1080 * width) / height : 1920}
-        background={solo === "Scene" && layers.sky
-          ? PRACTICE_BACKGROUND
-          : HISTORICAL_BACKGROUND}
+        background={layers.sky ? PRACTICE_BACKGROUND : HISTORICAL_BACKGROUND}
         visibility={{
-          world: solo === "Scene" && layers.world,
-          fx: solo === "FX" || (solo === "Scene" && (layers.fx || layers.glow)),
-          lfx: solo === "LFX" || (solo === "Scene" && layers.lfx),
+          world: layers.world,
+          fx: layers.fx || layers.glow,
+          lfx: layers.lfx,
         }}
-        showFxGlow={solo === "Scene" && layers.glow}
+        showFxGlow={layers.glow}
       />
     </div>
   {/snippet}
   {#snippet zoom()}
     <Zoom framing="Fit" bind:value={magnification} />
+  {/snippet}
+  {#snippet readout()}
+    <ReadoutPane
+      groups={[
+        {
+          label: "Pipe and ball",
+          readings: [{ label: "Distance", value: gap, unit: "u" }],
+        },
+      ]}
+    />
   {/snippet}
   {#snippet controls()}
     <Playback
@@ -150,33 +141,11 @@ $effect(() => {
         bind:value={gap}
       />
     </SideSheetSection>
-    <SideSheetSection title="Camera">
-      {#if magnification === "Fit"}
-        <p>Fit centres the full experiment.</p>
-      {:else}
-        <SegmentedControl
-          stretch
-          label="Focus"
-          options={["Pipe", "Centre", "Ball"]}
-          bind:value={anchor}
-        />
-      {/if}
-    </SideSheetSection>
     <SideSheetSection title="Layers">
-      <SegmentedControl
-        stretch
-        label="Inspect"
-        options={["Scene", "FX", "LFX"]}
-        bind:value={solo}
-      />
       {#each keys as key}
         <div class="row">
           <label for={id + key}>{names[key]}</label>
-          <Switch
-            id={id + key}
-            disabled={solo !== "Scene"}
-            bind:checked={layers[key]}
-          />
+          <Switch id={id + key} bind:checked={layers[key]} />
         </div>
       {/each}
     </SideSheetSection>
@@ -189,7 +158,7 @@ $effect(() => {
   width: 100%;
   height: 100%;
 }
-/* Keep black outside the isolated stack so solo LFX has no blend backdrop. */
+/* Keep black outside the isolated stack. */
 .field {
   background: black;
 }

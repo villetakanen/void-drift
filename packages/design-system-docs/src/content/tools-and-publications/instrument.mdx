@@ -28,7 +28,7 @@ Drag the lower-right corner to resize the workbench, then collapse Navigation. T
 
 ## Composition
 
-Supply `activity` and `sheet`, then add `zoom` and `controls` as needed. Give a workbench parent a height. Bind `active` to stop the activity while it is offscreen.
+Supply `activity` and `sheet`, then add `zoom`, `readout` and `controls` as needed. Give a workbench parent a height. Bind `active` to stop the activity while it is offscreen.
 
 <ComponentFrame>
   <InstrumentCompositionExample client:load />
@@ -38,6 +38,7 @@ Supply `activity` and `sheet`, then add `zoom` and `controls` as needed. Give a 
 <Instrument sheetTitle="Activity" sheetLabel="Activity settings" bind:active>
   {#snippet activity()}<Activity {tick} {magnification} />{/snippet}
   {#snippet zoom()}<Zoom framing="Fit" bind:value={magnification} />{/snippet}
+  {#snippet readout()}<span>Tick {tick} / {duration}</span>{/snippet}
   {#snippet controls()}
     <Playback {tick} {duration} {tickRate} {playing}
       onseek={(value) => tick = value} onplayingchange={(value) => playing = value} />
@@ -53,6 +54,7 @@ The host advances `tick` only while `active` and `playing`. It applies `magnific
 | `activity`, `sheet` | Required live content and overlay [SideSheet](/lab/ds/tools-and-publications/side-sheet) content. |
 | `sheetTitle`, `sheetLabel` | Required visible title and accessible sheet name. |
 | `zoom`, `controls` | Optional operating controls at the upper left and bottom. |
+| `readout` | Optional persistent observation at the upper right, beside the sheet. |
 | `active` | Bindable visibility state for suspending activity. |
 | `snapshot` | Optional `() => string` callback supplying the current observation. |
 | `sheetOpen` | Bindable expanded state, initially `true`. |

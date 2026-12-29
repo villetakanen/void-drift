@@ -54,6 +54,45 @@ test("laser opens at its inspection instant and permits zoom and seek", async ({
   expect(fx.toDataURL() === contact).toBe(true);
 });
 
+test("laser updates distance readout and toggles layers independently", async ({
+  onTestFinished,
+}) => {
+  const element = host();
+  const component = mount(FxInstrument, { target: element });
+  onTestFinished(async () => {
+    await unmount(component);
+    element.remove();
+  });
+  flushSync();
+  const distance = element.querySelector<HTMLInputElement>(
+    'input[type="range"][max="400"]',
+  );
+  assert(distance);
+  await vi.waitFor(() =>
+    expect(element.querySelector("dd")?.textContent?.trim()).toBe("120 u"),
+  );
+  distance.value = "200";
+  distance.dispatchEvent(new Event("input", { bubbles: true }));
+  flushSync();
+  expect(element.querySelector("dd")?.textContent?.trim()).toBe("200 u");
+
+  const switches = [
+    ...element.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
+  ];
+  expect(switches).toHaveLength(5);
+  const fx = element.querySelector<HTMLElement>('[data-layer="fx"]');
+  const lfx = element.querySelector<HTMLElement>('[data-layer="lfx"]');
+  assert(fx && lfx);
+  await userEvent.click(switches[2]);
+  expect(getComputedStyle(fx).opacity).toBe("0");
+  expect(switches[3].checked).toBe(true);
+  await userEvent.click(switches[4]);
+  expect(getComputedStyle(lfx).visibility).toBe("hidden");
+  expect(switches[2].checked).toBe(false);
+  expect(element.textContent).not.toContain("Copy snapshot");
+  expect(element.textContent).not.toContain("Focus");
+});
+
 test("flight scene replays each burn at the selected timeline tick", async ({
   onTestFinished,
 }) => {

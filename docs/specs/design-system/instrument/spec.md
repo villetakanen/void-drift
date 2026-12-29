@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6"
-  at: "2026-12-29T18:23:37Z"
+  at: "2026-12-29T19:47:28Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-29T19:00:16Z"
+    at: "2026-12-29T19:52:03Z"
 ---
 
 # Instrument
@@ -53,6 +53,7 @@ Feature: Instrument
     Given a study places an instrument between two passages
     When I scroll to the instrument
     Then it snaps into place and I can operate it there
+    And the instrument controls and sheet use shared UI typography independent of the surrounding prose
     When I continue scrolling
     Then I resume reading in the same column with navigation still available
 
@@ -66,6 +67,12 @@ Feature: Instrument
     Given the activity is running
     When I expand or collapse a side sheet
     Then the activity retains its dimensions, position and scale
+    And any bottom controls retain their position and dimensions and remain operable
+
+  Scenario: Watch measurements while adjusting settings
+    Given the host supplies measurements for the optional upper-right readout
+    When I expand the side sheet
+    Then the readings remain visible beside the sheet in the upper right of the activity
 
   Scenario: Use the controls with the sheet collapsed
     Given an instrument offers Zoom and Playback

@@ -38,6 +38,9 @@ $effect(() => {
     {#snippet zoom()}
       <Zoom framing="Fit" bind:value={magnification} />
     {/snippet}
+    {#snippet readout()}
+      <span class="readout">Tick {tick} / {duration}</span>
+    {/snippet}
     {#snippet controls()}
       <Playback
         {tick}
@@ -76,6 +79,13 @@ $effect(() => {
   padding-right: var(--side-sheet-width, 296px);
   overflow: hidden;
   background: var(--color-void);
+}
+.readout {
+  display: block;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-void);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
 }
 .track {
   position: relative;
