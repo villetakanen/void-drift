@@ -1,9 +1,13 @@
 import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
+import { FLIGHT_PASSES, FlightFx, Simulation } from "@void-drift/mode-a";
 import { flushSync, mount, unmount } from "svelte";
 import { assert, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
+import { drawGameField, PRACTICE_BACKGROUND } from "../../lib/game-field";
 import FxInstrument from "../studies/twin-light-laser/FxInstrument.svelte";
+import { laser } from "../studies/twin-light-laser/laser";
+import { stage } from "../studies/twin-light-laser/scene";
 import InstrumentSceneExample from "./InstrumentSceneExample.svelte";
 
 function host() {
@@ -12,6 +16,65 @@ function host() {
   document.body.append(element);
   return element;
 }
+
+test("laser dispatches the production ship, accumulated light and live light on one flight frame", ({
+  onTestFinished,
+}) => {
+  const spies = ["ship", "accumulated-light", "ion-beams"].map((id) => {
+    const pass = FLIGHT_PASSES.find((item) => item.id === id);
+    assert(pass);
+    return vi.spyOn(pass, "draw");
+  });
+  onTestFinished(() => {
+    for (const spy of spies) spy.mockRestore();
+  });
+  const canvas = () => document.createElement("canvas");
+  const canvases = {
+    world: canvas(),
+    fx: canvas(),
+    lfx: canvas(),
+    fxGlow: canvas(),
+  };
+  const scene = stage(canvases, laser(), 1280, 720, "Fit", 120);
+  assert(scene);
+  scene.draw(0, false);
+  for (const spy of spies) spy.mockClear();
+  scene.draw(3, true);
+  const frame = spies[0].mock.calls[0][0];
+  expect(frame.sim).toBeInstanceOf(Simulation);
+  expect(frame.sim.ticks).toBe(3);
+  expect(frame.fx).toBeInstanceOf(FlightFx);
+  for (const [index, layer] of (["world", "fx", "lfx"] as const).entries()) {
+    expect(spies[index]).toHaveBeenCalledTimes(1);
+    const [actual, ctx] = spies[index].mock.calls[0];
+    expect(actual).toBe(frame);
+    expect(ctx.canvas).toBe(canvases[layer]);
+  }
+  expect(canvases.fxGlow.width).toBe(240);
+
+  // Redraw the held exposure through FlightDeck's default passes. Only
+  // the experimental barrel (left half) and live laser should disappear.
+  scene.draw(90, false);
+  const target = canvas();
+  target.width = canvases.world.width / 2;
+  target.height = canvases.world.height;
+  const targetPixels = () => {
+    const ctx = target.getContext("2d");
+    assert(ctx);
+    ctx.clearRect(0, 0, target.width, target.height);
+    ctx.drawImage(canvases.world, -target.width, 0);
+    return target.toDataURL();
+  };
+  const wasp = targetPixels();
+  const exposure = canvases.fx.toDataURL();
+  const glow = canvases.fxGlow.toDataURL();
+  const live = canvases.lfx.toDataURL();
+  drawGameField(frame, PRACTICE_BACKGROUND);
+  expect(targetPixels() === wasp).toBe(true);
+  expect(canvases.fx.toDataURL() === exposure).toBe(true);
+  expect(canvases.fxGlow.toDataURL() === glow).toBe(true);
+  expect(canvases.lfx.toDataURL() === live).toBe(false);
+});
 
 test("laser opens at its inspection instant and permits zoom and seek", async ({
   onTestFinished,
@@ -54,7 +117,7 @@ test("laser opens at its inspection instant and permits zoom and seek", async ({
   expect(fx.toDataURL() === contact).toBe(true);
 });
 
-test("laser updates distance readout and toggles layers independently", async ({
+test("laser updates distance and toggles FX and its glow together", async ({
   onTestFinished,
 }) => {
   const element = host();
@@ -79,16 +142,20 @@ test("laser updates distance readout and toggles layers independently", async ({
   const switches = [
     ...element.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
   ];
-  expect(switches).toHaveLength(5);
+  expect(switches).toHaveLength(4);
   const fx = element.querySelector<HTMLElement>('[data-layer="fx"]');
   const lfx = element.querySelector<HTMLElement>('[data-layer="lfx"]');
-  assert(fx && lfx);
+  const glow = element.querySelector<HTMLElement>("[data-fx-glow]");
+  assert(fx && glow && lfx);
   await userEvent.click(switches[2]);
-  expect(getComputedStyle(fx).opacity).toBe("0");
-  expect(switches[3].checked).toBe(true);
-  await userEvent.click(switches[4]);
+  expect(getComputedStyle(fx).visibility).toBe("hidden");
+  expect(getComputedStyle(glow).visibility).toBe("hidden");
+  expect(getComputedStyle(lfx).visibility).toBe("visible");
+  await userEvent.click(switches[3]);
+  await userEvent.click(switches[2]);
+  expect(getComputedStyle(fx).visibility).toBe("visible");
+  expect(getComputedStyle(glow).visibility).toBe("visible");
   expect(getComputedStyle(lfx).visibility).toBe("hidden");
-  expect(switches[2].checked).toBe(false);
   expect(element.textContent).not.toContain("Copy snapshot");
   expect(element.textContent).not.toContain("Focus");
 });

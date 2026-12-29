@@ -32,18 +32,16 @@ let layers = $state({
   sky: true,
   world: true,
   fx: true,
-  glow: true,
   lfx: true,
 });
 const names = {
   sky: "Practice sky",
   world: "World",
   fx: "FX",
-  glow: "FX glow",
   lfx: "LFX",
 };
 const keys = Object.keys(names) as (keyof typeof names)[];
-const draw = $derived(
+const scene = $derived(
   active && experiment
     ? stage(
         canvases,
@@ -57,7 +55,7 @@ const draw = $derived(
       )
     : undefined,
 );
-$effect(() => draw?.(tick));
+$effect(() => scene?.draw(tick, playing));
 $effect(() => {
   if (!playing || !active) return;
   let previous = performance.now();
@@ -86,21 +84,21 @@ $effect(() => {
     <div
       data-fx-instrument
       class="field"
-      class:hideSharp={!layers.fx}
       bind:clientWidth={width}
       bind:clientHeight={height}
     >
       <GameField
         bind:canvases
-        label="Laser fired from a pipe into a ceramic ball"
+        label="A single Mantle barrel fires at a Wasp"
         width={height ? (1080 * width) / height : 1920}
+        cameraX={scene?.centre.x}
+        cameraY={scene?.centre.y}
         background={layers.sky ? PRACTICE_BACKGROUND : HISTORICAL_BACKGROUND}
         visibility={{
           world: layers.world,
-          fx: layers.fx || layers.glow,
+          fx: layers.fx,
           lfx: layers.lfx,
         }}
-        showFxGlow={layers.glow}
       />
     </div>
   {/snippet}
@@ -111,7 +109,7 @@ $effect(() => {
     <ReadoutPane
       groups={[
         {
-          label: "Pipe and ball",
+          label: "Barrel and Wasp",
           readings: [{ label: "Distance", value: gap, unit: "u" }],
         },
       ]}
@@ -131,7 +129,7 @@ $effect(() => {
     />
   {/snippet}
   {#snippet sheet()}
-    <SideSheetSection title="Pipe and ball">
+    <SideSheetSection title="Barrel and Wasp">
       <RingSlider
         label="Distance"
         min={10}
@@ -161,9 +159,6 @@ $effect(() => {
 /* Keep black outside the isolated stack. */
 .field {
   background: black;
-}
-.field.hideSharp :global([data-layer="fx"]) {
-  opacity: 0;
 }
 .row {
   display: flex;

@@ -32,14 +32,13 @@ export function laser(): Experiment {
     smoke: i % 2 === 0,
   }));
   return {
-    firstEmission: 60,
     emit(ctx, pass, tick, gap) {
-      if (tick < 60 || tick >= 150 || !pass.visible(gap, 0, 90)) return;
+      if (tick < 60 || tick >= 150) return;
       ctx.translate(gap, 0);
       for (let i = Math.max(0, tick - 89); i <= Math.min(59, tick - 60); i++) {
         const { angle, speed, life, size, smoke } = ejecta[i];
         const age = tick - 60 - i;
-        if (age >= life) continue;
+        if (age >= life || !pass.budget.take()) continue;
         const radius = smoke ? 2 + age * 0.42 : size;
         const travel = age * speed * (smoke ? 0.44 : 1);
         const length = smoke
@@ -47,7 +46,10 @@ export function laser(): Experiment {
           : Math.max(radius * 3.2, speed * 2.4);
         ctx.save();
         ctx.rotate(angle);
-        ctx.globalAlpha = pass.opacity * (1 - age / life) * (smoke ? 0.55 : 3);
+        ctx.globalAlpha = Math.min(
+          1,
+          pass.opacity * (1 - age / life) * (smoke ? 0.55 : 3),
+        );
         ctx.drawImage(
           smoke ? steam : spark,
           -travel - length / 2,
@@ -60,12 +62,12 @@ export function laser(): Experiment {
       for (const start of [68, 91, 108]) {
         const age = tick - start;
         const x = start === 91 ? 54 : 28;
-        if (age < 0 || age > 14 || x >= gap) continue;
+        if (age < 0 || age > 14 || x >= gap || !pass.budget.take()) continue;
         const r = 2 + age * 0.75;
         ctx.globalAlpha = pass.opacity * (1 - age / 15);
         ctx.drawImage(age < 3 ? spark : steam, -x - r, -r, 2 * r, 2 * r);
       }
-      if (tick < 120) {
+      if (tick < 120 && pass.budget.take(true)) {
         ctx.globalAlpha = pass.opacity * 0.6;
         ctx.drawImage(flash, -12, -9, 18, 18);
       }
@@ -74,8 +76,6 @@ export function laser(): Experiment {
       if (tick < 30 || tick >= 120) return;
       ctx.save();
       ctx.globalAlpha = Math.min(1, (tick - 30) / 30);
-      ctx.fillStyle = tick < 60 ? "#ab7eff" : "#fffaff";
-      ctx.fillRect(-24, -0.55, 23, 1.1);
       ctx.drawImage(flash, -4, -4, 8, 8);
       if (tick >= 60) {
         const line = Math.max(0.42, 1 / ctx.getTransform().a);
