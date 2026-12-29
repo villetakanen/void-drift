@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-24T15:52:45Z"
+  by: "openai-codex/gpt-6"
+  at: "2026-12-29T18:23:25Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-24T16:51:11Z"
+    at: "2026-12-29T19:06:36Z"
 ---
 
 # Design system
@@ -58,6 +58,8 @@ Docs do not depend on `apps/web`: the shell passes owner examples to the [docs i
 | Child spec | Scope |
 | --- | --- |
 | [Instrument](instrument/spec.md) | Live activity in a document or bounded workbench |
+| [Zoom](zoom/spec.md) | Magnification and framing recovery |
+| [Playback](playback/spec.md) | Timeline, elapsed time and optional Play/Pause |
 | [Side sheet](side-sheet/spec.md) | Standard tool options and instrument overlays |
 | [Page header](page-header/spec.md) | Page identity, navigation and container adaptation |
 | [Component frame](component-frame/spec.md) | Dashed example box and width container |

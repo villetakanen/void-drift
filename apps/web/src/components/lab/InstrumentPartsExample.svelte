@@ -1,12 +1,12 @@
 <script lang="ts">
-import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import Playback from "@void-drift/design-system/Playback.svelte";
 import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import {
   type BurnId,
   calculate,
   InstrumentConfig,
-  SECONDS,
   TICK_RATE,
+  TOTAL_TICKS,
   TRACK_COLORS,
   type Track,
   traces,
@@ -60,8 +60,7 @@ const legendTracks: Track[] = [
 let dialog = $state<HTMLDialogElement>();
 let studying = $state(false);
 let burn = $state<BurnId>("course");
-let time = $state(7);
-const tick = $derived(Math.round(time * TICK_RATE));
+let tick = $state(7 * TICK_RATE);
 </script>
 
 {#if part === "scene"}
@@ -103,30 +102,27 @@ const tick = $derived(Math.round(time * TICK_RATE));
   <InstrumentMeasurementExample />
 {:else if part === "burn-row"}
   <div class="demo timeline-demo">
-    <div class="specimen-width"><BurnRow bind:burn {tick} /></div>
     <div class="specimen-width">
-      <RingSlider
-        label="Time for the example"
-        unit="s"
-        digits={2}
-        min={0}
-        max={SECONDS}
-        step={1 / TICK_RATE}
-        bind:value={time}
-      />
+      <Playback
+        {tick}
+        duration={TOTAL_TICKS}
+        tickRate={TICK_RATE}
+        onseek={(value) => (tick = value)}
+      >
+        {#snippet extension()}
+          <BurnRow bind:burn {tick} />
+        {/snippet}
+      </Playback>
     </div>
   </div>
 {:else if part === "path-pane"}
   <div class="demo display-demo">
     <div class="specimen-width">
-      <RingSlider
-        label="Time for the path"
-        unit="s"
-        digits={2}
-        min={0}
-        max={SECONDS}
-        step={1 / TICK_RATE}
-        bind:value={time}
+      <Playback
+        {tick}
+        duration={TOTAL_TICKS}
+        tickRate={TICK_RATE}
+        onseek={(value) => (tick = value)}
       />
     </div>
     <PathPane {tracks} {tick} size={672} />
@@ -135,14 +131,11 @@ const tick = $derived(Math.round(time * TICK_RATE));
 {:else if part === "time-graph"}
   <div class="demo display-demo">
     <div class="specimen-width">
-      <RingSlider
-        label="Time for the examples"
-        unit="s"
-        digits={2}
-        min={0}
-        max={SECONDS}
-        step={1 / TICK_RATE}
-        bind:value={time}
+      <Playback
+        {tick}
+        duration={TOTAL_TICKS}
+        tickRate={TICK_RATE}
+        onseek={(value) => (tick = value)}
       />
     </div>
     <Legend {tracks} />

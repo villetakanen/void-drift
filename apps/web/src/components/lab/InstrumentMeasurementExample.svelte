@@ -1,13 +1,16 @@
 <script lang="ts">
 import Instrument from "@void-drift/design-system/Instrument.svelte";
-import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import Playback from "@void-drift/design-system/Playback.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
 import {
+  BURNS,
   type BurnId,
   calculate,
+  FLIGHT_MEASURES,
   InstrumentConfig,
-  SECONDS,
+  MEASURES,
   TICK_RATE,
+  TOTAL_TICKS,
   TRACK_COLORS,
   traces,
 } from "../../lib/instrument";
@@ -16,7 +19,6 @@ import BurnRow from "./instrument/BurnRow.svelte";
 import Legend from "./instrument/Legend.svelte";
 import PathPane from "./instrument/PathPane.svelte";
 import TimeGraph from "./instrument/TimeGraph.svelte";
-import { GRAPH_MARGIN } from "./instrument/time-graph";
 
 const doc = InstrumentConfig.parse(STARTER_DOCUMENT);
 let burn = $state<BurnId>("course");
@@ -28,6 +30,8 @@ let hostWidth = $state(1440);
 // enough room at the smallest supported Lab width.
 const contentWidth = $derived(Math.max(2, hostWidth - 108));
 const paneSize = $derived(contentWidth * 0.58);
+const pathLogicalSize = $derived(Math.max(540, paneSize));
+const pathScale = $derived(paneSize / pathLogicalSize);
 const graphWidth = $derived(contentWidth - paneSize);
 const graphLogicalWidth = $derived(Math.max(530, graphWidth));
 const graphScale = $derived(graphWidth / graphLogicalWidth);
@@ -46,6 +50,25 @@ const tracks = $derived(
     ];
   }),
 );
+function snapshot() {
+  const labels = { speed: "SPD", acceleration: "ACC", turn: "TURN" };
+  const columns = FLIGHT_MEASURES.map(
+    (measure) => `${labels[measure]}(${MEASURES[measure].unit})`,
+  );
+  const readings = tracks.map((track) => {
+    const values = FLIGHT_MEASURES.map((measure) => {
+      const trace = track.traces[measure];
+      const value = trace[Math.max(0, Math.min(tick, trace.length - 1))];
+      return Number.isFinite(value) ? value : "N/A";
+    });
+    return `${track.label}: ${values.join("  ")}`;
+  });
+  return [
+    `DS/MOTION  BURN=${BURNS[burn].label}  T=${(tick / TICK_RATE).toFixed(2)}s  TICK=${tick}`,
+    columns.join("  "),
+    ...readings,
+  ].join("\n");
+}
 </script>
 
 <div
@@ -57,11 +80,20 @@ const tracks = $derived(
     sheetTitle="Vehicles"
     sheetLabel="Visible vehicles"
     sheetOpen={false}
+    {snapshot}
   >
     {#snippet activity()}
       <div class="screen">
-        <div class="path"><PathPane {tracks} {tick} size={paneSize} /></div>
-        <div class="burn"><BurnRow bind:burn {tick} /></div>
+        <div class="path">
+          <div class="path-content" style={`transform:scale(${pathScale})`}>
+            <PathPane
+              {tracks}
+              {tick}
+              size={pathLogicalSize}
+              scale={pathScale}
+            />
+          </div>
+        </div>
         <div class="graphs" style={`height:${paneSize}px`}>
           <div
             class="graph-stack"
@@ -90,29 +122,17 @@ const tracks = $derived(
             />
           </div>
         </div>
-        <div
-          class="slider"
-          style={`--axis-start:${GRAPH_MARGIN.left * graphScale}px;padding-right:${GRAPH_MARGIN.right * graphScale - 8}px`}
-        >
-          <RingSlider
-            compact
-            label="Time"
-            unit="s"
-            digits={2}
-            min={0}
-            max={SECONDS}
-            step={1 / TICK_RATE}
-            bind:value={
-              () => tick / TICK_RATE,
-              (v) => (tick = Math.round(v * TICK_RATE))
-            }
-          />
-          <span class="time-label">Time</span>
-          <span class="start">0</span>
-          <span class="end" style={`right:${GRAPH_MARGIN.right * graphScale}px`}
-            >{SECONDS}
-            s</span
+        <div class="playback">
+          <Playback
+            {tick}
+            duration={TOTAL_TICKS}
+            tickRate={TICK_RATE}
+            onseek={(value) => (tick = value)}
           >
+            {#snippet extension()}
+              <BurnRow bind:burn {tick} />
+            {/snippet}
+          </Playback>
         </div>
         <div class="legend"><Legend {tracks} /></div>
       </div>
@@ -148,7 +168,7 @@ const tracks = $derived(
   box-sizing: border-box;
   display: grid;
   grid-template-columns: var(--path-width) var(--graph-width);
-  grid-template-areas: "path graphs" "burn slider" "legend legend";
+  grid-template-areas: "path graphs" "playback playback" "legend legend";
   align-content: start;
   gap: 24px;
   padding: 24px 60px 24px 24px;
@@ -156,9 +176,10 @@ const tracks = $derived(
 }
 .path {
   grid-area: path;
+  height: var(--path-width);
 }
-.burn {
-  grid-area: burn;
+.path-content {
+  transform-origin: top left;
 }
 .graphs {
   grid-area: graphs;
@@ -167,38 +188,12 @@ const tracks = $derived(
   display: grid;
   transform-origin: top left;
 }
-.slider {
-  grid-area: slider;
-  position: relative;
-  box-sizing: border-box;
-  padding-left: calc(var(--axis-start) - 8px);
+.playback {
+  grid-area: playback;
+  min-width: 0;
 }
 .legend {
   grid-area: legend;
-}
-.time-label {
-  position: absolute;
-  right: calc(100% - var(--axis-start) + 12px);
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--color-text-muted);
-  font-size: 13px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.start,
-.end {
-  position: absolute;
-  top: 38px;
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-.start {
-  left: var(--axis-start);
-  transform: translateX(-50%);
-}
-.end {
-  transform: translateX(50%);
 }
 .settings {
   display: grid;

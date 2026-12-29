@@ -1,6 +1,7 @@
 <script lang="ts">
-import RingSlider from "@void-drift/design-system/RingSlider.svelte";
-import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
+import { activityVisibility } from "@void-drift/design-system/activity-visibility";
+import Playback from "@void-drift/design-system/Playback.svelte";
+import Zoom from "@void-drift/design-system/Zoom.svelte";
 import type {
   FlightLayerCanvases,
   FlightLayerContexts,
@@ -26,17 +27,11 @@ import {
   HISTORICAL_BACKGROUND,
   PENDING_BACKGROUND,
 } from "../../../lib/game-field";
-import {
-  type BurnId,
-  SECONDS,
-  TICK_RATE,
-  TOTAL_TICKS,
-} from "../../../lib/instrument";
+import { type BurnId, TICK_RATE, TOTAL_TICKS } from "../../../lib/instrument";
 import { settings } from "../../../lib/stores/settings";
 import GameField from "../../GameField.svelte";
 import BurnRow from "../instrument/BurnRow.svelte";
 import SideSheet from "../instrument/SideSheet.svelte";
-import "@void-drift/design-system/styles/buttons.css";
 
 // Flight scene instrument (study flight-scene-instrument-2026-11-10): one ship
 // flying the Motion instrument's burns through the production simulation and
@@ -63,7 +58,6 @@ let {
   backgroundMode = "production",
   onTargetHull,
   onFission,
-  fixedBurn = false,
   screenReadout,
 }: {
   /** The configuration document; parsed here, so it may come from anywhere. */
@@ -104,7 +98,6 @@ let {
   backgroundMode?: "production" | "historical";
   onTargetHull?: (hull: { current: number; maximum: number } | null) => void;
   onFission?: (events: FlightScene["fission"] | null) => void;
-  fixedBurn?: boolean;
   screenReadout?: Snippet;
 } = $props();
 
@@ -157,13 +150,12 @@ const sceneSummary = $derived(
 const RENDER_WIDTH = 1728;
 
 const VIEW_LABELS: Record<FlightView, string> = {
-  auto: "AUTO",
+  auto: "Auto",
   "1x": "1×",
   "2x": "2×",
   "4x": "4×",
   "8x": "8×",
 };
-const viewOptions = Object.values(VIEW_LABELS);
 
 let burn = $state<BurnId>(doc?.opening.burn ?? "course");
 let tick = $state(doc?.opening.tick ?? 0);
@@ -188,6 +180,12 @@ let skyX = $state(960),
   );
 let canvases = $state<FlightLayerCanvases>({});
 let screen = $state<HTMLDivElement>();
+let visible = false;
+let setActivity: ((active: boolean) => void) | undefined;
+function onVisibility(active: boolean) {
+  visible = active;
+  setActivity?.(active);
+}
 
 onMount(() => {
   const world = canvases.world?.getContext("2d");
@@ -230,7 +228,7 @@ onMount(() => {
         drawn.tick = -1;
       })
     : undefined;
-  let previous = performance.now(),
+  let previous = 0,
     accumulator = 0,
     raf = 0;
   function frame(now: number) {
@@ -299,8 +297,18 @@ onMount(() => {
     }
     raf = requestAnimationFrame(frame);
   }
-  raf = requestAnimationFrame(frame);
+  setActivity = (active) => {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    accumulator = 0;
+    if (active) {
+      previous = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+  };
+  if (visible) setActivity(true);
   return () => {
+    setActivity = undefined;
     cancelAnimationFrame(raf);
     resize.disconnect();
     releaseMaterials?.();
@@ -316,6 +324,7 @@ export function inspectTick(at: number) {
 {#if doc}
   <figure
     class="host"
+    use:activityVisibility={onVisibility}
     data-rendered={rendered}
     data-drawn-tick={drawnTick}
     data-drawn-view={drawnView}
@@ -342,9 +351,9 @@ export function inspectTick(at: number) {
         />
         <div class="scene-header">
           <div class="view">
-            <SegmentedControl
+            <Zoom
+              framing="Auto"
               label="View"
-              options={viewOptions}
               bind:value={
                 () => VIEW_LABELS[view],
                 (v) => {
@@ -385,40 +394,21 @@ export function inspectTick(at: number) {
         {/if}
       </div>
       <div class="slot controls">
-        {#if !fixedBurn}
-          <div class="burns"><BurnRow bind:burn {tick} /></div>
-        {/if}
-        <div class="time">
-          <button
-            type="button"
-            class="btn"
-            onclick={() => {
-              if (!playing && tick === TOTAL_TICKS) tick = 0;
-              playing = !playing;
-            }}
-          >
-            {playing ? "Pause" : "Play"}
-          </button>
-          <div class="slider">
-            <RingSlider
-              compact
-              label="Time"
-              unit="s"
-              digits={2}
-              min={0}
-              max={SECONDS}
-              step={1 / TICK_RATE}
-              bind:value={
-                () => tick / TICK_RATE,
-                (v) => {
-  playing = false;
-  tick = Math.round(v * TICK_RATE);
-}
-              }
-            />
-          </div>
-          <span class="readout">{(tick / TICK_RATE).toFixed(2)} s</span>
-        </div>
+        <Playback
+          {tick}
+          duration={TOTAL_TICKS}
+          tickRate={TICK_RATE}
+          {playing}
+          onplayingchange={(next) => {
+            if (next && tick === TOTAL_TICKS) tick = 0;
+            playing = next;
+          }}
+          onseek={(next) => (tick = next)}
+        >
+          {#snippet extension()}
+            <BurnRow bind:burn {tick} />
+          {/snippet}
+        </Playback>
       </div>
     </div>
 
@@ -542,38 +532,8 @@ export function inspectTick(at: number) {
   left: 32px;
   right: 32px;
   bottom: 32px;
-  display: flex;
-  align-items: center;
-  gap: 32px;
   padding: 12px 16px;
   background: rgb(0 0 0 / 65%);
-}
-@container (max-height: 600px) {
-  .controls {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-}
-.burns,
-.time {
-  flex: 1;
-  min-width: 0;
-}
-.time {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-.slider {
-  flex: 1;
-}
-.readout {
-  width: 56px;
-  text-align: right;
-  color: var(--color-text-muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
 }
 .value {
   display: grid;

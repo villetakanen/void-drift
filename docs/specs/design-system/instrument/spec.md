@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6"
-  at: "2026-12-29T06:30:04Z"
+  at: "2026-12-29T18:23:37Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-29T06:31:28Z"
+    at: "2026-12-29T19:00:16Z"
 ---
 
 # Instrument
@@ -25,11 +25,17 @@ Instruments share familiar controls and conventions so that a designer who knows
 
 **Contract:** [Instrument](../../../../packages/design-system/src/Instrument.svelte)
 
-**Usage:** [/lab/ds/tools-and-publications/instrument](../../../../packages/design-system-docs/src/content/tools-and-publications/instrument.mdx)
-
 ### Architecture
 
 Every instrument has a live activity and at least one [Side sheet](../side-sheet/spec.md) in overlay mode. Operating controls are optional.
+
+The [Instrument usage page](../../../../packages/design-system-docs/src/content/tools-and-publications/instrument.mdx) demonstrates [Zoom](../zoom/spec.md) and [Playback](../playback/spec.md) together in the container.
+
+The experiment controls framing, timing and replay. It opens at an instant that shows what the designer is investigating and chooses whether to loop or stop at the end.
+
+When the activity is fully offscreen or hidden, it stops advancing and rendering frames.
+
+An instrument author can supply snapshot text for sharing an observation with an agent. Instrument then provides the shared “Copy snapshot” action in its overlay sheet, independent of playback controls or a persistent readout.
 
 The activity fills the instrument. Controls and sheets sit over it and keep their size as the activity scales.
 
@@ -60,4 +66,37 @@ Feature: Instrument
     Given the activity is running
     When I expand or collapse a side sheet
     Then the activity retains its dimensions, position and scale
+
+  Scenario: Use the controls with the sheet collapsed
+    Given an instrument offers Zoom and Playback
+    When I collapse the sheet
+    Then Zoom remains available in the upper left and Playback at the bottom of the activity
+
+  Scenario: Inspect a burn at the selected tick
+    Given Playback includes BurnRow to the left of its timeline
+    When I select a tick
+    Then the activity, BurnRow and Playback show the same tick
+    When the instrument omits BurnRow
+    Then the timeline spans the available width
+
+  Scenario: Return to an activity
+    Given the activity was fully offscreen or hidden
+    When it becomes visible again
+    Then it shows the tick it held when it left view
+    And playback resumes from there only if it was playing before
+
+  Rule: Copying a snapshot preserves the current view and playback state
+
+    Scenario: Share an observation
+      Given an instrument offers snapshots
+      When I activate “Copy snapshot”
+      Then the clipboard contains concise, labelled text identifying the experiment, settings and view at that instant
+      And it gives the relevant readings with precise values, units and any time or sample needed to interpret them
+      And I receive visible confirmation that assistive technology can announce
+
+    Scenario: Copy manually while the activity continues
+      Given the activity is running and clipboard access is unavailable
+      When I activate “Copy snapshot”
+      Then the sheet offers the exact text captured at activation for selection and manual copying
+      And that text stays fixed as the activity advances
 ```

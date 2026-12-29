@@ -6,7 +6,6 @@ import FlightSceneInstrument from "./flight-scene/FlightSceneInstrument.svelte";
 
 let { mode }: { mode?: "workbench" | "study" } = $props();
 let layers = $state({ world: true, fx: true, lfx: true });
-let fixedBurn = $state(false);
 const id = $props.id();
 </script>
 
@@ -20,14 +19,11 @@ const id = $props.id();
     <FlightSceneInstrument
       config={STARTER_FLIGHT_SCENE}
       label="Flight scene"
-      {fixedBurn}
       {layers}
     />
   {/snippet}
   {#snippet sheet()}
     <div class="rows">
-      <label for={`${id}-fixed`}>Fix selected burn</label>
-      <Switch id={`${id}-fixed`} bind:checked={fixedBurn} />
       <label for={`${id}-world`}>World</label>
       <Switch id={`${id}-world`} bind:checked={layers.world} />
       <label for={`${id}-fx`}>FX</label>

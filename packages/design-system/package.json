@@ -35,6 +35,9 @@
     "./CommandBar.svelte": "./src/CommandBar.svelte",
     "./tool-rail": "./src/tool-rail.ts",
     "./Tray.svelte": "./src/Tray.svelte",
+    "./Zoom.svelte": "./src/Zoom.svelte",
+    "./Playback.svelte": "./src/Playback.svelte",
+    "./activity-visibility": "./src/activity-visibility.ts",
     "./Instrument.svelte": "./src/Instrument.svelte",
     "./SelectField.svelte": "./src/SelectField.svelte",
     "./NumberField.svelte": "./src/NumberField.svelte"

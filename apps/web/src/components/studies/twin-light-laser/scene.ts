@@ -51,27 +51,50 @@ function fixtures(ctx: Context, gap: number, scale: number) {
   ctx.fill();
 }
 
+// Fit includes the fixtures and space for the contact effect around the ball.
+export function projection(
+  width: number,
+  height: number,
+  gap: number,
+  zoom: number | "Fit",
+  anchor: string,
+) {
+  const centre =
+    zoom === "Fit" || anchor === "Centre"
+      ? (gap - 3) / 2
+      : anchor === "Pipe"
+        ? 0
+        : gap + 16;
+  // Keep the experiment centred even when the 296px sheet covers the right edge.
+  const scale =
+    zoom === "Fit"
+      ? Math.min(Math.max(1, width - 2 * 296) / (gap + 220), height / 220)
+      : zoom;
+  return { centre, scale };
+}
+
 // World coordinates run from the mouth of the pipe to the near surface.
 export function stage(
   canvases: FlightLayerCanvases,
   experiment: Experiment,
   width: number,
   height: number,
-  scale: number,
+  zoom: number | "Fit",
   gap: number,
   anchor: string,
 ) {
   const { world, fx, lfx } = canvases;
   if (!world || !fx || !lfx || !width || !height) return;
-  const centre = anchor === "Pipe" ? 0 : anchor === "Ball" ? gap : gap / 2;
+  const { centre, scale } = projection(width, height, gap, zoom, anchor);
   const ratio = 1080 / height;
   function setup(canvas: HTMLCanvasElement) {
     canvas.width = Math.round(width * ratio);
     canvas.height = 1080;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("FX instrument requires Canvas 2D");
-    ctx.scale(ratio, ratio);
-    ctx.translate(width * 0.375, height / 2);
+    // Account for rounding the backing width before applying the CSS-pixel zoom.
+    ctx.scale(canvas.width / width, ratio);
+    ctx.translate(width / 2, height / 2);
     ctx.scale(scale, scale);
     ctx.translate(-centre, 0);
     return ctx;

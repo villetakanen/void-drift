@@ -7,13 +7,6 @@
 
 <div class="instrument-embed"><slot /></div>
 
-<style is:global>
-/* A page holding an instrument snaps to it while scrolling past. */
-html:has(.instrument-embed) {
-  scroll-snap-type: y proximity;
-  overflow-x: clip;
-}
-</style>
 <style>
 .instrument-embed {
   width: 100vw;

@@ -28,7 +28,6 @@ export function inspectTick(tick: number) {
       {config}
       {label}
       {layers}
-      fixedBurn
       onTargetHull={(value) => (hull = value)}
       onFission={(value) => (events = value)}
     />

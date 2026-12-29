@@ -1,28 +1,28 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-13T19:04:41Z"
+  by: "openai-codex/gpt-6"
+  at: "2026-12-29T19:06:04Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-13T19:07:27Z"
+    at: "2026-12-29T19:06:36Z"
 ---
 
 # Flight scene instrument
 
 ## Context
 
-A designer inspects what happens to one ship at a known instant of flight. Two independent scenes let the designer compare the same burn under different conditions.
+Flight Scene is a live simulation of a ship executing one of three predefined keypress sequences (burns) in the game engine.
 
 ## Blueprint
 
-The instrument flies a [Motion instrument](../motion-instrument/spec.md) fixed burn through the production simulation and frame passes. The [Lab](../spec.md) stages the encounter and presents the result; it does not supply manual flight controls, and a second flight model appears only as a labelled study hull.
+The designer chooses any of the [Motion instrument](../motion-instrument/spec.md) burns (B1–B3). Every Flight Scene runs the selected burn unchanged through the production simulation and frame passes. Studies cannot override, lock or omit burns. The [Lab](../spec.md) stages the encounter and presents the result; it does not supply manual flight controls, and a second flight model appears only as a labelled study hull.
 
 ### Architecture
 
 - The [scene document schema](../../../../apps/web/src/lib/flight-scene/config.ts) defines supported combinations, units, defaults and bounds. The instrument reads the document once at mount. Reactive staging overrides use the same validation; invalid staging shows its issues instead of a partial scene and clears the target hull readout.
 - The canvas-independent [flight run](../../../../apps/web/src/lib/flight-scene/flight.ts) applies burn inputs to the staged simulation. A scene uses the Practice system, isolates its Venus encounter, or stages salvage without unrelated encounters. Placed wrecks retain their world positions until disturbed; a held wreck follows the ship and is replaced after breakup. Only held wrecks' shards expire on the staged timer. Optional atmospheric drag acts on velocity relative to the orbiting planet, in proportion to hull overlap, without adding atmospheric damage.
 - The [scene renderer](../../../../apps/web/src/lib/flight-scene/scene.ts) reconstructs the camera and persistent emission for the displayed tick. It uses the [game field](../../game/render/game-field/spec.md) for the sky (Sol for Practice and isolated encounters, the source seed for generated systems) unless an experiment supplies a screen-space sky behind the arena. Production frame passes own layering, blend modes and bloom.
-- The [instrument](../../../../apps/web/src/components/lab/flight-scene/FlightSceneInstrument.svelte) owns burn selection, timeline, zoom and readouts. It reports current and maximum hull for the first placed target, or null when unavailable. The [Lab page controls](../../../../apps/web/src/components/lab/flight-scene/FlightSceneLab.svelte) configure the reference scene. A [document-only embed](../../../../apps/web/src/components/lab/flight-scene/FlightSceneEmbed.astro) needs no menu. A study wrapper owns its reactive choices and supplies trusted callbacks or a menu pane; the pane receives a frozen document. It scrolls internally and occupies the rightmost 1/φ² of its container. Selectable summary text with units stays clear of the controls.
+- The [instrument](../../../../apps/web/src/components/lab/flight-scene/FlightSceneInstrument.svelte) applies the view selected in [Zoom](../../design-system/zoom/spec.md) to the camera. It supplies [Playback](../../design-system/playback/spec.md) with the tick rate, duration, current tick and play state. When the designer plays, pauses or seeks, Flight Scene advances, pauses or replays the selected burn and updates the readouts. BurnRow always shows the burn selector and the selected burn’s engine inputs at the current playback tick. It reports current and maximum hull for the first placed target, or null when unavailable. The [Lab page controls](../../../../apps/web/src/components/lab/flight-scene/FlightSceneLab.svelte) configure the reference scene. A [document-only embed](../../../../apps/web/src/components/lab/flight-scene/FlightSceneEmbed.astro) needs no menu. A study wrapper tracks the designer’s selections and supplies trusted callbacks or a menu pane; the pane receives a frozen document. It scrolls internally and occupies the rightmost 1/φ² of its container. Selectable summary text with units stays clear of the controls.
 
 ### Constraints
 

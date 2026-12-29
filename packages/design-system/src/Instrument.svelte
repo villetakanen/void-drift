@@ -1,29 +1,68 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { activityVisibility } from "./activity-visibility";
 import SideSheet from "./SideSheet.svelte";
+import ToolButton from "./ToolButton.svelte";
 
 let {
   mode = "workbench",
   activity,
   controls,
+  zoom,
+  active = $bindable(false),
   sheet,
   sheetTitle,
   sheetLabel,
   sheetOpen = $bindable(true),
+  snapshot,
 }: {
   mode?: "workbench" | "study";
   activity: Snippet;
   controls?: Snippet;
+  zoom?: Snippet;
+  active?: boolean;
   sheet: Snippet;
   sheetTitle: string;
   sheetLabel: string;
   sheetOpen?: boolean;
+  snapshot?: () => string;
 } = $props();
+
+let confirmation = $state("");
+let fallback = $state<string | undefined>();
+let copyAttempt = 0;
+
+async function copySnapshot() {
+  if (!snapshot) return;
+  const text = snapshot();
+  const attempt = ++copyAttempt;
+  confirmation = "";
+  fallback = undefined;
+  try {
+    if (!navigator.clipboard?.writeText)
+      throw new Error("Clipboard unavailable");
+    await navigator.clipboard.writeText(text);
+    if (attempt === copyAttempt) confirmation = "Copied";
+  } catch {
+    if (attempt === copyAttempt) {
+      fallback = text;
+      confirmation = "Copy failed. Select text below.";
+    }
+  }
+}
 </script>
 
-<div class="instrument" data-mode={mode}>
+<div
+  class="instrument"
+  data-mode={mode}
+  class:sheet-open={sheetOpen}
+  use:activityVisibility={(visible) => (active = visible)}
+>
   <div class="main">
     <div class="activity">{@render activity()}</div>
+    {#if zoom}
+      <div class="zoom">{@render zoom()}</div>
+    {/if}
     {#if controls}
       <div class="controls">{@render controls()}</div>
     {/if}
@@ -34,6 +73,20 @@ let {
     placement="overlay"
     bind:open={sheetOpen}
   >
+    {#if snapshot}
+      <div class="snapshot">
+        <div class="snapshot-action">
+          <ToolButton label="Copy snapshot" onActivate={copySnapshot} />
+          <span class="confirmation" role="status">{confirmation}</span>
+        </div>
+        {#if fallback !== undefined}
+          <label>
+            Snapshot text
+            <textarea readonly value={fallback} rows="6"></textarea>
+          </label>
+        {/if}
+      </div>
+    {/if}
     {@render sheet()}
   </SideSheet>
 </div>
@@ -69,14 +122,57 @@ let {
   height: 100%;
   isolation: isolate;
 }
+.zoom {
+  position: absolute;
+  top: var(--spacing-sm);
+  left: var(--spacing-sm);
+}
 .controls {
   position: absolute;
   bottom: var(--spacing-sm);
   left: var(--spacing-sm);
-  max-width: calc(100% - 2 * var(--spacing-sm));
+  right: calc(36px + var(--spacing-sm));
   min-width: 0;
   max-height: 50%;
   overflow: auto;
+}
+
+.sheet-open .controls {
+  right: calc(var(--side-sheet-width, 296px) + var(--spacing-sm));
+}
+
+.snapshot {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+.snapshot-action {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+.confirmation {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+.snapshot label {
+  display: grid;
+  gap: var(--spacing-xs);
+  width: 100%;
+}
+.snapshot textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  resize: vertical;
+  background: var(--color-void);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-subtle);
+  font: inherit;
+  font-size: var(--font-size-caption);
 }
 
 @container (max-width: 800px) {

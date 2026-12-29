@@ -50,7 +50,13 @@ marker. Motion, Flight Scene and Ship Sound use it.
 | `burn` | Bindable selection: course, turn or weave (B1–B3). |
 | `tick` | Current sample index, shared with the instrument's time display. |
 
-Choose B2 and drag the time slider through the 14-second turn. The slider belongs to the example. `BurnRow` reads `tick` and leaves playback and seeking to the enclosing instrument.
+Choose B2 and seek through the 14-second turn. Supply `BurnRow` as the [Playback](/lab/ds/tools-and-publications/playback) extension and share the selected tick.
+
+```svelte
+<Playback {tick} {duration} {tickRate} onseek={(value) => tick = value}>
+  {#snippet extension()}<BurnRow bind:burn {tick} />{/snippet}
+</Playback>
+```
 
 ## Path pane
 
@@ -122,16 +128,18 @@ See [Instrument](/lab/ds/tools-and-publications/instrument) for composition, mod
 
 ## Compare paths and measurements
 
-Choose B3 and scrub back and forth. Follow the same instant across the engine lanes, path markers and three graphs. Open **Vehicles** and hide one vehicle to see its path, traces and legend entry disappear together.
+Choose B3 and scrub back and forth. Follow the same instant across the engine lanes, path markers and three graphs. Open **Vehicles** and hide one vehicle to see its path, traces and legend entry disappear together. In the **Vehicles** sheet, select **Copy snapshot** to capture the current measurements.
 
 <InstrumentPartsExample client:load part="measurement" />
 
-Recalculate `tracks` when the burn or visible vehicles change. Share the same array with the path pane, graphs and legend. Convert the [time slider](/lab/ds/game-interface/slider) value in seconds to a sample index with `Math.round(seconds * TICK_RATE)`. Seeking changes only `tick`.
+Recalculate `tracks` when the burn or visible vehicles change. Share the same array with the path pane, graphs and legend. Use [Playback](/lab/ds/tools-and-publications/playback) to seek by sample index. Seeking changes only `tick`.
 
 ```svelte
-<BurnRow bind:burn {tick} />
 <PathPane {tracks} {tick} {size} {scale} />
 <TimeGraph measure="speed" {tracks} {tick} {width} {height} />
+<Playback {tick} {duration} {tickRate} onseek={(value) => tick = value}>
+  {#snippet extension()}<BurnRow bind:burn {tick} />{/snippet}
+</Playback>
 <Legend {tracks} />
 ```
 

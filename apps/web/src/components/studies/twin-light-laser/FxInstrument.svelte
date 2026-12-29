@@ -1,9 +1,11 @@
 <script lang="ts">
 import Instrument from "@void-drift/design-system/Instrument.svelte";
+import Playback from "@void-drift/design-system/Playback.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
+import Zoom from "@void-drift/design-system/Zoom.svelte";
 import { type FlightLayerCanvases, STEP } from "@void-drift/mode-a";
 import {
   HISTORICAL_BACKGROUND,
@@ -22,9 +24,10 @@ let canvases = $state<FlightLayerCanvases>({});
 let width = $state(0),
   height = $state(0);
 let gap = $state(120),
-  zoom = $state("8×"),
+  magnification = $state("Fit"),
   anchor = $state("Centre");
-let tick = $state(0),
+let active = $state(false);
+let tick = $state(Math.round(1.5 / STEP)),
   playing = $state(false);
 let layers = $state({
   sky: true,
@@ -42,21 +45,37 @@ const names = {
 };
 const keys = Object.keys(names) as (keyof typeof names)[];
 let solo = $state("Scene");
+function snapshot() {
+  const enabled = keys
+    .filter((key) => layers[key])
+    .map((key) => key.toUpperCase())
+    .join("+");
+  const layerLabel = solo === "Scene" ? "LYR" : "SCENE_LYR";
+  const focus = magnification === "Fit" ? "CENTRE" : anchor.toUpperCase();
+  return [
+    `TLL/FX  T=${(tick * STEP).toFixed(2)}s  TICK=${tick} @ ${1 / STEP}Hz  ${playing ? "PLAYING" : "PAUSED"}`,
+    `DIST=${gap}u  Z=${magnification}  FOC=${focus}  VIEW=${width}×${height} CSS px`,
+    `DISP=${solo.toUpperCase()}  ${layerLabel}=${enabled || "NONE"}`,
+  ].join("\n");
+}
 const draw = $derived(
-  experiment &&
-    stage(
-      canvases,
-      experiment,
-      width,
-      height,
-      Number.parseInt(zoom, 10) / 2,
-      gap,
-      anchor,
-    ),
+  active && experiment
+    ? stage(
+        canvases,
+        experiment,
+        width,
+        height,
+        magnification === "Fit"
+          ? "Fit"
+          : Number.parseInt(magnification, 10) / 2,
+        gap,
+        anchor,
+      )
+    : undefined,
 );
 $effect(() => draw?.(tick));
 $effect(() => {
-  if (!playing) return;
+  if (!playing || !active) return;
   let previous = performance.now();
   let remainder = 0;
   let frame = requestAnimationFrame(advance);
@@ -65,6 +84,7 @@ $effect(() => {
     previous = now;
     const steps = Math.floor(remainder);
     remainder -= steps;
+    // The endpoint is seekable, but it coincides with zero in a running loop.
     tick = (tick + steps) % duration;
     frame = requestAnimationFrame(advance);
   }
@@ -76,6 +96,8 @@ $effect(() => {
   mode="study"
   sheetTitle="FX instrument"
   sheetLabel="FX instrument settings"
+  {snapshot}
+  bind:active
 >
   {#snippet activity()}
     <div
@@ -101,35 +123,21 @@ $effect(() => {
       />
     </div>
   {/snippet}
+  {#snippet zoom()}
+    <Zoom framing="Fit" bind:value={magnification} />
+  {/snippet}
   {#snippet controls()}
-    <div class="time">
-      <button
-        class="btn"
-        type="button"
-        onclick={() => {
-          if (tick === duration) tick = 0;
-          playing = !playing;
-        }}
-      >
-        {playing ? "Pause" : "Play"}
-      </button>
-      <RingSlider
-        compact
-        label="Time"
-        min={0}
-        max={duration}
-        step={1}
-        valueText={`${(tick * STEP).toFixed(2)} s`}
-        bind:value={
-          () => tick,
-          (value) => {
-  playing = false;
-  tick = value;
-}
-        }
-      />
-      <span>{(tick * STEP).toFixed(2)} s</span>
-    </div>
+    <Playback
+      {tick}
+      {duration}
+      tickRate={1 / STEP}
+      {playing}
+      onseek={(value) => (tick = value)}
+      onplayingchange={(value) => {
+        if (value && tick === duration) tick = 0;
+        playing = value;
+      }}
+    />
   {/snippet}
   {#snippet sheet()}
     <SideSheetSection title="Pipe and ball">
@@ -143,18 +151,16 @@ $effect(() => {
       />
     </SideSheetSection>
     <SideSheetSection title="Camera">
-      <SegmentedControl
-        stretch
-        label="Zoom"
-        options={["1×", "2×", "4×", "8×"]}
-        bind:value={zoom}
-      />
-      <SegmentedControl
-        stretch
-        label="Focus"
-        options={["Pipe", "Centre", "Ball"]}
-        bind:value={anchor}
-      />
+      {#if magnification === "Fit"}
+        <p>Fit centres the full experiment.</p>
+      {:else}
+        <SegmentedControl
+          stretch
+          label="Focus"
+          options={["Pipe", "Centre", "Ball"]}
+          bind:value={anchor}
+        />
+      {/if}
     </SideSheetSection>
     <SideSheetSection title="Layers">
       <SegmentedControl
@@ -178,10 +184,6 @@ $effect(() => {
 </Instrument>
 
 <style>
-:global(html:has(.field[data-fx-instrument])) {
-  scroll-snap-type: y proximity;
-  overflow-x: clip;
-}
 .field,
 .field :global(.flight-layers) {
   width: 100%;
@@ -194,20 +196,11 @@ $effect(() => {
 .field.hideSharp :global([data-layer="fx"]) {
   opacity: 0;
 }
-.row,
-.time {
+.row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-md);
   font-family: var(--font-family-ui);
-}
-.time {
-  display: grid;
-  grid-template-columns: 100px 1fr 8ch;
-  width: min(60vw, 840px);
-  padding: var(--spacing-sm) var(--spacing-md);
-  background: var(--color-void);
-  font-variant-numeric: tabular-nums;
 }
 </style>
