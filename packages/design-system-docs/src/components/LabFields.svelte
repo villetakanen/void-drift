@@ -4,7 +4,6 @@ import NumberField from "@void-drift/design-system/NumberField.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import SelectField from "@void-drift/design-system/SelectField.svelte";
-import SideSheet from "@void-drift/design-system/SideSheet.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import InstrumentWorkbench from "./InstrumentWorkbench.svelte";
@@ -53,7 +52,7 @@ function reset() {
 
 <div class="instrument-host">
   <InstrumentWorkbench>
-    <Instrument>
+    <Instrument sheetTitle="Navigation" sheetLabel="Navigation settings">
       {#snippet activity()}
         <div class="scene">
           <svg
@@ -111,62 +110,60 @@ function reset() {
         </div>
       {/snippet}
       {#snippet sheet()}
-        <SideSheet title="Navigation" label="Navigation settings">
-          <SideSheetSection title="Route">
-            <SelectField
-              label="Trajectory"
-              hint="Long names stay in one row. Restricted routes remain visible."
-              {options}
-              bind:value={route}
+        <SideSheetSection title="Route">
+          <SelectField
+            label="Trajectory"
+            hint="Long names stay in one row. Restricted routes remain visible."
+            {options}
+            bind:value={route}
+          />
+          <div class="choice">
+            <span>View</span>
+            <SegmentedControl
+              label="View"
+              options={["Plan", "Side"]}
+              bind:value={view}
+              stretch
             />
-            <div class="choice">
-              <span>View</span>
-              <SegmentedControl
-                label="View"
-                options={["Plan", "Side"]}
-                bind:value={view}
-                stretch
-              />
-            </div>
-          </SideSheetSection>
-          <SideSheetSection title="Offset">
-            {#key resetVersion}
-              <NumberField
-                label="Exact offset"
-                hint="Enter a value from -64 to 64."
-                unit="u"
-                value={distance}
-                {digits}
-                oncommit={commitDistance}
-              />
-            {/key}
-            <RingSlider
-              label="Adjust offset"
-              unit="u"
-              min={-64}
-              max={64}
-              {digits}
-              bind:value={distance}
-            />
-          </SideSheetSection>
-          <SideSheetSection title="Unavailable">
-            <SelectField
-              label="Locked route"
-              hint="This field is disabled."
-              {options}
-              value="orbit"
-              disabled
-            />
+          </div>
+        </SideSheetSection>
+        <SideSheetSection title="Offset">
+          {#key resetVersion}
             <NumberField
-              label="Locked offset"
-              hint="This field is disabled."
+              label="Exact offset"
+              hint="Enter a value from -64 to 64."
               unit="u"
-              value={-4.5}
-              oncommit={() => {}}
-              disabled
+              value={distance}
+              {digits}
+              oncommit={commitDistance}
             />
-          </SideSheetSection>
-        </SideSheet>
+          {/key}
+          <RingSlider
+            label="Adjust offset"
+            unit="u"
+            min={-64}
+            max={64}
+            {digits}
+            bind:value={distance}
+          />
+        </SideSheetSection>
+        <SideSheetSection title="Unavailable">
+          <SelectField
+            label="Locked route"
+            hint="This field is disabled."
+            {options}
+            value="orbit"
+            disabled
+          />
+          <NumberField
+            label="Locked offset"
+            hint="This field is disabled."
+            unit="u"
+            value={-4.5}
+            oncommit={() => {}}
+            disabled
+          />
+        </SideSheetSection>
       {/snippet}
     </Instrument>
   </InstrumentWorkbench>

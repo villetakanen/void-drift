@@ -1,27 +1,41 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import SideSheet from "./SideSheet.svelte";
 
 let {
+  mode = "workbench",
   activity,
   controls,
   sheet,
+  sheetTitle,
+  sheetLabel,
+  sheetOpen = $bindable(true),
 }: {
+  mode?: "workbench" | "study";
   activity: Snippet;
   controls?: Snippet;
-  sheet?: Snippet;
+  sheet: Snippet;
+  sheetTitle: string;
+  sheetLabel: string;
+  sheetOpen?: boolean;
 } = $props();
 </script>
 
-<div class="instrument">
+<div class="instrument" data-mode={mode}>
   <div class="main">
     <div class="activity">{@render activity()}</div>
     {#if controls}
       <div class="controls">{@render controls()}</div>
     {/if}
   </div>
-  {#if sheet}
+  <SideSheet
+    title={sheetTitle}
+    label={sheetLabel}
+    placement="overlay"
+    bind:open={sheetOpen}
+  >
     {@render sheet()}
-  {/if}
+  </SideSheet>
 </div>
 
 <style>
@@ -36,6 +50,12 @@ let {
   container-type: size;
   background: var(--color-elev-1);
   color: var(--color-text);
+}
+.instrument[data-mode="study"] {
+  width: 100vw;
+  height: 100svh;
+  margin-inline: calc(50% - 50vw);
+  scroll-snap-align: center;
 }
 .main {
   position: relative;

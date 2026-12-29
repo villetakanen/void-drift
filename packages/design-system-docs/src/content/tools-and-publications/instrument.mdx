@@ -1,0 +1,100 @@
+---
+title: "Instrument"
+purpose: "Place a live activity, controls and settings in a workbench or study."
+source: production
+order: 8
+defines:
+  - "packages/design-system/src/Instrument.svelte"
+specs:
+  - "docs/specs/design-system/instrument/spec.md#architecture"
+---
+
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import LabFields from "../../components/LabFields.svelte";
+import InstrumentPartsExample from "@ds-host/InstrumentPartsExample";
+
+# Instrument
+
+Use `Instrument` to give a live tool or visualisation the available space. It places optional operating controls and a SideSheet over the activity. Opening or closing the sheet leaves the activity's dimensions and scale unchanged.
+
+## Workbench
+
+Drag the lower-right corner to resize the workbench, then collapse Navigation. The activity adapts while the controls retain their size. The [Fields guide](/lab/ds/tools-and-publications/fields#live-example) explains the settings and their validation.
+
+<ComponentFrame>
+  <LabFields client:load />
+</ComponentFrame>
+
+## Composition
+
+Supply the activity and sheet snippets, plus controls when the activity needs them. Instrument supplies their layout and the overlay SideSheet. The caller owns the content and state. In workbench mode, give the parent a height. This reduced example shows an offset slider, reset control and marker.
+
+```svelte
+<script lang="ts">
+  import Instrument from "@void-drift/design-system/Instrument.svelte";
+  import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+  import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
+  import ToolButton from "@void-drift/design-system/ToolButton.svelte";
+
+  let distance = $state(0);
+</script>
+
+<div style="width: 100%; height: 480px;">
+  <Instrument sheetTitle="Navigation" sheetLabel="Navigation settings">
+    {#snippet activity()}
+      <svg viewBox="0 0 400 200" width="100%" height="100%" role="img"
+        aria-label={`Marker at ${distance} units`}>
+        <circle cx={200 + distance * 2} cy={100} r="5" fill="var(--color-action)" />
+      </svg>
+    {/snippet}
+    {#snippet controls()}
+      <ToolButton label="Reset preset" onActivate={() => distance = 0}>Reset</ToolButton>
+    {/snippet}
+    {#snippet sheet()}
+      <SideSheetSection title="Offset">
+        <RingSlider label="Adjust offset" unit="u" min={-64} max={64}
+          bind:value={distance} />
+      </SideSheetSection>
+    {/snippet}
+  </Instrument>
+</div>
+```
+
+| Input | Role |
+| --- | --- |
+| `activity` | Required live content filling the instrument. |
+| `sheet` | Required sheet content. Instrument provides the overlay [SideSheet](/lab/ds/tools-and-publications/side-sheet). |
+| `sheetTitle`, `sheetLabel` | Required visible title and accessible sheet name. |
+| `controls` | Optional operating controls at the lower left. |
+| `sheetOpen` | Bindable expanded state, initially `true`. |
+| `mode` | `workbench` (default) fills its parent. `study` fills the viewport between passages. The document controls scroll snapping. |
+
+## Operate a scene
+
+[Flight Scene](/lab/flight-scene) owns its zoom, burn selection, playback and timeline controls. Pass the scene as `activity` and leave Instrument's `controls` empty. Choose B2, press Play and drag the timeline to pause. Open **Settings** and enable **Fix selected burn**. The timeline expands into the space left by the burn row. Open the full-window study to try the same scene between passages.
+
+<InstrumentPartsExample client:load part="scene" />
+
+```svelte
+<script lang="ts">
+  import Instrument from "@void-drift/design-system/Instrument.svelte";
+  import Switch from "@void-drift/design-system/Switch.svelte";
+  import FlightSceneInstrument from "./flight-scene/FlightSceneInstrument.svelte";
+  import { STARTER_FLIGHT_SCENE } from "../../lib/flight-scene/starter";
+
+  let fixedBurn = $state(false);
+  let layers = $state({ world: true, fx: true, lfx: true });
+</script>
+
+<Instrument mode="study" sheetTitle="Settings" sheetLabel="Flight settings" sheetOpen={false}>
+  {#snippet activity()}
+    <FlightSceneInstrument config={STARTER_FLIGHT_SCENE} label="Flight scene" {fixedBurn} {layers} />
+  {/snippet}
+  {#snippet sheet()}
+    <label for="fixed-burn">Fix selected burn</label>
+    <Switch id="fixed-burn" bind:checked={fixedBurn} />
+  {/snippet}
+</Instrument>
+```
+
+Use [FlightSceneEmbed](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/flight-scene/FlightSceneEmbed.astro) for a study with a fixed document. For paths and measurements, see [Instrument parts](/lab/ds/tools-and-publications/instrument-parts#compare-paths-and-measurements).

@@ -1,5 +1,4 @@
 <script lang="ts">
-import InstrumentBand from "@void-drift/design-system/InstrumentBand.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import ToolButton from "@void-drift/design-system/ToolButton.svelte";
 import {
@@ -90,7 +89,7 @@ const tick = $derived(Math.round(time * TICK_RATE));
       <p>Scroll to the scene. Choose a zoom level and seek through the burn.</p>
     </div>
     {#if studying}
-      <InstrumentBand><InstrumentSceneExample /></InstrumentBand>
+      <InstrumentSceneExample mode="study" />
     {/if}
     <div class="passage">
       <h2>Continue reading</h2>

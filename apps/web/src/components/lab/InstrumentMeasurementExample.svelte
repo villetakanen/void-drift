@@ -1,7 +1,6 @@
 <script lang="ts">
 import Instrument from "@void-drift/design-system/Instrument.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
-import SideSheet from "@void-drift/design-system/SideSheet.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
 import {
   type BurnId,
@@ -25,9 +24,14 @@ let tick = $state(7 * TICK_RATE);
 let showIon = $state(true);
 let showPlasma = $state(true);
 let hostWidth = $state(1440);
-// Keep the full time axis clear of the restore strip in both sheet states.
-const restoreWidth = 36;
-const scale = $derived(Math.max(0, hostWidth - restoreWidth) / 1440);
+// Reserve the right edge for the collapsed sheet and give the path readout
+// enough room at the smallest supported Lab width.
+const contentWidth = $derived(Math.max(2, hostWidth - 108));
+const paneSize = $derived(contentWidth * 0.58);
+const graphWidth = $derived(contentWidth - paneSize);
+const graphLogicalWidth = $derived(Math.max(530, graphWidth));
+const graphScale = $derived(graphWidth / graphLogicalWidth);
+const graphHeight = $derived((paneSize - 48) / (3 * graphScale));
 const tracks = $derived(
   doc.vehicles.flatMap((vehicle, i) => {
     if (!(i === 0 ? showIon : showPlasma)) return [];
@@ -44,20 +48,51 @@ const tracks = $derived(
 );
 </script>
 
-<div class="measurement" bind:clientWidth={hostWidth}>
-  <Instrument>
+<div
+  class="measurement"
+  bind:clientWidth={hostWidth}
+  style={`height:${paneSize + 168}px;--path-width:${paneSize}px;--graph-width:${graphWidth}px`}
+>
+  <Instrument
+    sheetTitle="Vehicles"
+    sheetLabel="Visible vehicles"
+    sheetOpen={false}
+  >
     {#snippet activity()}
-      <div class="screen" style={`transform:translateY(-50%) scale(${scale})`}>
-        <div class="path"><PathPane {tracks} {tick} {scale} size={672} /></div>
+      <div class="screen">
+        <div class="path"><PathPane {tracks} {tick} size={paneSize} /></div>
         <div class="burn"><BurnRow bind:burn {tick} /></div>
-        <div class="graphs">
-          <TimeGraph measure="speed" {tracks} {tick} />
-          <TimeGraph measure="acceleration" {tracks} {tick} />
-          <TimeGraph measure="turn" {tracks} {tick} />
+        <div class="graphs" style={`height:${paneSize}px`}>
+          <div
+            class="graph-stack"
+            style={`width:${graphLogicalWidth}px;gap:${24 / graphScale}px;transform:scale(${graphScale})`}
+          >
+            <TimeGraph
+              measure="speed"
+              {tracks}
+              {tick}
+              width={graphLogicalWidth}
+              height={graphHeight}
+            />
+            <TimeGraph
+              measure="acceleration"
+              {tracks}
+              {tick}
+              width={graphLogicalWidth}
+              height={graphHeight}
+            />
+            <TimeGraph
+              measure="turn"
+              {tracks}
+              {tick}
+              width={graphLogicalWidth}
+              height={graphHeight}
+            />
+          </div>
         </div>
         <div
           class="slider"
-          style={`padding-left:${GRAPH_MARGIN.left - 8}px;padding-right:${GRAPH_MARGIN.right - 8}px`}
+          style={`--axis-start:${GRAPH_MARGIN.left * graphScale}px;padding-right:${GRAPH_MARGIN.right * graphScale - 8}px`}
         >
           <RingSlider
             compact
@@ -73,8 +108,8 @@ const tracks = $derived(
             }
           />
           <span class="time-label">Time</span>
-          <span class="start" style={`left:${GRAPH_MARGIN.left}px`}>0</span>
-          <span class="end" style={`right:${GRAPH_MARGIN.right}px`}
+          <span class="start">0</span>
+          <span class="end" style={`right:${GRAPH_MARGIN.right * graphScale}px`}
             >{SECONDS}
             s</span
           >
@@ -83,31 +118,24 @@ const tracks = $derived(
       </div>
     {/snippet}
     {#snippet sheet()}
-      <SideSheet
-        title="Vehicles"
-        label="Visible vehicles"
-        placement="overlay"
-        open={false}
-      >
-        <div class="settings">
-          <label for="measurement-ion"
-            >Ion aft
-            <Switch
-              id="measurement-ion"
-              bind:checked={showIon}
-              disabled={!showPlasma}
-            /></label
-          >
-          <label for="measurement-plasma"
-            >Plasma aft
-            <Switch
-              id="measurement-plasma"
-              bind:checked={showPlasma}
-              disabled={!showIon}
-            /></label
-          >
-        </div>
-      </SideSheet>
+      <div class="settings">
+        <label for="measurement-ion"
+          >Ion aft
+          <Switch
+            id="measurement-ion"
+            bind:checked={showIon}
+            disabled={!showPlasma}
+          /></label
+        >
+        <label for="measurement-plasma"
+          >Plasma aft
+          <Switch
+            id="measurement-plasma"
+            bind:checked={showPlasma}
+            disabled={!showIon}
+          /></label
+        >
+      </div>
     {/snippet}
   </Instrument>
 </div>
@@ -115,47 +143,42 @@ const tracks = $derived(
 <style>
 .measurement {
   width: 100%;
-  aspect-ratio: 1440 / 900;
 }
 .screen {
-  position: relative;
-  top: 50%;
-  width: 1440px;
-  height: 900px;
-  transform-origin: center left;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--path-width) var(--graph-width);
+  grid-template-areas: "path graphs" "burn slider" "legend legend";
+  align-content: start;
+  gap: 24px;
+  padding: 24px 60px 24px 24px;
   font-family: var(--font-family-ui);
 }
-.path,
-.burn,
-.graphs,
-.slider,
-.legend {
-  position: absolute;
-}
 .path {
-  left: 32px;
-  top: 48px;
+  grid-area: path;
 }
 .burn {
-  left: 32px;
-  top: 744px;
-  width: 672px;
+  grid-area: burn;
 }
 .graphs {
-  left: 736px;
-  top: 48px;
+  grid-area: graphs;
+}
+.graph-stack {
   display: grid;
-  gap: 24px;
+  transform-origin: top left;
 }
 .slider {
+  grid-area: slider;
+  position: relative;
   box-sizing: border-box;
-  left: 736px;
-  top: 744px;
-  width: 672px;
+  padding-left: calc(var(--axis-start) - 8px);
+}
+.legend {
+  grid-area: legend;
 }
 .time-label {
   position: absolute;
-  right: calc(100% - 44px);
+  right: calc(100% - var(--axis-start) + 12px);
   top: 50%;
   transform: translateY(-50%);
   color: var(--color-text-muted);
@@ -171,15 +194,11 @@ const tracks = $derived(
   font-size: 13px;
 }
 .start {
+  left: var(--axis-start);
   transform: translateX(-50%);
 }
 .end {
   transform: translateX(50%);
-}
-.legend {
-  left: 32px;
-  top: 812px;
-  width: 1376px;
 }
 .settings {
   display: grid;

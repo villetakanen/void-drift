@@ -25,7 +25,7 @@ import LabSideSheet from "../../components/LabSideSheet.svelte";
 
 Use `SideSheet` for settings and readouts at the edge of an instrument or editing area. Choose **Docked** when the activity should fit beside the settings. Choose **Overlay** when opening settings should keep the drawing at the same scale.
 
-In an [instrument](/lab/ds/tools-and-publications/instrument-parts#instrument-composition), put `SideSheet` in the `sheet` snippet so the sheet stays outside the scaled drawing. [Flight Scene](/lab/ds/tools-and-publications/instrument-parts#operate-a-scene) shows an overlay that starts collapsed with `open={false}`.
+[Instrument](/lab/ds/tools-and-publications/instrument) owns its overlay sheet. Supply its content in the `sheet` snippet. [Flight Scene](/lab/ds/tools-and-publications/instrument#operate-a-scene) starts the sheet collapsed with `sheetOpen={false}`.
 
 ## Live example
 

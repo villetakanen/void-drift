@@ -1,84 +1,63 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-26T08:49:27Z"
+  by: "openai-codex/gpt-6"
+  at: "2026-12-29T06:30:04Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-26T08:50:55Z"
+    at: "2026-12-29T06:31:28Z"
 ---
 
 # Instrument
 
 ## Context
 
-An Instrument is a reusable layout for interactive visualisations. It brings together a live activity, its operating controls and a configuration sheet.
+An instrument is an interactive tool for examining and developing the game. It lets a designer isolate something of interest, observe its behaviour and explore how changes affect it.
 
-Studies and workbenches share this composition but have different spatial requirements. A study gives the activity the full viewport within a reading flow. A workbench supplies its own bounds. Separating the composition from its host allows both to use the same instrument without coupling the experiment to the surrounding document.
+A designer might examine how a ship responds to thrust, compare the trajectories of two vehicles, inspect the light emitted by a weapon or adjust the appearance of a planet.
+
+An instrument is an application in its own right. Ideally, it occupies the entire screen. The Instrument container gives its contents as much working space as the surrounding context permits.
+
+In a design study, the instrument occupies the viewport and snaps into place as the reader reaches it. The reader can operate it in place and continue scrolling to resume reading. In a workbench, the instrument fills the space available alongside the surrounding application.
+
+Instruments share familiar controls and conventions so that a designer who knows how to operate one instrument can readily operate another.
 
 ## Blueprint
 
-**Contract:** [Instrument](../../../../packages/design-system/src/Instrument.svelte) and [InstrumentBand](../../../../packages/design-system/src/InstrumentBand.svelte) compose the activity with the shared [Side sheet](../side-sheet/spec.md) in the placement chosen by the composition.
+**Contract:** [Instrument](../../../../packages/design-system/src/Instrument.svelte)
 
-**Usage:** [/lab/ds/tools-and-publications/instrument-parts](../../../../packages/design-system-docs/src/content/tools-and-publications/instrument-parts.mdx).
+**Usage:** [/lab/ds/tools-and-publications/instrument](../../../../packages/design-system-docs/src/content/tools-and-publications/instrument.mdx)
 
 ### Architecture
 
-The Instrument establishes a CSS size query container within the bounds supplied by its enclosing layout. Its internal layout responds to the available width and height through container queries.
+Every instrument has a live activity and at least one [Side sheet](../side-sheet/spec.md) in overlay mode. Operating controls are optional.
+
+The activity fills the instrument. Controls and sheets sit over it and keep their size as the activity scales.
+
+| Mode | Behaviour |
+| --- | --- |
+| `workbench` (default) | Fills the space its parent provides. |
+| `study` | Fills the viewport between passages. The document controls scroll snapping. |
 
 ## Scenarios
 
 ```gherkin
 Feature: Instrument
 
-  Rule: The instrument fills the available space
+  Scenario: Operate an instrument within a study
+    Given a study places an instrument between two passages
+    When I scroll to the instrument
+    Then it snaps into place and I can operate it there
+    When I continue scrolling
+    Then I resume reading in the same column with navigation still available
 
-    Scenario: Operate an instrument between two passages
-      Given I am reading the first passage of a document with an instrument between passages
-      When I scroll to the instrument
-      Then it aligns with the viewport and fills its width and height
-      And I can operate the live activity there
-      When I continue scrolling
-      Then I reach the second passage in the same prose column
-      And the document's navigation remains available
+  Scenario: Resize a workbench
+    Given I am examining a feature in the activity
+    When I change the width or height of the workbench
+    Then the activity fits the resized area and preserves my current view
+    And the controls retain their size
 
-    Scenario Outline: Resize the same instrument in a workbench
-      Given a workbench hosts the same activity and controls as the document
-      When I change the <dimension> of its instrument area while examining a feature in the drawing
-      Then the instrument fills the resized area and the live view fits its available space
-      And I retain my current view of the feature
-      And the operating and configuration controls keep their intended size independently of the drawing
-
-      Examples:
-        | dimension |
-        | width     |
-        | height    |
-
-  Rule: The composition places configuration beside or over the live activity
-
-    Scenario Outline: Operate the activity and change its configuration without hover
-      Given the viewport is <width> CSS pixels wide and the docked configuration sheet is expanded
-      When I use <input> to change a setting and activate an operating control
-      Then I can see the effect in the live view alongside the sheet
-      When I collapse the sheet using <input>
-      Then the live view expands into the available space and retains my current view
-      When I restore the sheet using <input>
-      Then the live view fits beside the sheet and retains my current view
-      And the controls keep their intended size throughout
-      And the restored sheet shows my edited setting
-
-      Examples:
-        | width | input    |
-        | 1280  | mouse    |
-        | 1280  | keyboard |
-        | 1280  | pen      |
-        | 1600  | mouse    |
-        | 1600  | keyboard |
-        | 1600  | pen      |
-
-    Scenario: Inspect configuration over a running activity
-      Given the instrument uses an overlay and I am examining a feature in the drawing
-      When I open the sheet
-      Then the uncovered part of the drawing retains its position and scale
-      When I close the sheet
-      Then the full activity is visible at its original size and my current view is preserved
+  Scenario: Adjust settings
+    Given the activity is running
+    When I expand or collapse a side sheet
+    Then the activity retains its dimensions, position and scale
 ```

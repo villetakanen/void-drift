@@ -36,7 +36,6 @@
     "./tool-rail": "./src/tool-rail.ts",
     "./Tray.svelte": "./src/Tray.svelte",
     "./Instrument.svelte": "./src/Instrument.svelte",
-    "./InstrumentBand.svelte": "./src/InstrumentBand.svelte",
     "./SelectField.svelte": "./src/SelectField.svelte",
     "./NumberField.svelte": "./src/NumberField.svelte"
   },
