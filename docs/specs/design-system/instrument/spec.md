@@ -1,7 +1,7 @@
 ---
 generated:
   by: "openai-codex/gpt-6"
-  at: "2026-12-29T19:47:28Z"
+  at: "2026-12-30T17:29:51Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-12-29T19:52:03Z"
@@ -19,7 +19,7 @@ An instrument is an application in its own right. Ideally, it occupies the entir
 
 In a design study, the instrument occupies the viewport and snaps into place as the reader reaches it. The reader can operate it in place and continue scrolling to resume reading. In a workbench, the instrument fills the space available alongside the surrounding application.
 
-Instruments share familiar controls and conventions so that a designer who knows how to operate one instrument can readily operate another.
+Instruments share familiar controls and conventions so that a designer who knows how to operate one instrument can readily operate another. The optional Info Pane lets a designer see the current settings and share the same text with an agent.
 
 ## Blueprint
 
@@ -35,7 +35,7 @@ The experiment controls framing, timing and replay. It opens at an instant that 
 
 When the activity is fully offscreen or hidden, it stops advancing and rendering frames.
 
-An instrument author can supply snapshot text for sharing an observation with an agent. Instrument then provides the shared “Copy snapshot” action in its overlay sheet, independent of playback controls or a persistent readout.
+The host supplies only plain text for the optional Info Pane. Instrument owns the pane’s layout, copy control, feedback and manual fallback.
 
 The activity fills the instrument. Controls and sheets sit over it and keep their size as the activity scales.
 
@@ -70,9 +70,17 @@ Feature: Instrument
     And any bottom controls retain their position and dimensions and remain operable
 
   Scenario: Watch measurements while adjusting settings
-    Given the host supplies measurements for the optional upper-right readout
-    When I expand the side sheet
-    Then the readings remain visible beside the sheet in the upper right of the activity
+    Given the host supplies current settings text
+    When I expand or collapse the side sheet
+    Then a small translucent Info Pane stays visible in the upper right of the activity beside the sheet
+    And I can select its text and operate its “Copy settings” icon button in either sheet state
+    When I adjust a setting
+    Then the pane shows its current value
+
+  Scenario: Open an instrument without settings text
+    Given the host supplies no settings text
+    When I open the instrument
+    Then the activity has no Info Pane or “Copy settings” action
 
   Scenario: Use the controls with the sheet collapsed
     Given an instrument offers Zoom and Playback
@@ -92,18 +100,18 @@ Feature: Instrument
     Then it shows the tick it held when it left view
     And playback resumes from there only if it was playing before
 
-  Rule: Copying a snapshot preserves the current view and playback state
+  Rule: Sharing settings preserves the current view, playback state and side sheet state
 
-    Scenario: Share an observation
-      Given an instrument offers snapshots
-      When I activate “Copy snapshot”
-      Then the clipboard contains concise, labelled text identifying the experiment, settings and view at that instant
-      And it gives the relevant readings with precise values, units and any time or sample needed to interpret them
-      And I receive visible confirmation that assistive technology can announce
+    Scenario: Share the settings shown in the Info Pane
+      Given the Info Pane uses abbreviated labels to identify the experiment, current settings and view
+      And it shows relevant readings with exact values, units and any time or sample needed to interpret them
+      When I activate the icon button named “Copy settings”
+      Then the clipboard contains exactly the text the pane displayed at that instant
+      And the pane shows confirmation that assistive technology can announce
 
     Scenario: Copy manually while the activity continues
       Given the activity is running and clipboard access is unavailable
-      When I activate “Copy snapshot”
-      Then the sheet offers the exact text captured at activation for selection and manual copying
+      When I activate “Copy settings”
+      Then the Info Pane offers the exact text captured at activation for selection and manual copying
       And that text stays fixed as the activity advances
 ```

@@ -28,17 +28,16 @@ Drag the lower-right corner to resize the workbench, then collapse Navigation. T
 
 ## Composition
 
-Supply `activity` and `sheet`, then add `zoom`, `readout` and `controls` as needed. Give a workbench parent a height. Bind `active` to stop the activity while it is offscreen.
+Supply `activity` and `sheet`, then add `zoom`, `controls` and `settings` as needed. Give a workbench parent a height. Bind `active` to stop the activity while it is offscreen.
 
 <ComponentFrame>
   <InstrumentCompositionExample client:load />
 </ComponentFrame>
 
 ```svelte
-<Instrument sheetTitle="Activity" sheetLabel="Activity settings" bind:active>
+<Instrument sheetTitle="Activity" sheetLabel="Activity settings" {settings} bind:active>
   {#snippet activity()}<Activity {tick} {magnification} />{/snippet}
   {#snippet zoom()}<Zoom framing="Fit" bind:value={magnification} />{/snippet}
-  {#snippet readout()}<span>Tick {tick} / {duration}</span>{/snippet}
   {#snippet controls()}
     <Playback {tick} {duration} {tickRate} {playing}
       onseek={(value) => tick = value} onplayingchange={(value) => playing = value} />
@@ -54,21 +53,19 @@ The host advances `tick` only while `active` and `playing`. It applies `magnific
 | `activity`, `sheet` | Required live content and overlay [SideSheet](/lab/ds/tools-and-publications/side-sheet) content. |
 | `sheetTitle`, `sheetLabel` | Required visible title and accessible sheet name. |
 | `zoom`, `controls` | Optional operating controls at the upper left and bottom. |
-| `readout` | Optional persistent observation at the upper right, beside the sheet. |
+| `settings` | Optional current text shown in the Info Pane, with a Copy settings action. |
 | `active` | Bindable visibility state for suspending activity. |
-| `snapshot` | Optional `() => string` callback supplying the current observation. |
 | `sheetOpen` | Bindable expanded state, initially `true`. |
 | `mode` | `workbench` (default) fills its parent. `study` fills the viewport between passages. The document controls scroll snapping. |
 
-## Compact snapshot
+## Share settings
 
-**Copy snapshot** calls `snapshot` once when pressed. If the clipboard is unavailable, the sheet keeps that instant’s text selectable while playback continues.
+Supply concise, selectable text with abbreviated labels, exact values and units. **Copy settings** copies the text shown at activation. If clipboard access is unavailable, the Info Pane keeps that instant’s text selectable while playback continues. Omit `settings` to leave the pane out.
 
-Try [Twin Light Laser](/lab/studies/twin-light-laser-2026-12-28/#022--fx-instrument) or the [measurement example](/lab/ds/tools-and-publications/instrument-parts#compare-paths-and-measurements). Abbreviate labels and keep exact values and units.
+Try the instrument at the end of [Ion weapon impacts](/lab/studies/ion-weapon-impacts-2026-12-30/) or the [measurement example](/lab/ds/tools-and-publications/instrument-parts#compare-paths-and-measurements).
 
 ```text
-TLL/FX  T=1.50s  TICK=90  DIST=120u  Z=8×  FOC=BALL
-DISP=SCENE  LYR=SKY+WORLD+FX+GLOW+LFX
+DS/ACT  T=1.50s  TICK=30/100  Z=2×
 ```
 
 ## Operate a scene

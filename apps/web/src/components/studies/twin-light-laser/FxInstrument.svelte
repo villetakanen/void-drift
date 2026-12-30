@@ -1,141 +1,259 @@
 <script lang="ts">
-import Instrument from "@void-drift/design-system/Instrument.svelte";
-import Playback from "@void-drift/design-system/Playback.svelte";
-import ReadoutPane from "@void-drift/design-system/ReadoutPane.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
-import Switch from "@void-drift/design-system/Switch.svelte";
-import Zoom from "@void-drift/design-system/Zoom.svelte";
-import { type FlightLayerCanvases, STEP } from "@void-drift/mode-a";
-import {
-  HISTORICAL_BACKGROUND,
-  PRACTICE_BACKGROUND,
-} from "../../../lib/game-field";
-import GameField from "../../GameField.svelte";
-import { ionCannon } from "./ion";
+import ToolButton from "@void-drift/design-system/ToolButton.svelte";
+import { ION_CANNON, STEP } from "@void-drift/mode-a";
+import FxStage from "./FxStage.svelte";
+import { impact, recipes } from "./impact";
+import { ionCannon, shots } from "./ion";
 import { laser } from "./laser";
-import { stage } from "./scene";
 
-const id = $props.id();
-const duration = Math.round(3 / STEP);
+let tick = $state(Math.round(1.5 / STEP)),
+  playing = $state(false);
 let weapon = $state("Ion cannon");
+let recipe = $state("Spray");
+let variants = $state(structuredClone(recipes));
+let sequence = $state("Volley");
+let travel = $state(3);
+let tilt = $state(0);
+let drift = $state(35);
+let rate = $state("1×");
+function inspect(offset: number) {
+  playing = false;
+  tick = shots[1] + offset;
+}
+const studying = $derived(weapon === "Ion cannon" && recipe !== "Current");
+const age = $derived(
+  tick -
+    (sequence === "Single"
+      ? shots[1]
+      : (shots.findLast((start) => start <= tick) ?? shots[0])),
+);
 const experiment = $derived(
   typeof document === "undefined"
     ? undefined
     : weapon === "Ion cannon"
-      ? ionCannon()
+      ? studying
+        ? impact({ ...variants[recipe] }, sequence, travel, tilt, drift)
+        : ionCannon()
       : laser(),
 );
-let canvases = $state<FlightLayerCanvases>({});
-let width = $state(0),
-  height = $state(0);
-let gap = $state(120),
-  magnification = $state("Fit");
-let active = $state(false);
-let tick = $state(Math.round(1.5 / STEP)),
-  playing = $state(false);
-let layers = $state({
-  sky: true,
-  world: true,
-  fx: true,
-  lfx: true,
-});
-const names = {
-  sky: "Practice sky",
-  world: "World",
-  fx: "FX",
-  lfx: "LFX",
-};
-const keys = Object.keys(names) as (keyof typeof names)[];
-const scene = $derived(
-  active && experiment
-    ? stage(
-        canvases,
-        experiment,
-        width,
-        height,
-        magnification === "Fit"
-          ? "Fit"
-          : Number.parseInt(magnification, 10) / 2,
-        gap,
-      )
-    : undefined,
-);
-$effect(() => scene?.draw(tick, playing));
-$effect(() => {
-  if (!playing || !active) return;
-  let previous = performance.now();
-  let remainder = 0;
-  let frame = requestAnimationFrame(advance);
-  function advance(now: number) {
-    remainder += Math.max(0, now - previous) / (STEP * 1000);
-    previous = now;
-    const steps = Math.floor(remainder);
-    remainder -= steps;
-    // The endpoint is seekable, but it coincides with zero in a running loop.
-    tick = (tick + steps) % duration;
-    frame = requestAnimationFrame(advance);
+let gap = $state(120);
+const extra = $derived.by(() => {
+  const settings: string[] = [];
+  if (studying) {
+    const v = variants[recipe];
+    settings.push(
+      gap > ION_CANNON.range
+        ? "out-of-range"
+        : `hit=${age >= 0 ? "+" : ""}${age}t`,
+      `range=${ION_CANNON.range}u`,
+      sequence,
+      `flight=${travel}t`,
+      `plate=${tilt}°`,
+    );
+    if (sequence === "Single") settings.push(`drift=${drift}u/s`);
+    settings.push(
+      `fan=${v.split}°`,
+      `w=${v.width}°`,
+      `reach=${v.reach}u`,
+      `grit=${v.grit}%`,
+      `drops=${v.beads}`,
+      `dust=${v.dust}%`,
+      `veil=${v.veil}%`,
+      `gas=${v.gas}%`,
+      `delay=${v.delay}t`,
+      `arc=${v.arc}%`,
+      `heat=${v.heat}t`,
+      `emit=${v.wake}%`,
+    );
   }
-  return () => cancelAnimationFrame(frame);
+  return settings.join(" ");
 });
 </script>
 
-<Instrument
-  mode="study"
-  sheetTitle="FX instrument"
-  sheetLabel="FX instrument settings"
-  bind:active
+<FxStage
+  title="FX instrument"
+  name={weapon === "Laser" ? "Laser/Mantle" : `Ion/${recipe}`}
+  {experiment}
+  {extra}
+  {rate}
+  bind:tick
+  bind:playing
+  bind:gap
 >
-  {#snippet activity()}
-    <div
-      data-fx-instrument
-      class="field"
-      bind:clientWidth={width}
-      bind:clientHeight={height}
-    >
-      <GameField
-        bind:canvases
-        label={`${experiment?.name} fires at a Wasp`}
-        width={height ? (1080 * width) / height : 1920}
-        cameraX={scene?.centre.x}
-        cameraY={scene?.centre.y}
-        background={layers.sky ? PRACTICE_BACKGROUND : HISTORICAL_BACKGROUND}
-        visibility={{
-          world: layers.world,
-          fx: layers.fx,
-          lfx: layers.lfx,
-        }}
-      />
-    </div>
-  {/snippet}
-  {#snippet zoom()}
-    <Zoom framing="Fit" bind:value={magnification} />
-  {/snippet}
-  {#snippet readout()}
-    <ReadoutPane
-      groups={[
-        {
-          label: experiment?.name ?? weapon,
-          readings: [{ label: "Distance", value: gap, unit: "u" }],
-        },
-      ]}
-    />
-  {/snippet}
-  {#snippet controls()}
-    <Playback
-      {tick}
-      {duration}
-      tickRate={1 / STEP}
-      {playing}
-      onseek={(value) => (tick = value)}
-      onplayingchange={(value) => {
-        if (value && tick === duration) tick = 0;
-        playing = value;
-      }}
-    />
-  {/snippet}
   {#snippet sheet()}
+    {#if weapon === "Ion cannon"}
+      <SideSheetSection title="Armour response">
+        <SegmentedControl
+          label="Armour response"
+          options={[...Object.keys(recipes), "Current"]}
+          bind:value={recipe}
+          stretch
+          wrap
+        />
+        {#if studying}
+          <ToolButton
+            label={`Reset ${recipe}`}
+            onActivate={() => (variants[recipe] = { ...recipes[recipe] })}
+          />
+          <div class="row">
+            <ToolButton label="Contact" onActivate={() => inspect(0)} />
+            <ToolButton
+              label="Flare"
+              onActivate={() => inspect(variants[recipe].delay)}
+            />
+            <ToolButton label="Debris" onActivate={() => inspect(14)} />
+          </div>
+        {/if}
+      </SideSheetSection>
+    {/if}
+    <SideSheetSection title="Playback speed">
+      <SegmentedControl
+        label="Playback speed"
+        options={["0.1×", "0.5×", "1×"]}
+        bind:value={rate}
+        stretch
+      />
+    </SideSheetSection>
+    {#if studying}
+      <SideSheetSection title="Pulse">
+        <SegmentedControl
+          label="Shots"
+          options={["Single", "Volley"]}
+          bind:value={sequence}
+          stretch
+        />
+        <RingSlider
+          label="Travel"
+          min={1}
+          max={3}
+          step={1}
+          unit="ticks"
+          bind:value={travel}
+        />
+        <RingSlider
+          label="Plate angle"
+          min={-45}
+          max={45}
+          step={5}
+          unit="°"
+          bind:value={tilt}
+        />
+        {#if sequence === "Single"}
+          <RingSlider
+            label="Drift after hit"
+            min={-70}
+            max={70}
+            step={5}
+            unit="u/s"
+            bind:value={drift}
+          />
+        {/if}
+      </SideSheetSection>
+      <SideSheetSection title="Spray">
+        <RingSlider
+          label="Fan angle from normal"
+          min={0}
+          max={75}
+          step={1}
+          unit="°"
+          bind:value={variants[recipe].split}
+        />
+        <RingSlider
+          label="Fan width"
+          min={5}
+          max={70}
+          step={1}
+          unit="°"
+          bind:value={variants[recipe].width}
+        />
+        <RingSlider
+          label="Reach"
+          min={10}
+          max={65}
+          step={1}
+          unit="u"
+          bind:value={variants[recipe].reach}
+        />
+        <RingSlider
+          label="Grit"
+          min={0}
+          max={100}
+          step={1}
+          unit="%"
+          bind:value={variants[recipe].grit}
+        />
+        <RingSlider
+          label="Droplets"
+          min={0}
+          max={20}
+          step={1}
+          bind:value={variants[recipe].beads}
+        />
+      </SideSheetSection>
+      <SideSheetSection title="Light">
+        <RingSlider
+          label="Blue dust"
+          min={0}
+          max={100}
+          step={1}
+          unit="%"
+          bind:value={variants[recipe].dust}
+        />
+        <RingSlider
+          label="Violet curtain"
+          min={0}
+          max={100}
+          step={1}
+          unit="%"
+          bind:value={variants[recipe].veil}
+        />
+        <RingSlider
+          label="Yellow gas"
+          min={0}
+          max={100}
+          step={1}
+          unit="%"
+          bind:value={variants[recipe].gas}
+        />
+        <RingSlider
+          label="Flare delay"
+          min={0}
+          max={10}
+          step={1}
+          unit="ticks"
+          bind:value={variants[recipe].delay}
+        />
+        <RingSlider
+          label="Arc between flares"
+          min={0}
+          max={100}
+          step={1}
+          unit="%"
+          bind:value={variants[recipe].arc}
+        />
+        <RingSlider
+          label="Hull heat"
+          min={0}
+          max={48}
+          step={1}
+          unit="ticks"
+          bind:value={variants[recipe].heat}
+        />
+        <RingSlider
+          label="FX emission"
+          min={0}
+          max={100}
+          step={1}
+          unit="%"
+          bind:value={variants[recipe].wake}
+        />
+      </SideSheetSection>
+    {/if}
+  {/snippet}
+  {#snippet weaponControl()}
     <SideSheetSection title="Weapon">
       <SegmentedControl
         label="Weapon"
@@ -144,45 +262,10 @@ $effect(() => {
         stretch
       />
     </SideSheetSection>
-    <details>
-      <summary>Distance and layers</summary>
-      <SideSheetSection title="Barrel and Wasp">
-        <RingSlider
-          label="Distance"
-          min={10}
-          max={400}
-          step={1}
-          unit="u"
-          bind:value={gap}
-        />
-      </SideSheetSection>
-      <SideSheetSection title="Layers">
-        {#each keys as key}
-          <div class="row">
-            <label for={id + key}>{names[key]}</label>
-            <Switch id={id + key} bind:checked={layers[key]} />
-          </div>
-        {/each}
-      </SideSheetSection>
-    </details>
   {/snippet}
-</Instrument>
+</FxStage>
 
 <style>
-.field,
-.field :global(.flight-layers) {
-  width: 100%;
-  height: 100%;
-}
-/* Keep black outside the isolated stack. */
-.field {
-  background: black;
-}
-summary {
-  cursor: pointer;
-  padding: var(--spacing-md);
-  font-family: var(--font-family-ui);
-}
 .row {
   display: flex;
   align-items: center;

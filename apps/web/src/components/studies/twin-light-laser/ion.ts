@@ -13,15 +13,20 @@ import {
 import type { Experiment } from "./scene";
 
 // Centre the three shots on the instrument's held frame.
-const interval = Math.round(ION_CANNON.cooldown / STEP);
+export const shotInterval = Math.round(ION_CANNON.cooldown / STEP);
 const middle = Math.round(1.5 / STEP);
-const shots = [middle - interval, middle, middle + interval];
+export const shots = [middle - shotInterval, middle, middle + shotInterval];
 
 export function ionFlash(tick: number) {
   return shots.some(
     (start) => tick >= start && (tick - start) * STEP < ION_CANNON.flashSeconds,
   );
 }
+
+export const ionBarrel: Experiment["barrel"] = (ctx) => {
+  ctx.translate(-ION_CANNON_MUZZLE, -ION_CANNON_MUZZLE_SIDE);
+  drawIonCannon(ctx);
+};
 
 export function ionCannon(): Experiment {
   // Practice has no salvage encounter. Supply only the staged collisions
@@ -30,10 +35,7 @@ export function ionCannon(): Experiment {
   const sparks = new FxSparks();
   return {
     name: "Light Ion Cannon",
-    barrel(ctx) {
-      ctx.translate(-ION_CANNON_MUZZLE, -ION_CANNON_MUZZLE_SIDE);
-      drawIonCannon(ctx);
-    },
+    barrel: ionBarrel,
     emit(ctx, pass, tick, gap, muzzle, y) {
       if (ionFlash(tick) && pass.budget.take(true)) {
         ctx.save();

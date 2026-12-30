@@ -50,7 +50,7 @@ const tracks = $derived(
     ];
   }),
 );
-function snapshot() {
+const settings = $derived.by(() => {
   const labels = { speed: "SPD", acceleration: "ACC", turn: "TURN" };
   const columns = FLIGHT_MEASURES.map(
     (measure) => `${labels[measure]}(${MEASURES[measure].unit})`,
@@ -68,7 +68,7 @@ function snapshot() {
     columns.join("  "),
     ...readings,
   ].join("\n");
-}
+});
 </script>
 
 <div
@@ -80,7 +80,7 @@ function snapshot() {
     sheetTitle="Vehicles"
     sheetLabel="Visible vehicles"
     sheetOpen={false}
-    {snapshot}
+    {settings}
   >
     {#snippet activity()}
       <div class="screen">

@@ -10,6 +10,9 @@ let active = $state(false);
 let playing = $state(true);
 let tick = $state(0);
 let magnification = $state("Fit");
+const settings = $derived(
+  `DS/ACT  T=${(tick / tickRate).toFixed(2)}s  TICK=${tick}/${duration}  Z=${magnification}`,
+);
 const scale = $derived(
   magnification === "Fit" ? 1 : Number.parseInt(magnification, 10),
 );
@@ -24,7 +27,12 @@ $effect(() => {
 </script>
 
 <div class="example">
-  <Instrument sheetTitle="Activity" sheetLabel="Activity settings" bind:active>
+  <Instrument
+    sheetTitle="Activity"
+    sheetLabel="Activity settings"
+    {settings}
+    bind:active
+  >
     {#snippet activity()}
       <div class="activity" role="img" aria-label={`Marker at tick ${tick}`}>
         <div
@@ -37,9 +45,6 @@ $effect(() => {
     {/snippet}
     {#snippet zoom()}
       <Zoom framing="Fit" bind:value={magnification} />
-    {/snippet}
-    {#snippet readout()}
-      <span class="readout">Tick {tick} / {duration}</span>
     {/snippet}
     {#snippet controls()}
       <Playback
@@ -79,13 +84,6 @@ $effect(() => {
   padding-right: var(--side-sheet-width, 296px);
   overflow: hidden;
   background: var(--color-void);
-}
-.readout {
-  display: block;
-  padding: var(--spacing-xs) var(--spacing-sm);
-  background: var(--color-void);
-  font-size: var(--font-size-caption);
-  font-variant-numeric: tabular-nums;
 }
 .track {
   position: relative;

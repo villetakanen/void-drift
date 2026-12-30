@@ -28,8 +28,9 @@ test("overlay sheet preserves activity geometry and independent controls", async
         render: () =>
           '<div data-activity style="width:100%;height:100%"></div>',
       })),
-      readout: createRawSnippet(() => ({
-        render: () => "<span data-readout>Reading</span>",
+      settings: "Reading",
+      zoom: createRawSnippet(() => ({
+        render: () => '<div data-zoom style="width:236px;height:32px"></div>',
       })),
       controls: createRawSnippet(() => ({
         render: () => '<button type="button">Operate</button>',
@@ -51,13 +52,22 @@ test("overlay sheet preserves activity geometry and independent controls", async
     (button) => button.textContent === "Operate",
   );
   assert(activity && sheet && input && control);
-  expect(host.querySelector('[aria-label="Copy snapshot"]')).toBeNull();
+
   const geometry = () => {
     const { x, y, width, height } = activity.getBoundingClientRect();
     return { x, y, width, height };
   };
-  const readout = host.querySelector<HTMLElement>("[data-readout]");
-  assert(readout);
+  const readout = host.querySelector<HTMLElement>(".info-pane");
+  const zoom = host.querySelector<HTMLElement>("[data-zoom]");
+  const copy = host.querySelector<HTMLElement>('[aria-label="Copy settings"]');
+  const text = readout?.querySelector("code");
+  assert(readout && zoom && copy && text);
+  expect(readout.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+    zoom.getBoundingClientRect().right,
+  );
+  expect(copy.getBoundingClientRect().top).toBeLessThan(
+    text.getBoundingClientRect().bottom,
+  );
   const controlsBounds = () =>
     control.parentElement?.getBoundingClientRect().toJSON();
   const initialControls = controlsBounds();
@@ -85,6 +95,10 @@ test("overlay sheet preserves activity geometry and independent controls", async
   expect(open.current).toBe(false);
   expect(geometry()).toEqual(initial);
   expect(sheet.offsetWidth).toBe(36);
+  expect(readout.getBoundingClientRect().right).toBeLessThanOrEqual(
+    sheet.getBoundingClientRect().left,
+  );
+  assert(host.querySelector('[aria-label="Copy settings"]'));
   expect(controlsBounds()).toEqual(initialControls);
   const restore = host.querySelector<HTMLButtonElement>(
     '[aria-label="Restore Settings"]',
@@ -96,7 +110,7 @@ test("overlay sheet preserves activity geometry and independent controls", async
   expect(input.value).toBe("edited");
 });
 
-test("copies each snapshot and confirms the latest result", async ({
+test("copies the displayed settings and confirms the latest result", async ({
   onTestFinished,
 }) => {
   const host = document.createElement("div");
@@ -114,8 +128,7 @@ test("copies each snapshot and confirms the latest result", async ({
       },
     },
   });
-  let value = "first";
-  let captures = 0;
+  const value = fromStore(writable("first"));
   const component = mount(Instrument, {
     target: host,
     props: {
@@ -123,9 +136,8 @@ test("copies each snapshot and confirms the latest result", async ({
       sheetLabel: "Instrument settings",
       activity: createRawSnippet(() => ({ render: () => "<div></div>" })),
       sheet: createRawSnippet(() => ({ render: () => "<div>Settings</div>" })),
-      snapshot: () => {
-        captures++;
-        return value;
+      get settings() {
+        return value.current;
       },
     },
   });
@@ -137,13 +149,14 @@ test("copies each snapshot and confirms the latest result", async ({
   });
   flushSync();
   const button = host.querySelector<HTMLButtonElement>(
-    '[aria-label="Copy snapshot"]',
+    '[aria-label="Copy settings"]',
   );
   assert(button);
   await userEvent.click(button);
-  value = "second";
+  value.current = "second";
+  flushSync();
   await userEvent.click(button);
-  expect(captures).toBe(2);
+  expect(host.querySelector("code")?.textContent).toBe("second");
   expect(writes).toEqual(["first", "second"]);
   pending[1]?.();
   await vi.waitFor(() =>
@@ -164,7 +177,7 @@ test("keeps the captured text available for manual copying when clipboard fails"
     configurable: true,
     value: { writeText: () => Promise.reject(new Error("denied")) },
   });
-  let value = "Time: 1 s\nSpeed: 3 m/s";
+  const value = fromStore(writable("Time: 1 s\nSpeed: 3 m/s"));
   const component = mount(Instrument, {
     target: host,
     props: {
@@ -172,7 +185,9 @@ test("keeps the captured text available for manual copying when clipboard fails"
       sheetLabel: "Instrument settings",
       activity: createRawSnippet(() => ({ render: () => "<div></div>" })),
       sheet: createRawSnippet(() => ({ render: () => "<div>Settings</div>" })),
-      snapshot: () => value,
+      get settings() {
+        return value.current;
+      },
     },
   });
   onTestFinished(async () => {
@@ -183,11 +198,12 @@ test("keeps the captured text available for manual copying when clipboard fails"
   });
   flushSync();
   const button = host.querySelector<HTMLButtonElement>(
-    '[aria-label="Copy snapshot"]',
+    '[aria-label="Copy settings"]',
   );
   assert(button);
   await userEvent.click(button);
-  value = "Time: 2 s";
+  value.current = "Time: 2 s";
+  flushSync();
   await vi.waitFor(() =>
     expect(host.querySelector("textarea")?.value).toBe(
       "Time: 1 s\nSpeed: 3 m/s",
@@ -196,10 +212,41 @@ test("keeps the captured text available for manual copying when clipboard fails"
   const field = host.querySelector("textarea");
   assert(field);
   expect(field.readOnly).toBe(true);
-  expect(field.closest("label")?.textContent).toContain("Snapshot text");
+  expect(field.closest("label")?.textContent).toContain("Settings text");
   expect(host.querySelector('[role="status"]')?.textContent).toContain(
     "Copy failed",
   );
   field.select();
   expect(field.selectionEnd - field.selectionStart).toBe(field.value.length);
+});
+
+test("omits the Info Pane when settings are absent or blank", async ({
+  onTestFinished,
+}) => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const value = fromStore(writable<string | undefined>(undefined));
+  const component = mount(Instrument, {
+    target: host,
+    props: {
+      sheetTitle: "Settings",
+      sheetLabel: "Instrument settings",
+      activity: createRawSnippet(() => ({ render: () => "<div></div>" })),
+      sheet: createRawSnippet(() => ({ render: () => "<div></div>" })),
+      get settings() {
+        return value.current;
+      },
+    },
+  });
+  onTestFinished(async () => {
+    await unmount(component);
+    host.remove();
+  });
+  flushSync();
+  for (const settings of [undefined, "", " \n\t "]) {
+    value.current = settings;
+    flushSync();
+    expect(host.querySelector(".info-pane")).toBeNull();
+    expect(host.querySelector('[aria-label="Copy settings"]')).toBeNull();
+  }
 });

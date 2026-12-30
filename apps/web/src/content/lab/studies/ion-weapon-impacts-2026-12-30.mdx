@@ -1,0 +1,514 @@
+---
+title: Ion weapon impacts
+question: |-
+  The Light Ion Cannon was developed as the baseline weapon for Void Drift. Since then, the game's visual language has evolved considerably, particularly through the studies of plasma and fission effects. The ion cannon's impact effect still reflects an earlier stage of that development.
+
+  This study revisits the ion impact with the ambition of establishing a new visual baseline for weapon effects in Void Drift.
+phase: exploration
+status: open
+---
+
+import "./_ray-study.css";
+
+import RayInstrument from '../../../components/studies/twin-light-laser/RayInstrument.svelte';
+import FxInstrument from '../../../components/studies/twin-light-laser/FxInstrument.svelte';
+
+<section class="ray-study">
+
+## 01 / Develop the problem
+
+The current ion impact is a good piece of vector art. A bright circle
+expands from the point of contact, throwing sparks in every direction.
+Even at flight scale, each hit is easy to spot.
+
+<figure>
+  <video controls playsinline preload="metadata" width="1280" height="720" poster="/studies/twin-light-laser-2026-12-28/02-4-ion-8x.png" aria-label="Three current ion impacts on a stationary Wasp at eight times zoom" src="/studies/twin-light-laser-2026-12-28/02-4-ion-8x.mp4"></video>
+  <figcaption>Light Ion Cannon at 8×. Three hits land on the same spot a third of a second apart.</figcaption>
+</figure>
+
+The [Light Ion Cannon study](/lab/studies/light-ion-cannon-2026-11-08#lfx)
+already made a distinction between the light of the shot and the light
+it leaves behind. The sharp blue ray follows the muzzle on LFX. Its
+softer blue trace stays in space and fades on FX. The cannon and
+[ion point defence](/lab/studies/ion-point-defence-2026-11-08#readiness)
+kept the existing collision effect at the other end of the ray.
+
+### What changed since then
+
+In the [plasma engine study](/lab/studies/plasma-light-2026-11-11#accepted),
+light gives the charge a sense of pressure. A bead tightens and whitens
+at the nozzle on LFX. On release, a ball of amber fire swells behind
+the ship. Overlapping impressions on FX give the flame a rolling edge.
+At speed the Wasp pulls away from its own fire.
+
+<figure>
+  <div class="plasma-frames">
+    <img src="/studies/plasma-light-2026-11-11/accepted-charge.png" width="600" height="600" alt="Amber light surrounds a white point at the Wasp’s nozzle." />
+    <img src="/studies/plasma-light-2026-11-11/accepted-release.png" width="600" height="600" alt="A broad burst of amber fire opens behind the Wasp." />
+    <img src="/studies/plasma-light-2026-11-11/accepted-thrust.png" width="600" height="600" alt="The fire narrows into a plume during steady thrust." />
+    <img src="/studies/plasma-light-2026-11-11/accepted-restart.png" width="600" height="600" alt="A later burst leaves a diagonal trail as the Wasp moves away." />
+  </div>
+  <figcaption>Wasp at 4× follow zoom. Charge at 0.10 s, release at 0.25 s, steady thrust at 0.80 s and another release at speed at 5.40 s.</figcaption>
+</figure>
+
+The [plasma rifle study](/lab/studies/plasma-rifle-operation-2026-11-18#027--where-the-stream-opens)
+used the ion cannon to judge the weight of a hit. One plasma strike
+did more damage than four close-range ion shots, yet the scattered
+points of light in the first fireball made it feel weaker. In the
+selected version, a narrow stream opens into a single hot core with
+a rolling orange edge. Pieces of the wreck stand out against it as
+they fly apart.
+
+<figure>
+  <img class="rifle-hit" src="/studies/plasma-rifle-operation-2026-11-18/027-hit-wasp.jpg" width="1280" height="900" alt="The Wasp fires into a wreck. A bright yellow core lights the fragments inside a cloud of orange plasma." />
+  <figcaption>Plasma rifle on the Wasp, burn B1 at 0.90 s. Three ion shots left the wreck with 45 hull. The 70-point plasma strike breaks it apart.</figcaption>
+</figure>
+
+In the [drone detonation](/lab/studies/drone-launcher-2026-11-25#outgoing-sparks),
+each spark has a pale tip on LFX. As the tip moves on, it uncovers a
+green track on FX. Where one spark forks into two, the whole path back
+to the explosion is still visible. Look at the ship on the right.
+Its hull lights up on the side facing the blast and throws sparks back
+towards it.
+
+<figure>
+  <img class="drone-flash" src="/studies/drone-launcher-2026-11-25/02-9-selected-fork.webp" width="1440" height="900" alt="Pale tips branch off green tracks from the blast. A smaller spray travels back from the illuminated hull on the right." />
+  <figcaption>Drone detonation at 4×, twenty ticks after ignition. Detail of the blast and the struck hull.</figcaption>
+</figure>
+
+The [fission engine study](/lab/studies/fission-engine-2026-11-26#024--the-channel-blast-part-by-part)
+takes the same explosion and directs it through a nozzle. The flash
+opens aft, leaving the Fighter’s hull dark. A white lance stretches
+and thins. By the time the sparks split, a strip of dark space has
+opened between the ship and the green light.
+
+<figure>
+  <div class="contact-frames fission-frames">
+    <img src="/studies/fission-engine-2026-11-26/02-4-assumed-flash.jpg" width="960" height="560" alt="A cone of pale light opens behind the Fighter." />
+    <img src="/studies/fission-engine-2026-11-26/02-4-assumed-lance.jpg" width="960" height="560" alt="A bright lance tapers to a green point." />
+    <img src="/studies/fission-engine-2026-11-26/02-4-assumed-split.jpg" width="960" height="560" alt="A fan of green tracks with pale tips hangs clear of the nozzle." />
+  </div>
+  <figcaption>Fighter at 4× during burn B1. The second pulse at 0.47 s, 0.52 s and 0.68 s.</figcaption>
+</figure>
+
+### Back to the ion cannon
+
+The ion impact has missed out on almost all of that development.
+Its rings linger on FX, but they expand straight through the Wasp.
+The shape of the armour makes no difference to the splash.
+
+The [Twin Light Laser study](/lab/studies/twin-light-laser-2026-12-28#024--a-closer-look-at-the-hit)
+brought that gap into focus. For a beam that barely shows in open
+space, the surface it strikes has to tell most of the story. The ion
+cannon gives a starting point for that work. In the brief instant
+when the ray meets the hull, what might the armour itself contribute
+to the light?
+
+</section>
+
+<section class="ray-study">
+
+## 02.1 / What happens to the armour?
+
+Imagine a high-speed camera trained on the armour of a Wasp. A pulse
+of ions crosses the frame so fast it looks like a thin blue ray.
+Stop the film just as the ray disappears.
+
+The pulse is over. The armour has barely begun to move.
+
+### The target supplies the explosion
+
+When an ion strikes metal, it can set off a cascade of collisions
+that knocks atoms out of the surface. This is [sputtering](https://faculty.eng.ufl.edu/navid-asadi/wp-content/uploads/sites/769/2021/09/Lecture-13-FIB-Principle.pdf#page=12).
+In [experiments at Sandia](https://www.osti.gov/servlets/purl/808612#page=7),
+an intense pulse of ions melts a thin layer of metal. At higher power
+the pulse strips material from the surface. Enough comes off to coat
+another plate.
+
+The cannon supplies the energy. The armour supplies the material.
+The same blue ray could strike a ship, a drone or an asteroid and
+produce three very different explosions.
+
+Run the film forward. A cloud of luminous metal vapour expands into
+the vacuum. As it thins, drops of molten armour come into view. Each
+follows its own path. The Wasp turns, carrying a patch of glowing
+metal away with it.
+
+Even the colour of the hit could tell the story. The pulse brings
+the electric blue of the ion cannon. At the point of contact, a flash
+of white briefly overwhelms it. The last light comes from the hot
+metal itself.
+
+*Blue arrives, white erupts, warm light remains.*
+
+### The character of the ion cannon
+
+Follow the cloud and the hit looks like instantaneous vaporisation.
+Follow the glowing droplets and it looks like a miniature foundry
+accident. Rewind a few frames to the instant the metal tears free
+and a third picture emerges.
+
+**Sandblasting at extraordinary energy.** Imagine sputtering on the
+scale of the ship. A whole fan of pulverised armour erupts from the
+plate. This is the image to pursue for the ion cannon. In a single
+frame the eye can follow the narrow ray all the way in and the metal
+flying back out.
+
+The yellow bursts in the original effect were deliberate. They
+suggested gas flaring up after the strike. Imagine those flares
+among the flying fragments, with tiny sparks or forks of lightning
+jumping from one fragment to the next. Even after the blue ray has
+gone, the spray could still look electric.
+
+</section>
+
+<section class="ray-study">
+
+## 02.2 / Timing the strike
+
+Imagine a single burst from an [ion engine](/lab/studies/ion-engines-2026-10-31#accepted-direction),
+drawn out into an extraordinarily thin blue line. The ions travel
+at close to the speed of light. There’s barely time to see the ray,
+let alone see which way it travels.
+
+*“Near instant but should have form.”*
+
+<figure>
+  <div style="position:relative; aspect-ratio:16/9; overflow:hidden">
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-2-sketch.jpg" width="720" height="1280" style="position:absolute; left:50%; top:50%; width:56.25%; height:auto; transform:translate(-50%, -50%) rotate(-90deg)" alt="Pencil sketch. Drawings 1–3 follow the brightest stretch of the ray from left to right. Drawings 3–5 show the strike from above the plate, a fan of debris and bursts of gas." />
+  </div>
+  <figcaption>Frame 3 appears twice. The lower sequence turns the strike through 90° to follow what flies off the plate.</figcaption>
+</figure>
+
+The [original cannon](/lab/studies/light-ion-cannon-2026-11-08#lfx)
+lights the whole ray at once. The sketch keeps that flash and gives
+the brightest part of the ray a few frames to travel. Look at the
+long, narrow mark in **frame 2**. For an instant the middle of the
+ray outshines both ends.
+
+The sharp line on LFX could flash for a single frame. Paint the softer light
+on FX in stages, first at the muzzle, then across the gap, then at
+the armour. By the time the far end shines brightest, the light at
+the muzzle has already begun to fade.
+
+In **frame 3** the motion reverses. Just as the brightest part of
+the ray reaches the plate, a fan of pulverised metal shoots back
+towards the cannon.
+
+In **frame 4** the gas flares up among the fragments. The second
+burst gives the impact a rhythm of its own. The cannon has finished
+firing and the explosion is still getting under way.
+
+By **frame 5** the fragments have flown clear of the gas. In the
+vacuum the cloud spreads and fades, leaving a few bright streaks
+to carry the motion on.
+
+</section>
+
+<section class="ray-study">
+
+## 02.3 / Five views of an ion strike
+
+In frame 4 of the sketch, a few loops of pencil put the secondary
+explosions among the flying fragments of armour. What’s missing is
+the light they cast.
+
+The brief for the concept photographs describes the strike and leaves
+the camera angle, magnification and moment of exposure open. It ends
+with a single instruction.
+
+*“Photograph something nobody has ever seen before.”*
+
+Of roughly thirty images of strikes on metal and ceramic armour
+generated with Gemini and ChatGPT, these five stood out.
+
+<details>
+  <summary>Concept prompt for metallic armour</summary>
+
+Generate three separate Full HD photographs exploring what happens when
+a concentrated pulse of high-energy ions strikes metallic armour in the
+vacuum of space.
+
+Imagine having a scientific high-speed camera capable of capturing this
+extraordinarily brief and violent event in exquisite detail.
+
+The incoming ions travel at tremendous velocity, almost forming a ray
+of blue light. On impact, they pulverise the surface, rather like
+sandblasting at unimaginable energy. Material is violently expelled
+into the vacuum. Pockets of superheated gas produce brilliant yellowish
+secondary eruptions. There may be electrical discharges within the
+expanding cloud of ionised material.
+
+What would this actually look like? How would light travel through the
+expelled material? What extraordinary structures, colours, textures and
+patterns might emerge in the fraction of a second following impact?
+
+Explore three distinctly different, physically inspired interpretations.
+Take artistic liberties where necessary to reveal the beauty, complexity
+and sheer violence of the phenomenon.
+
+Photograph something nobody has ever seen before.
+
+</details>
+
+### The gap in the spray
+
+<figure>
+  <img src="/studies/ion-weapon-impacts-2026-12-30/02-3-spray.jpg" width="1920" height="1080" alt="A horizontal blue ray hits a dark metal plate. Two fans of hot grit and yellow gas open above and below it." />
+  <figcaption><a href="https://share.gemini.google/eEtz5gAiPak3">Gemini 1</a></figcaption>
+</figure>
+
+Follow the blue ray in from the left. Two fans of hot grit part
+around it, leaving a clear path all the way to the white point on
+the plate.
+
+The sketch gives the strike and the secondary explosions separate
+frames. Here, distance does the same work. Orange fire still clings
+to the torn metal, but the two yellow bursts are already well clear
+of the hull. Forks of lightning reach farther still, out into the
+dark above and below the spray.
+
+### Light in the dust
+
+<figure>
+  <img src="/studies/ion-weapon-impacts-2026-12-30/02-3-dust.jpg" width="1920" height="1080" alt="Pale layered armour breaks into angular chips. A cloud of blue dust surrounds the incoming ray and yellow flares glow close to the breach." />
+  <figcaption><a href="https://share.gemini.google/L7Vr3DReuJrX">Gemini 2</a></figcaption>
+</figure>
+
+Here the spray closes over the ray. The blue line disappears well
+short of the plate, yet its light reaches all the way to the underside
+of the large chip near the upper left. A fine blue wake traces the
+chip’s path back into the cloud.
+
+The ray lights the dust blue from one side. The secondary explosions
+light it yellow from within. For an instant, the armour torn from
+the ship becomes a medium for light.
+
+### Fire along the hull
+
+<figure>
+  <img src="/studies/ion-weapon-impacts-2026-12-30/02-3-surface.jpg" width="1920" height="1080" alt="An oblique blue ray strikes curved, tiled armour. Violet filaments and amber curls spread across cracked tiles." />
+  <figcaption><a href="https://share.gemini.google/SRf9O46NLqmN">Gemini 3</a></figcaption>
+</figure>
+
+The debris flies out in straight lines. The fire takes the shape of
+the ship.
+
+The secondary fires curl around the lip of the crater. Farther down
+the hull, an orange glow shines through the cracks beneath the lifted
+tiles. Even the parts of the ship that stay in place reveal the force
+of the hit.
+
+### The aurora
+
+<figure>
+  <img src="/studies/ion-weapon-impacts-2026-12-30/02-3-crown.jpg" width="1280" height="720" alt="A fine violet ray strikes at a shallow angle. A translucent crown rises over the plate, with glowing beads at its tips." />
+  <figcaption>ChatGPT 1</figcaption>
+</figure>
+
+The first idea for electricity was a spark jumping between fragments.
+Here the discharge gives the whole impact its shape.
+
+A violet curtain rises from the plate like an aurora. Follow its
+upper edge. A thread of brilliant light dips between the folds,
+climbs to a point and breaks into beads. In places the curtain below
+it is so thin that only the thread gives it away.
+
+Down at the foot of the curtain, a spray of gold skims the armour.
+Both motions start at the same white point. One barely clears the
+surface. The other fills the sky.
+
+### An arc between bursts
+
+<figure>
+  <img src="/studies/ion-weapon-impacts-2026-12-30/02-3-discharge.jpg" width="1280" height="720" alt="A wide violet plume opens to the left from a white point on the hull. Yellow flares, branching filaments and fragments hang inside it." />
+  <figcaption>ChatGPT 2</figcaption>
+</figure>
+
+Inside a simple cone of violet light, fragments of armour pass
+between pockets of glowing gas. A hairline arc joins two yellow
+flares. Just below it, the incoming ray shows through the cloud
+in short, straight stretches.
+
+The ray and the lightning share almost the same colour. Their paths
+give them away. The lightning bends and forks from flare to flare.
+Every glimpse of the ray falls on the same straight line.
+
+</section>
+
+<section class="ray-study">
+
+## 02.4 / From pulse to spray
+
+Can the eye follow the blue pulse all the way to the plate and still
+pick out the yellow flares that follow?
+
+The [split spray](#the-gap-in-the-spray) leaves a path to the white
+point. [Blue dust](#light-in-the-dust) closes over it. In motion, the
+two flares also have to compete with light from the preceding shot.
+
+### What survives at flight scale?
+
+Four ticks after contact, **Spray** resolves into two yellow flares
+on either side of a blue line at 1×. At 8×, dark chips cross the bright
+gas. The fine spray extends well beyond the flares.
+
+Each fan carries its grit and droplets on one prepared surface. As the
+fan expands, the outer droplets travel farther between exposures and
+leave longer wakes on FX. Two patches of gas turn and expand across
+those wakes. Gaps in each patch reveal earlier, fading impressions.
+
+LFX draws the dark faces of the chips over the lit gas. In **Single**,
+the hot spot travels with the Wasp while FX holds the light in space.
+
+Painting each position of the pulse head into FX left three bright
+knots along the shot. LFX now carries the moving head. Only the complete
+line leaves a trace on FX. Set **FX emission** to zero to see what the
+light history contributes between hits.
+
+The spray can still hide the last stretch of blue. How much force
+does the shot convey on its own?
+
+</section>
+
+<details class="ray-study" id="impact-comparison">
+  <summary>Open the 02.4 impact instrument</summary>
+
+In **Spray**, the middle pulse reaches the Wasp at **1.50 s**. Step
+back two ticks to see it leave the muzzle. Step forward from contact
+to see the fan open. The first pockets of gas light up at **1.55 s**.
+
+| Compare | Look for |
+| --- | --- |
+| Spray and Dust | At 8×, narrow the angle between the fans until the blue trace disappears into the dust. |
+| Molten and Spray | Choose Single. Follow the hot patch as the Wasp drifts away from the droplets. |
+| Crown and Arc | Reduce the yellow gas. Does the violet rim still describe the plate? The arc needs two flares to bridge. |
+| Volley and Current | At 1× and normal speed, count the hits. How much of each survives until the next? |
+
+The fixture stages ion hits up to 300 units away and applies no damage.
+**Current** shows the game’s three shots against a stationary Wasp.
+The other responses stage one or three pulses. Plate angle turns the
+Wasp about its nose. Single adds a second of lateral motion after the hit.
+
+<FxInstrument client:visible />
+</details>
+
+<section class="ray-study">
+
+## 02.5 / The ray
+
+Can a flash feel instantaneous and still show which way the ions travel?
+
+In the [original cannon trial](/lab/studies/light-ion-cannon-2026-11-08#lfx),
+a line left in space looked disconnected as the ship turned. The live
+line on LFX follows the muzzle. Only dispersal stays behind on FX.
+
+**Current** repeats both ray marks for five ticks. Set **Contact
+profile** to **Off** to compare the rays alone. The older **Current**
+option in [02.4](#impact-comparison) includes the game’s collision
+rings and sparks.
+
+**Sweep** lights the whole ray at once. **FX sweep** sets how many ticks
+the brightest part takes to cross it. At one tick the whole ray flashes
+together. The shared FX layer carries the fading light behind the peak.
+
+**LFX flash** sets how long the sharp line stays visible. Its brightest
+part follows the sweep. If the flash outlasts the sweep, the peak stays
+at the far end until the flash ends. If the flash ends first, the softer
+blue light continues across the gap and leaves an afterglow.
+
+### The ray for the contact comparison
+
+At 4× and normal speed across 120 units, three ticks on each layer
+gave the ray a sense of direction while keeping the flash short.
+The peak reaches the armour on the third tick. Only the softer blue
+light remains on the fourth.
+
+<details>
+  <summary>Ray settings and replay</summary>
+
+`Sweep:3t/3t` gives the FX sweep and the LFX flash three ticks each.
+With all layers visible, the peak crosses the gap on ticks 90–92.
+The flash begins at 1.50 s. The peak arrives at 1.53 s.
+
+<figure>
+  <video controls playsinline loop preload="metadata" width="560" height="192" poster="/studies/ion-weapon-impacts-2026-12-30/02-5-ray.png" aria-label="The blue ray crosses 120 units to the Wasp with no contact flash" src="/studies/ion-weapon-impacts-2026-12-30/02-5-ray.mp4"></video>
+  <figcaption>One firing cycle at 4×, repeated at three shots per second.</figcaption>
+</figure>
+</details>
+
+</section>
+
+<section class="ray-study">
+
+## 02.6 / First contact
+
+Can the eye follow the ray to a point on the nose, see the armour
+burst outwards and still catch a second flare inside the spray?
+
+In [frame 3 of the sketch](#022--timing-the-strike), the fan opens
+as the brightest part of the ray reaches the plate. The gas lights up
+in frame 4. In the
+[split spray](#the-gap-in-the-spray), the brightest point sits on the
+metal and the two yellow bursts sit clear of it. Can timing separate
+those lights at flight scale?
+
+### One hit at two timings
+
+At 120 units, **Open channel** pairs the three-tick sweep with a
+four-tick contact flash. The whole ray lights at tick 90. Its brightest
+stretch reaches the nose on tick 92, the last tick of live blue light.
+This is the cue for the staged response.
+The game resolves a hit at firing. The study applies no damage.
+
+<figure>
+  <div class="contact-frames">
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-0-92.png" width="344" height="256" alt="Tick 92. The blue ray ends in a white point between orange streaks and red clouds." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-0-94.png" width="344" height="256" alt="Tick 94. Two fans widen around the fading line." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-0-96.png" width="344" height="256" alt="Tick 96. Only dim orange streaks and a blue glow remain." />
+  </div>
+  <figcaption>Open channel at 8×, ticks 92, 94 and 96. Gas and spray start together.</figcaption>
+</figure>
+
+<figure>
+  <div class="contact-frames">
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-2-92.png" width="344" height="256" alt="Tick 92. Sharp streaks open on either side of the ray." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-2-94.png" width="344" height="256" alt="Tick 94. Orange flares appear inside the fans." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-2-96.png" width="344" height="256" alt="Tick 96. Two clouds of hot gas hang over the dim streaks." />
+  </div>
+  <figcaption>Open channel at 8×, ticks 92, 94 and 96. The gas starts two ticks after the spray.</figcaption>
+</figure>
+
+With **Gas delay** at zero, the streaks and gas fade together. At two
+ticks, the fine streaks have already spread apart when the gas lights
+up. At tick 96 the live streaks are gone and two orange clouds still
+shine. Does the delay give the hit a second beat, or make it look like
+two shots?
+
+### Compare the same shot
+
+Choose **Show contact** to pause at the peak. Focus the timeline and
+use the arrow keys to step one tick at a time. Compare at 8×, then
+replay at **1× zoom** and **1× playback speed**.
+
+| Contact profile | What to look for |
+| --- | --- |
+| Off | Follow the blue line alone. Where does it end? |
+| Blue flash | A fixed blue glow and a hot spot mark the nose without a fan. Is that enough to read a hit? |
+| Open channel | Narrow **Half angle** until the spray hides the end of the ray. |
+| Blue dust | The blue cloud catches the line in front of the hull. Where does the blow appear to land? |
+| Violet crown | A bright folded edge outlines the spray. Does it draw the eye away from the nose? |
+
+**Contact light** isolates the live mark (**LFX**) or the accumulating
+trace (**FX**) while the ray keeps both layers. **Both** shows the
+composite. Open **Fan and flash** to adjust the three fan profiles.
+**Contact flash** sets the duration of each burst. **Gas delay** shifts the gas
+alone, leaving its duration and the fan’s motion unchanged.
+
+The flash in [the glancing hit](#fire-along-the-hull) also picks out
+the edges of neighbouring plates. Whether light running along the hull
+can show its angle more clearly than the spray remains open.
+
+</section>
+
+<RayInstrument client:only="svelte" />

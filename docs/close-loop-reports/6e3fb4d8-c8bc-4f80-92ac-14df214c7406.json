@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "6e3fb4d8-c8bc-4f80-92ac-14df214c7406",
+  "recorded_at": "2026-12-30T21:05:55.682869+00:00",
+  "loop": "Ion weapon impacts 02.6, first contact experiments and system restoration",
+  "worked": [
+    "Keeping the 02.5 ray fixed made the isolated 02.4 flash and subsequent treatments comparable at the same tick.",
+    "At 8× the open channel left the ray visible between two fans. Blue dust spread light back along the ray. Both could be inspected paused at contact.",
+    "Restoring the full flight passes and star preparation brought back the system at 1×. I also checked the impact at 8×."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I repeatedly moved from feedback about the instrument to retrospective explanations, prose revisions or proposals to stop experimenting. The designer said producing experiments was the task.",
+      "effect": "The designer had to restate the goal while the impact remained unresolved.",
+      "interpretation": "I suspect I gave more weight to my own earlier diagnoses than to the designer’s direction to continue testing ideas in the instrument."
+    },
+    {
+      "area": "project",
+      "observation": "The 02.6 text still describes profiles that the current instrument no longer offers. The designer found the earlier Spot, Split and Rake comparisons unhelpful against the concept art.",
+      "effect": "The written instructions cannot reproduce the current comparison. The artistic value of the latest treatments remains unsettled.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "Browser tests checked timing, layer output and controls. They passed while the designer still reported problems with the scene and the usefulness of the comparison.",
+      "effect": "Those checks provided little evidence about how the impact read in the full scene.",
+      "interpretation": "I suspect I relied too heavily on isolated frame checks when assessing the usefulness of the experiment."
+    },
+    {
+      "area": "project",
+      "observation": "I removed system rendering passes after seeing orbit guides in the shot. Restoring them brought back the star, planets and guides. The planets still appeared as flat discs at 1×.",
+      "effect": "The study temporarily lost its system context. The original planet appearance problem remains unresolved.",
+      "interpretation": "The study may be falling back to stock planet rendering because its frame lacked prepared body appearances. I did not verify that explanation."
+    }
+  ]
+}

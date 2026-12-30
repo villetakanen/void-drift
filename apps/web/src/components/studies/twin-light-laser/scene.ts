@@ -1,4 +1,11 @@
-import { Camera, type FxPass, Renderer } from "@void-drift/core";
+import {
+  Camera,
+  createCloudedWorld,
+  createRockMaterial,
+  type FxPass,
+  PLANET_MAPS,
+  Renderer,
+} from "@void-drift/core";
 import {
   defaultLoadout,
   FLIGHT_PASSES,
@@ -12,11 +19,15 @@ import {
   WASP,
 } from "@void-drift/mode-a";
 
+import { planetAppearances } from "../../../lib/assets/planet-appearances";
+import { createPracticeVenus } from "../../../lib/assets/practice-venus";
 import { drawGameField, PRACTICE_BACKGROUND } from "../../../lib/game-field";
 
 type Context = CanvasRenderingContext2D;
 export interface Experiment {
   name: string;
+  sampleFx?(tick: number): boolean;
+  target?(tick: number): { angle: number; offset: number };
   barrel(ctx: Context, tick: number): void;
   emit(
     ctx: Context,
@@ -31,6 +42,20 @@ export interface Experiment {
 
 const nose = WASP.length;
 const barrelLength = 11.75;
+
+// Keep the Practice painters across seeks and changes to the weapon.
+export async function practiceMaterials() {
+  const [mercury, venus, cradle] = await Promise.allSettled([
+    createRockMaterial(PLANET_MAPS.mercuryGround),
+    Promise.resolve().then(() => createPracticeVenus(true)),
+    createCloudedWorld(PLANET_MAPS.cradleGround, PLANET_MAPS.cradleClouds),
+  ]);
+  return {
+    mercury: mercury.status === "fulfilled" ? mercury.value : undefined,
+    venus: venus.status === "fulfilled" ? venus.value : undefined,
+    cradle: cradle.status === "fulfilled" ? cradle.value : undefined,
+  };
+}
 
 // Fit includes the fixtures and space for the contact effect around the armour.
 export function projection(
@@ -56,6 +81,7 @@ export function stage(
   height: number,
   zoom: number | "Fit",
   gap: number,
+  materials?: Awaited<ReturnType<typeof practiceMaterials>>,
 ) {
   const world = canvases.world?.getContext("2d");
   const fx = canvases.fx?.getContext("2d");
@@ -92,6 +118,7 @@ export function stage(
     renderer,
     camera,
     sim,
+    bodyAppearances: materials && planetAppearances(sim.planets, materials),
     fx: new FlightFx(),
     lightOverlay(ctx, pass) {
       if (!pass.visible(muzzle + gap / 2, y, gap / 2 + 90, 90)) return;
@@ -128,10 +155,17 @@ export function stage(
     },
   ];
   let presented = false;
+  let elapsed = 0;
   return {
     centre: camera.getViewCentre(),
-    draw(tick: number, playing: boolean) {
+    draw(position: number, playing: boolean, loopTicks = 0) {
+      // Keep the ray's FX history across playback loops. A backward seek
+      // still rebuilds only the requested portion of the timeline.
+      if (playing && position + elapsed < frame.sim.ticks) elapsed += loopTicks;
+      let tick = position + elapsed;
       if (tick < frame.sim.ticks) {
+        elapsed = 0;
+        tick = position;
         frame.sim = start();
         frame.fx.clear();
         presented = false;
@@ -141,14 +175,25 @@ export function stage(
         const previous = sim.ticks;
         sim.step({ leftThruster: false, rightThruster: false, fire: false });
         if (sim.ticks === previous) break;
-        // Hold the target at the staged position throughout the exposure.
-        sim.ship.pos.set(x, y);
+        // Pivot the fixture about the nose so the strike stays registered.
+        const pose = experiment.target?.(sim.ticks);
+        const angle = pose?.angle ?? 0;
+        sim.ship.pos.set(
+          x + nose * (Math.cos(angle) - 1),
+          y + nose * Math.sin(angle) + (pose?.offset ?? 0),
+        );
         sim.ship.vel.set(0, 0);
-        sim.ship.rotation = Math.PI;
+        sim.ship.rotation = Math.PI + angle;
         frame.fx.captureFission(sim);
-        // Seek reconstructs a 60 Hz exposure. Live frames integrate elapsed
-        // ticks together, just as FlightDeck does.
-        if ((!playing || !presented) && sim.ticks < tick)
+        // FX weights fresh light by elapsed time. Sample the quiet tick
+        // before a ray too, so a skipped frame cannot brighten the shot.
+        if (
+          sim.ticks < tick &&
+          (!playing ||
+            !presented ||
+            experiment.sampleFx?.(sim.ticks) ||
+            experiment.sampleFx?.(sim.ticks + 1))
+        )
           drawGameField(frame, PRACTICE_BACKGROUND, {
             passes,
             include: (pass) => pass.layer === "fx",

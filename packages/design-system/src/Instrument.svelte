@@ -9,34 +9,32 @@ let {
   activity,
   controls,
   zoom,
-  readout,
+  settings,
   active = $bindable(false),
   sheet,
   sheetTitle,
   sheetLabel,
   sheetOpen = $bindable(true),
-  snapshot,
 }: {
   mode?: "workbench" | "study";
   activity: Snippet;
   controls?: Snippet;
   zoom?: Snippet;
-  readout?: Snippet;
+  settings?: string;
   active?: boolean;
   sheet: Snippet;
   sheetTitle: string;
   sheetLabel: string;
   sheetOpen?: boolean;
-  snapshot?: () => string;
 } = $props();
 
 let confirmation = $state("");
 let fallback = $state<string | undefined>();
 let copyAttempt = 0;
 
-async function copySnapshot() {
-  if (!snapshot) return;
-  const text = snapshot();
+async function copySettings() {
+  if (!settings?.trim()) return;
+  const text = settings;
   const attempt = ++copyAttempt;
   confirmation = "";
   fallback = undefined;
@@ -64,8 +62,35 @@ async function copySnapshot() {
     {#if zoom}
       <div class="zoom">{@render zoom()}</div>
     {/if}
-    {#if readout}
-      <div class="readout">{@render readout()}</div>
+    {#if settings?.trim()}
+      <div class="info-pane" class:sheet-closed={!sheetOpen}>
+        <code>{settings}</code>
+        <div class="info-action">
+          <ToolButton label="Copy settings" onActivate={copySettings}>
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <rect x="5" y="5" width="9" height="9" rx="1" />
+              <path
+                d="M11 5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h2"
+              />
+            </svg>
+          </ToolButton>
+        </div>
+        <span class="confirmation" role="status">{confirmation}</span>
+        {#if fallback !== undefined}
+          <label>
+            Settings text
+            <textarea readonly value={fallback} rows="6"></textarea>
+          </label>
+        {/if}
+      </div>
     {/if}
     {#if controls}
       <div class="controls">{@render controls()}</div>
@@ -77,20 +102,6 @@ async function copySnapshot() {
     placement="overlay"
     bind:open={sheetOpen}
   >
-    {#if snapshot}
-      <div class="snapshot">
-        <div class="snapshot-action">
-          <ToolButton label="Copy snapshot" onActivate={copySnapshot} />
-          <span class="confirmation" role="status">{confirmation}</span>
-        </div>
-        {#if fallback !== undefined}
-          <label>
-            Snapshot text
-            <textarea readonly value={fallback} rows="6"></textarea>
-          </label>
-        {/if}
-      </div>
-    {/if}
     {@render sheet()}
   </SideSheet>
 </div>
@@ -132,20 +143,57 @@ async function copySnapshot() {
   top: var(--spacing-sm);
   left: var(--spacing-sm);
 }
-.readout {
+.info-pane {
   position: absolute;
   top: var(--spacing-sm);
   right: calc(var(--side-sheet-width, 296px) + var(--spacing-sm));
+  max-width: min(62ch, calc(100% - var(--side-sheet-width, 296px) - 252px));
+  max-height: 45%;
+  overflow: auto;
   box-sizing: border-box;
-  width: 220px;
-  max-width: calc(
-    100% -
-    var(--side-sheet-width, 296px) -
-    2 *
-    var(--spacing-sm)
-  );
-  padding: var(--spacing-sm);
-  background: var(--color-elev-1);
+  padding: 8px 12px;
+  background: rgb(0 0 0 / 65%);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--spacing-xs);
+}
+.info-pane.sheet-closed {
+  right: calc(36px + var(--spacing-sm));
+  max-width: min(62ch, calc(100% - 36px - 252px));
+}
+.info-pane code {
+  display: block;
+  font: inherit;
+  white-space: pre-wrap;
+}
+.info-action {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+.info-pane label {
+  display: grid;
+  gap: var(--spacing-xs);
+  grid-column: 1 / -1;
+}
+.info-pane textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  resize: vertical;
+  background: var(--color-void);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-subtle);
+  font: inherit;
+}
+.confirmation {
+  grid-column: 1 / -1;
+  font-size: var(--font-size-caption);
 }
 .controls {
   position: absolute;
@@ -155,40 +203,6 @@ async function copySnapshot() {
   min-width: 0;
   max-height: 50%;
   overflow: auto;
-}
-
-.snapshot {
-  display: grid;
-  justify-items: start;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-sm) var(--spacing-md);
-}
-.snapshot-action {
-  display: flex;
-  flex-wrap: wrap;
-  max-width: 100%;
-  align-items: center;
-  gap: var(--spacing-xs);
-}
-.confirmation {
-  font-size: var(--font-size-caption);
-  color: var(--color-text-muted);
-}
-.snapshot label {
-  display: grid;
-  gap: var(--spacing-xs);
-  width: 100%;
-}
-.snapshot textarea {
-  box-sizing: border-box;
-  min-width: 0;
-  width: 100%;
-  resize: vertical;
-  background: var(--color-void);
-  color: var(--color-text);
-  border: 1px solid var(--color-border-subtle);
-  font: inherit;
-  font-size: var(--font-size-caption);
 }
 
 @container (max-width: 800px) {

@@ -2,50 +2,42 @@
 title: Twin Light Laser
 question: How should sustained laser contact look and behave in flight, and how much power should it take to stay ready and fire?
 phase: exploration
-status: open
+status: stopped
 ---
 
-import FxInstrument from '../../../components/studies/twin-light-laser/FxInstrument.svelte';
+import "./_ray-study.css";
 
-<section>
+<section class="ray-study">
 
 ## 01 / Develop the problem
 
-The pilot brings an enemy into the forward arc. The turret turns to track it
-and deals high, continuous damage for as long as it holds the beam on target
-and the ship can supply power. Precision comes from the turret. The pilot’s
-job is to keep the enemy in reach and decide when the ship can afford to fight.
+The game’s Laser fires individual pulses. Imagine holding a fine violet
+beam on a turning ship. The turret follows it, a spot on the armour
+burns white and a plume streams away. A fragment crosses the beam.
+Can the pilot see the instant the ship stops taking damage, even while
+the plume still shines?
 
-An energy-rich ship should be able to sustain a long engagement. On a ship
-with little power to spare, even keeping the laser ready should cost enough
-to make **Weapons Off** useful between passes.
+The [Light Ion Cannon](/lab/studies/light-ion-cannon-2026-11-08#lfx)
+already separates a live ray from its fading light. The cannon deals
+damage once when it fires. For a sustained laser, the pilot needs to
+see **where the beam is doing damage right now**.
 
-### Beam and contact
+### Proposed behaviour
 
-The beam stops at the first object in its path. If a fragment crosses in
-front of a ship, the fragment intercepts the beam and the ship stops taking
-damage. Damage per second stays constant from the first instant of contact
-until contact breaks.
+The pilot keeps an enemy in the forward arc and decides when the ship
+can afford to fight. The turret supplies the precision. Keeping it
+ready between passes could itself cost enough power to make **Weapons
+Off** useful.
 
-The clearest sign of a hit is a plume rising from the surface. In open space
-the beam may be faint or invisible. Where it passes through the plume, a
-short stretch of the beam becomes visible. As the point of contact moves,
-the source of the plume moves with it.
+| Situation | Proposed response |
+| --- | --- |
+| Two turrets find targets | Each tracks independently. Ships and derelicts qualify. Splinters from derelicts and asteroids can intercept the beam without attracting a turret. |
+| A turret lines up | The first surface on the ray takes high, constant damage per second from the instant of contact. The plume starts there and follows the contact point. |
+| A target crosses faster than the turret can turn | The beam cuts out as soon as alignment breaks. Fire can resume when the turret catches up. |
+| Energy reaches the weapon reserve | Emission stops. A restart threshold should prevent rapid cycling. With enough power, fire can continue indefinitely without a heat limit. |
 
-The pilot should perceive continuous fire. Both barrels could emit together,
-or rapid alternating pulses could produce the same impression. The timing
-and alignment of the two emitters remain open.
-
-### Targeting and tracking
-
-The Twin Light Laser is an offensive weapon. Each turret selects its own
-target, so two turrets on the same ship can engage different enemies.
-Derelicts are also eligible. The turret ignores splinters from derelicts
-and asteroids when selecting a target, but they can still intercept a beam.
-
-The turret fires only while aligned with its target. A fast crossing target
-can outrun the turret even inside its arc and range. Emission stops as soon
-as alignment breaks and can resume when the turret catches up.
+Both barrels could fire together or alternate fast enough to look
+continuous. Their timing and alignment remain open.
 
 ### Readiness at a glance
 
@@ -63,78 +55,48 @@ able to see whether the laser is drawing power before it finds a target.
 | Auto, waiting or tracking | Violet | Standby draw even without a target |
 | Auto, firing | Near-white | Full draw throughout contact |
 
-The current Laser fires individual pulses. The Twin Light Laser needs to
-make the start and end of sustained damage as clear as a single shot. The
-existing Auto and Off controls give the pilot a way to manage standby power
-without a separate laser control.
-
-### Sustained fire and power loss
-
-With enough power, an aligned turret can fire indefinitely. There is no
-separate heat limit. At the ship’s energy reserve, emission stops immediately.
-Energy must recover enough to prevent rapid cycling as generation and demand
-cross the reserve. The restart threshold remains open.
-
-Two Twin Light Lasers are a valid, power-hungry fit. A much larger future
-ship could carry batteries on both flanks and four forward-facing turrets.
-The same tradeoff applies at either scale. Every enabled turret draws standby
-power, even when the enemy is outside its arc.
+Auto and Off already control the ship’s weapons together. In this
+proposal, Auto would draw standby power even with every target outside
+the arc. Two turrets on one ship could make the cost of waiting as
+important as the cost of a pass. A larger ship with batteries on both
+flanks and four forward turrets takes that tradeoff further.
 
 ### Equipment reference
 
 [Mantle, the provisional ShipCAD master](/studies/twin-light-laser-2026-12-28/01-mantle.svg),
 pairs two violet lines with the Light Ion Cannon’s single blue line. The
 narrow barrels and swept sides give it the character of a precision instrument.
-On the Wasp, the wing hides part of the rear housing but leaves both channels
-visible. The base is 8 world units across and the barrel centres are 2.5 units
+The proposed Wasp fitting leaves both channels visible with part of the
+rear housing under the wing. The base is 8 world units across and the barrel centres are 2.5 units
 apart.
 
-### What needs tuning
+### Open comparisons
 
-- **Contact.** Follow a target across the arc and pass a fragment between
-  it and the turret. Check whether the plume makes the change of contact
-  clear at 8× and 1×. Check whether a pilot can distinguish interception
-  from a break in tracking.
-- **Target retention and aim.** Bring a second enemy into the arc during
-  sustained fire. Compare holding the first target with switching to the
-  new one. On a rotating target, compare aiming at the centre with tracking
-  a point on the surface.
-- **Reach.** Start with Mantle’s 30° total traverse and compare 25° to 45°.
-  Aim for substantial range with a practical limit set by targeting. Tune
-  tracking speed and range together so a pilot can tell when turning the ship
-  will restore contact.
-- **Power and recovery.** Start with standby at 10–20% of full firing draw as
-  a trial range. Compare the same pass on ships with ample and limited power.
-  Measure time on target, interruptions and energy left to manoeuvre.
-  Repeat with Weapons Off between passes to see what the pilot gains.
+| Question | Comparison |
+| --- | --- |
+| Can the pilot tell interception from lost alignment? | Track a moving target at 1× and 8×. Pass a fragment through the beam, then let the target outrun the turret. |
+| Where should the turret aim? | On a rotating target, compare aiming at the centre with following one point on the hull. Introduce a second target to compare holding and switching. |
+| When does turning the ship restore fire? | Vary reach and tracking speed together. Compare Mantle’s 30° total traverse with 25° and 45°. |
+| How much power should readiness cost? | Try standby at 10–20% of firing draw. Compare Auto and Off between passes with ample and limited power. Measure interruptions, time on target and energy left to manoeuvre. |
 
-### Compare damage across weapons
-
-Give damage per second (DPS) its own exploration step before setting the
-laser’s output. Compare all damage-dealing weapons against the same target
-over an interval long enough to include complete firing and recovery cycles.
-First measure sustained DPS with every shot landing and ample power. Then
-repeat against a moving target with a limited energy supply, counting misses
-and interruptions in the elapsed time.
-
-The laser’s advantage is reliable damage while it holds contact. Report
-damage per unit of energy separately, including standby costs on the second
-pass. Both the DPS relative to the Light Ion Cannon and the energy efficiency
-remain open.
+Damage warrants a separate comparison across weapons. Use one target
+and include full firing and recovery cycles. Compare damage per second
+with every shot funded and landing, then with limited power against a
+moving target. Count misses and interruptions in elapsed time. For
+damage per unit of energy, include standby draw. The comparison with
+the Light Ion Cannon remains open.
 
 </section>
 
-<section>
+<section class="ray-study">
 
 ## 02.1 / Where the energy goes
 
-We pictured a hair-thin violet beam, barely visible in open space.
-Holding it on target would drain power fast. We wanted to feel where
-all that energy went.
+How little of the beam needs to show in open space? The armour could
+give away its position. A thin line might show up briefly in vapour
+and flying debris, then vanish again in the dark.
 
-We suspected most of that satisfaction would come from watching the
-armour give way. To get a better idea of what that might look like, we
-asked ChatGPT and Gemini for pictures of a laser hitting a ship.
+Three concept images from ChatGPT and Gemini explore that contrast.
 
 <figure>
   <img src="/studies/twin-light-laser-2026-12-28/02-1-grazing.jpg" width="1280" height="720" alt="Overhead view of a violet beam grazing the upper wing of a triangular ship." />
@@ -148,53 +110,86 @@ asked ChatGPT and Gemini for pictures of a laser hitting a ship.
   <img src="/studies/twin-light-laser-2026-12-28/02-1-ejecta.jpg" width="1280" height="720" alt="A blue-white beam strikes a cracked hull and throws bright sparks and pieces of armour to the right." />
 </figure>
 
-The long cuts in the first two pictures were a distraction. We don’t
-want the laser to carve a trench across the hull. What caught our eye
-was how little of the violet beam it took to make the hit convincing.
-In the second picture you can follow it into the plume. Farther up,
-against black space, two tiny bursts of light pick it out again.
+The long cuts in the first two pictures draw attention away from
+contact. The more useful detail is in the second picture. Two pinpricks
+of light pick out the beam well clear of the plume. In the third,
+a wide spray of bright material comes from one tiny spot.
 
-The last picture shows just how much material can come flying out of
-one tiny spot. That’s the contrast we want during sustained fire.
-**Precision turns to destruction.**
-
-So the first thing to work on is the receiving end. As the ceramic
-armour boils away, the steam and debris could reveal the beam itself.
-We can try building the plume and secondary explosions from stamps on FX
-and blending the fine, steady beam over them with `hard-light` on LFX.
-The violet should be strongest in the plume, with brief flashes farther
-away wherever a secondary explosion catches the beam.
+The visual aim is **precision turning to destruction**. Flying debris
+can show the damage without a trench across the hull. A fine beam
+could stay brightest where it passes through the plume or catches a
+secondary burst.
 
 </section>
 
-<section>
+<section class="ray-study">
 
 ## 02.2 / FX instrument
 
-One barrel from Mantle fires at the nose of a stationary Wasp for one second.
-Distance runs from the muzzle to the hull. The game draws the Wasp and
-the flight frame. The study adds the barrel, beam and impact effects.
+Can accumulated light reveal a steady beam? In
+[Plasma Light](/lab/studies/plasma-light-2026-11-11#luminous), the
+charge clings to the nozzle while the released plasma hangs in space.
+Here the source of fresh light is at the other end of the weapon.
 
-At 120 units and 1.50 s, the bright spot on the nose and the spray of
-sparks stand out against the faint beam. Hiding LFX isolates the plume.
-The same setup can show how other weapons signal a hit.
+One barrel from Mantle fires from 1.00 to 2.00 s at the nose of a
+stationary Wasp. World holds the barrel and ship. Vapour, sparks and
+three brief flares along the beam add light to FX. LFX draws the
+violet line and a white point at the nose over that light.
+
+The bright spot and spray stand out against the faint line. The fixed
+contact leaves an important question open. When a beam moves on,
+will the old plume still look like the place taking damage?
+
+The [Plasma Projector](/lab/studies/plasma-projector-2026-11-16#023--the-effects-need-a-weapon-to-belong-to)
+showed how much the mount and the shape of the weapon contribute to
+the direction of its light. One detached barrel leaves the alignment
+of the pair and the view past the Wasp’s wing untested.
 
 </section>
 
-<section>
+<section class="ray-study">
 
 ## 02.3 / Light Ion Cannon
 
-How clearly does each ion hit read beside the laser’s sustained contact?
+What distinguishes a pulse from half a second of sustained contact?
+The cannon and Mantle fire across the same 120-unit gap. The fixture
+supplies the shots and holds the Wasp still. Neither weapon damages it.
+Both views hold the same instant, but the different zooms make it
+hard to compare the size of the two marks.
 
-The cannon fires three times, a third of a second apart. Pause at **1.50 s**
-for the middle flash. Step forward five ticks to see what remains after
-the beam disappears. Switch to **Laser** to compare the same instant.
+<figure>
+  <img src="/studies/twin-light-laser-2026-12-28/02-2-laser.png" width="1280" height="720" alt="A faint violet beam ends in a bright plume and a spray of sparks at the nose of a Wasp." />
+  <figcaption>Laser, Fit view, 120 units from the hull. At 1.50 s the beam has been on the Wasp for half a second.</figcaption>
+</figure>
 
-The study stages the shots and holds the Wasp still. The game draws the
-cannon, beam, dispersal and collision effects. Beyond 300 units the beam
-falls short and the hull stays dark. Neither weapon damages the Wasp.
+<figure>
+  <img src="/studies/twin-light-laser-2026-12-28/02-4-ion-1x.png" width="1280" height="720" alt="At flight scale a small amber flash marks the nose of the Wasp." />
+  <figcaption>Light Ion Cannon at 1×, 120 units from the hull. The second shot lands at 1.50 s. The game supplies the ray, collision plume and sparks.</figcaption>
+</figure>
 
 </section>
 
-<FxInstrument client:only="svelte" />
+<section class="ray-study">
+
+## 02.4 / A closer look at the hit
+
+At 1× the small amber flash marks the hit. At 8× the ring expands
+just as far into the Wasp as into space. Each impression stays visible
+as the next one opens. Straight spark tracks cross the rings.
+
+<figure>
+  <video controls playsinline preload="metadata" width="1280" height="720" poster="/studies/twin-light-laser-2026-12-28/02-4-ion-8x.png" aria-label="Three ion shots striking the nose of a stationary Wasp at eight times zoom" src="/studies/twin-light-laser-2026-12-28/02-4-ion-8x.mp4"></video>
+  <figcaption>The same encounter at 8×. Three shots land a third of a second apart. Sparks from the first hit are still visible when the second arrives.</figcaption>
+</figure>
+
+The Light Ion Cannon and ion point defence share this collision
+effect. Once the blue line fades, the rings still locate the impact
+but give little indication of the incoming direction or the angle of
+the armour.
+
+The comparison stops here. [Ion weapon impacts](/lab/studies/ion-weapon-impacts-2026-12-30)
+takes up the shorter event first. How to show sustained contact, how
+much power to charge for it and how to balance the twin turret remain
+open.
+
+</section>
