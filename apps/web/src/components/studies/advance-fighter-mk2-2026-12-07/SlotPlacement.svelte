@@ -19,11 +19,11 @@ import {
 
 const WIDTH = 640;
 const HEIGHT = 660;
-/** Pixels per hull unit: the nose at x 48 down to the aft engines fits. */
+/** Pixels per hull unit: the nose at x 31.2 down to the aft engines fits. */
 const PX = 7.5;
 /** Canvas row of ship x 0; the nose sits 24 pixels from the top. */
 const CY = 24 + MK2_ART.nose * PX;
-const FLIGHT_PX = 0.65;
+const FLIGHT_PX = 1;
 const FLIGHT_W = 52;
 const FLIGHT_H = Math.ceil((MK2_ART.nose + 36) * FLIGHT_PX);
 const STEP = 0.5;
@@ -94,7 +94,7 @@ const fighterMounts = mk2Mounts(FIGHTER_SLOTS);
 
 const placement = $derived({
   units:
-    "ship-local, +x forward, +y starboard; hull units at Fighter hull width; origin as the Fighter's, nose at x 48",
+    "ship-local, +x forward, +y starboard; hull units at Fighter hull width; origin as the Fighter's, nose at x 31.2",
   side: { x: sideX, y: sideY, angleDegrees: sideAngle, part: engine },
   aft: { x: aftX, y: aftY, left: aftLeft || null, right: aftRight || null },
   hull: {
@@ -408,7 +408,7 @@ async function copy() {
       </label>
     </section>
     <section>
-      <h4>Flight scale, 0.65 pixels per unit</h4>
+      <h4>Flight scale, 1 pixel per unit</h4>
       <canvas
         class="flight"
         bind:this={flight}

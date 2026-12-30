@@ -1,0 +1,33 @@
+---
+title: "Zoom"
+purpose: "Choose framing or a fixed magnification for a view."
+source: production
+order: 12
+defines:
+  - "packages/design-system/src/Zoom.svelte"
+specs:
+  - "docs/specs/design-system/zoom/spec.md#architecture"
+generated:
+  by: "openai-codex/gpt-6"
+  at: "2026-12-29T00:00:00Z"
+verified: []
+---
+
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import ZoomExample from "../../components/ZoomExample.svelte";
+
+# Zoom
+
+Choose **2×** to enlarge the subject, then **Fit** to see it whole again.
+
+<ComponentFrame>
+  <ZoomExample client:load />
+</ComponentFrame>
+
+Use **Fit** to show the whole subject or **Auto** to follow the camera. Bind the selection and apply it to your view. Fixed levels multiply your base scale around the current focus.
+
+```svelte
+<Zoom framing="Fit" levels={[1, 2, 4, 8]} bind:value={zoom} />
+```
+
+See [Instrument](/lab/ds/tools-and-publications/instrument) for Zoom alongside Playback and [Instrument parts](/lab/ds/tools-and-publications/instrument-parts) for related displays.

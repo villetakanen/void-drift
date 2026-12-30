@@ -1,0 +1,268 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  xmlns:xlink="http://www.w3.org/1999/xlink"
+  viewBox="-4.375 -9.75 8.75 13.75"
+>
+  <title>Dividers · Twin laser · 35° total traverse</title>
+  <metadata id="shipcad-model">
+    {&quot;version&quot;:&quot;2.0.0&quot;,&quot;light&quot;:{&quot;direction&quot;:296.565051177078,&quot;elevation&quot;:41.810314895778596,&quot;response&quot;:&quot;balanced&quot;,&quot;contrast&quot;:100},&quot;parts&quot;:[{&quot;kind&quot;:&quot;circle&quot;,&quot;id&quot;:&quot;r1&quot;,&quot;name&quot;:&quot;Bearing&quot;,&quot;x&quot;:0,&quot;y&quot;:0,&quot;radius&quot;:4,&quot;colormap&quot;:&quot;weapon&quot;,&quot;appearance&quot;:&quot;raised&quot;},{&quot;kind&quot;:&quot;circle&quot;,&quot;id&quot;:&quot;r2&quot;,&quot;name&quot;:&quot;Channel&quot;,&quot;x&quot;:0,&quot;y&quot;:0,&quot;radius&quot;:3.2,&quot;colormap&quot;:&quot;weapon&quot;,&quot;appearance&quot;:&quot;recessed&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p3&quot;,&quot;name&quot;:&quot;Traverse&quot;,&quot;colormap&quot;:&quot;ship&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p14&quot;,&quot;name&quot;:&quot;Lower&#32;bevel&quot;,&quot;colormap&quot;:&quot;ship&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p25&quot;,&quot;name&quot;:&quot;Ground&#32;rails&quot;,&quot;colormap&quot;:&quot;ship&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p54&quot;,&quot;name&quot;:&quot;Ground&#32;rails&quot;,&quot;colormap&quot;:&quot;weapon&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p83&quot;,&quot;name&quot;:&quot;Bevelled&#32;cap&quot;,&quot;colormap&quot;:&quot;weapon&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p104&quot;,&quot;name&quot;:&quot;Left&#32;bevel&quot;,&quot;colormap&quot;:&quot;ship&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p117&quot;,&quot;name&quot;:&quot;Right&#32;bevel&quot;,&quot;colormap&quot;:&quot;ship&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p130&quot;,&quot;name&quot;:&quot;Coating&quot;,&quot;colormap&quot;:&quot;equipment&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p143&quot;,&quot;name&quot;:&quot;Knife&#32;edge&quot;,&quot;colormap&quot;:&quot;equipment&quot;},{&quot;kind&quot;:&quot;circle&quot;,&quot;id&quot;:&quot;r156&quot;,&quot;name&quot;:&quot;Bearing&quot;,&quot;x&quot;:-3,&quot;y&quot;:-2.25,&quot;radius&quot;:1.375,&quot;colormap&quot;:&quot;weapon&quot;,&quot;appearance&quot;:&quot;raised&quot;},{&quot;kind&quot;:&quot;circle&quot;,&quot;id&quot;:&quot;r157&quot;,&quot;name&quot;:&quot;Channel&quot;,&quot;x&quot;:-3,&quot;y&quot;:-2.25,&quot;radius&quot;:1.2,&quot;colormap&quot;:&quot;weapon&quot;,&quot;appearance&quot;:&quot;recessed&quot;},{&quot;kind&quot;:&quot;circle&quot;,&quot;id&quot;:&quot;r158&quot;,&quot;name&quot;:&quot;Channel&quot;,&quot;x&quot;:-3,&quot;y&quot;:-2.25,&quot;radius&quot;:0.975,&quot;colormap&quot;:&quot;equipment&quot;,&quot;appearance&quot;:&quot;recessed&quot;},{&quot;kind&quot;:&quot;circle&quot;,&quot;id&quot;:&quot;r159&quot;,&quot;name&quot;:&quot;Bearing&quot;,&quot;x&quot;:-3,&quot;y&quot;:-2.25,&quot;radius&quot;:0.7605,&quot;colormap&quot;:&quot;equipment&quot;,&quot;appearance&quot;:&quot;raised&quot;},{&quot;kind&quot;:&quot;circle&quot;,&quot;id&quot;:&quot;r160&quot;,&quot;name&quot;:&quot;Bearing&quot;,&quot;x&quot;:3,&quot;y&quot;:-2.25,&quot;radius&quot;:1.375,&quot;colormap&quot;:&quot;weapon&quot;,&quot;appearance&quot;:&quot;raised&quot;},{&quot;kind&quot;:&quot;circle&quot;,&quot;id&quot;:&quot;r161&quot;,&quot;name&quot;:&quot;Channel&quot;,&quot;x&quot;:3,&quot;y&quot;:-2.25,&quot;radius&quot;:1.2,&quot;colormap&quot;:&quot;weapon&quot;,&quot;appearance&quot;:&quot;recessed&quot;},{&quot;kind&quot;:&quot;circle&quot;,&quot;id&quot;:&quot;r162&quot;,&quot;name&quot;:&quot;Channel&quot;,&quot;x&quot;:3,&quot;y&quot;:-2.25,&quot;radius&quot;:0.975,&quot;colormap&quot;:&quot;equipment&quot;,&quot;appearance&quot;:&quot;recessed&quot;},{&quot;kind&quot;:&quot;circle&quot;,&quot;id&quot;:&quot;r163&quot;,&quot;name&quot;:&quot;Bearing&quot;,&quot;x&quot;:3,&quot;y&quot;:-2.25,&quot;radius&quot;:0.7605,&quot;colormap&quot;:&quot;equipment&quot;,&quot;appearance&quot;:&quot;raised&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p164&quot;,&quot;name&quot;:&quot;Glass&#32;glint&quot;,&quot;colormap&quot;:&quot;equipment&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p177&quot;,&quot;name&quot;:&quot;Centre&#32;bed&quot;,&quot;colormap&quot;:&quot;weapon&quot;},{&quot;kind&quot;:&quot;mesh&quot;,&quot;id&quot;:&quot;p188&quot;,&quot;name&quot;:&quot;Datum&quot;,&quot;colormap&quot;:&quot;ship&quot;}],&quot;nodes&quot;:[{&quot;id&quot;:&quot;n5&quot;,&quot;mesh&quot;:&quot;p3&quot;,&quot;x&quot;:0,&quot;y&quot;:-1.25,&quot;z&quot;:0,&quot;mirror&quot;:null},{&quot;id&quot;:&quot;n6&quot;,&quot;mesh&quot;:&quot;p3&quot;,&quot;x&quot;:3,&quot;y&quot;:-1.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n7&quot;},{&quot;id&quot;:&quot;n7&quot;,&quot;mesh&quot;:&quot;p3&quot;,&quot;x&quot;:-3,&quot;y&quot;:-1.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n6&quot;},{&quot;id&quot;:&quot;n8&quot;,&quot;mesh&quot;:&quot;p3&quot;,&quot;x&quot;:3,&quot;y&quot;:1,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n9&quot;},{&quot;id&quot;:&quot;n9&quot;,&quot;mesh&quot;:&quot;p3&quot;,&quot;x&quot;:-3,&quot;y&quot;:1,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n8&quot;},{&quot;id&quot;:&quot;n11&quot;,&quot;mesh&quot;:&quot;p3&quot;,&quot;x&quot;:0,&quot;y&quot;:1,&quot;z&quot;:0,&quot;mirror&quot;:null},{&quot;id&quot;:&quot;n16&quot;,&quot;mesh&quot;:&quot;p14&quot;,&quot;x&quot;:0,&quot;y&quot;:1,&quot;z&quot;:0,&quot;mirror&quot;:null},{&quot;id&quot;:&quot;n17&quot;,&quot;mesh&quot;:&quot;p14&quot;,&quot;x&quot;:3,&quot;y&quot;:1,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n18&quot;},{&quot;id&quot;:&quot;n18&quot;,&quot;mesh&quot;:&quot;p14&quot;,&quot;x&quot;:-3,&quot;y&quot;:1,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n17&quot;},{&quot;id&quot;:&quot;n19&quot;,&quot;mesh&quot;:&quot;p14&quot;,&quot;x&quot;:2.5,&quot;y&quot;:1.425,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n20&quot;},{&quot;id&quot;:&quot;n20&quot;,&quot;mesh&quot;:&quot;p14&quot;,&quot;x&quot;:-2.5,&quot;y&quot;:1.425,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n19&quot;},{&quot;id&quot;:&quot;n22&quot;,&quot;mesh&quot;:&quot;p14&quot;,&quot;x&quot;:0,&quot;y&quot;:1.425,&quot;z&quot;:0,&quot;mirror&quot;:null},{&quot;id&quot;:&quot;n27&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:2.5,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n28&quot;},{&quot;id&quot;:&quot;n28&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:-2.5,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n27&quot;},{&quot;id&quot;:&quot;n29&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:2.69,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n30&quot;},{&quot;id&quot;:&quot;n30&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:-2.69,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n29&quot;},{&quot;id&quot;:&quot;n31&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:2.38,&quot;y&quot;:2,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n32&quot;},{&quot;id&quot;:&quot;n32&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:-2.38,&quot;y&quot;:2,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n31&quot;},{&quot;id&quot;:&quot;n34&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:2,&quot;y&quot;:2,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n35&quot;},{&quot;id&quot;:&quot;n35&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:-2,&quot;y&quot;:2,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n34&quot;},{&quot;id&quot;:&quot;n39&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:3.31,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n40&quot;},{&quot;id&quot;:&quot;n40&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:-3.31,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n39&quot;},{&quot;id&quot;:&quot;n41&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:3.62,&quot;y&quot;:2,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n42&quot;},{&quot;id&quot;:&quot;n42&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:-3.62,&quot;y&quot;:2,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n41&quot;},{&quot;id&quot;:&quot;n47&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:3.5,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n48&quot;},{&quot;id&quot;:&quot;n48&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:-3.5,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n47&quot;},{&quot;id&quot;:&quot;n49&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:4,&quot;y&quot;:2,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n50&quot;},{&quot;id&quot;:&quot;n50&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;x&quot;:-4,&quot;y&quot;:2,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n49&quot;},{&quot;id&quot;:&quot;n56&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:2,&quot;y&quot;:-5.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n57&quot;},{&quot;id&quot;:&quot;n57&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:-2,&quot;y&quot;:-5.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n56&quot;},{&quot;id&quot;:&quot;n58&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:2.38,&quot;y&quot;:-5.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n59&quot;},{&quot;id&quot;:&quot;n59&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:-2.38,&quot;y&quot;:-5.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n58&quot;},{&quot;id&quot;:&quot;n60&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:2.38,&quot;y&quot;:2.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n61&quot;},{&quot;id&quot;:&quot;n61&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:-2.38,&quot;y&quot;:2.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n60&quot;},{&quot;id&quot;:&quot;n63&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:2,&quot;y&quot;:2.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n64&quot;},{&quot;id&quot;:&quot;n64&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:-2,&quot;y&quot;:2.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n63&quot;},{&quot;id&quot;:&quot;n68&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:3.62,&quot;y&quot;:-5.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n69&quot;},{&quot;id&quot;:&quot;n69&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:-3.62,&quot;y&quot;:-5.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n68&quot;},{&quot;id&quot;:&quot;n70&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:3.62,&quot;y&quot;:2.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n71&quot;},{&quot;id&quot;:&quot;n71&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:-3.62,&quot;y&quot;:2.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n70&quot;},{&quot;id&quot;:&quot;n76&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:4,&quot;y&quot;:-5.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n77&quot;},{&quot;id&quot;:&quot;n77&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:-4,&quot;y&quot;:-5.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n76&quot;},{&quot;id&quot;:&quot;n78&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:4,&quot;y&quot;:2.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n79&quot;},{&quot;id&quot;:&quot;n79&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;x&quot;:-4,&quot;y&quot;:2.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n78&quot;},{&quot;id&quot;:&quot;n85&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:2.25,&quot;y&quot;:-9.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n86&quot;},{&quot;id&quot;:&quot;n86&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:-2.25,&quot;y&quot;:-9.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n85&quot;},{&quot;id&quot;:&quot;n87&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:2.65,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n88&quot;},{&quot;id&quot;:&quot;n88&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:-2.65,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n87&quot;},{&quot;id&quot;:&quot;n89&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:3.35,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n90&quot;},{&quot;id&quot;:&quot;n90&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:-3.35,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n89&quot;},{&quot;id&quot;:&quot;n92&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:3.75,&quot;y&quot;:-9.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n93&quot;},{&quot;id&quot;:&quot;n93&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:-3.75,&quot;y&quot;:-9.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n92&quot;},{&quot;id&quot;:&quot;n95&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:3.75,&quot;y&quot;:-8.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n96&quot;},{&quot;id&quot;:&quot;n96&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:-3.75,&quot;y&quot;:-8.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n95&quot;},{&quot;id&quot;:&quot;n98&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:2.25,&quot;y&quot;:-8.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n99&quot;},{&quot;id&quot;:&quot;n99&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;x&quot;:-2.25,&quot;y&quot;:-8.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n98&quot;},{&quot;id&quot;:&quot;n106&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;x&quot;:2.25,&quot;y&quot;:-9.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n107&quot;},{&quot;id&quot;:&quot;n107&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;x&quot;:-2.25,&quot;y&quot;:-9.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n106&quot;},{&quot;id&quot;:&quot;n108&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;x&quot;:2.65,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n109&quot;},{&quot;id&quot;:&quot;n109&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;x&quot;:-2.65,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n108&quot;},{&quot;id&quot;:&quot;n110&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;x&quot;:2.65,&quot;y&quot;:-8.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n111&quot;},{&quot;id&quot;:&quot;n111&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;x&quot;:-2.65,&quot;y&quot;:-8.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n110&quot;},{&quot;id&quot;:&quot;n113&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;x&quot;:2.25,&quot;y&quot;:-8.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n114&quot;},{&quot;id&quot;:&quot;n114&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;x&quot;:-2.25,&quot;y&quot;:-8.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n113&quot;},{&quot;id&quot;:&quot;n119&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;x&quot;:3.35,&quot;y&quot;:-8.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n120&quot;},{&quot;id&quot;:&quot;n120&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;x&quot;:-3.35,&quot;y&quot;:-8.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n119&quot;},{&quot;id&quot;:&quot;n121&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;x&quot;:3.35,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n122&quot;},{&quot;id&quot;:&quot;n122&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;x&quot;:-3.35,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n121&quot;},{&quot;id&quot;:&quot;n123&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;x&quot;:3.75,&quot;y&quot;:-9.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n124&quot;},{&quot;id&quot;:&quot;n124&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;x&quot;:-3.75,&quot;y&quot;:-9.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n123&quot;},{&quot;id&quot;:&quot;n126&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;x&quot;:3.75,&quot;y&quot;:-8.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n127&quot;},{&quot;id&quot;:&quot;n127&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;x&quot;:-3.75,&quot;y&quot;:-8.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n126&quot;},{&quot;id&quot;:&quot;n132&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;x&quot;:2.65,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n133&quot;},{&quot;id&quot;:&quot;n133&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;x&quot;:-2.65,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n132&quot;},{&quot;id&quot;:&quot;n134&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;x&quot;:3.35,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n135&quot;},{&quot;id&quot;:&quot;n135&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;x&quot;:-3.35,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n134&quot;},{&quot;id&quot;:&quot;n136&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;x&quot;:3.35,&quot;y&quot;:-8.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n137&quot;},{&quot;id&quot;:&quot;n137&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;x&quot;:-3.35,&quot;y&quot;:-8.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n136&quot;},{&quot;id&quot;:&quot;n139&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;x&quot;:2.65,&quot;y&quot;:-8.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n140&quot;},{&quot;id&quot;:&quot;n140&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;x&quot;:-2.65,&quot;y&quot;:-8.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n139&quot;},{&quot;id&quot;:&quot;n145&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;x&quot;:2.65,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n146&quot;},{&quot;id&quot;:&quot;n146&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;x&quot;:-2.65,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n145&quot;},{&quot;id&quot;:&quot;n147&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;x&quot;:3.35,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n148&quot;},{&quot;id&quot;:&quot;n148&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;x&quot;:-3.35,&quot;y&quot;:-9.75,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n147&quot;},{&quot;id&quot;:&quot;n149&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;x&quot;:3.35,&quot;y&quot;:-9.3,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n150&quot;},{&quot;id&quot;:&quot;n150&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;x&quot;:-3.35,&quot;y&quot;:-9.3,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n149&quot;},{&quot;id&quot;:&quot;n152&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;x&quot;:2.65,&quot;y&quot;:-9.3,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n153&quot;},{&quot;id&quot;:&quot;n153&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;x&quot;:-2.65,&quot;y&quot;:-9.3,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n152&quot;},{&quot;id&quot;:&quot;n166&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;x&quot;:2.3125,&quot;y&quot;:-2.35,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n167&quot;},{&quot;id&quot;:&quot;n167&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;x&quot;:-2.3125,&quot;y&quot;:-2.35,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n166&quot;},{&quot;id&quot;:&quot;n168&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;x&quot;:2.9,&quot;y&quot;:-2.91,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n169&quot;},{&quot;id&quot;:&quot;n169&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;x&quot;:-2.9,&quot;y&quot;:-2.91,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n168&quot;},{&quot;id&quot;:&quot;n170&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;x&quot;:3.15,&quot;y&quot;:-2.8825000000000003,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n171&quot;},{&quot;id&quot;:&quot;n171&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;x&quot;:-3.15,&quot;y&quot;:-2.8825000000000003,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n170&quot;},{&quot;id&quot;:&quot;n173&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;x&quot;:2.3674999999999997,&quot;y&quot;:-2.0625,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n174&quot;},{&quot;id&quot;:&quot;n174&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;x&quot;:-2.3674999999999997,&quot;y&quot;:-2.0625,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n173&quot;},{&quot;id&quot;:&quot;n179&quot;,&quot;mesh&quot;:&quot;p177&quot;,&quot;x&quot;:0,&quot;y&quot;:-3.25,&quot;z&quot;:0,&quot;mirror&quot;:null},{&quot;id&quot;:&quot;n180&quot;,&quot;mesh&quot;:&quot;p177&quot;,&quot;x&quot;:1,&quot;y&quot;:-2.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n181&quot;},{&quot;id&quot;:&quot;n181&quot;,&quot;mesh&quot;:&quot;p177&quot;,&quot;x&quot;:-1,&quot;y&quot;:-2.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n180&quot;},{&quot;id&quot;:&quot;n182&quot;,&quot;mesh&quot;:&quot;p177&quot;,&quot;x&quot;:1,&quot;y&quot;:2.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n183&quot;},{&quot;id&quot;:&quot;n183&quot;,&quot;mesh&quot;:&quot;p177&quot;,&quot;x&quot;:-1,&quot;y&quot;:2.25,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n182&quot;},{&quot;id&quot;:&quot;n185&quot;,&quot;mesh&quot;:&quot;p177&quot;,&quot;x&quot;:0,&quot;y&quot;:3.25,&quot;z&quot;:0,&quot;mirror&quot;:null},{&quot;id&quot;:&quot;n190&quot;,&quot;mesh&quot;:&quot;p188&quot;,&quot;x&quot;:0,&quot;y&quot;:-2.5,&quot;z&quot;:0,&quot;mirror&quot;:null},{&quot;id&quot;:&quot;n191&quot;,&quot;mesh&quot;:&quot;p188&quot;,&quot;x&quot;:0.25,&quot;y&quot;:-2.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n192&quot;},{&quot;id&quot;:&quot;n192&quot;,&quot;mesh&quot;:&quot;p188&quot;,&quot;x&quot;:-0.25,&quot;y&quot;:-2.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n191&quot;},{&quot;id&quot;:&quot;n193&quot;,&quot;mesh&quot;:&quot;p188&quot;,&quot;x&quot;:0.25,&quot;y&quot;:-1.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n194&quot;},{&quot;id&quot;:&quot;n194&quot;,&quot;mesh&quot;:&quot;p188&quot;,&quot;x&quot;:-0.25,&quot;y&quot;:-1.5,&quot;z&quot;:0,&quot;mirror&quot;:&quot;n193&quot;},{&quot;id&quot;:&quot;n196&quot;,&quot;mesh&quot;:&quot;p188&quot;,&quot;x&quot;:0,&quot;y&quot;:-1.5,&quot;z&quot;:0,&quot;mirror&quot;:null}],&quot;faces&quot;:[{&quot;id&quot;:&quot;f4&quot;,&quot;mesh&quot;:&quot;p3&quot;,&quot;nodes&quot;:[&quot;n5&quot;,&quot;n6&quot;,&quot;n8&quot;],&quot;shadeAdjustment&quot;:-2},{&quot;id&quot;:&quot;f10&quot;,&quot;mesh&quot;:&quot;p3&quot;,&quot;nodes&quot;:[&quot;n5&quot;,&quot;n8&quot;,&quot;n11&quot;],&quot;shadeAdjustment&quot;:-2},{&quot;id&quot;:&quot;f12&quot;,&quot;mesh&quot;:&quot;p3&quot;,&quot;nodes&quot;:[&quot;n9&quot;,&quot;n7&quot;,&quot;n5&quot;],&quot;shadeAdjustment&quot;:-2},{&quot;id&quot;:&quot;f13&quot;,&quot;mesh&quot;:&quot;p3&quot;,&quot;nodes&quot;:[&quot;n11&quot;,&quot;n9&quot;,&quot;n5&quot;],&quot;shadeAdjustment&quot;:-2},{&quot;id&quot;:&quot;f15&quot;,&quot;mesh&quot;:&quot;p14&quot;,&quot;nodes&quot;:[&quot;n16&quot;,&quot;n17&quot;,&quot;n19&quot;],&quot;shadeAdjustment&quot;:3},{&quot;id&quot;:&quot;f21&quot;,&quot;mesh&quot;:&quot;p14&quot;,&quot;nodes&quot;:[&quot;n16&quot;,&quot;n19&quot;,&quot;n22&quot;],&quot;shadeAdjustment&quot;:3},{&quot;id&quot;:&quot;f23&quot;,&quot;mesh&quot;:&quot;p14&quot;,&quot;nodes&quot;:[&quot;n20&quot;,&quot;n18&quot;,&quot;n16&quot;],&quot;shadeAdjustment&quot;:1},{&quot;id&quot;:&quot;f24&quot;,&quot;mesh&quot;:&quot;p14&quot;,&quot;nodes&quot;:[&quot;n22&quot;,&quot;n20&quot;,&quot;n16&quot;],&quot;shadeAdjustment&quot;:1},{&quot;id&quot;:&quot;f26&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n27&quot;,&quot;n29&quot;,&quot;n31&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f33&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n27&quot;,&quot;n31&quot;,&quot;n34&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f36&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n32&quot;,&quot;n30&quot;,&quot;n28&quot;],&quot;shadeAdjustment&quot;:3},{&quot;id&quot;:&quot;f37&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n35&quot;,&quot;n32&quot;,&quot;n28&quot;],&quot;shadeAdjustment&quot;:3},{&quot;id&quot;:&quot;f38&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n29&quot;,&quot;n39&quot;,&quot;n41&quot;],&quot;shadeAdjustment&quot;:-2},{&quot;id&quot;:&quot;f43&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n29&quot;,&quot;n41&quot;,&quot;n31&quot;],&quot;shadeAdjustment&quot;:-2},{&quot;id&quot;:&quot;f44&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n42&quot;,&quot;n40&quot;,&quot;n30&quot;],&quot;shadeAdjustment&quot;:-2},{&quot;id&quot;:&quot;f45&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n32&quot;,&quot;n42&quot;,&quot;n30&quot;],&quot;shadeAdjustment&quot;:-2},{&quot;id&quot;:&quot;f46&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n39&quot;,&quot;n47&quot;,&quot;n49&quot;],&quot;shadeAdjustment&quot;:3},{&quot;id&quot;:&quot;f51&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n39&quot;,&quot;n49&quot;,&quot;n41&quot;],&quot;shadeAdjustment&quot;:3},{&quot;id&quot;:&quot;f52&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n50&quot;,&quot;n48&quot;,&quot;n40&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f53&quot;,&quot;mesh&quot;:&quot;p25&quot;,&quot;nodes&quot;:[&quot;n42&quot;,&quot;n50&quot;,&quot;n40&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f55&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n56&quot;,&quot;n58&quot;,&quot;n60&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f62&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n56&quot;,&quot;n60&quot;,&quot;n63&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f65&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n61&quot;,&quot;n59&quot;,&quot;n57&quot;],&quot;shadeAdjustment&quot;:3},{&quot;id&quot;:&quot;f66&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n64&quot;,&quot;n61&quot;,&quot;n57&quot;],&quot;shadeAdjustment&quot;:3},{&quot;id&quot;:&quot;f67&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n58&quot;,&quot;n68&quot;,&quot;n70&quot;],&quot;shadeAdjustment&quot;:1},{&quot;id&quot;:&quot;f72&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n58&quot;,&quot;n70&quot;,&quot;n60&quot;],&quot;shadeAdjustment&quot;:1},{&quot;id&quot;:&quot;f73&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n71&quot;,&quot;n69&quot;,&quot;n59&quot;],&quot;shadeAdjustment&quot;:1},{&quot;id&quot;:&quot;f74&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n61&quot;,&quot;n71&quot;,&quot;n59&quot;],&quot;shadeAdjustment&quot;:1},{&quot;id&quot;:&quot;f75&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n68&quot;,&quot;n76&quot;,&quot;n78&quot;],&quot;shadeAdjustment&quot;:3},{&quot;id&quot;:&quot;f80&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n68&quot;,&quot;n78&quot;,&quot;n70&quot;],&quot;shadeAdjustment&quot;:3},{&quot;id&quot;:&quot;f81&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n79&quot;,&quot;n77&quot;,&quot;n69&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f82&quot;,&quot;mesh&quot;:&quot;p54&quot;,&quot;nodes&quot;:[&quot;n71&quot;,&quot;n79&quot;,&quot;n69&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f84&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;nodes&quot;:[&quot;n85&quot;,&quot;n87&quot;,&quot;n89&quot;],&quot;shadeAdjustment&quot;:4},{&quot;id&quot;:&quot;f91&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;nodes&quot;:[&quot;n85&quot;,&quot;n89&quot;,&quot;n92&quot;],&quot;shadeAdjustment&quot;:4},{&quot;id&quot;:&quot;f94&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;nodes&quot;:[&quot;n85&quot;,&quot;n92&quot;,&quot;n95&quot;],&quot;shadeAdjustment&quot;:4},{&quot;id&quot;:&quot;f97&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;nodes&quot;:[&quot;n85&quot;,&quot;n95&quot;,&quot;n98&quot;],&quot;shadeAdjustment&quot;:4},{&quot;id&quot;:&quot;f100&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;nodes&quot;:[&quot;n90&quot;,&quot;n88&quot;,&quot;n86&quot;],&quot;shadeAdjustment&quot;:4},{&quot;id&quot;:&quot;f101&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;nodes&quot;:[&quot;n93&quot;,&quot;n90&quot;,&quot;n86&quot;],&quot;shadeAdjustment&quot;:4},{&quot;id&quot;:&quot;f102&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;nodes&quot;:[&quot;n96&quot;,&quot;n93&quot;,&quot;n86&quot;],&quot;shadeAdjustment&quot;:4},{&quot;id&quot;:&quot;f103&quot;,&quot;mesh&quot;:&quot;p83&quot;,&quot;nodes&quot;:[&quot;n99&quot;,&quot;n96&quot;,&quot;n86&quot;],&quot;shadeAdjustment&quot;:4},{&quot;id&quot;:&quot;f105&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;nodes&quot;:[&quot;n106&quot;,&quot;n108&quot;,&quot;n110&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f112&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;nodes&quot;:[&quot;n106&quot;,&quot;n110&quot;,&quot;n113&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f115&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;nodes&quot;:[&quot;n111&quot;,&quot;n109&quot;,&quot;n107&quot;],&quot;shadeAdjustment&quot;:2},{&quot;id&quot;:&quot;f116&quot;,&quot;mesh&quot;:&quot;p104&quot;,&quot;nodes&quot;:[&quot;n114&quot;,&quot;n111&quot;,&quot;n107&quot;],&quot;shadeAdjustment&quot;:2},{&quot;id&quot;:&quot;f118&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;nodes&quot;:[&quot;n119&quot;,&quot;n121&quot;,&quot;n123&quot;],&quot;shadeAdjustment&quot;:2},{&quot;id&quot;:&quot;f125&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;nodes&quot;:[&quot;n126&quot;,&quot;n119&quot;,&quot;n123&quot;],&quot;shadeAdjustment&quot;:2},{&quot;id&quot;:&quot;f128&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;nodes&quot;:[&quot;n124&quot;,&quot;n122&quot;,&quot;n120&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f129&quot;,&quot;mesh&quot;:&quot;p117&quot;,&quot;nodes&quot;:[&quot;n124&quot;,&quot;n120&quot;,&quot;n127&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f131&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;nodes&quot;:[&quot;n132&quot;,&quot;n134&quot;,&quot;n136&quot;],&quot;shadeAdjustment&quot;:1},{&quot;id&quot;:&quot;f138&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;nodes&quot;:[&quot;n132&quot;,&quot;n136&quot;,&quot;n139&quot;],&quot;shadeAdjustment&quot;:1},{&quot;id&quot;:&quot;f141&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;nodes&quot;:[&quot;n137&quot;,&quot;n135&quot;,&quot;n133&quot;],&quot;shadeAdjustment&quot;:1},{&quot;id&quot;:&quot;f142&quot;,&quot;mesh&quot;:&quot;p130&quot;,&quot;nodes&quot;:[&quot;n140&quot;,&quot;n137&quot;,&quot;n133&quot;],&quot;shadeAdjustment&quot;:1},{&quot;id&quot;:&quot;f144&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;nodes&quot;:[&quot;n145&quot;,&quot;n147&quot;,&quot;n149&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f151&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;nodes&quot;:[&quot;n145&quot;,&quot;n149&quot;,&quot;n152&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f154&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;nodes&quot;:[&quot;n150&quot;,&quot;n148&quot;,&quot;n146&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f155&quot;,&quot;mesh&quot;:&quot;p143&quot;,&quot;nodes&quot;:[&quot;n153&quot;,&quot;n150&quot;,&quot;n146&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f165&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;nodes&quot;:[&quot;n166&quot;,&quot;n168&quot;,&quot;n170&quot;],&quot;shadeAdjustment&quot;:-5},{&quot;id&quot;:&quot;f172&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;nodes&quot;:[&quot;n166&quot;,&quot;n170&quot;,&quot;n173&quot;],&quot;shadeAdjustment&quot;:-5},{&quot;id&quot;:&quot;f175&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;nodes&quot;:[&quot;n171&quot;,&quot;n169&quot;,&quot;n167&quot;],&quot;shadeAdjustment&quot;:-5},{&quot;id&quot;:&quot;f176&quot;,&quot;mesh&quot;:&quot;p164&quot;,&quot;nodes&quot;:[&quot;n174&quot;,&quot;n171&quot;,&quot;n167&quot;],&quot;shadeAdjustment&quot;:-5},{&quot;id&quot;:&quot;f178&quot;,&quot;mesh&quot;:&quot;p177&quot;,&quot;nodes&quot;:[&quot;n179&quot;,&quot;n180&quot;,&quot;n182&quot;],&quot;shadeAdjustment&quot;:2},{&quot;id&quot;:&quot;f184&quot;,&quot;mesh&quot;:&quot;p177&quot;,&quot;nodes&quot;:[&quot;n179&quot;,&quot;n182&quot;,&quot;n185&quot;],&quot;shadeAdjustment&quot;:2},{&quot;id&quot;:&quot;f186&quot;,&quot;mesh&quot;:&quot;p177&quot;,&quot;nodes&quot;:[&quot;n183&quot;,&quot;n181&quot;,&quot;n179&quot;],&quot;shadeAdjustment&quot;:-3},{&quot;id&quot;:&quot;f187&quot;,&quot;mesh&quot;:&quot;p177&quot;,&quot;nodes&quot;:[&quot;n185&quot;,&quot;n183&quot;,&quot;n179&quot;],&quot;shadeAdjustment&quot;:-3},{&quot;id&quot;:&quot;f189&quot;,&quot;mesh&quot;:&quot;p188&quot;,&quot;nodes&quot;:[&quot;n190&quot;,&quot;n191&quot;,&quot;n193&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f195&quot;,&quot;mesh&quot;:&quot;p188&quot;,&quot;nodes&quot;:[&quot;n190&quot;,&quot;n193&quot;,&quot;n196&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f197&quot;,&quot;mesh&quot;:&quot;p188&quot;,&quot;nodes&quot;:[&quot;n194&quot;,&quot;n192&quot;,&quot;n190&quot;],&quot;shadeAdjustment&quot;:-4},{&quot;id&quot;:&quot;f198&quot;,&quot;mesh&quot;:&quot;p188&quot;,&quot;nodes&quot;:[&quot;n196&quot;,&quot;n194&quot;,&quot;n190&quot;],&quot;shadeAdjustment&quot;:-4}],&quot;panels&quot;:[]}
+  </metadata>
+  <defs>
+    <linearGradient
+      id="circle-0"
+      gradientUnits="userSpaceOnUse"
+      x1="-3.5777087639996634"
+      y1="-1.7888543819998317"
+      x2="3.5777087639996634"
+      y2="1.7888543819998317"
+    >
+      <stop offset="0%" stop-color="#52575e" />
+      <stop offset="100%" stop-color="#22262b" />
+    </linearGradient>
+    <linearGradient
+      id="circle-1"
+      gradientUnits="userSpaceOnUse"
+      x1="-2.862167011199731"
+      y1="-1.4310835055998654"
+      x2="2.862167011199731"
+      y2="1.4310835055998654"
+    >
+      <stop offset="0%" stop-color="#22262b" />
+      <stop offset="100%" stop-color="#52575e" />
+    </linearGradient>
+    <linearGradient
+      id="circle-2"
+      gradientUnits="userSpaceOnUse"
+      x1="-4.229837387624884"
+      y1="-2.864918693812442"
+      x2="-1.7701626123751157"
+      y2="-1.635081306187558"
+    >
+      <stop offset="0%" stop-color="#52575e" />
+      <stop offset="100%" stop-color="#22262b" />
+    </linearGradient>
+    <linearGradient
+      id="circle-3"
+      gradientUnits="userSpaceOnUse"
+      x1="-4.073312629199899"
+      y1="-2.7866563145999494"
+      x2="-1.926687370800101"
+      y2="-1.7133436854000506"
+    >
+      <stop offset="0%" stop-color="#22262b" />
+      <stop offset="100%" stop-color="#52575e" />
+    </linearGradient>
+    <linearGradient
+      id="circle-4"
+      gradientUnits="userSpaceOnUse"
+      x1="-3.8720665112249177"
+      y1="-2.686033255612459"
+      x2="-2.1279334887750823"
+      y2="-1.8139667443875411"
+    >
+      <stop offset="0%" stop-color="#361970" />
+      <stop offset="100%" stop-color="#c6a6ff" />
+    </linearGradient>
+    <linearGradient
+      id="circle-5"
+      gradientUnits="userSpaceOnUse"
+      x1="-3.680211878755436"
+      y1="-2.590105939377718"
+      x2="-2.319788121244564"
+      y2="-1.909894060622282"
+    >
+      <stop offset="0%" stop-color="#c6a6ff" />
+      <stop offset="100%" stop-color="#361970" />
+    </linearGradient>
+    <linearGradient
+      id="circle-6"
+      gradientUnits="userSpaceOnUse"
+      x1="1.7701626123751157"
+      y1="-2.864918693812442"
+      x2="4.229837387624884"
+      y2="-1.635081306187558"
+    >
+      <stop offset="0%" stop-color="#52575e" />
+      <stop offset="100%" stop-color="#22262b" />
+    </linearGradient>
+    <linearGradient
+      id="circle-7"
+      gradientUnits="userSpaceOnUse"
+      x1="1.926687370800101"
+      y1="-2.7866563145999494"
+      x2="4.073312629199899"
+      y2="-1.7133436854000506"
+    >
+      <stop offset="0%" stop-color="#22262b" />
+      <stop offset="100%" stop-color="#52575e" />
+    </linearGradient>
+    <linearGradient
+      id="circle-8"
+      gradientUnits="userSpaceOnUse"
+      x1="2.1279334887750823"
+      y1="-2.686033255612459"
+      x2="3.8720665112249177"
+      y2="-1.8139667443875411"
+    >
+      <stop offset="0%" stop-color="#361970" />
+      <stop offset="100%" stop-color="#c6a6ff" />
+    </linearGradient>
+    <linearGradient
+      id="circle-9"
+      gradientUnits="userSpaceOnUse"
+      x1="2.319788121244564"
+      y1="-2.590105939377718"
+      x2="3.680211878755436"
+      y2="-1.909894060622282"
+    >
+      <stop offset="0%" stop-color="#c6a6ff" />
+      <stop offset="100%" stop-color="#361970" />
+    </linearGradient>
+  </defs>
+  <circle cx="0" cy="0" r="4" fill="url(#circle-0)" />
+  <circle cx="0" cy="0" r="3.2" fill="url(#circle-1)" />
+  <path
+    d="M 0 -1.25 L 3 -1.25 L 3 1 Z M 0 -1.25 L 3 1 L 0 1 Z"
+    fill="#83bfc7"
+  />
+  <path
+    d="M -3 1 L -3 -1.25 L 0 -1.25 Z M 0 1 L -3 1 L 0 -1.25 Z"
+    fill="#83bfc7"
+  />
+  <path
+    d="M 0 1 L 3 1 L 2.5 1.425 Z M 0 1 L 2.5 1.425 L 0 1.425 Z"
+    fill="#376781"
+  />
+  <path
+    d="M -2.5 1.425 L -3 1 L 0 1 Z M 0 1.425 L -2.5 1.425 L 0 1 Z"
+    fill="#4d8aa0"
+  />
+  <path
+    d="M 2.5 -9.75 L 2.69 -9.75 L 2.38 2 Z M 2.5 -9.75 L 2.38 2 L 2 2 Z"
+    fill="#b0e2e2"
+  />
+  <path
+    d="M -2.38 2 L -2.69 -9.75 L -2.5 -9.75 Z M -2 2 L -2.38 2 L -2.5 -9.75 Z"
+    fill="#376781"
+  />
+  <path
+    d="M 2.69 -9.75 L 3.31 -9.75 L 3.62 2 Z M 2.69 -9.75 L 3.62 2 L 2.38 2 Z"
+    fill="#83bfc7"
+  />
+  <path
+    d="M -3.62 2 L -3.31 -9.75 L -2.69 -9.75 Z M -2.38 2 L -3.62 2 L -2.69 -9.75 Z"
+    fill="#83bfc7"
+  />
+  <path
+    d="M 3.31 -9.75 L 3.5 -9.75 L 4 2 Z M 3.31 -9.75 L 4 2 L 3.62 2 Z"
+    fill="#376781"
+  />
+  <path
+    d="M -4 2 L -3.5 -9.75 L -3.31 -9.75 Z M -3.62 2 L -4 2 L -3.31 -9.75 Z"
+    fill="#b0e2e2"
+  />
+  <path
+    d="M 2 -5.25 L 2.38 -5.25 L 2.38 2.5 Z M 2 -5.25 L 2.38 2.5 L 2 2.5 Z"
+    fill="#5a6068"
+  />
+  <path
+    d="M -2.38 2.5 L -2.38 -5.25 L -2 -5.25 Z M -2 2.5 L -2.38 2.5 L -2 -5.25 Z"
+    fill="#22262b"
+  />
+  <path
+    d="M 2.38 -5.25 L 3.62 -5.25 L 3.62 2.5 Z M 2.38 -5.25 L 3.62 2.5 L 2.38 2.5 Z"
+    fill="#31353c"
+  />
+  <path
+    d="M -3.62 2.5 L -3.62 -5.25 L -2.38 -5.25 Z M -2.38 2.5 L -3.62 2.5 L -2.38 -5.25 Z"
+    fill="#31353c"
+  />
+  <path
+    d="M 3.62 -5.25 L 4 -5.25 L 4 2.5 Z M 3.62 -5.25 L 4 2.5 L 3.62 2.5 Z"
+    fill="#22262b"
+  />
+  <path
+    d="M -4 2.5 L -4 -5.25 L -3.62 -5.25 Z M -3.62 2.5 L -4 2.5 L -3.62 -5.25 Z"
+    fill="#5a6068"
+  />
+  <path
+    d="M 2.25 -9.25 L 2.65 -9.75 L 3.35 -9.75 Z M 2.25 -9.25 L 3.35 -9.75 L 3.75 -9.25 Z"
+    fill="#1a1e23"
+  />
+  <path
+    d="M 2.25 -9.25 L 3.75 -9.25 L 3.75 -8.5 Z M 2.25 -9.25 L 3.75 -8.5 L 2.25 -8.5 Z"
+    fill="#1a1e23"
+  />
+  <path
+    d="M -3.35 -9.75 L -2.65 -9.75 L -2.25 -9.25 Z M -3.75 -9.25 L -3.35 -9.75 L -2.25 -9.25 Z"
+    fill="#1a1e23"
+  />
+  <path
+    d="M -3.75 -8.5 L -3.75 -9.25 L -2.25 -9.25 Z M -2.25 -8.5 L -3.75 -8.5 L -2.25 -9.25 Z"
+    fill="#1a1e23"
+  />
+  <path
+    d="M 2.25 -9.25 L 2.65 -9.75 L 2.65 -8.75 Z M 2.25 -9.25 L 2.65 -8.75 L 2.25 -8.5 Z"
+    fill="#b0e2e2"
+  />
+  <path
+    d="M -2.65 -8.75 L -2.65 -9.75 L -2.25 -9.25 Z M -2.25 -8.5 L -2.65 -8.75 L -2.25 -9.25 Z"
+    fill="#417891"
+  />
+  <path
+    d="M 3.35 -8.75 L 3.35 -9.75 L 3.75 -9.25 Z M 3.75 -8.5 L 3.35 -8.75 L 3.75 -9.25 Z"
+    fill="#417891"
+  />
+  <path
+    d="M -3.75 -9.25 L -3.35 -9.75 L -3.35 -8.75 Z M -3.75 -9.25 L -3.35 -8.75 L -3.75 -8.5 Z"
+    fill="#b0e2e2"
+  />
+  <path
+    d="M 2.65 -9.75 L 3.35 -9.75 L 3.35 -8.75 Z M 2.65 -9.75 L 3.35 -8.75 L 2.65 -8.75 Z"
+    fill="#632dc6"
+  />
+  <path
+    d="M -3.35 -8.75 L -3.35 -9.75 L -2.65 -9.75 Z M -2.65 -8.75 L -3.35 -8.75 L -2.65 -9.75 Z"
+    fill="#632dc6"
+  />
+  <path
+    d="M 2.65 -9.75 L 3.35 -9.75 L 3.35 -9.3 Z M 2.65 -9.75 L 3.35 -9.3 L 2.65 -9.3 Z"
+    fill="#e1cbff"
+  />
+  <path
+    d="M -3.35 -9.3 L -3.35 -9.75 L -2.65 -9.75 Z M -2.65 -9.3 L -3.35 -9.3 L -2.65 -9.75 Z"
+    fill="#e1cbff"
+  />
+  <circle cx="-3" cy="-2.25" r="1.375" fill="url(#circle-2)" />
+  <circle cx="-3" cy="-2.25" r="1.2" fill="url(#circle-3)" />
+  <circle cx="-3" cy="-2.25" r="0.975" fill="url(#circle-4)" />
+  <circle cx="-3" cy="-2.25" r="0.7605" fill="url(#circle-5)" />
+  <circle cx="3" cy="-2.25" r="1.375" fill="url(#circle-6)" />
+  <circle cx="3" cy="-2.25" r="1.2" fill="url(#circle-7)" />
+  <circle cx="3" cy="-2.25" r="0.975" fill="url(#circle-8)" />
+  <circle cx="3" cy="-2.25" r="0.7605" fill="url(#circle-9)" />
+  <path
+    d="M 2.3125 -2.35 L 2.9 -2.91 L 3.15 -2.8825000000000003 Z M 2.3125 -2.35 L 3.15 -2.8825000000000003 L 2.3674999999999997 -2.0625 Z"
+    fill="#f5edff"
+  />
+  <path
+    d="M -3.15 -2.8825000000000003 L -2.9 -2.91 L -2.3125 -2.35 Z M -2.3674999999999997 -2.0625 L -3.15 -2.8825000000000003 L -2.3125 -2.35 Z"
+    fill="#f5edff"
+  />
+  <path
+    d="M 0 -3.25 L 1 -2.25 L 1 2.25 Z M 0 -3.25 L 1 2.25 L 0 3.25 Z"
+    fill="#292e33"
+  />
+  <path
+    d="M -1 2.25 L -1 -2.25 L 0 -3.25 Z M 0 3.25 L -1 2.25 L 0 -3.25 Z"
+    fill="#52575e"
+  />
+  <path
+    d="M 0 -2.5 L 0.25 -2.5 L 0.25 -1.5 Z M 0 -2.5 L 0.25 -1.5 L 0 -1.5 Z"
+    fill="#b0e2e2"
+  />
+  <path
+    d="M -0.25 -1.5 L -0.25 -2.5 L 0 -2.5 Z M 0 -1.5 L -0.25 -1.5 L 0 -2.5 Z"
+    fill="#b0e2e2"
+  />
+</svg>

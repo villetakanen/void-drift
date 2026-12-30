@@ -10,7 +10,6 @@ import {
 import ActionGroup from "@void-drift/design-system/ActionGroup.svelte";
 import Logo from "@void-drift/design-system/Logo.svelte";
 import {
-  BUILD_FLIGHT_SCALE,
   buildMounts,
   buildPlumeEmitters,
   CHASSIS,
@@ -93,7 +92,7 @@ function drawArrival() {
   ctx.translate(520, 90);
   ctx.rotate(-Math.PI / 6);
   // Static menu artwork: reuse the arrival ink and the fitted engine's real nozzle.
-  const wingTipX = -6.5 * scale;
+  const wingTipX = -4.225 * scale;
   const tailLength = 450;
   const tail = ctx.createLinearGradient(wingTipX - tailLength, 0, wingTipX, 0);
   tail.addColorStop(0, "transparent");
@@ -112,10 +111,7 @@ function drawArrival() {
   ).length;
   for (const engine of buildPlumeEmitters(loadout).slice(0, engineCount)) {
     ctx.save();
-    ctx.translate(
-      (engine.x * scale) / BUILD_FLIGHT_SCALE,
-      (engine.y * scale) / BUILD_FLIGHT_SCALE,
-    );
+    ctx.translate(engine.x * scale, engine.y * scale);
     ctx.rotate(engine.angle);
     paintBeam(ctx, 2.21, engine.style === "plasma" ? undefined : engine.beam);
     ctx.restore();

@@ -17,7 +17,7 @@ Artists need to compare and reuse shared shades without opening ShipCAD.
 
 **Contract:** [`packages/design-system/src/styles/facet-shade-ramps.css`](../../../../packages/design-system/src/styles/facet-shade-ramps.css)
 
-**Usage:** [/lab/ds/lch-colour-scales](../../../../packages/design-system-docs/src/content/lch-colour-scales.mdx)
+**Usage:** [/lab/ds/game-art/facet-shade-ramps](../../../../packages/design-system-docs/src/content/game-art/facet-shade-ramps.mdx)
 
 ### Shade stops and naming
 
@@ -31,7 +31,7 @@ The designer chooses the shade values. The [Design System](../spec.md) CSS token
 
 Chrome (`chrome`) follows ADVmk.2 in the reference. Its `--facet-chrome-` tokens use the exact 11-stop ramp from [Fighter Mk.2 study §02.3](../../../../apps/web/src/content/lab/studies/advance-fighter-mk2-2026-12-07.mdx#023--chrome-lettering-on-the-first-draft). Only the ramp is shared; the lettering and other study artwork remain study-local.
 
-The canonical MDX reference at `/lab/ds/lch-colour-scales` shows each shade in ramp order with a token-backed swatch, its shade label, the token name and the exact authored CSS value read from the token declaration.
+The canonical MDX reference at `/lab/ds/game-art/facet-shade-ramps` shows each shade in ramp order with a token-backed swatch, its shade label, the token name and the exact authored CSS value read from the token declaration.
 
 ## Scenarios
 

@@ -21,7 +21,7 @@ the same 8px vertical and 16px horizontal padding. Broader adoption requires a s
 
 **Contract:** `packages/design-system/src/PageHeader.svelte`
 
-**Usage:** [/lab/ds/page-header](../../../../packages/design-system-docs/src/content/page-header.mdx)
+**Usage:** [/lab/ds/tools-and-publications/page-header](../../../../packages/design-system-docs/src/content/tools-and-publications/page-header.mdx)
 
 ### Architecture
 
@@ -52,7 +52,7 @@ an actions snippet, and Settings linking to `/settings?from=hangar`. Its page
 wrapper owns the spacing shared by its header and workbench, as defined by the
 [Hangar contract](../../game/hangar/spec.md).
 
-The canonical MDX page at `/lab/ds/page-header` introduces Page header and
+The canonical MDX page at `/lab/ds/tools-and-publications/page-header` introduces Page header and
 shows labelled live examples before the input reference. The examples show site
 identity, site and page identity, and optional controls. The controls example
 keeps its state local without changing saved game settings. The page's
@@ -167,7 +167,7 @@ Scenario: Open Hangar with the shared header
   And Settings follows it and links to /settings?from=hangar
 
 Scenario: Open a component page directly
-  Given the Choices component page at /lab/ds/choices
+  Given the Choices component page at /lab/ds/game-interface/choices
   When I open that address directly
   Then its content uses the Design system layout and navigation
 

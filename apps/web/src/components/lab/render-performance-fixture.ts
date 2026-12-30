@@ -6,7 +6,6 @@ import {
   Vec2,
 } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   buildMounts,
   buildNozzlePose,
   buildPlumeEmitters,
@@ -118,14 +117,7 @@ export function createMultiMountFixture(
     scale,
     drawWorld(ctx: CanvasRenderingContext2D, heading: number) {
       for (const { ship } of cells)
-        drawBuild(
-          ctx,
-          build,
-          ship.pos.x,
-          ship.pos.y,
-          heading,
-          BUILD_FLIGHT_SCALE,
-        );
+        drawBuild(ctx, build, ship.pos.x, ship.pos.y, heading, 1);
     },
     stampFx(ctx: CanvasRenderingContext2D, pass: FxPass) {
       if (profile === "mixed")

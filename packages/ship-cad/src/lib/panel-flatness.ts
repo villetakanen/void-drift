@@ -22,7 +22,7 @@ const EPSILON = 1e-9;
 // A residual above this makes a system inconsistent.
 const RESIDUAL = 1e-7;
 
-// A plane's height, free of the 0.5 step, without solver noise or -0.
+// A plane's height, free of the edit step, without solver noise or -0.
 export function exactHeight(z: number): number {
   return Math.round(z * EXACT_DECIMALS) / EXACT_DECIMALS + 0;
 }

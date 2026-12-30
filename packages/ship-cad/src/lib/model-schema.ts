@@ -5,9 +5,9 @@ import {
 import { z } from "zod";
 import { COCKPITS } from "./cockpit-catalog";
 
-export const HEIGHT_MIN = -12;
-export const HEIGHT_MAX = 12;
-export const HEIGHT_STEP = 0.5;
+export const HEIGHT_MIN = -64;
+export const HEIGHT_MAX = 64;
+export const HEIGHT_STEP = 0.25;
 export const DEFAULT_HEIGHT = 0;
 
 export const SLIDE_MIN = 0.05;
@@ -39,7 +39,7 @@ export const MESH_MOVE_Y_MIN = -64;
 export const MESH_MOVE_Y_MAX = 64;
 export const MESH_MOVE_Y_STEP = 0.25;
 
-// A node's height: any finite z inside the range. The 0.5 step is a rule for
+// A node's height: any finite z inside the range. The 0.25 step is a rule for
 // the values an edit sets, not for what the model can hold.
 export const heightSchema = z.number().finite().min(HEIGHT_MIN).max(HEIGHT_MAX);
 
@@ -255,12 +255,31 @@ export const modelNodeSchema = z.object({
 });
 export type ModelNode = z.infer<typeof modelNodeSchema>;
 
+export const faceCurveSchema = z.object({
+  smooth: elementIdSchema,
+  corner: elementIdSchema,
+  guide: elementIdSchema,
+  reach: z.number().finite().positive(),
+  second: z
+    .object({ guide: elementIdSchema, reach: z.number().finite().positive() })
+    .optional(),
+});
+export type FaceCurve = z.infer<typeof faceCurveSchema>;
+
 // A triangle spanning three nodes of its own mesh, in outward +z winding.
 export const modelFaceSchema = z.object({
   id: elementIdSchema,
   // The owning mesh.
   mesh: elementIdSchema,
   nodes: z.tuple([elementIdSchema, elementIdSchema, elementIdSchema]),
+  curves: z.array(faceCurveSchema).optional(),
+  shadeAdjustment: z
+    .number()
+    .int()
+    .min(-10)
+    .max(10)
+    .refine((value) => value !== 0)
+    .optional(),
 });
 export type ModelFace = z.infer<typeof modelFaceSchema>;
 
@@ -343,7 +362,8 @@ function nameUnnamedParts(value: unknown): unknown {
 export const LIGHT_MODEL_VERSION = "1.0.0";
 export const CIRCLE_MODEL_VERSION = "1.1.0";
 export const STABILIZER_MODEL_VERSION = "1.1.0";
-export const CURRENT_MODEL_VERSION = CIRCLE_MODEL_VERSION;
+export const FACET_RESPONSE_MODEL_VERSION = "2.0.0";
+export const CURRENT_MODEL_VERSION = FACET_RESPONSE_MODEL_VERSION;
 export const formatVersionSchema = z
   .string()
   .regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
@@ -360,6 +380,8 @@ export function laterVersion(source: string, required: string): string {
 export const lightSchema = z.object({
   direction: z.number().finite().min(0).lt(360),
   elevation: z.number().finite().min(0).max(90),
+  response: z.enum(["classic", "balanced"]).optional(),
+  contrast: z.number().finite().min(50).max(200).multipleOf(10).optional(),
 });
 export type Light = z.infer<typeof lightSchema>;
 // Position and exhaust bearing describe the starboard outlet; the port
@@ -374,6 +396,15 @@ export type StabilizerPair = z.infer<typeof stabilizerPairSchema>;
 export const DEFAULT_LIGHT: Readonly<Light> = Object.freeze({
   direction: 360 - (Math.atan2(2, 1) * 180) / Math.PI,
   elevation: (Math.asin(2 / 3) * 180) / Math.PI,
+});
+export const NEW_DESIGN_LIGHT: Readonly<Light> = Object.freeze({
+  ...DEFAULT_LIGHT,
+  response: "balanced",
+  contrast: 100,
+});
+
+export const legacyHeightSchema = z.object({
+  nodes: z.array(z.object({ z: z.number().finite().min(-12).max(12) })),
 });
 
 const legacyPayloadSchema = z.object({

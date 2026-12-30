@@ -12,7 +12,6 @@ let wreckSpin = $state(0.3);
   <FlightSceneInstrument
     {config}
     {wreckSpin}
-    fixedBurn
     onTargetHull={(value) => (hull = value)}
     {label}
   >

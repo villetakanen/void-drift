@@ -28,14 +28,14 @@ describe("A/H-K Mk.1 drawing", () => {
 
   it("keeps the outline and colours the game drew before the move", () => {
     const { facets, width } = AHK_MK1_DRAWING;
-    expect(width).toBe(20);
+    expect(width).toBe(13);
     expect(facets).toHaveLength(50);
     const xs = facets.flatMap((f) => f.points.map(([x]) => x));
     const ys = facets.flatMap((f) => f.points.map(([, y]) => y));
-    expect(Math.min(...xs)).toBeCloseTo(-21.946902654867255, 12);
-    expect(Math.max(...xs)).toBeCloseTo(21.946902654867255, 12);
-    expect(Math.min(...ys)).toBeCloseTo(-20, 12);
-    expect(Math.max(...ys)).toBeCloseTo(20, 12);
+    expect(Math.min(...xs)).toBeCloseTo(-14.265486725664, 12);
+    expect(Math.max(...xs)).toBeCloseTo(14.265486725664, 12);
+    expect(Math.min(...ys)).toBeCloseTo(-13, 12);
+    expect(Math.max(...ys)).toBeCloseTo(13, 12);
     expect(facets.map((f) => f.color)).toEqual(COLORS);
     for (const [index, expected] of EXACT) {
       expect(facets[index].color).toBe(expected.color);
@@ -58,7 +58,7 @@ describe("A/H-K Mk.1 drawing", () => {
 });
 
 // Captured from the Mode A drawing before it moved to Core.
-const CHECKSUM = -13517.876106194686;
+const CHECKSUM = -8786.619469026546;
 const EXACT: readonly [
   number,
   { color: string; points: readonly (readonly number[])[] },
@@ -68,9 +68,9 @@ const EXACT: readonly [
     {
       color: "lch(33.0% 5.0 260.1)",
       points: [
-        [8.31858407079646, -6.902654867256637],
-        [-15.398230088495575, -17.876106194690266],
-        [-13.274336283185841, -20],
+        [5.407079646018, -4.486725663717],
+        [-10.008849557522, -11.619469026549],
+        [-8.628318584071, -13],
       ],
     },
   ],
@@ -79,9 +79,9 @@ const EXACT: readonly [
     {
       color: "oklch(77% 0.062 162)",
       points: [
-        [21.946902654867255, 0],
-        [3.3628318584070795, -7.256637168141593],
-        [8.141592920353983, -7.964601769911504],
+        [14.265486725664, 0],
+        [2.185840707965, -4.716814159292],
+        [5.29203539823, -5.176991150442],
       ],
     },
   ],
@@ -90,9 +90,9 @@ const EXACT: readonly [
     {
       color: "lch(22.1% 4.6 259.2)",
       points: [
-        [-5.3097345132743365, 1.592920353982301],
-        [-13.274336283185841, 7.964601769911504],
-        [-15.221238938053098, 3.185840707964602],
+        [-3.451327433628, 1.035398230088],
+        [-8.628318584071, 5.176991150442],
+        [-9.893805309735, 2.070796460177],
       ],
     },
   ],

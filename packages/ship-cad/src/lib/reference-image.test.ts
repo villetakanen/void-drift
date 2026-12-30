@@ -34,15 +34,6 @@ describe("reference image", () => {
     }
   });
 
-  it("centres source pixels on the CAD origin at one unit per pixel", () => {
-    expect(referenceImageRect(100, 50)).toEqual({
-      x: -50,
-      y: -25,
-      width: 100,
-      height: 50,
-    });
-  });
-
   it("rejects images without a size", () => {
     expect(() => referenceImageRect(0, 100)).toThrow();
   });

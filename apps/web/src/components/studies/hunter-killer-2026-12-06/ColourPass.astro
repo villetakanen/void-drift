@@ -32,7 +32,7 @@ const treatments = [
 </div>
 
 <script>
-import { BUILD_FLIGHT_SCALE, drawStabilizerSlits } from "@void-drift/mode-a";
+import { drawStabilizerSlits } from "@void-drift/mode-a";
 import {
   drawFittedHull,
   SELECTED_COLOURING,
@@ -72,7 +72,7 @@ for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
     // The engines run out past the stern, so the hull sits above centre.
     ctx.translate(x + size / 2, HEIGHT / 2 - zoom);
     ctx.rotate(-Math.PI / 2);
-    const scale = (BUILD_FLIGHT_SCALE * zoom) / 2;
+    const scale = zoom / 2;
     ctx.scale(scale, scale);
     drawFittedHull(ctx, slots, {
       colouring: { hull: SELECTED_COLOURING.hull, dark },

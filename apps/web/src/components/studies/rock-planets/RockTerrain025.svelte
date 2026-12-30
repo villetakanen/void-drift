@@ -1,7 +1,6 @@
 <script lang="ts">
 import { COLOR, canvasFont, drawStar, drawSunFields } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   drawBuild,
   Simulation,
   starterLoadout,
@@ -68,14 +67,7 @@ onMount(() => {
     ctx.textAlign = "center";
     ctx.fillText(`r ${body.r}`, x, y + body.r + 20);
   }
-  drawBuild(
-    ctx,
-    wasp,
-    star.pos.x + 205,
-    star.pos.y + 68,
-    -0.3,
-    BUILD_FLIGHT_SCALE,
-  );
+  drawBuild(ctx, wasp, star.pos.x + 205, star.pos.y + 68, -0.3, 1);
   ctx.restore();
   ctx.strokeStyle = COLOR.border;
   ctx.beginPath();
@@ -87,7 +79,7 @@ onMount(() => {
   ctx.textAlign = "center";
   ctx.fillText("PRACTICE G7 · 0.9 px/u · three sizes, one terrain", 270, 553);
   globe(maps[0], 735, 187, 136);
-  drawBuild(ctx, wasp, 948, 187, -0.3, BUILD_FLIGHT_SCALE * 3);
+  drawBuild(ctx, wasp, 948, 187, -0.3, 3);
   ctx.fillText("TERRAIN DETAIL · r 45 at 3 px/u · starter Wasp", 790, 350);
   for (let i = 0; i < 3; i++) {
     globe(maps[i], 635 + i * 155, 451, 49.5);

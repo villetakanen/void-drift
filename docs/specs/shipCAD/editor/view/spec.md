@@ -1,17 +1,17 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-13T06:39:32Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-20T04:08:54Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-13T07:16:39Z"
+    at: "2026-12-20T04:10:12Z"
 ---
 
 # View
 
 ## Context
 
-Ship designers place nodes on `0.25`-unit steps and also judge the whole outline of a model that can span tens of CAD units. One fixed magnification cannot serve both on the [Editor](../spec.md) stage: close work needs the model larger, and the outline or a traced reference image needs it smaller or elsewhere on the stage.
+Ship designers place nodes on `0.25`-unit steps and also judge the whole outline of a model that can span tens of world units. One fixed magnification cannot serve both on the [Editor](../spec.md) stage: close work needs the model larger, and the outline or a traced reference image needs it smaller or elsewhere on the stage.
 
 View lets the designer zoom, pan and fit the stage. It changes how the designer looks at the model, not the model, so it lasts for the page session like [Stage](../backdrop/spec.md) and stays out of the [saved model](../../designs/spec.md#constraints). Marks and hit areas keep their screen size, so a node is as easy to pick at every level.
 
@@ -19,11 +19,11 @@ View lets the designer zoom, pan and fit the stage. It changes how the designer 
 
 | Term | Meaning |
 | --- | --- |
-| Level | The stage magnification in CSS px per CAD unit. One of `2`, `4`, `8`, `16`, `32` and `64`. |
+| Level | The stage magnification in CSS px per world unit. One of `2`, `4`, `8`, `16`, `32` and `64`. |
 | View centre | The CAD point at the centre of the stage. |
 | View | The level and the view centre together. |
 
-The stage stays bow-up under every view: View neither rotates nor mirrors it. Everything the [Editor](../spec.md) fixes in CAD units scales and moves with the view: the model, the grid and centreline, and [Stage](../backdrop/spec.md)'s reference image.
+The stage stays bow-up under every view: View neither rotates nor mirrors it. Everything the [Editor](../spec.md) fixes in world units scales and moves with the view: the model, the grid and centreline, and [Stage](../backdrop/spec.md)'s reference image.
 
 View input acts under every tool, including [Add Face](../add-face/spec.md) and [Remove Face](../remove-face/spec.md), wherever the pointer is within the stage's bounds, including over the [Previews](../../previews/spec.md) and the View controls. The stage consumes this input there, so the browser neither zooms nor scrolls the page.
 
@@ -83,7 +83,7 @@ A model with no nodes, cockpits or circles fits to level `8` with the view centr
 | Page session | The view lasts for the page session. It is in neither the model draft nor `localStorage`, and a reload returns to the opening view of the restored model. |
 | View only | A view change changes neither the model, the [Selection](../../selection/spec.md), the mode, the active tool, pending points, the Stage settings nor the draft. |
 | No following | While working on the same design, only View input, the View controls, a stage resize and opening the editor change the view. Selecting, keyboard traversal and model edits never move it, including when their target is outside the stage. |
-| View centre bounds | The view centre stays inside [Body shaping](../body-shaping/spec.md#blueprint)'s signed node bounds (`-64` to `64` CAD units on each axis), so part of the space a node can occupy is always on the stage. A pan stops at the bound on each axis independently. A zoom whose anchor would carry the view centre past a bound stops the centre at the bound. |
+| View centre bounds | The view centre stays inside [Body shaping](../body-shaping/spec.md#blueprint)'s signed node bounds (`-64` to `64` world units on each axis), so part of the space a node can occupy is always on the stage. A pan stops at the bound on each axis independently. A zoom whose anchor would carry the view centre past a bound stops the centre at the bound. |
 | Stage resize | A change in the stage's size, including from collapsing or restoring the [Options](../../workbench/side-sheets/spec.md) sheet, keeps the level and the view centre. It does not fit again. |
 | Constant screen size | Node marks, selection and hover marks, pending-point marks, Add Face's preview lines, grid and centreline line widths, node hit areas and the shoulder handle with its offset from the node are sized in CSS px and are the same at every level. Faces, meshes, cockpits and circles are hit by their drawn shape in the current view. |
 | Pointer state | After a view change, whatever follows the pointer matches the CAD point now under it: the hover candidate, Add Face's preview and Remove Face's pointer aim. Keyboard positions and keyboard aim are CAD positions and stay where they are. |
@@ -205,6 +205,18 @@ Feature: View
       | -20   | 20    | -30   | 26    | 8     | -2       |
       | -10   | 10    | -15   | 15    | 16    | 0        |
       | -10   | 10    | -11.5 | 11.5  | 32    | 0        |
+
+  Scenario Outline: Edit opposite corners of a broad hull
+    Given a Corvette-sized hull spans both signed bounds on X and Y
+    And a free node is at x = <x>, y = <y>
+    When I fit the hull, zoom in and pan to that corner
+    And I select the node and nudge Y a quarter WU toward the origin where the edit is valid
+    Then the selected node moves inward to y = <next>
+
+    Examples:
+      | x   | y   | next   |
+      | -64 | -64 | -63.75 |
+      | 64  | 64  | 63.75  |
 
   Scenario: Open with a cockpit beyond the node ranges
     Given the saved model contains only an Aegis cockpit placed at x = 100, y = -100

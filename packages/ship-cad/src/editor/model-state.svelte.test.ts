@@ -7,7 +7,7 @@ import { hitTestElement } from "../lib/selection-model";
 import { listSplitEdges } from "../lib/split-edge";
 import { toSvgMaster } from "../lib/svg-master";
 import { TINY_PNG } from "../lib/test-png";
-import { ShipCadModelState } from "./model-state.svelte";
+import { SHOULDER_HANDLE_NODE, ShipCadModelState } from "./model-state.svelte";
 import { ShipCadSelection } from "./selection-state.svelte";
 import { stageGeometry } from "./stage-geometry";
 
@@ -265,7 +265,7 @@ it("commits independent circle edits and shares color with mesh layers", () => {
   const state = new ShipCadModelState(
     () => {},
     [],
-    { ...seedModel(), version: "1.0.0" },
+    { ...seedModel(), version: "2.0.0" },
     saved,
   );
   const a = state.addCircle([]);
@@ -311,5 +311,130 @@ it("commits independent circle edits and shares color with mesh layers", () => {
   expect(saved).not.toHaveBeenCalled();
   state.deleteLayer(a);
   state.deleteLayer(b);
-  expect(state.model.version).toBe("1.1.0");
+  expect(state.model.version).toBe("2.0.0");
+});
+
+describe("edit history", () => {
+  it("groups gestures, cancels interruption and preserves redo on no-op", () => {
+    const saved = vi.fn();
+    const state = new ShipCadModelState(() => {}, [], null, saved);
+    const initial = state.model;
+    state.setLight({ direction: initial.light.direction + 1 });
+    const edited = state.model;
+    state.undo();
+    expect(state.model).toEqual(initial);
+    state.beginGesture();
+    state.setLight({ direction: initial.light.direction + 2 });
+    state.undo();
+    expect(state.model).toEqual(initial);
+    expect(state.redoLabel).toBe("adjust lighting");
+    state.beginGesture();
+    state.setLight({ direction: initial.light.direction + 2 });
+    state.setLight({ direction: initial.light.direction });
+    state.finishGesture();
+    expect(state.redoLabel).toBe("adjust lighting");
+    state.redo();
+    expect(state.model).toEqual(edited);
+    saved.mockClear();
+    state.beginGesture();
+    state.setLight({ direction: initial.light.direction + 3 });
+    expect(saved).not.toHaveBeenCalled();
+    state.finishGesture();
+    expect(saved).toHaveBeenCalledOnce();
+    state.undo();
+    expect(state.model).toEqual(edited);
+  });
+
+  it("preserves both history sequences through rejected and unchanged edits, then branches", () => {
+    const state = new ShipCadModelState(() => {});
+    const initial = state.model;
+    state.renamePart("body", "Renamed");
+    const renamed = state.model;
+    state.setNodeAxis([SHOULDER_HANDLE_NODE], "x", state.shoulderWidth + 1);
+    const moved = state.model;
+    expect(moved).not.toEqual(renamed);
+    state.setColormap(["body"], "chrome");
+    const coloured = state.model;
+    state.setLight({ direction: state.model.light.direction + 1 });
+    const lit = state.model;
+    state.undo();
+    state.undo();
+    const point = (x: number) => ({ kind: "position" as const, x, y: 20 });
+    expect(
+      state.addFace("body", [point(20), point(21), point(22)], "bad").ok,
+    ).toBe(false);
+    state.beginGesture();
+    state.renamePart("body", "Temporary");
+    state.cancelGesture();
+    state.beginGesture();
+    state.renamePart("body", "Temporary");
+    state.renamePart("body", "Renamed");
+    state.finishGesture();
+    state.renamePart("body", "Renamed");
+    for (const model of [renamed, initial]) {
+      state.undo();
+      expect(state.model).toEqual(model);
+    }
+    for (const model of [renamed, moved, coloured, lit]) {
+      state.redo();
+      expect(state.model).toEqual(model);
+    }
+    state.undo();
+    state.undo();
+    state.renamePart("body", "Branch");
+    expect(state.redoLabel).toBeNull();
+    state.undo();
+    expect(state.model).toEqual(moved);
+    state.undo();
+    expect(state.model).toEqual(renamed);
+  });
+
+  it("does not commit implicit legacy light defaults", () => {
+    const saved = vi.fn();
+    const seed = seedModel();
+    const legacy = {
+      ...seed,
+      version: "2.0.0" as const,
+      light: {
+        direction: seed.light.direction,
+        elevation: seed.light.elevation,
+      },
+    };
+    const state = new ShipCadModelState(() => {}, [], legacy, saved);
+    state.setLight({ contrast: 100 });
+    state.setLight({ response: "classic" });
+    expect(state.model).toEqual(legacy);
+    expect(state.undoLabel).toBeNull();
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it("records facet response and contrast independently in history", () => {
+    const saved = vi.fn();
+    const state = new ShipCadModelState(() => {}, [], null, saved);
+    const initial = state.model.light;
+    const response = initial.response === "balanced" ? "classic" : "balanced";
+    state.setLight({ response });
+    state.setLight({ contrast: 200 });
+    expect(state.model.light).toEqual({ ...initial, response, contrast: 200 });
+    expect(saved).toHaveBeenCalled();
+    state.undo();
+    expect(state.model.light.contrast).toBe(initial.contrast);
+    state.undo();
+    expect(state.model.light).toEqual(initial);
+    state.redo();
+    state.redo();
+    expect(state.model.light.contrast).toBe(200);
+  });
+
+  it("retains the latest 100 actions and discards redo on a branch", () => {
+    const state = new ShipCadModelState(() => {});
+    const direction = state.model.light.direction;
+    for (let i = 1; i <= 101; i++) state.setLight({ direction: direction + i });
+    for (let i = 0; i < 100; i++) state.undo();
+    expect(state.model.light.direction).toBe(direction + 1);
+    expect(state.undoLabel).toBeNull();
+    state.redo();
+    state.setLight({ direction: direction + 200 });
+    expect(state.redoLabel).toBeNull();
+  });
 });

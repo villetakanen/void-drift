@@ -9,7 +9,7 @@ import {
 import medium from "./pivot-medium.svg.txt?raw";
 
 // CAD: +x across, +y aft. Game: +x forward, +y across.
-const pivot = 15.25;
+const pivot = 9.9125;
 const baseline = buildMounts(starterLoadout("corvette"))
   .filter((mount) => mount.group === "aft")
   .map((mount) => ({ x: mount.y, y: pivot - mount.x }));
@@ -105,11 +105,12 @@ let showMounts = $state(true);
     {/each}
   </div>
   <figcaption>
-    Same B · Medium hull and scale in each view; pivot at CAD (0, 15.25), marked
-    in lime. One CAD unit equals one hull unit. Three production Light ion
-    engines, straight aft and above the hull; no exhaust. Dashed rectangles are
-    the Cruiser's 11 × 9 unit universal mount footprints, not engine outlines.
-    Placements are visual proposals, not clearance or flight validation.
+    Same B · Medium hull and scale in each view; pivot at CAD (0, 9.9125),
+    marked in lime. One CAD unit equals one hull unit. Three production Light
+    ion engines, straight aft and above the hull; no exhaust. Dashed rectangles
+    are the Cruiser's 11 × 9 unit universal mount footprints, not engine
+    outlines. Placements are visual proposals, not clearance or flight
+    validation.
   </figcaption>
 </figure>
 

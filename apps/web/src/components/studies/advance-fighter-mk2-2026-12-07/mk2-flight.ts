@@ -1,4 +1,4 @@
-import { FIGHTER_MK1_DRAWING, type GameObject, Vec2 } from "@void-drift/core";
+import { FIGHTER_MK1_CHASSIS, type GameObject, Vec2 } from "@void-drift/core";
 import {
   ASSEMBLED_ION_DEFAULTS,
   advanceAngularMotion,
@@ -37,16 +37,16 @@ export interface Outlet {
   angle: number;
 }
 
-/** The Fighter's own pair, at x 34 following the bow edge from (-18, 20) to (48, 0). */
+/** The Fighter's own pair, at x 22.1 WU following the bow edge from (-11.7, 13) to (31.2, 0). */
 export const FIGHTER_OUTLET: Outlet = {
-  x: 34,
-  y: 2.5,
+  x: 22.1,
+  y: 1.625,
   angle: (Math.atan2(66, 20) * 180) / Math.PI,
 };
 /** The Mk.2's fixed pair, selected in 02.4. */
-export const FIXED_OUTLET: Outlet = { x: 29, y: 5.5, angle: 73 };
+export const FIXED_OUTLET: Outlet = { x: 18.85, y: 3.575, angle: 73 };
 /** The Mk.2's forward pair, under consideration in 02.4. */
-export const FORWARD_OUTLET: Outlet = { x: 35.5, y: 3.5, angle: 73 };
+export const FORWARD_OUTLET: Outlet = { x: 23.075, y: 2.275, angle: 73 };
 
 /** Force direction and turning lever about the origin, as the game computes them. */
 export function outletGeometry(outlet: Outlet) {
@@ -56,15 +56,8 @@ export function outletGeometry(outlet: Outlet) {
   return { fx, fy, lever: outlet.x * fy + outlet.y * fx };
 }
 
-/** The game's rotational inertia per unit mass for the Fighter's hull bounds. */
-export const FIGHTER_INERTIA_PER_MASS = (() => {
-  const xs = FIGHTER_MK1_DRAWING.hull.map((point) => point[0]);
-  const ys = FIGHTER_MK1_DRAWING.hull.map((point) => point[1]);
-  const nose = Math.max(...xs);
-  const stern = Math.min(...xs);
-  const width = 2 * Math.max(...ys.map(Math.abs));
-  return ((nose - stern) ** 2 + width ** 2) / 12 + ((nose + stern) / 2) ** 2;
-})();
+export const FIGHTER_INERTIA_PER_MASS =
+  FIGHTER_MK1_CHASSIS.stabilizers.inertiaPerMass;
 
 /**
  * Where the mirrored side engines sit, in the game's chassis terms: the port

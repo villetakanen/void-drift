@@ -10,6 +10,7 @@ import {
   Y_MIN,
   Y_STEP,
 } from "./model-schema";
+import { modelProblem } from "./model-validity";
 import { snapToStep } from "./node-position";
 import { trianglesOverlap } from "./triangle-overlap";
 
@@ -17,6 +18,7 @@ export type AddFacePoint =
   | { kind: "node"; id: string }
   | { kind: "position"; x: number; y: number };
 export type AddFaceRefusal =
+  | "This face would invalidate a curved boundary or its guide."
   | "These points are in a line."
   | "This face already exists."
   | "This face would overlap another face of the mesh."
@@ -121,6 +123,7 @@ export function assessAddFace(
   const byId = new Map(allNodes.map((node) => [node.id, node]));
   if (
     oldFaces.some((face) => {
+      if (face.curves?.length) return false;
       const vertices = face.nodes.map(
         (nodeId) => byId.get(nodeId) as ModelNode,
       );
@@ -144,13 +147,24 @@ export function assessAddFace(
     ) as ModelFace["nodes"],
   });
   const faces = [face(resolved), ...(!self ? [face(twins)] : [])];
+  const next = {
+    ...model,
+    nodes: insertAfterRun(model, model.nodes, mesh, added),
+    faces: insertAfterRun(model, model.faces, mesh, faces),
+  };
+  if (oldFaces.some((face) => face.curves?.length)) {
+    const problem = modelProblem(next);
+    if (problem)
+      return {
+        ok: false,
+        reason: problem.startsWith("Faces overlap")
+          ? "This face would overlap another face of the mesh."
+          : "This face would invalidate a curved boundary or its guide.",
+      };
+  }
   return {
     ok: true,
-    model: {
-      ...model,
-      nodes: insertAfterRun(model, model.nodes, mesh, added),
-      faces: insertAfterRun(model, model.faces, mesh, faces),
-    },
+    model: next,
     points: ids,
     faces: faces.map((item) => item.id),
   };

@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "e708e666-c711-41bf-9a99-d4ab68c3a2ad",
+  "recorded_at": "2026-12-27T11:50:43Z",
+  "loop": "Actions architecture, shared inset brackets and guide screenshots",
+  "worked": [
+    "SpecFlow run 1798364648451879000-11862 completed draft, review and lint with no findings. I checked the applied file against the candidate and ran scoped lint.",
+    "The user verified the Actions revision. I recorded that verification.",
+    "The developer reported six passing button tests. I checked the rendered state examples and captured the inset brackets."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I recommended issue 119 before checking the wrapper removal in d5a90662.",
+      "effect": "The user had to prompt a check for completed work.",
+      "interpretation": "I relied too heavily on open issue status."
+    },
+    {
+      "area": "harness",
+      "observation": "AGY paused draft runs 1798352917463969000-73767, 1798356858769394000-84214 and 1798360827205395000-36683 on tool confirmation. The first two reached review after retry and failed with findings.",
+      "effect": "Multiple attempts were needed to obtain a reviewed draft. The permission detail did not identify the tool.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The guide and component offered three layouts and responsive stacking. The user specified two fixed orientations.",
+      "effect": "The revised spec records that decision. Component layout and guide alignment remain outstanding.",
+      "interpretation": null
+    }
+  ]
+}

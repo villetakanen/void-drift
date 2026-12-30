@@ -7,6 +7,7 @@ let {
   title,
   label,
   side = "right",
+  placement = "docked",
   open = $bindable(true),
   onToggle,
   children,
@@ -14,6 +15,7 @@ let {
   title: string;
   label: string;
   side?: "left" | "right";
+  placement?: "docked" | "overlay";
   open?: boolean;
   onToggle?: (open: boolean) => void;
   children: Snippet;
@@ -44,6 +46,7 @@ function setOpen(next: boolean) {
   bind:this={sheet}
   aria-label={label}
   class="sheet"
+  class:overlay={placement === "overlay"}
   class:collapsed={!open}
   class:left={side === "left"}
   data-side-sheet={side}
@@ -71,6 +74,16 @@ function setOpen(next: boolean) {
   >
 </aside>
 <style>
+.sheet.overlay {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  z-index: var(--layer-raised);
+}
+.sheet.overlay.left {
+  right: auto;
+  left: 0;
+}
 .sheet {
   width: var(--side-sheet-width, 296px);
   max-width: 100%;

@@ -46,8 +46,8 @@ it("maps all physical mounts and both crossbars", () => {
   expect(
     links.map((l) => [l.primary.key, l.secondary.key, l.points[1][0]]),
   ).toEqual([
-    ["side-1-port", "side-1-starboard", -15.5],
-    ["side-2-port", "side-2-starboard", -27],
+    ["side-1-port", "side-1-starboard", -10.075],
+    ["side-2-port", "side-2-starboard", -17.55],
   ]);
 });
 

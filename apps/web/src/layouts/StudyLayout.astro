@@ -49,6 +49,10 @@ const { study } = Astro.props;
   </body>
 </html>
 <style>
+:global(html) {
+  scroll-snap-type: y proximity;
+  overflow-x: clip;
+}
 :global(body) {
   margin: 0;
   background: var(--color-void);

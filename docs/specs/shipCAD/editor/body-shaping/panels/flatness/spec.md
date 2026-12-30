@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6.2-sol
-  at: "2026-12-01T17:12:03Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-20T04:08:54Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-11-30T11:18:08Z"
+    at: "2026-12-20T04:10:12Z"
 ---
 
 # Panel flatness
@@ -26,7 +26,7 @@ Panel flatness adjusts heights only, after every edit of a node's position and e
 | X or Y edit | The edited free nodes take the plan position applied and the height their panel's plane has there. Other nodes move only to follow edge locks or when another panel through a moved node requires it. The shoulder drag is such an edit. |
 | Slide | The locked nodes take their interpolated `x`, `y` and `z` at the applied ratio. Keep all panels flat under the same constraints as other position edits; do not set a locked node's height independently to fit a plane. |
 | Shared nodes | An adjustment that moves a node of another panel adjusts that panel as well. |
-| Exact heights | A height a link or a panel adjustment gives a node is the plane's exact height at that node, free of the `0.5` step. A height the designer sets stays on step. |
+| Exact heights | A height a link or a panel adjustment gives a node is the plane's exact height at that node, free of the direct edit step. A height the designer sets stays on step. |
 | Conflict | An edit that the panels, ranges, symmetry and plan limits cannot all accept applies the closest valid on-step value under Body shaping's [Valid shape](../../spec.md#blueprint) rule. |
 | Levelled link | A link that makes a panel its own twin is the exception to Link's first-selected plane: the panel takes that plane with its across-ship slope removed (`a = 0`). Heights on the centreline and the fore-and-aft tilt stay; outboard nodes move in `z`. |
 | Refused link | A link that cannot leave every panel flat with every node inside the ranges and every edge lock satisfied, counting the adjustments it causes in other panels, is refused: no panel is made and the model is unchanged. [Surface options](../../../surface-selection/tool-options/spec.md) reports the refusal. |
@@ -54,9 +54,9 @@ Feature: Panel flatness
     And the spine stays at `z = 3`, both shoulders are at `z = 3` and both wing tips at `z = 1.5`
 
   Scenario: Refuse a link that would leave the height range
-    Given the seeded model with the nose at `z = 12`, the spine at `z = -6` and every other node at `z = 0`
+    Given the seeded model with the nose at `z = 64`, the spine at `z = -32` and every other node at `z = 0`
     And the face spanning the nose and the port shoulder is selected first and the face spanning the port shoulder and the port wing tip second
-    When Tool options shows the Surface options for a link whose plane would put the wing tips at `z = -12.75`
+    When Tool options shows the Surface options for a link whose plane would put the wing tips at `z = -68`
     Then Link is blocked with its explanation and cannot be chosen
     And no panel exists and no node has moved
 
@@ -77,8 +77,8 @@ Feature: Panel flatness
     Given the seeded model at `z = 0` with the nose-to-shoulder and shoulder-to-wing-tip faces linked on each side
     And only the spine is selected with Z height focused
     When I press End
-    Then the spine is at `z = 6` and Z height shows 6
-    And the nose is on the panels' plane between `z = 11.5` and `z = 12`
+    Then the spine is at `z = 33.25` and Z height shows 33.25
+    And the nose is on the panels' plane between `z = 63.75` and `z = 64`
 
   Scenario: Move a panel node in plan
     Given the nose-to-shoulder and shoulder-to-wing-tip faces are linked on each side in the plane `z = -0.25y`, with both wing tips at `y = 13`, `z = -3.25`

@@ -115,8 +115,22 @@ function planLink(model: Model, faces: readonly string[]): LinkPlan {
   });
   if (at < 0) at = kept.length;
   const made = twin ? [panel, twin] : [panel];
+  const first = facesById.get(faces[0])?.shadeAdjustment;
+  const counterpart = faceTwin(model, faces[0]);
+  const across = counterpart
+    ? facesById.get(counterpart)?.shadeAdjustment
+    : undefined;
   const linkedModel: Model = {
     ...model,
+    faces: model.faces.map((face) => {
+      if (!replaced.has(face.id)) return face;
+      const shadeAdjustment = !twin || linked.has(face.id) ? first : across;
+      if (face.shadeAdjustment === shadeAdjustment) return face;
+      const { shadeAdjustment: previous, ...rest } = face;
+      return shadeAdjustment === undefined
+        ? rest
+        : { ...rest, shadeAdjustment };
+    }),
     panels: [...kept.slice(0, at), ...made, ...kept.slice(at)],
   };
   const next = adjustHeights(linkedModel, { pinned });

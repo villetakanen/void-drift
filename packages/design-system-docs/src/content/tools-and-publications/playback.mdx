@@ -1,0 +1,36 @@
+---
+title: "Playback"
+purpose: "Seek or play a shared timeline."
+source: production
+order: 13
+defines:
+  - "packages/design-system/src/Playback.svelte"
+specs:
+  - "docs/specs/design-system/playback/spec.md#architecture"
+generated:
+  by: "openai-codex/gpt-6"
+  at: "2026-12-29T00:00:00Z"
+verified: []
+---
+
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import PlaybackExample from "@ds-host/PlaybackExample";
+
+# Playback
+
+Seek through the graph, or select **Play/Pause** to animate it. Add **BurnRow** to follow its marker at the same instant on its 14-second strip. Seeking pauses playback.
+
+<ComponentFrame>
+  <PlaybackExample client:load />
+</ComponentFrame>
+
+Set `duration` to the last tick and `tickRate` to ticks per second. Update `tick` in `onseek`. For Play/Pause, supply `playing` and `onplayingchange`. Your activity advances the clock and decides when to stop or loop.
+
+```svelte
+{#snippet extension()}
+  <BurnRow bind:burn {tick} />
+{/snippet}
+<Playback {tick} {duration} {tickRate} {playing} {onseek} {onplayingchange} {extension} />
+```
+
+See [Instrument parts](/lab/ds/tools-and-publications/instrument-parts#burn-row) for BurnRow and [Instrument](/lab/ds/tools-and-publications/instrument) for the complete composition.

@@ -1,6 +1,6 @@
 // M / Inset ring, accepted at 100% in gravity-coil-form-2026-11-03, 02.6.
 // Construct in the reviewed nose-up view, then convert to ship-local +x forward.
-export const GRAVITY_COIL_SCALE = 0.5;
+export const GRAVITY_COIL_SCALE = 0.325;
 type Point = [number, number];
 interface Face {
   contours: Point[][];

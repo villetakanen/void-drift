@@ -118,6 +118,7 @@ export default defineConfig({
           LabEngines: "src/components/lab/LabEngines.svelte",
           LabWeaponArtwork: "src/components/lab/LabWeaponArtwork.svelte",
           LabTypographyMain: "src/components/lab/LabTypographyMain.svelte",
+          PlaybackExample: "src/components/lab/PlaybackExample.svelte",
           InstrumentPartsExample:
             "src/components/lab/InstrumentPartsExample.svelte",
           artwork: "src/components/lab/design-system-artwork.ts",

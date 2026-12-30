@@ -1,5 +1,5 @@
 import type { GameObject, Planet, Star } from "@void-drift/core";
-import { BUILD_FLIGHT_SCALE, weaponPose } from "./build-renderer";
+import { weaponPose } from "./build-renderer";
 import {
   derelictClosestPoint,
   derelictForwardContacts,
@@ -144,9 +144,7 @@ export function acquireFleetTargets(
           y,
           Math.hypot(
             ION_CANNON.range,
-            (CHASSIS[shooter.system.loadoutChassis].width *
-              BUILD_FLIGHT_SCALE) /
-              2,
+            CHASSIS[shooter.system.loadoutChassis].width / 2,
           ),
         ),
       });
@@ -287,8 +285,7 @@ export function acquireFleetTargets(
       const centreSquared = dx * dx + dy * dy;
       if (request.kind === "cannon") {
         if (request.result.cannon) continue;
-        const width =
-          CHASSIS[shooter.system.loadoutChassis].width * BUILD_FLIGHT_SCALE;
+        const width = CHASSIS[shooter.system.loadoutChassis].width;
         const forward =
           dx * Math.cos(shooter.ship.rotation) +
           dy * Math.sin(shooter.ship.rotation);

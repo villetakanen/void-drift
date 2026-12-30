@@ -56,12 +56,7 @@ const PlanFields = z.object({
   mirrorPairs: z.array(Pair),
   previewLoadout: LoadoutSchema,
 });
-const SlotLinkX = z
-  .number()
-  .finite()
-  .refine((x) => x % 0.5 === 0, {
-    message: "Expected an exact multiple of 0.5 ship units",
-  });
+const SlotLinkX = z.number().finite();
 const SlotLinkLines = z.preprocess(
   (value, ctx) => {
     // Zod's record parser drops this key; report it instead of accepting it silently.
@@ -150,6 +145,13 @@ function validatePlan(plan: MountPlan, ctx: z.RefinementCtx) {
   {
     const expected = new Set(productionSecondaryKeys(plan.baseline));
     for (const field of ["baselineSlotLinkLines", "slotLinkLines"] as const) {
+      // Production routes may lie between editor grid lines.
+      for (const [key, x] of Object.entries(plan[field]))
+        if (x !== CHASSIS[plan.chassis].slotLinkLines[key] && x % 0.5 !== 0)
+          issue(
+            [field, key],
+            "Expected the production route or a half-unit grid position",
+          );
       for (const key of expected)
         if (!Object.hasOwn(plan[field], key))
           issue([field, key], "Missing production crossbar");

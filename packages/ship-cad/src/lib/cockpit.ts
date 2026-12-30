@@ -23,7 +23,10 @@ export function cockpitShapes(cockpit: PlacedCockpit): CadPoint2D[][] {
       }),
     ];
   return [
-    footprint.points.map(([x, y]) => ({ x: cockpit.x + x, y: cockpit.y + y })),
+    footprint.points.map(([x, y]) => ({
+      x: cockpit.x + x,
+      y: cockpit.y + y,
+    })),
   ];
 }
 

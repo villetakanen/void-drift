@@ -147,7 +147,7 @@ separate from these checks and is not recorded as a gate.
 
 - **Design system package** from Factory Repair: needed by increment 5 and by
   every later editor increment. Increments 1 to 4 do not need it.
-- **Production references in `@void-drift/mode-a`:** `BUILD_FLIGHT_SCALE`, the
+- **Production references in `@void-drift/mode-a`:** the
   fleet hull modules and `cockpit-material.ts`. They are exported today. If
   Factory Repair moves or renames them, it tells this epic at a
   synchronisation point.

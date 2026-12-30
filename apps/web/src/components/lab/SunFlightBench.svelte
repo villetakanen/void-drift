@@ -5,7 +5,6 @@ let _props: { "client:load"?: boolean } = $props();
 
 import { drawStar, drawSunFields } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   buildStats,
   defaultLoadout,
   drawBuild,
@@ -116,7 +115,7 @@ onMount(() => {
       sim.ship.pos.x,
       sim.ship.pos.y,
       sim.ship.rotation,
-      BUILD_FLIGHT_SCALE,
+      1,
     );
     frame = requestAnimationFrame(draw);
   };

@@ -14,6 +14,7 @@ export const StabilizerPairSchema = z.object({
 export const StabilizerGroupSchema = z.object({
   installation: z.enum(["optional", "built-in"]),
   energy: z.enum(["group", "per-pair"]),
+  // Effective inertia per mass is calibrated to the production turn response with WU levers.
   inertiaPerMass: z.number().finite().positive(),
   pairs: z.array(StabilizerPairSchema).nonempty(),
 });
@@ -27,11 +28,11 @@ const angle = (degrees: number) => (degrees * Math.PI) / 180;
 export const FIGHTER_MK1_STABILIZERS = {
   installation: "optional",
   energy: "per-pair",
-  inertiaPerMass: (73 ** 2 + 40 ** 2) / 12 + (23 / 2) ** 2,
+  inertiaPerMass: 461.2833333333333,
   pairs: [
     {
-      x: 34,
-      y: 2.5,
+      x: 22.1,
+      y: 1.625,
       fx: -20 / fighterEdge,
       fy: 66 / fighterEdge,
       side: 1,
@@ -42,11 +43,11 @@ export const FIGHTER_MK1_STABILIZERS = {
 export const SCOUT_STABILIZERS = {
   installation: "optional",
   energy: "per-pair",
-  inertiaPerMass: (52 ** 2 + 42 ** 2) / 12 + (-6 / 2) ** 2,
+  inertiaPerMass: 247.86666666666667,
   pairs: [
     {
-      x: 23 - (52 * 67) / 100,
-      y: 42 * (0.5 - 38 / 100),
+      x: -7.696,
+      y: 3.276,
       fx: -Math.cos(angle(67)),
       fy: Math.sin(angle(67)),
       side: 1,
@@ -57,11 +58,11 @@ export const SCOUT_STABILIZERS = {
 export const CORVETTE_STABILIZERS = {
   installation: "optional",
   energy: "per-pair",
-  inertiaPerMass: (92 ** 2 + 42 ** 2) / 12 + (8 / 2) ** 2,
+  inertiaPerMass: 564.4166666666667,
   pairs: [
     {
-      x: 50 - (92 * 76) / 100,
-      y: 42 * (0.5 - 23 / 100),
+      x: -12.948,
+      y: 7.371,
       fx: -Math.cos(angle(63)),
       fy: Math.sin(angle(63)),
       side: 1,
@@ -72,19 +73,19 @@ export const CORVETTE_STABILIZERS = {
 export const WASP_STABILIZERS = {
   installation: "built-in",
   energy: "group",
-  inertiaPerMass: (49.5 ** 2 + 36 ** 2) / 12 + ((25 - 24.5) / 2) ** 2,
+  inertiaPerMass: 202.9625,
   pairs: [
     {
-      x: 18.5,
-      y: 4.4,
+      x: 12.025,
+      y: 2.86,
       fx: -Math.sin(angle(8.5)),
       fy: Math.cos(angle(8.5)),
       side: 1,
       forceYSide: 1,
     },
     {
-      x: -13.5,
-      y: 4.9,
+      x: -8.775,
+      y: 3.185,
       fx: Math.sin(angle(10)),
       fy: Math.cos(angle(10)),
       side: -1,
@@ -95,19 +96,19 @@ export const WASP_STABILIZERS = {
 export const FIDDLER_STABILIZERS = {
   installation: "built-in",
   energy: "group",
-  inertiaPerMass: 1570.406185121108,
+  inertiaPerMass: 1020.7640203287202,
   pairs: [
     {
-      x: 43,
-      y: 24,
+      x: 27.95,
+      y: 15.6,
       fx: -Math.sin(angle(8.5)),
       fy: Math.cos(angle(8.5)),
       side: 1,
       forceYSide: 1,
     },
     {
-      x: -33,
-      y: 14.5,
+      x: -21.45,
+      y: 9.425,
       fx: -Math.sin(angle(-16.5)),
       fy: Math.cos(angle(-16.5)),
       side: -1,
@@ -118,19 +119,19 @@ export const FIDDLER_STABILIZERS = {
 export const AHK_MK1_STABILIZERS = {
   installation: "built-in",
   energy: "per-pair",
-  inertiaPerMass: (((62 * 40) / 56.5) ** 2 + 40 ** 2) / 12,
+  inertiaPerMass: 191.0277494974809,
   pairs: [
     {
-      x: 15.5,
-      y: 4,
+      x: 10.075,
+      y: 2.6,
       fx: -Math.cos(angle(68)),
       fy: Math.sin(angle(68)),
       side: 1,
       forceYSide: -1,
     },
     {
-      x: 10,
-      y: 6,
+      x: 6.5,
+      y: 3.9,
       fx: -Math.cos(angle(68)),
       fy: Math.sin(angle(68)),
       side: 1,

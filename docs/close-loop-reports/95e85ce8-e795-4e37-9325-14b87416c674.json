@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "95e85ce8-e795-4e37-9325-14b87416c674",
+  "recorded_at": "2026-12-26T07:49:28+00:00",
+  "loop": "Design system Instrument #114",
+  "worked": [
+    "Discussing the architecture with the user clarified the CSS containment requirement and moved observable behaviour into scenarios.",
+    "Inspecting both layouts at two widths exposed a control overlap before handoff."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "The first Context opened with a reader action and the Blueprint described ownership.",
+      "effect": "The user had to redirect the draft toward the feature and its technical constraints.",
+      "interpretation": "I think the initial brief gave too little direction about the distinction between purpose and scenarios."
+    },
+    {
+      "area": "project",
+      "observation": "The documentation shell clips content inside a scrolling pane beside the navigation.",
+      "effect": "The guide needed a separate full-window dialog to demonstrate the study without clipping.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "The wider design-system spec check flagged an invalid verification actor in the artwork spec.",
+      "effect": "The Instrument check passed independently but the directory check remained unresolved.",
+      "interpretation": null
+    }
+  ]
+}

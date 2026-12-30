@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "eec1dd7c-0f80-421f-8fff-512963e7e0b2",
+  "recorded_at": "2026-12-20T18:29:04+00:00",
+  "loop": "ShipCAD #75 — Curve Edge",
+  "worked": [
+    "Checking the starter bow at both spine heights gave a numerical reference for the model and previews.",
+    "Independent review caught the flattened nose limit and a split that could discard a surviving curve.",
+    "A browser drag, reload and Straighten confirmed the visible round trip."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I asked the designer to revisit choices before consulting the archived Bézier discussion.",
+      "effect": "The designer had to point out the earlier agreement.",
+      "interpretation": "I relied too heavily on the open questions in the issue."
+    },
+    {
+      "area": "project",
+      "observation": "I proposed 3.0.0 after reading unreleased format increments on the feature branch.",
+      "effect": "The designer corrected my version assumptions twice. We consolidated new files at 2.0.0 and retained existing 2.1.0 drafts.",
+      "interpretation": "I confused development snapshots with shipped compatibility boundaries."
+    },
+    {
+      "area": "harness",
+      "observation": "Several initial assignments ended after inspection or schema edits.",
+      "effect": "I reassigned the remaining geometry, rendering and editor work.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "Repository-wide spec lint reported 18 findings outside ShipCAD.",
+      "effect": "I reported the repository result separately from the clean ShipCAD check.",
+      "interpretation": null
+    }
+  ]
+}

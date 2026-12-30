@@ -1,0 +1,131 @@
+---
+title: "Side sheet"
+purpose: "Place a sheet beside or over a workspace, group settings and manage a dock of sheets."
+source: production
+order: 6
+defines:
+  - "packages/design-system/src/SideSheet.svelte"
+  - "packages/design-system/src/SideSheetDock.svelte"
+  - "packages/design-system/src/SideSheetPanel.svelte"
+  - "packages/design-system/src/SideSheetRestore.svelte"
+  - "packages/design-system/src/SideSheetSection.svelte"
+specs:
+  - "docs/specs/design-system/side-sheet/spec.md#architecture"
+generated:
+  by: openai-codex/gpt-6.2-sol
+  at: "2026-11-29T19:00:23Z"
+verified: []
+---
+
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import LabSideSheet from "../../components/LabSideSheet.svelte";
+
+
+# Side sheet
+
+Use `SideSheet` for settings and readouts at the edge of an instrument or editing area. Choose **Docked** when the activity should fit beside the settings. Choose **Overlay** when opening settings should keep the drawing at the same scale.
+
+[Instrument](/lab/ds/tools-and-publications/instrument) owns its overlay sheet. Supply its content in the `sheet` snippet. [Flight Scene](/lab/ds/tools-and-publications/instrument#operate-a-scene) starts the sheet collapsed with `sheetOpen={false}`.
+
+## Live example
+
+Edit **Draft width**, expand **View** and choose **Side**. Switch between **Docked** and **Overlay** and watch the workspace width. Collapse Geometry, switch placement again and restore it. The draft, selected view and expanded section stay in place.
+
+<ComponentFrame>
+  <LabSideSheet client:load />
+</ComponentFrame>
+
+Scroll inside Geometry to reach Notes. The header stays visible. Try **Edit workspace** while the sheet is expanded. Both placements leave the uncovered workspace interactive.
+
+## Placement in a custom workspace
+
+Give the parent a defined height and a flexible activity. Position the parent query container outside the scaled drawing so the sheet follows the workspace edges and its controls keep their size. Change `placement` on the mounted sheet to switch layouts.
+
+```svelte
+<div class="workspace">
+  <div class="activity">{@render activity()}</div>
+  <SideSheet title="Geometry" label="Geometry settings" {placement}>
+    <SideSheetSection title="Shape">{@render shape()}</SideSheetSection>
+    <SideSheetSection title="View" collapsible>{@render view()}</SideSheetSection>
+  </SideSheet>
+</div>
+
+<style>
+  .workspace {
+    position: relative;
+    container-type: size;
+    display: flex;
+    height: 100%;
+  }
+  .activity {
+    flex: 1;
+    min-width: 0;
+  }
+</style>
+```
+
+The header shows the sheet title and collapse control. Group the body into titled sections. Keep primary controls visible and put optional settings in a collapsible section. The [Side sheet list](/lab/ds/tools-and-publications/side-sheet-list) supports selection within a section.
+
+## Multiple sheets
+
+Use `SideSheetDock` beside an editing area such as ShipCAD’s. Collapse Geometry, Tool options and Layers in any order. The shared restore column always lists Tool options, Layers and Geometry from top to bottom. Restoring the last sheet releases the column’s space.
+
+<ComponentFrame>
+  <LabSideSheet client:load dock />
+</ComponentFrame>
+
+Supply stable, unique IDs in outer-to-inner order. The first expanded sheet sits furthest right. The dock example sets `--side-sheet-width` to `260px` per sheet.
+
+```svelte
+{#snippet geometry()}…{/snippet}
+{#snippet layers()}…{/snippet}
+<SideSheetDock sheets={[
+  { id: "layers", title: "Layers", label: "Layer settings", content: layers },
+  { id: "geometry", title: "Geometry", label: "Geometry settings", content: geometry },
+]} />
+```
+
+## Inputs and host responsibilities
+
+| Input | Purpose |
+| --- | --- |
+| `SideSheet` `title`, `label` | Visible title and accessible sheet name. Buttons derive their names from the title. |
+| `SideSheetDock` `sheets` | Outer-to-inner ordered descriptors: stable `id`, `title`, `label`, `content` snippet and optional `initialOpen` (default true). |
+| `SideSheet` `side` | Standalone edge: `right` (default); `left` is deprecated and retained for existing compositions. |
+| `SideSheet` `placement` | `docked` (default) or `overlay`. Docking reserves space. An overlay sits over the same edge of the positioned parent. |
+| `SideSheet` `open`, `onToggle(open)` | Bindable expanded state, initially true in both placements, and optional notification of user toggles. |
+| `SideSheet` `children` | Host-supplied ordered sections and controls. |
+| `SideSheetSection` `title`, `titleId`, `meta`, `children` | Section heading, optional heading ID, optional metadata snippet and content snippet. |
+| `SideSheetSection` `collapsible` | Enables disclosure; the section starts collapsed. |
+
+The host owns layout, available size, values, validation and effects. Set `--side-sheet-width` to choose the expanded width (default `296px`); the collapsed edge strip is `36px`. The standalone sheet fits within the parent width. Give each sheet a distinct accessible name.
+
+## States, keyboard and accessibility
+
+| State | Behaviour |
+| --- | --- |
+| Expanded | The named collapse button exposes `aria-expanded="true"` and `aria-controls`; the body scrolls independently. |
+| Collapsed | The named restore button exposes `aria-expanded="false"` and `aria-controls`; mounted content is hidden and excluded from Tab navigation. |
+
+Activate either chevron with a pointer, Enter or Space. Escape leaves the sheet in its current state. Collapse moves focus to Restore. Restore moves focus back to Collapse. Both placements preserve edits, disclosure state and normal Tab navigation between sheet and workspace. Changing placement keeps the same controls mounted. Collapsed sections skip their fields in the Tab order.
+
+When the host collapses a standalone sheet containing focus, focus moves to Restore. A host-driven restore leaves focus in place.
+
+`SideSheetDock` owns its state; `initialOpen` sets only the initial state for each ID. Its `restore(id)` instance method opens a sheet without moving focus; `isRestoreFocused(id)` reports whether that sheet's restore control has focus.
+
+## Consumed tokens
+
+The overlay uses `--layer-raised` to sit above the activity. Values come from `packages/design-system/src/styles/tokens.css`.
+
+| Token | Value and use |
+| --- | --- |
+| `--color-elev-1` | `lch(5.5% 10 290)` — sheet surface. |
+| `--color-text`, `--color-text-muted` | `lch(99.7% 7.45 104.72)`, `lch(56.7% 0 0)` — text and secondary headings. |
+| `--color-border-subtle`, `--color-border-faint` | `lch(100% 0 0 / 0.094)`, `lch(100% 0 0 / 0.051)` — sheet and section edges. |
+| `--color-surface-hover` | `lch(100% 0 0 / 0.051)` — button hover. |
+| `--spacing-sm`, `--spacing-md` | `8px`, `16px` — sheet header and section spacing. |
+| `--font-family-ui` | `"B612 Mono", ui-monospace, SFMono-Regular, Consolas, monospace` — sheet typeface. |
+| `--font-weight-medium` | `500` — sheet title weight. |
+| `--font-size-caption`, `--font-size-label`, `--font-size-heading` | `0.75rem`, `0.875rem`, `1.5rem` — section, title and toggle type. |
+| `--tracking-eyebrow` | `0.16em` — section heading tracking. |
+| `--focus-ring-width`, `--focus-ring-offset-inset`, `--color-focus-ring` | `2px`, `-5px`, `var(--color-text)` — keyboard focus. |

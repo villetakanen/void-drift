@@ -1,6 +1,5 @@
 import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
-import { BUILD_FLIGHT_SCALE } from "@void-drift/mode-a";
 import { mount, unmount } from "svelte";
 import { assert, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -140,7 +139,7 @@ test("keeps opposing Weapon gradients fixed under a relit ridge on stage, in fli
         world,
         world.width / 2,
         world.height / 2,
-        (BUILD_FLIGHT_SCALE * zoom * dpr) / 2,
+        (zoom * dpr) / 2,
       );
     }
     const swatch = document.createElement("canvas");
@@ -153,7 +152,7 @@ test("keeps opposing Weapon gradients fixed under a relit ridge on stage, in fli
       // The starboard face crosses both the rim and the well.
       expect(sample(4.5, -20), name).toEqual(ridge);
       expect(sample(4.5, -13.5), name).toEqual(ridge);
-      const rim = [sample(-22, -11), sample(22, 11)];
+      const rim = [sample(-17, -17), sample(17, 17)];
       const well = [sample(-12, -6), sample(12, 6)];
       expect(rim[0][1], name).toBeGreaterThan(rim[1][1] + 20);
       expect(well[0][1], name).toBeLessThan(well[1][1] - 20);

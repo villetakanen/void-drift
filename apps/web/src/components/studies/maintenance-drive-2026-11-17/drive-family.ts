@@ -61,17 +61,17 @@ export interface Rails {
 
 /** 02.4's accepted rails, set on 17 November 2026. */
 export const RAILS_024: Rails = {
-  length: 8.4,
-  centre: 0.8,
-  offset: 2.5,
-  thickness: 0.85,
+  length: 5.46,
+  centre: 0.52,
+  offset: 1.625,
+  thickness: 0.5525,
 };
 
-/** 02.4: the whole drive sits 1 u aft of the engine slot's middle on the Wasp. */
-export const DRIVE_AFT_OFFSET = -1;
+/** 02.4: the whole drive sits 0.65 WU aft of the engine slot's middle on the Wasp. */
+export const DRIVE_AFT_OFFSET = -0.65;
 
 /** Form A's half width, where the struts meet the body. */
-const BODY_EDGE = 1.4;
+const BODY_EDGE = 0.91;
 
 /** The rails as one part: two faceted rails on two angled struts each. */
 export function railsAddition(rails: Rails): Addition {
@@ -83,10 +83,10 @@ export function railsAddition(rails: Rails): Addition {
   const strut = (at: number): Face =>
     quad(
       [
-        [at - 0.4, -BODY_EDGE],
-        [at + 0.4, -inner],
-        [at + 1.2, -inner],
-        [at + 0.4, -BODY_EDGE],
+        [at - 0.26, -BODY_EDGE],
+        [at + 0.26, -inner],
+        [at + 0.78, -inner],
+        [at + 0.26, -BODY_EDGE],
       ],
       HALF,
     );
@@ -101,7 +101,7 @@ export function railsAddition(rails: Rails): Addition {
       quad(
         [
           [back, -inner],
-          [front - 0.8, -inner],
+          [front - 0.52, -inner],
           [front, -middle],
           [back, -middle],
         ],
@@ -111,7 +111,7 @@ export function railsAddition(rails: Rails): Addition {
         [
           [back, -middle],
           [front, -middle],
-          [front - 0.8, -outer],
+          [front - 0.52, -outer],
           [back, -outer],
         ],
         LIT,
@@ -189,7 +189,7 @@ export function paintAcceptedPlume(ctx: CanvasRenderingContext2D) {
 }
 
 /** 02.6's accepted marking, set on 17 November 2026. */
-export const SERVICE_MARKING = { width: 0.3, gap: 2, outer: 0.5 } as const;
+export const SERVICE_MARKING = { width: 0.195, gap: 2, outer: 0.5 } as const;
 
 /**
  * Extra 02.6: the Playground band's diagonal marking on the right half of form
@@ -227,18 +227,18 @@ export function paintServiceMarking(
     ...faces.flatMap((face) => face.points.map((p) => p[1])),
   );
   ctx.beginPath();
-  ctx.rect(bodyEnd, edge * outer, 40, 10);
+  ctx.rect(bodyEnd, edge * outer, 26, 6.5);
   ctx.clip();
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   const repeat = width * (1 + gap);
   ctx.beginPath();
-  for (let d = -20; d <= 20; d += repeat) {
+  for (let d = -13; d <= 13; d += repeat) {
     // Lines along (1, 1), offset along the normal (1, −1)/√2.
     const ox = d / Math.SQRT2,
       oy = -d / Math.SQRT2;
-    ctx.moveTo(ox - 20, oy - 20);
-    ctx.lineTo(ox + 20, oy + 20);
+    ctx.moveTo(ox - 13, oy - 13);
+    ctx.lineTo(ox + 13, oy + 13);
   }
   ctx.stroke();
   ctx.restore();

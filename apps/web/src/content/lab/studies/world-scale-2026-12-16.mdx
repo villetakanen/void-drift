@@ -511,13 +511,8 @@ world rules.
 
 <a id="collateral-build-flight-scale"></a>
 
-### Collateral: `BUILD_FLIGHT_SCALE = 0.65` (separate CAD/builder units)
+### Ship geometry
 
-Not caused by world scale; surfaced during 01. ShipCAD, ship chassis geometry,
-weapon drawings and `packages/mode-a/src/lib/build-renderer.ts` currently
-author ships in separate CAD/builder units and multiply by
-`BUILD_FLIGHT_SCALE = 0.65` to convert into world units (`u`). Everything—including
-ShipCAD (using fractional world units)—should author and render directly in
-world units (`u`) without an intermediate 0.65 scale factor.
+ShipCAD, the Hangar and flight share world units. Only legacy document migration converts earlier coordinates.
 
 </section>

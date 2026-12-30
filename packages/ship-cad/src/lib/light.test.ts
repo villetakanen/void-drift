@@ -2,10 +2,62 @@ import { describe, expect, it } from "vitest";
 import { assessAddFace } from "./add-face";
 import { seedModel } from "./body";
 import { lightVector, resolveFaces, shadeOf } from "./model";
-import { DEFAULT_LIGHT, type Vertex } from "./model-schema";
+import { DEFAULT_LIGHT, NEW_DESIGN_LIGHT, type Vertex } from "./model-schema";
 import { setNodeAxis } from "./node-position";
 
 describe("authored light", () => {
+  it("covers all stops across the specified slope sweep", () => {
+    const steps = new Set<number>();
+    for (let i = 64; i >= -128; i--) {
+      steps.add(
+        shadeOf(
+          [
+            { x: 0, y: 0, z: 0 },
+            { x: 32, y: 0, z: i / 2 },
+            { x: 0, y: 32, z: i / 4 },
+          ],
+          lightVector(NEW_DESIGN_LIGHT),
+          NEW_DESIGN_LIGHT,
+        ).shade,
+      );
+    }
+    expect([...steps].sort((a, b) => a - b)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    ]);
+  });
+
+  it("applies response and contrast while bounding near-overhead highlights", () => {
+    const facet = (
+      x: number,
+      light: Vertex,
+      response: "classic" | "balanced",
+      contrast: number,
+    ) =>
+      shadeOf(
+        [
+          { x: 0, y: 0, z: 0 },
+          { x: Math.sqrt(1 - x * x), y: 0, z: -x },
+          { x: 0, y: 1, z: 0 },
+        ],
+        light,
+        { response, contrast },
+      ).shade;
+    const east = lightVector({ direction: 90, elevation: 0 });
+    expect([
+      facet(0.04, east, "balanced", 100),
+      facet(0.08, east, "balanced", 100),
+    ]).toEqual([5, 5]);
+    expect([
+      facet(0.04, east, "balanced", 200),
+      facet(0.08, east, "balanced", 200),
+    ]).toEqual([5, 4]);
+    const near = lightVector({ direction: 90, elevation: 89 });
+    expect(facet(near.x, near, "balanced", 200)).toBe(5);
+    const angled = lightVector({ direction: 90, elevation: 45 });
+    expect(facet(0.5, angled, "balanced", 100)).toBeLessThan(
+      facet(0.5, angled, "classic", 100),
+    );
+  });
   it("uses the exact default and keeps overhead independent of bearing", () => {
     expect(lightVector(DEFAULT_LIGHT)).toEqual({
       x: -2 / 3,

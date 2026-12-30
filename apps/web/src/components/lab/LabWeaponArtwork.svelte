@@ -40,8 +40,8 @@ onMount(() => {
     ctx.rotate(-Math.PI / 2);
     const scale = launcher ? 360 / 17 : 10.9697608125;
     ctx.scale(scale, scale);
-    if (id === "drone-launcher") drawDroneLauncher(ctx, 1);
-    else drawPlasmaRifle(ctx, 1);
+    if (id === "drone-launcher") drawDroneLauncher(ctx);
+    else drawPlasmaRifle(ctx);
   }
   fittings.forEach(({ build }, index) => {
     const ctx = canvases[index]?.getContext("2d");

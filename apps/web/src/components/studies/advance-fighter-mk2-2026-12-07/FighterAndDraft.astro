@@ -9,7 +9,7 @@ const views = [
   {
     id: "flight",
     zoom: 1,
-    label: "Flight scale, 0.65 pixels per hull unit, unmarked",
+    label: "Flight scale, 1 pixel per hull unit, unmarked",
   },
 ] as const;
 ---
@@ -35,17 +35,21 @@ const views = [
 <script>
 import {
   AHK_LOADOUT,
-  BUILD_FLIGHT_SCALE,
   drawBuild,
   FIGHTER,
   starterLoadout,
 } from "@void-drift/mode-a";
 
 /** The draft's ShipCAD viewBox: +x starboard, -y forward, one unit per hull unit. */
-const DRAFT = { left: -20.8125, bow: -34.3125, width: 41.625, length: 76.5625 };
+const DRAFT = {
+  left: -13.528125,
+  bow: -22.303125,
+  width: 27.05625,
+  length: 49.765625,
+};
 const SRC = "/studies/advance-fighter-mk2-2026-12-07/01-shipcad-draft.svg";
 /** Layout in hull units: bow up, each ship centred on its own centreline. */
-const BOW = 48;
+const BOW = 31.2;
 const FIGHTER_CX = -50;
 const AHK_CX = 0;
 const DRAFT_CX = 50;
@@ -60,8 +64,12 @@ type Mark = "side" | "hull" | "aft" | "stabilizer";
 const MOUNTS: Array<[Mark, number, number]> = [];
 for (const side of [-1, 1]) {
   MOUNTS.push(["side", FIGHTER.sideX, side * FIGHTER.arm]);
-  MOUNTS.push(["aft", -17, side * 5]);
-  MOUNTS.push(["stabilizer", 34, side * 2.5]);
+  MOUNTS.push(["aft", FIGHTER.aftMounts[1][0], side * FIGHTER.aftMounts[1][1]]);
+  MOUNTS.push([
+    "stabilizer",
+    FIGHTER.stabilizers.pairs[0].x,
+    side * FIGHTER.stabilizers.pairs[0].y,
+  ]);
 }
 for (const [x, y] of FIGHTER.hullMounts) MOUNTS.push(["hull", x, y]);
 
@@ -107,7 +115,7 @@ for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
 )) {
   const style = getComputedStyle(canvas);
   const zoom = Number(canvas.dataset.zoom);
-  const s = BUILD_FLIGHT_SCALE * zoom; // pixels per hull unit
+  const s = zoom; // pixels per hull unit
   const width = Math.round(2 * HALF_WIDTH * s);
   const height = Math.round((TOP - BOTTOM) * s);
   canvas.width = width * dpr;

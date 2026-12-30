@@ -1,0 +1,146 @@
+---
+title: "Instrument parts"
+purpose: "Choose a burn row, path pane, time graph or track legend and connect them to a shared timeline."
+source: production
+order: 9
+defines:
+  - "apps/web/src/components/lab/instrument/BurnRow.svelte"
+  - "apps/web/src/components/lab/instrument/Legend.svelte"
+  - "apps/web/src/components/lab/instrument/PathPane.svelte"
+  - "apps/web/src/components/lab/instrument/TimeGraph.svelte"
+specs:
+  - "docs/specs/lab/motion-instrument/spec.md#architecture"
+generated:
+  by: "openai-codex/gpt-6"
+  at: "2026-12-26T07:33:04Z"
+verified: []
+---
+
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import InstrumentPartsExample from "@ds-host/InstrumentPartsExample";
+
+
+# Instrument parts
+
+For a complete instrument, [operate a flight scene](/lab/ds/tools-and-publications/instrument#operate-a-scene) or [compare paths and measurements](#compare-paths-and-measurements).
+
+| Part | Use it to |
+| --- | --- |
+| [Burn row](#burn-row) | Select a manoeuvre and follow both engines at the current time. |
+| [Path pane](#path-pane) | Compare positions and trajectories. |
+| [Time graph](#time-graph) | Read a measurement for each vehicle at the same instant. |
+| [Track legend](#track-legend) | Match vehicle names to colours across the displays. |
+| [Instrument](/lab/ds/tools-and-publications/instrument) | Place controls and settings over a live activity. |
+| [Side sheet](/lab/ds/tools-and-publications/side-sheet) | Keep settings beside or over the activity. |
+
+## Burn row
+
+[Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/BurnRow.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
+
+`BurnRow` pairs a three-choice burn selector with the two engine-input lanes
+for the selected program. The active input brightens at the supplied time
+marker. Motion, Flight Scene and Ship Sound use it.
+
+<ComponentFrame>
+<InstrumentPartsExample client:load part="burn-row" />
+</ComponentFrame>
+
+| Input | Purpose |
+| --- | --- |
+| `burn` | Bindable selection: course, turn or weave (B1–B3). |
+| `tick` | Current sample index, shared with the instrument's time display. |
+
+Choose B2 and seek through the 14-second turn. Supply `BurnRow` as the [Playback](/lab/ds/tools-and-publications/playback) extension and share the selected tick.
+
+```svelte
+<Playback {tick} {duration} {tickRate} onseek={(value) => tick = value}>
+  {#snippet extension()}<BurnRow bind:burn {tick} />{/snippet}
+</Playback>
+```
+
+## Path pane
+
+[Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/PathPane.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
+
+`PathPane` draws a square plan view of vehicle paths with a marker at the
+current time. The selector fits all paths or switches to the default scale
+(0.2 px/u), which can be panned by dragging. Gravity tuning can also supply
+field bodies and a callback for moving a well. See the [Gravity host](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/gravity-tuning/GravityTuning.svelte).
+
+<ComponentFrame>
+<InstrumentPartsExample client:load part="path-pane" />
+</ComponentFrame>
+
+| Input | Purpose |
+| --- | --- |
+| `tracks`, `tick` | Paths and the current sample marker. |
+| `size` | Side of the square in logical pixels. |
+| `scale` | Host scale, so pointer movement maps to world movement. |
+| `bodies`, `onmovewell` | Optional field bodies and well-drag callback for Gravity tuning. |
+
+## Time graph
+
+[Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/TimeGraph.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
+
+`TimeGraph` plots one measure for each vehicle over the 14-second run. It
+chooses a readable value range from the data. Signed measures stay symmetric
+around zero. The measure, units and current values sit above the plot, with all
+labels outside the data area. Supported measures cover flight speed,
+acceleration and turn; resource collection, consumption, net charging and
+battery change; plus gravity and distance to a well.
+
+<ComponentFrame>
+<InstrumentPartsExample client:load part="time-graph" />
+</ComponentFrame>
+
+| Input | Purpose |
+| --- | --- |
+| `measure` | The trace to plot, such as `speed`, `turn` or `battery`. |
+| `tracks`, `tick` | Trace data and the current sample index. |
+| `width`, `height` | Drawing size in logical pixels; 672 × 208 in Motion. |
+
+The graph draws in its own coordinates. The host scales it with the rest of the
+instrument. Its plot margins are exported as `GRAPH_MARGIN` for lining up
+controls with the time axis.
+
+## Track legend
+
+[Source](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/Legend.svelte) · [Motion consumer](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/MotionInstrumentScreen.svelte)
+
+`Legend` gives each vehicle a short line in its track colour and preserves that
+mapping across the instrument's diagrams.
+
+<ComponentFrame>
+<InstrumentPartsExample client:load part="legend" />
+</ComponentFrame>
+
+| Input | Purpose |
+| --- | --- |
+| `tracks` | Vehicles to name and their assigned colours. |
+
+## Instrument composition
+
+See [Instrument](/lab/ds/tools-and-publications/instrument) for composition, modes and the shared overlay.
+
+## Operate a scene
+
+[Operate Flight Scene](/lab/ds/tools-and-publications/instrument#operate-a-scene) in a workbench or study.
+
+## Compare paths and measurements
+
+Choose B3 and scrub back and forth. Follow the same instant across the engine lanes, path markers and three graphs. Open **Vehicles** and hide one vehicle to see its path, traces and legend entry disappear together. In the **Vehicles** sheet, select **Copy snapshot** to capture the current measurements.
+
+<InstrumentPartsExample client:load part="measurement" />
+
+Recalculate `tracks` when the burn or visible vehicles change. Share the same array with the path pane, graphs and legend. Use [Playback](/lab/ds/tools-and-publications/playback) to seek by sample index. Seeking changes only `tick`.
+
+```svelte
+<PathPane {tracks} {tick} {size} {scale} />
+<TimeGraph measure="speed" {tracks} {tick} {width} {height} />
+<Playback {tick} {duration} {tickRate} onseek={(value) => tick = value}>
+  {#snippet extension()}<BurnRow bind:burn {tick} />{/snippet}
+</Playback>
+<Legend {tracks} />
+```
+
+The example arranges these parts in a responsive grid and sizes the path pane and graphs to the available width. For the complete [Motion instrument](/lab/instrument), use [ShipTuning](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/ShipTuning.svelte) or its [study embed](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/instrument/InstrumentEmbed.astro). See the [Motion spec](https://github.com/villetakanen/void-drift/blob/main/docs/specs/lab/motion-instrument/spec.md) for calculations and sizing.

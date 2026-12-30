@@ -37,7 +37,7 @@ chassis is drawn or studied.
    [cockpit material language](specs/factory/cockpit-materials/spec.md); other
    canopies remain black. Slots, engines and weapons sit on the chassis; keep
    the areas under them calm.
-6. **Check at both scales.** Enlarged in the builder and at the 0.65 flight
+6. **Check at both scales.** Enlarged in the builder and at 1× flight
    scale, where a small ship is under 30 pixels long. A detail that reads only
    when enlarged is not part of the ship.
 7. **Judge character, not rendering.** A body that renders correctly can still

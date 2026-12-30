@@ -6,7 +6,7 @@ const FaceSchema = z.object({
   stroke: z.string(),
   width: z.number().nonnegative(),
 });
-export const POTENTIAL_WELL_SCALE = 0.55;
+export const POTENTIAL_WELL_SCALE = 0.3575;
 // Accepted 02.8 normal and 02.9 A heavy; artwork is nose-up, transformed to local +x here.
 export const POTENTIAL_WELL_ART = z
   .object({ normal: z.array(FaceSchema), heavy: z.array(FaceSchema) })

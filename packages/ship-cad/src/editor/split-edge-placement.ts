@@ -1,6 +1,7 @@
 import { hitTestFace } from "../lib/body";
 import type { CadPoint2D, ResolvedFace } from "../lib/model";
 import type { Model } from "../lib/model-schema";
+import { distanceSquared } from "../lib/outline";
 import type { SplitEdge } from "../lib/split-edge";
 
 export function hitSplitEdge(
@@ -31,9 +32,9 @@ export function hitSplitEdge(
             Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length),
           )
         : 0;
-      const distance = Math.hypot(
-        point.x - a.x - ratio * dx,
-        point.y - a.y - ratio * dy,
+      const vertices = faces[index].vertices;
+      const distance = Math.sqrt(
+        distanceSquared(point, vertices[i], vertices[(i + 1) % 3]),
       );
       if (!best || distance < best.distance) best = { edge, ratio, distance };
     }

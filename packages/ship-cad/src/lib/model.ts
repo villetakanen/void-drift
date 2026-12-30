@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { colormaps, shipColors } from "./colormaps";
+import { curveControl } from "./curve-outline";
 import type {
   CockpitPart,
   MeshPart,
@@ -10,6 +11,7 @@ import type {
   Vertex,
 } from "./model-schema";
 import { DEFAULT_LIGHT, type Light } from "./model-schema";
+import type { FaceVertex, OutlinePoint } from "./outline";
 
 // Facts derived from the stored model. Nothing here is stored or saved; each is
 // recomputed from the model's nodes, faces, panels and parts.
@@ -31,18 +33,20 @@ export const bodyBoundsSchema = z.object({
 });
 export type CadPoint2D = z.infer<typeof cadPoint2DSchema>;
 export type BodyBounds = z.infer<typeof bodyBoundsSchema>;
+type FacetSettings = Pick<Light, "response" | "contrast">;
 
 // A face with its derived facts, for drawing, previews and hit-testing.
 export type ResolvedFace = {
   id: string;
   mesh: string;
   nodes: ModelFace["nodes"];
-  vertices: [Vertex, Vertex, Vertex];
+  vertices: [FaceVertex, FaceVertex, FaceVertex];
   // Unit surface normal; outward faces have z > 0.
   normal: Vertex;
   // The side of the centreline the face's centroid is on.
   side: "port" | "starboard" | "centre";
   // The facet class under the design's light: 0 brightest to 10 darkest.
+  automaticShade: number;
   shade: number;
   color: string;
 };
@@ -82,6 +86,7 @@ export function nodeIndex(model: Model): Map<string, ModelNode> {
 export function shadeOf(
   vertices: readonly [Vertex, Vertex, Vertex],
   light: Vertex,
+  settings: FacetSettings = {},
 ): {
   normal: Vertex;
   shade: number;
@@ -97,6 +102,7 @@ export function shadeOf(
       z: ab.x * ac.y - ab.y * ac.x,
     },
     light,
+    settings,
   );
 }
 
@@ -104,6 +110,7 @@ export function shadeOf(
 function shadeOfNormal(
   n: Vertex,
   light: Vertex,
+  settings: FacetSettings = {},
 ): {
   normal: Vertex;
   shade: number;
@@ -120,9 +127,17 @@ function shadeOfNormal(
   // Subtract the flat normal's dot product so the baseline is the middle step.
   const last = shipColors.length - 1;
   const middle = last / 2;
+  let response = dot - light.z;
+  if (settings.response === "balanced" && response > 0)
+    response /= Math.max(1 / 3, 1 - light.z);
   const shade = Math.min(
     last,
-    Math.max(0, Math.round(middle - middle * (dot - light.z))),
+    Math.max(
+      0,
+      Math.round(
+        middle - middle * response * ((settings.contrast ?? 100) / 100),
+      ),
+    ),
   );
   return { normal, shade, color: shipColors[shade] };
 }
@@ -136,12 +151,40 @@ export function resolveFace(
   nodes: ReadonlyMap<string, ModelNode>,
   light: Vertex,
   plane: { a: number; b: number } | null = null,
+  settings: FacetSettings = {},
 ): ResolvedFace {
   const vertices = face.nodes.map((id) => {
     const node = nodes.get(id);
     if (!node) throw new RangeError(`Unknown node: ${id}`);
     return { x: node.x, y: node.y, z: node.z };
   }) as ResolvedFace["vertices"];
+  // The plane z = ax + by + c faces up along (-a, -b, 1).
+  const { normal, shade: automaticShade } = plane
+    ? shadeOfNormal({ x: -plane.a, y: -plane.b, z: 1 }, light, settings)
+    : shadeOf(vertices, light, settings);
+  for (const curve of face.curves ?? []) {
+    const i = face.nodes.findIndex(
+      (id, j) =>
+        [curve.smooth, curve.corner].includes(id) &&
+        [curve.smooth, curve.corner].includes(face.nodes[(j + 1) % 3]),
+    );
+    const all = [...nodes.values()];
+    const a = vertices[i];
+    const n = plane ? shadeOf(vertices, light, settings).normal : normal;
+    const onPlane = (second: boolean) => {
+      const control = curveControl(curve, all, second);
+      control.z =
+        a.z - ((control.x - a.x) * n.x + (control.y - a.y) * n.y) / n.z;
+      return control;
+    };
+    const reverse = !!curve.second && face.nodes[i] !== curve.smooth;
+    a.control = onPlane(reverse);
+    if (curve.second) a.control2 = onPlane(!reverse);
+  }
+  const shade = Math.min(
+    10,
+    Math.max(0, automaticShade + (face.shadeAdjustment ?? 0)),
+  );
   const centroidX = (vertices[0].x + vertices[1].x + vertices[2].x) / 3;
   return {
     id: face.id,
@@ -149,10 +192,10 @@ export function resolveFace(
     nodes: face.nodes,
     vertices,
     side: centroidX < 0 ? "port" : centroidX > 0 ? "starboard" : "centre",
-    // The plane `z = ax + by + c` faces up along (-a, -b, 1).
-    ...(plane
-      ? shadeOfNormal({ x: -plane.a, y: -plane.b, z: 1 }, light)
-      : shadeOf(vertices, light)),
+    normal,
+    automaticShade,
+    shade,
+    color: shipColors[shade],
   };
 }
 
@@ -177,6 +220,7 @@ export function resolveFaces(model: Model, mesh?: string): ResolvedFace[] {
         nodes,
         light,
         planes.get(face.id) ?? null,
+        model.light,
       );
       const ramp = ramps.get(face.mesh);
       return ramp ? { ...resolved, color: ramp[resolved.shade] } : resolved;
@@ -332,7 +376,7 @@ export function isPanelFlat(model: Model, panel: Panel): boolean {
 // face only. Each loop starts at its earliest node in model order and follows
 // the faces' winding backwards, so the seeded mesh's outline is its perimeter
 // from the nose.
-export function meshOutlines(model: Model, mesh: string): CadPoint2D[][] {
+export function meshOutlines(model: Model, mesh: string): OutlinePoint[][] {
   const faces = model.faces.filter((face) => face.mesh === mesh);
   const edges = new Set<string>();
   const key = (from: string, to: string) => JSON.stringify([from, to]);
@@ -349,16 +393,33 @@ export function meshOutlines(model: Model, mesh: string): CadPoint2D[][] {
       next.set(to, [...(next.get(to) ?? []), from]);
     }
   const nodes = nodeIndex(model);
-  const loops: CadPoint2D[][] = [];
+  const controls = new Map<
+    string,
+    Pick<OutlinePoint, "control" | "control2">
+  >();
+  for (const face of faces)
+    for (const curve of face.curves ?? []) {
+      const control = curveControl(curve, model.nodes);
+      const control2 = curve.second
+        ? curveControl(curve, model.nodes, true)
+        : undefined;
+      controls.set(key(curve.smooth, curve.corner), { control, control2 });
+      controls.set(
+        key(curve.corner, curve.smooth),
+        control2 ? { control: control2, control2: control } : { control },
+      );
+    }
+  const loops: OutlinePoint[][] = [];
   for (const start of model.nodes) {
     while (next.get(start.id)?.length) {
-      const loop: CadPoint2D[] = [];
+      const loop: OutlinePoint[] = [];
       let at = start.id;
       for (;;) {
         const node = nodes.get(at);
         const out = next.get(at);
         if (!node || !out?.length) break;
-        loop.push({ x: node.x, y: node.y });
+        const control = controls.get(key(at, out[0]));
+        loop.push({ x: node.x, y: node.y, ...control });
         at = out.shift() as string;
         if (at === start.id) break;
       }

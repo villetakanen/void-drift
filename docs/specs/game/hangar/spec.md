@@ -52,7 +52,7 @@ other launch sources use the active ship.
 
 ### Constraints
 
-- Shared controls and visual tokens follow the [choice-control contract](../../design-system/choices/spec.md).
+- Shared controls and visual tokens follow the [SegmentedControl](../../design-system/segmented-control/spec.md) and [Switch](../../design-system/switch/spec.md) contracts.
 - **Opening.** One compact row sits above the ship chooser: the linked logo
   and plain Hangar identity on the left, the labeled Playground Switch followed
   by Settings as the last item on the right. Settings opens `/settings?from=hangar`

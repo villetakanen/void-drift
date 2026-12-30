@@ -11,7 +11,7 @@ export function drawLetteringHull(
   try {
     // Invert drawHull's ship-local to CAD transform for the existing painters.
     ctx.rotate(-Math.PI / 2);
-    ctx.translate(-15.25, 0);
+    ctx.translate(-9.9125, 0);
     if (fitted) {
       drawCorvetteSlots(
         ctx,

@@ -1,11 +1,15 @@
 <script lang="ts">
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
+import SideSheet from "@void-drift/design-system/SideSheet.svelte";
 import SideSheetDock from "@void-drift/design-system/SideSheetDock.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
 import ToolToggle from "@void-drift/design-system/ToolToggle.svelte";
 
+let { dock = false }: { dock?: boolean } = $props();
+let placement = $state("Docked");
+let width = $state(0);
 const uid = $props.id();
 let scale = $state(40);
 let view = $state("Plan");
@@ -14,8 +18,18 @@ let guides = $state(false);
 let draft = $state("12.");
 let edits = $state(0);
 </script>
-<div class="workbench">
-  <div class="workspace">
+{#if !dock}
+  <div class="placement">
+    <SegmentedControl
+      label="Sheet placement"
+      options={["Docked", "Overlay"]}
+      bind:value={placement}
+    />
+    <span>Workspace width {width} px</span>
+  </div>
+{/if}
+<div class="workbench" class:dock>
+  <div class="workspace" bind:clientWidth={width}>
     <strong>Workspace</strong>
     <p>View: {view} · Scale: {scale} · Edits: {edits}</p>
     <button type="button" onclick={() => edits++}>Edit workspace</button>
@@ -30,7 +44,7 @@ let edits = $state(0);
         >Draft width <input type="text" bind:value={draft}></label
       >
     </SideSheetSection>
-    <SideSheetSection title="View">
+    <SideSheetSection title="View" collapsible={!dock}>
       <SegmentedControl
         label="View"
         options={["Plan", "Side"]}
@@ -67,31 +81,54 @@ let edits = $state(0);
       <p>Adjust the active tool.</p>
     </SideSheetSection>
   {/snippet}
-  <SideSheetDock
-    sheets={[
-      {
-        id: "tools",
-        title: "Tool options",
-        label: "Tool options",
-        content: tools,
-      },
-      {
-        id: "layers",
-        title: "Layers",
-        label: "Layer settings",
-        content: layers,
-      },
-      {
-        id: "geometry",
-        title: "Geometry",
-        label: "Geometry settings",
-        content: geometry,
-      },
-    ]}
-  />
+  {#if dock}
+    <SideSheetDock
+      sheets={[
+        {
+          id: "tools",
+          title: "Tool options",
+          label: "Tool options",
+          content: tools,
+        },
+        {
+          id: "layers",
+          title: "Layers",
+          label: "Layer settings",
+          content: layers,
+        },
+        {
+          id: "geometry",
+          title: "Geometry",
+          label: "Geometry settings",
+          content: geometry,
+        },
+      ]}
+    />
+  {:else}
+    <SideSheet
+      title="Geometry"
+      label="Geometry settings"
+      placement={placement === "Docked" ? "docked" : "overlay"}
+    >
+      {@render geometry()}
+    </SideSheet>
+  {/if}
 </div>
 <style>
+.placement {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm);
+  color: var(--color-text);
+  font: var(--font-size-label) var(--font-family-ui);
+}
+.workbench.dock {
+  --side-sheet-width: 260px;
+}
 .workbench {
+  position: relative;
+  container-type: size;
   display: flex;
   height: 360px;
   min-width: 0;

@@ -5,29 +5,34 @@ import { onMount } from "svelte";
 import fighterSource from "./pivot-fighter.svg.txt?raw";
 import medium from "./pivot-medium.svg.txt?raw";
 
-// The Fighter fragment already contains the lineup's 40/41.625 artwork scale.
+// The Fighter fragment already contains the lineup's 26/27.05625 artwork scale.
 // Production places its bow at noseX, rather than centering the artwork.
-const fighterScale = 40 / 41.625;
-const fighterLength = (34.3125 + 42.25) * fighterScale;
-const fighterNose = 48 + (fighterLength - 73) / 2;
-const fighterPivot = fighterNose - 34.3125 * fighterScale;
+const fighterScale = 26 / 27.05625;
+const fighterLength = (22.303125 + 27.4625) * fighterScale;
+const fighterNose = 31.2 + (fighterLength - 47.45) / 2;
+const fighterPivot = fighterNose - 22.303125 * fighterScale;
 const instanceId = $props.id();
 const fighter = fighterSource.replaceAll(
   "cockpit-aegis-advance-mk2-",
   `${instanceId}-cockpit-`,
 );
 const columns = [
-  { title: "Original", detail: "CAD (0, 0) · bow 35 u", pivot: 0, art: medium },
+  {
+    title: "Original",
+    detail: "CAD (0, 0) · bow 22.75 WU",
+    pivot: 0,
+    art: medium,
+  },
   {
     title: "Overall midpoint",
-    detail: "CAD (0, 11.25) · bow 46.25 u",
-    pivot: 11.25,
+    detail: "CAD (0, 7.3125) · bow 30.0625 WU",
+    pivot: 7.3125,
     art: medium,
   },
   {
     title: "Wing fold root",
-    detail: "CAD (0, 21.25) · bow 56.25 u",
-    pivot: 21.25,
+    detail: "CAD (0, 13.8125) · bow 36.5625 WU",
+    pivot: 13.8125,
     art: medium,
   },
   {

@@ -13,22 +13,22 @@ it("keeps the saved Fighter's mounts, tuning and contact radius", () => {
       underHull,
     })),
   ).toEqual([
-    { x: -12, y: -15, angle: (26 * Math.PI) / 180, underHull: undefined },
-    { x: -12, y: 15, angle: (-26 * Math.PI) / 180, underHull: undefined },
-    { x: 5, y: -11, angle: 0, underHull: true },
-    { x: 5, y: 11, angle: 0, underHull: true },
-    { x: -17, y: -5, angle: 0, underHull: undefined },
-    { x: -17, y: 5, angle: 0, underHull: undefined },
+    { x: -7.8, y: -9.75, angle: (26 * Math.PI) / 180, underHull: undefined },
+    { x: -7.8, y: 9.75, angle: (-26 * Math.PI) / 180, underHull: undefined },
+    { x: 3.25, y: -7.15, angle: 0, underHull: true },
+    { x: 3.25, y: 7.15, angle: 0, underHull: true },
+    { x: -11.05, y: -3.25, angle: 0, underHull: undefined },
+    { x: -11.05, y: 3.25, angle: 0, underHull: undefined },
   ]);
   expect(CHASSIS.fighter).toMatchObject({
     mass: 95,
     baseSpeed: 330,
     angle: 26.000000000000004,
-    arm: 15,
-    sideX: -12,
+    arm: 9.75,
+    sideX: -7.8,
     turnResponse: 2.5,
-    length: 48,
-    width: 20,
+    length: 31.2,
+    width: 13,
   });
-  expect(buildCollisionRadius(build)).toBe(48 * 0.65);
+  expect(buildCollisionRadius(build)).toBe(31.2);
 });

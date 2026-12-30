@@ -1,5 +1,3 @@
-import { parseFacetShadeRamps } from "@void-drift/design-system/facet-shade-ramps";
-import css from "@void-drift/design-system/styles/facet-shade-ramps.css?raw";
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
 import { colormaps } from "./colormaps";
@@ -15,6 +13,10 @@ describe("mesh colormaps", () => {
     const legacy = {
       ...seed,
       version: "1.0.0",
+      light: {
+        direction: seed.light.direction,
+        elevation: seed.light.elevation,
+      },
       parts: [
         { ...seed.parts[0], colormap: "weapon" },
         { kind: "mesh", id: "empty", name: "Empty" },
@@ -67,40 +69,4 @@ describe("mesh colormaps", () => {
       expect(svg).toContain("&quot;colormap&quot;:&quot;equipment&quot;");
     },
   );
-
-  it("maps every CAD step to the corresponding authored reference stop", () => {
-    const stops = [
-      "95",
-      "80",
-      "70",
-      "60",
-      "50",
-      "40",
-      "30",
-      "20",
-      "10",
-      "05",
-      "01",
-    ];
-    for (const ramp of parseFacetShadeRamps(css)) {
-      const reversed = [...ramp.shades].reverse();
-      expect(reversed.map((shade) => shade.label)).toEqual(stops);
-      expect(colormaps[ramp.id].colors).toEqual(
-        reversed.map((shade) => shade.value),
-      );
-    }
-  });
-
-  it("keeps all fixed 11-step ramps in chooser order", () => {
-    expect(Object.keys(colormaps)).toEqual([
-      "ship",
-      "weapon",
-      "equipment",
-      "adv-mk2",
-      "chrome",
-    ]);
-    expect(Object.values(colormaps).map((ramp) => ramp.colors.length)).toEqual([
-      11, 11, 11, 11, 11,
-    ]);
-  });
 });

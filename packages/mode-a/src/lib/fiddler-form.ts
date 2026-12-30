@@ -235,8 +235,8 @@ export const FIDDLER_DRAFT_FACES: readonly Face[] = [
   ]),
 ];
 
-// The sketch's canopy length matches Wasp's 19.5-unit canopy at this baseline.
-export const FIDDLER_DRAFT_PIXELS_PER_UNIT = (493 - 340) / 19.5;
+// The sketch's canopy length matches Wasp's 12.675-unit canopy at this baseline.
+export const FIDDLER_DRAFT_PIXELS_PER_UNIT = (493 - 340) / 12.675;
 export const fiddlerDraftPoint = ([x, y]: Point, hullScale = 1): Point => [
   ((x - 195) / FIDDLER_DRAFT_PIXELS_PER_UNIT) * hullScale,
   ((y - 414) / FIDDLER_DRAFT_PIXELS_PER_UNIT) * hullScale,

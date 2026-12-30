@@ -40,12 +40,6 @@ export function boundedStepFrom(
   return Math.max(min, Math.min(max, next));
 }
 
-// What Z height-style digits to show: two for an off-step value, else the
-// option's usual count.
-export function digitsFor(value: number, step: number, usual: number): number {
-  return isOffStep(value, step) ? 2 : usual;
-}
-
 // The value a pointer drag on a slider applies when it started at an off-step
 // value. The native input offers the step nearest the pointer, so a press on
 // the knob would round the start away. The first step instead goes to the next

@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "c0f806c2-1a85-445a-b02a-9383cc857a8c",
+  "recorded_at": "2026-12-28T07:22:04Z",
+  "loop": "Instrument guide examples and revision of authoring epic #113",
+  "worked": [
+    "Inspecting the examples at 1280 and 1600 CSS pixels exposed a restore strip covering graph values. I adjusted the example and checked the endpoints again.",
+    "I verified the revised GitHub issues and confirmed that the consumer migration was detached from the epic."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I treated the existing Flight Scene and Motion hosts as reliable authoring references and initially recommended consumer migration.",
+      "effect": "The user had to restate the scope and the goal. The scene example still embeds Flight Scene and the guidance still sends authors to existing hosts.",
+      "interpretation": "I gave the old issue wording too much weight when judging whether the examples would support independent authoring."
+    },
+    {
+      "area": "project",
+      "observation": "I described the zoom selector based on Flight Scene before checking Planet Inspector and the Choices guide.",
+      "effect": "I missed a repeated control until the user challenged my account.",
+      "interpretation": "I suspect I confused finding one implementation with establishing ownership."
+    },
+    {
+      "area": "context",
+      "observation": "I demonstrated two compositions without assessing how independent authors would approach a new brief.",
+      "effect": "The evidence from this loop cannot establish authoring reliability.",
+      "interpretation": null
+    }
+  ]
+}

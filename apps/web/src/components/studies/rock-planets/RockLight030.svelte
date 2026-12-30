@@ -7,7 +7,6 @@ import {
   yellowStarPalette,
 } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   drawBuild,
   type FlightLayerId,
   Simulation,
@@ -320,7 +319,7 @@ onMount(() => {
           star.pos.x + 115,
           star.pos.y + 120,
           -0.3,
-          BUILD_FLIGHT_SCALE,
+          1,
         );
         world.restore();
         lfx.restore();

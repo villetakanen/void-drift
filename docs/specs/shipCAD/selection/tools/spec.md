@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-13T06:39:32Z"
+  by: openai-codex/gpt-6.2-astra
+  at: "2026-12-20T15:05:55Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-13T07:16:39Z"
+    at: "2026-12-20T15:10:22Z"
 ---
 
 # Selection tools
@@ -27,6 +27,7 @@ Select Node, Select Surface and Select Layer call Set mode on the [Selection](..
 | Build | 1 | [Add Face](../../editor/add-face/spec.md) | Select Node | `F` |
 | Build | 2 | [Remove Face](../../editor/remove-face/spec.md) | Select Surface | `R` |
 | Build | 3 | [Split Edge](../../editor/split-edge/spec.md) | Select Node | `E` |
+| Build | 4 | [Curve Edge](../../editor/curve-edge/spec.md) | Select Node | — |
 
 The tool surface has one active tool. Color and the Build tools set their backing mode as shown in the table, which supplies their current selection and the kind of their hover candidate, without activating the corresponding Select tool. Where a ShipCAD spec says Select Node, Select Surface or Select Layer is active, it means the tool, not just the mode.
 
@@ -64,7 +65,7 @@ Feature: Selection tools
     Given no mode has been chosen
     When the editor opens with ShipCAD's opening selection
     Then the Selection mode rail lists Select Node, Select Surface, Select Layer, Color and Light in that order with Select Node checked
-    And the Build rail below it lists Add Face, Remove Face and Split Edge in that order, all unchecked
+    And the Build rail below it lists Add Face, Remove Face, Split Edge and Curve Edge in that order, all unchecked
 
   Scenario: Switch modes from the rail and the keyboard
     Given Select Node is active

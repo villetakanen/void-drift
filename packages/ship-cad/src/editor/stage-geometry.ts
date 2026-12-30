@@ -3,6 +3,7 @@ import { circleCorners } from "../lib/circle-art";
 import { cockpitShapes } from "../lib/cockpit";
 import { meshOutlines, type ResolvedFace } from "../lib/model";
 import type { Model } from "../lib/model-schema";
+import { faceExtrema } from "../lib/outline";
 
 // Model-only facts: never rebuild these when the view changes.
 export function stageGeometry(model: Model, faces: ResolvedFace[]) {
@@ -20,7 +21,10 @@ export function stageGeometry(model: Model, faces: ResolvedFace[]) {
       part.kind === "cockpit"
         ? cockpitShapes(part)
         : meshOutlines(model, part.id);
-    const points = shapes.flat();
+    const points =
+      part.kind === "mesh"
+        ? faces.filter((f) => f.mesh === part.id).flatMap(faceExtrema)
+        : shapes.flat();
     return {
       id: part.id,
       part,
@@ -32,7 +36,7 @@ export function stageGeometry(model: Model, faces: ResolvedFace[]) {
               .filter((face) => face.mesh === part.id)
               .map((face) => ({
                 face,
-                bounds: bodyBounds(face.vertices),
+                bounds: bodyBounds(faceExtrema(face)),
               }))
           : [],
     };

@@ -153,13 +153,12 @@ const paths = new Map<string, Path2D>();
 function draw(
   ctx: CanvasRenderingContext2D,
   faces: readonly (readonly [string, string])[],
-  unit: number,
   offset: number,
   omitExhaust = false,
 ) {
   ctx.save();
   ctx.rotate(Math.PI / 2);
-  ctx.scale(scale / unit, scale / unit);
+  ctx.scale(scale, scale);
   ctx.translate(0, -offset);
   for (const [color, d] of faces) {
     if (omitExhaust && color === "url(#ion-exhaust-gradient)") continue;
@@ -178,12 +177,12 @@ function draw(
   }
   ctx.restore();
 }
-export function drawDroneLauncher(ctx: CanvasRenderingContext2D, unit: number) {
-  draw(ctx, LAUNCHER_PATHS, unit, LAUNCHER_ANCHOR / scale);
+export function drawDroneLauncher(ctx: CanvasRenderingContext2D) {
+  draw(ctx, LAUNCHER_PATHS, LAUNCHER_ANCHOR / scale);
 }
 export function drawDrone(
   ctx: CanvasRenderingContext2D,
   options?: { omitExhaust?: boolean },
 ) {
-  draw(ctx, DRONE_PATHS, 1, DRONE_ART.length / 2, options?.omitExhaust);
+  draw(ctx, DRONE_PATHS, DRONE_ART.length / 2, options?.omitExhaust);
 }

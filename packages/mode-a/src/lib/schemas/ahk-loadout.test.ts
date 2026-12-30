@@ -48,8 +48,8 @@ describe("A/H-K flight fitting", () => {
       baseSpeed: 359,
       hull: 0,
       aft: 2,
-      sideX: -14.5,
-      arm: 11,
+      sideX: -9.425,
+      arm: 7.15,
       angle: 35,
     });
     expect(fittedParts(AHK_LOADOUT)).toEqual([

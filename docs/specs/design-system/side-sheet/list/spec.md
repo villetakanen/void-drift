@@ -17,7 +17,7 @@ A compact list lets people browse nearby items while keeping the current selecti
 
 **Contract:** `packages/design-system/src/SideSheetList.svelte`
 
-**Usage:** [/lab/ds/side-sheet-list](../../../../../packages/design-system-docs/src/content/side-sheet-list.mdx)
+**Usage:** [/lab/ds/tools-and-publications/side-sheet-list](../../../../../packages/design-system-docs/src/content/tools-and-publications/side-sheet-list.mdx)
 
 In a standard desktop [Side sheet](../spec.md), the section heading names the list. Compact rows fill the section’s content width and align with the heading. Each row’s visible label names the row. The host can supply distinct trailing text alongside the label.
 

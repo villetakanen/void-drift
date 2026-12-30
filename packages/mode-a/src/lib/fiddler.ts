@@ -8,7 +8,7 @@ export interface FiddlerWindow {
   y: number;
   scale: number;
 }
-export const FIDDLER_WINDOW = { x: 0, y: 0.5, scale: 1 } as const;
+export const FIDDLER_WINDOW = { x: 0, y: 0.325, scale: 1 } as const;
 const [left, right] = WASP.facets.slice(-2);
 const xs = [...left.points, ...right.points].map((p) => p[0]);
 const mid = (Math.max(...xs) + Math.min(...xs)) / 2;
@@ -62,24 +62,24 @@ export const FIDDLER = {
   length: nose,
   fullLength: nose - stern,
   width,
-  arm: 23.5,
-  sideX: -1,
+  arm: 15.275,
+  sideX: -0.65,
   angle: 0,
   turnResponse: 1,
   rootEngines: [
-    [-1, -23.5],
-    [-1, 23.5],
+    [-0.65, -15.275],
+    [-0.65, 15.275],
   ] as const,
   rearEngines: [
-    [-39, -8],
-    [-39, 8],
+    [-25.35, -5.2],
+    [-25.35, 5.2],
   ] as const,
   hullMounts: [
-    [52, -15.5],
-    [52, 15.5],
-    [29, -15.5],
-    [29, 15.5],
-    [-20, 0],
+    [33.8, -10.075],
+    [33.8, 10.075],
+    [18.85, -10.075],
+    [18.85, 10.075],
+    [-13, 0],
   ] as const,
   stabilizers: {
     front: { ...FIDDLER_STABILIZERS.pairs[0], angle: 8.5 },

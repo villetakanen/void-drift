@@ -7,9 +7,14 @@ import { AHK_STABILIZERS, drawStabilizerSlits } from "@void-drift/mode-a";
 /** ShipCAD viewBox of the first draft: +x starboard, -y forward, one unit per hull unit. */
 const HULL_SRC =
   "/studies/advance-fighter-mk2-2026-12-07/02-3-lettering-both.svg";
-const CAD = { left: -20.8125, top: -34.3125, width: 41.625, length: 76.5625 };
-/** Assumed: the draft's nose sits on the Fighter's nose, at ship x 48. */
-const NOSE = 48;
+const CAD = {
+  left: -13.528125,
+  top: -22.303125,
+  width: 27.05625,
+  length: 49.765625,
+};
+/** Assumed: the draft's nose sits on the Fighter's nose, at ship x 31.2. */
+const NOSE = 31.2;
 /** shipX = CAD_Y_OFFSET - cadY, shipY = cadX. */
 const CAD_Y_OFFSET = NOSE + CAD.top;
 
@@ -19,7 +24,7 @@ const PX = 11;
 /** Canvas row of the nose; the view runs from the nose back to ship x -4. */
 const NOSE_ROW = 24;
 const ORIGIN_ROW = NOSE_ROW + NOSE * PX;
-const FLIGHT_PX = 0.65;
+const FLIGHT_PX = 1;
 const STEP = 0.5;
 const COUNTS = ["One pair", "Two pairs"];
 
@@ -34,10 +39,10 @@ const FIGHTER_EDGE = Math.hypot(66, 20);
 const FIGHTER_FX = -20 / FIGHTER_EDGE;
 const FIGHTER_FY = 66 / FIGHTER_EDGE;
 const FIGHTER = {
-  x: 34,
-  y: 2.5,
+  x: 22.1,
+  y: 1.625,
   angle: degrees(FIGHTER_FX, FIGHTER_FY),
-  lever: leverOf(34, 2.5, FIGHTER_FX, FIGHTER_FY),
+  lever: leverOf(22.1, 1.625, FIGHTER_FX, FIGHTER_FY),
 };
 const HK = [AHK_STABILIZERS.front, AHK_STABILIZERS.rear].map((pair) => ({
   x: pair.x,
@@ -48,8 +53,8 @@ const HK = [AHK_STABILIZERS.front, AHK_STABILIZERS.rear].map((pair) => ({
 
 /** Selected, 7 December 2026: two pairs. */
 const DEFAULTS = [
-  { x: 35.5, y: 3.5, angle: 73 },
-  { x: 29, y: 5.5, angle: 73 },
+  { x: 23.075, y: 2.275, angle: 73 },
+  { x: 18.85, y: 3.575, angle: 73 },
 ];
 
 let count = $state(COUNTS[1]);
@@ -80,7 +85,7 @@ const outlets = $derived(
 );
 const placement = $derived({
   units:
-    "ship-local, +x forward, +y starboard; hull units; origin at the Fighter's origin; nose assumed at x 48",
+    "ship-local, +x forward, +y starboard; hull units; origin at the Fighter's origin; nose assumed at x 31.2",
   angle: "degrees from aft towards outboard: 0 pushes the bow aft, 90 sideways",
   pairs: active.map((pair, index) => ({
     x: pair.x,
@@ -127,9 +132,9 @@ function drawMarks(ctx: CanvasRenderingContext2D) {
   ctx.stroke();
   // The bow edge, nose to shoulder.
   ctx.beginPath();
-  ctx.moveTo(22.125, -7.875);
+  ctx.moveTo(14.38125, -5.11875);
   ctx.lineTo(NOSE, 0);
-  ctx.lineTo(22.125, 7.875);
+  ctx.lineTo(14.38125, 5.11875);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
@@ -305,7 +310,7 @@ async function copy() {
       </label>
     </section>
     <section>
-      <h4>Flight scale, 0.65 pixels per unit</h4>
+      <h4>Flight scale, 1 pixel per unit</h4>
       <canvas
         class="flight"
         bind:this={flight}

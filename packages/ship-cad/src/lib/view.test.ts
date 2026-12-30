@@ -97,6 +97,7 @@ describe("view transforms and input", () => {
 describe("fit", () => {
   it.each([
     [20, -30, 26, 8, -2],
+    [64, -64, 64, 4, 0],
     [10, -15, 15, 16, 0],
     [10, -11.5, 11.5, 32, 0],
   ])("fits nodes with padding", (x, minY, maxY, level, y) => {

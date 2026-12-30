@@ -1,0 +1,39 @@
+---
+title: "Choices"
+purpose: "SegmentedControl for values; Switch for independent on/off settings."
+source: "production"
+order: 2
+defines:
+  - "packages/design-system/src/SegmentedControl.svelte"
+  - "packages/design-system/src/Switch.svelte"
+specs:
+  - "docs/specs/design-system/segmented-control/spec.md#architecture"
+  - "docs/specs/design-system/switch/spec.md#architecture"
+---
+
+import LabChoices from "../../components/LabChoices.svelte";
+
+{/* Shared value and binary-setting controls: SegmentedControl and Switch. */}
+# Choices
+
+## Choose a control
+
+| Control | Use | Semantics |
+| --- | --- | --- |
+| SegmentedControl | One named value from a small set, including two named alternatives such as Plan/View. | Native radio group. Arrow keys change selection. |
+| Switch | One independent on/off setting. | Native checkbox. |
+| [Tabs](/lab/ds/game-interface/tabs) | One visible panel among sibling views. | Tab list with associated panels. |
+
+For compact developer tool modes and pressed tools, see [Toolbar](/lab/ds/tools-and-publications/toolbar).
+
+## SegmentedControl
+
+The host binds `value` and provides `options` and a group `label`. `stretch` fills the host. `wrap` puts long labels in two columns. `details` supplies supporting facts and `disabledOptions` keeps unavailable choices visible while disabling their radios. The selected value remains selected if it becomes disabled.
+
+## Switch
+
+Bind `checked` to a boolean and label the checkbox with the adjacent setting name. `disabled` retains the visible saved state. `aria-describedby` can link supporting copy. The track has a 44px hit area.
+
+See the [SegmentedControl implementation](https://github.com/villetakanen/void-drift/blob/05d00375fe25bb646eee9af3613f121619d129a4/packages/design-system/src/SegmentedControl.svelte) and [spec](https://github.com/villetakanen/void-drift/blob/05d00375fe25bb646eee9af3613f121619d129a4/docs/specs/design-system/segmented-control/spec.md), and the [Switch implementation](https://github.com/villetakanen/void-drift/blob/05d00375fe25bb646eee9af3613f121619d129a4/packages/design-system/src/Switch.svelte) and [spec](https://github.com/villetakanen/void-drift/blob/05d00375fe25bb646eee9af3613f121619d129a4/docs/specs/design-system/switch/spec.md).
+
+<LabChoices client:load />

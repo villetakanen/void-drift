@@ -4,7 +4,7 @@ import type { ThrustPad } from "@void-drift/core";
  * One gutter's thrust-pad assembly (controls spec, Touch pads): an upper turn
  * pad and a lower burn pad nested in the bottom corner, split by a seam that
  * slopes down from the bezel inward. Drawing and hit-testing both read these
- * polygons, so what lights is what was touched.
+ * polygons so the touch targets follow the visible panes.
  */
 
 export type PadSide = "left" | "right";

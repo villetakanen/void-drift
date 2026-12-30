@@ -50,12 +50,12 @@ describe("catalog footprints", () => {
     expect(cockpit.footprint.points).toHaveLength(AEGIS_VISOR_OUTLINE.length);
     const outlineWidth = Math.max(...AEGIS_VISOR_OUTLINE.map(([x]) => x));
     expect(Math.max(...cockpit.footprint.points.map(([x]) => x))).toBeCloseTo(
-      outlineWidth + 0.175,
+      outlineWidth + 0.11375,
     );
     expect(
       hitCockpit(
         { cockpit: "aegis", x: 0, y: 0 },
-        { x: outlineWidth + 0.1, y: 0 },
+        { x: outlineWidth + 0.065, y: 0 },
       ),
     ).toBe(true);
   });
@@ -90,7 +90,10 @@ describe("catalog footprints", () => {
       ).toBe(false);
     } else {
       expect(shape).toEqual(
-        footprint.points.map(([x, y]) => ({ x: x + 11, y: y - 7 })),
+        footprint.points.map(([x, y]) => ({
+          x: x + 11,
+          y: y - 7,
+        })),
       );
       expect(hitCockpit(placed, shape[0])).toBe(true);
     }
@@ -99,10 +102,10 @@ describe("catalog footprints", () => {
 
 it("hits the Advance curved painted perimeter rather than its viewBox", () => {
   const placed = { cockpit: "aegis-advance-mk2" as const, x: 0, y: 0 };
-  expect(hitCockpit(placed, { x: 0, y: -8.65 })).toBe(true);
-  expect(hitCockpit(placed, { x: 3.1, y: 5 })).toBe(true);
-  expect(hitCockpit(placed, { x: 3.3, y: 5 })).toBe(false);
-  expect(hitCockpit(placed, { x: 2, y: -7 })).toBe(false);
+  expect(hitCockpit(placed, { x: 0, y: -5.6225 })).toBe(true);
+  expect(hitCockpit(placed, { x: 2.015, y: 3.25 })).toBe(true);
+  expect(hitCockpit(placed, { x: 2.145, y: 3.25 })).toBe(false);
+  expect(hitCockpit(placed, { x: 1.3, y: -4.55 })).toBe(false);
 });
 
 describe("cockpit model edits", () => {

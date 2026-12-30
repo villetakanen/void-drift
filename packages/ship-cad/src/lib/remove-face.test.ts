@@ -54,7 +54,10 @@ describe("remove face", () => {
     expect(validateModel(result).valid).toBe(true);
   });
   it("removes twins and dissolves their panels without moving nodes or other parts", () => {
-    const start = link(seed, [nose, tip]).model;
+    const model = seedModel();
+    for (const face of model.faces)
+      if (face.id === nose) face.shadeAdjustment = -1;
+    const start = link(model, [nose, tip]).model;
     const removed = new Set([
       nose,
       tip,
@@ -68,6 +71,7 @@ describe("remove face", () => {
         .map((face) => face.id),
     );
     expect(result.panels).toEqual([]);
+    expect(result.faces.every((face) => !face.shadeAdjustment)).toBe(true);
     expect(result.nodes.map((node) => node.id)).toEqual(
       start.nodes
         .filter((node) =>

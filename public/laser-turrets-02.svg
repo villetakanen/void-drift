@@ -1,0 +1,791 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  xmlns:xlink="http://www.w3.org/1999/xlink"
+  width="1200"
+  height="808"
+  viewBox="0 0 1200 808"
+>
+  <title>Twin laser round 02 · equipment comparison</title>
+  <rect width="100%" height="100%" fill="#08111a" />
+  <text
+    x="36"
+    y="43"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="15"
+    fill="#88acbd"
+  >
+    VOID DRIFT / WEAPONS + 02
+  </text>
+  <text
+    x="34"
+    y="97"
+    text-anchor="start"
+    font-family="Helvetica Neue"
+    font-size="44"
+    fill="#d4eced"
+  >
+    Twin laser turrets
+  </text>
+  <text
+    x="1160"
+    y="96"
+    text-anchor="end"
+    font-family="Menlo"
+    font-size="15"
+    fill="#88acbd"
+  >
+    8 WU BASE / TOTAL TRAVERSE
+  </text>
+  <path stroke="#233646" d="M36 122H1164" />
+  <path stroke="#233646" d="M36 494H1164" />
+  <path stroke="#233646" d="M36 595H1164" />
+  <path stroke="#233646" d="M36 664H1164" />
+  <text
+    x="36"
+    y="342"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="14"
+    fill="#88acbd"
+  >
+    16 px/WU
+  </text>
+  <text
+    x="36"
+    y="550"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="14"
+    fill="#88acbd"
+  >
+    8×
+  </text>
+  <text
+    x="36"
+    y="637"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="14"
+    fill="#88acbd"
+  >
+    1×
+  </text>
+  <text
+    x="36"
+    y="733"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="14"
+    fill="#88acbd"
+  >
+    1× crop
+  </text>
+  <text
+    x="36"
+    y="755"
+    text-anchor="start"
+    font-family="Menlo"
+    font-size="14"
+    fill="#88acbd"
+  >
+    12:1
+  </text>
+  <defs>
+    <g id="IonPD">
+      <g
+        transform="scale(0.7353477953326336) translate(-246.684809 -102.705067)"
+      >
+        <linearGradient
+          id="d0"
+          gradientUnits="userSpaceOnUse"
+          x1="250.643668"
+          y1="106.435575"
+          x2="242.333131"
+          y2="98.353386"
+        >
+          <stop stop-color="#52575f" />
+          <stop offset="1" stop-color="#1b1d1f" />
+        </linearGradient>
+        <circle cx="246.684809" cy="102.705067" r="5.4396029" fill="url(#d0)" />
+        <linearGradient
+          id="d1"
+          gradientUnits="userSpaceOnUse"
+          x1="249.623227"
+          y1="105.914862"
+          x2="243.547649"
+          y2="99.689221"
+        >
+          <stop stop-color="#1b1d1f" />
+          <stop offset="1" stop-color="#52575f" />
+        </linearGradient>
+        <circle cx="246.684809" cy="102.705067" r="4.3516822" fill="url(#d1)" />
+        <polygon
+          fill="#121519"
+          points="248.66216839576177,98.71256932432563 249.11152689619655,97.93425757075961 249.60309221423825,98.21806293945527 249.15373371380346,98.99637469302128"
+        />
+        <polygon
+          fill="#121519"
+          points="251.13109310956523,102.42126163130435 252.0298101104348,102.42126163130435 252.0298101104348,102.98887236869565 251.13109310956523,102.98887236869565"
+        />
+        <polygon
+          fill="#121519"
+          points="249.15373371380346,106.41375930697872 249.60309221423825,107.19207106054473 249.11152689619655,107.47587642924039 248.66216839576177,106.69756467567437"
+        />
+        <polygon
+          fill="#121519"
+          points="244.70744960423823,106.69756467567437 244.25809110380345,107.47587642924039 243.76652578576176,107.19207106054473 244.21588428619654,106.41375930697872"
+        />
+        <polygon
+          fill="#121519"
+          points="242.23852489043477,102.98887236869565 241.3398078895652,102.98887236869565 241.3398078895652,102.42126163130435 242.23852489043477,102.42126163130435"
+        />
+        <polygon
+          fill="#121519"
+          points="244.21588428619654,98.99637469302128 243.76652578576176,98.21806293945528 244.25809110380345,97.93425757075963 244.70744960423823,98.71256932432563"
+        />
+        <polygon
+          fill="#83c7d0"
+          points="247.01591526347826,107.05674932 247.01591526347826,108.05006811043478 246.35370273652174,108.05006811043478 246.35370273652174,107.05674932"
+        />
+        <polygon
+          fill="#1b1d1f"
+          points="245.89204,92.876213 247.92904,92.876213 247.92904,109.732178 245.89204,109.732178"
+        />
+        <polygon
+          fill="#3d4147"
+          points="247.39943,93.182061 246.02089,93.182061 245.44053,92.87621 247.92907,92.87621"
+        />
+        <polygon
+          fill="#52575f"
+          points="245.44054,92.876208 245.44054,109.73218 246.02089,109.73218 246.0209,93.182059"
+        />
+        <polygon
+          fill="#12171e"
+          points="247.92907,92.87621 246.02089,109.73218 247.92907,109.73218"
+        />
+        <polygon
+          fill="#29baff"
+          points="246.59714,101.69789 246.59714,92.876213 246.91057,92.876213 246.91057,101.69789"
+        />
+        <polygon
+          fill="#c8f4f0"
+          points="245.44054,99.770793 244.04565,100.57614 244.04565,106.90131 245.44054,107.70665"
+        />
+        <polygon
+          fill="#437e99"
+          points="247.92908,99.770793 249.32397,100.57614 249.32397,106.90131 247.92908,107.70665"
+        />
+        <polygon
+          fill="#83c7d0"
+          points="245.44051,102.64259 249.32394,102.64259 249.32394,104.638473 245.44051,104.638473"
+        />
+      </g>
+    </g>
+  </defs>
+  <text
+    x="220"
+    y="164"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="24"
+    fill="#d4eced"
+  >
+    Ion PD
+  </text>
+  <g transform="translate(220 350) rotate(0) scale(16)">
+    <use xlink:href="#IonPD" />
+  </g>
+  <text
+    x="220"
+    y="463"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#88acbd"
+  >
+    REFERENCE
+  </text>
+  <g transform="translate(160 553) rotate(-20) scale(4)">
+    <use xlink:href="#IonPD" />
+  </g>
+  <g transform="translate(220 553) rotate(0) scale(4)">
+    <use xlink:href="#IonPD" />
+  </g>
+  <g transform="translate(280 553) rotate(20) scale(4)">
+    <use xlink:href="#IonPD" />
+  </g>
+  <g transform="translate(160 634) rotate(-20) scale(0.5)">
+    <use xlink:href="#IonPD" />
+  </g>
+  <g transform="translate(220 634) rotate(0) scale(0.5)">
+    <use xlink:href="#IonPD" />
+  </g>
+  <g transform="translate(280 634) rotate(20) scale(0.5)">
+    <use xlink:href="#IonPD" />
+  </g>
+  <image
+    x="148"
+    y="676"
+    width="144"
+    height="120"
+    xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAB4CAYAAAAdUXtXAAAACXBIWXMAAAsTAAALEwEAmpwYAAADMElEQVR4nO2YT2rUURCEs+yVMKIJtGYQgyQi+C+MEkWzEPcuPIPiFRQEb6FLd4LgFcsrTDtkusvft6gDvNffq6p+B7FKIe4g/vEODoAHeGKHOwAgABIAAYG67gAHAj4BEBAIBwICOd4BETZgCGEsABowhDAWAA0YQhgLgAYMIYwFQAOGEMYCoAFDCGMB0IAhhLEAaMAQwlgANGAIYSwAGjCEMBYADRhCGAuABgwhjAVAA4YQxgKgAUMIYwHQgCGEsQBowBDCWAA0YAhhrMUBdHTnrKTV+n5JMeCMAARAchEOhAMJgIgw4UB0IHXHERFGiRYAXfGLYQtLHAiAsj262ML4BxIAEWHCgfZsuXSgJMIAKNudZ7Ed6PjscUnXTx6VFAPOCEAAJBfhQDiQAIgIEw5EB1J3HBFhlGgB0BW/GLawxIEAKNujiy2MfyABEBEmHGjPlksHSiIMgLLdef6bDrQ6XJe0uXxb0t3zVyUdrU9L6r4/AAIgARAOJFcRYUSYAIgOJByIEq3uOCLC2MIEQKzx6nYVSjT/QAKgLV8C/0CJA+3yWgAoAQiAsr3LLLYDPX9xWdLX7z9KOn//oaSnz16W1H1/AARAAiAcSK4iwogwARAdSDgQJVrdcUSEsYUJgFjj1e0qlGj+gQRAW74E/oESB9rltQBQAhAAZXuXWWwH2ly8Lunbr98lffr5p6Qnm4uSuu8PgABIAIQDyVVEGBEmAKIDCQeiRKs7jogwtjABEGu8ul2FEs0/kABoy5fAP1DiQLu8FgBKAAKgbO8yi+1Ah+vTkj5+/lLSgzfvSjq+97Ck7vsDIAASAOFAchURRoQJgOhAwoEo0eqOIyKMLUwAxBqvblehRPMPJADa8iXwD5Q40C6vBYASgAAo27vMYjtQVTdunZR07ebtkmLAGQEIgOQiHAgHEgARYcKB6EDqjiMijBItALriF8MWljgQAGV7dLGF8Q8kACLChAPt2XLpQEmEAVC2O89iOxBKAAKCHHMHONCAIYSxAGjAEMJYADRgCGEsABowhDAWAA0YQhgLgAYMIYwFQAOGEMYCoAFDCGMB0IAhhLEAaMAQwlh/AXf5FHo8Yv0MAAAAAElFTkSuQmCC"
+  />
+  <defs>
+    <g id="Reed">
+      <defs>
+        <linearGradient
+          id="Reed-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Reed-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Reed-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Reed-1)" />
+      <path
+        d="M 1.25 -9.5 L 3.5 -9.5 L 3.5 4.25 Z M 1.25 -9.5 L 3.5 4.25 L 1.25 4.25 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -3.5 4.25 L -3.5 -9.5 L -1.25 -9.5 Z M -1.25 4.25 L -3.5 4.25 L -1.25 -9.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 1.25 -9.5 L 1.75 -9 L 1.75 4.25 Z M 1.25 -9.5 L 1.75 4.25 L 1.25 4.25 Z"
+        fill="#13171c"
+      />
+      <path
+        d="M -1.75 4.25 L -1.75 -9 L -1.25 -9.5 Z M -1.25 4.25 L -1.75 4.25 L -1.25 -9.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 3.5 -9.5 L 3.5 4.25 L 3 4.25 Z M 3.5 -9.5 L 3 4.25 L 3 -9 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -3 4.25 L -3.5 4.25 L -3.5 -9.5 Z M -3 -9 L -3 4.25 L -3.5 -9.5 Z"
+        fill="#13171c"
+      />
+      <path
+        d="M 1.25 -9.5 L 3.5 -9.5 L 3 -9 Z M 1.25 -9.5 L 3 -9 L 1.75 -9 Z"
+        fill="#41464d"
+      />
+      <path
+        d="M -3 -9 L -3.5 -9.5 L -1.25 -9.5 Z M -1.75 -9 L -3 -9 L -1.25 -9.5 Z"
+        fill="#41464d"
+      />
+      <path
+        d="M 1.875 -9.5 L 2.875 -9.5 L 2.875 0 Z M 1.875 -9.5 L 2.875 0 L 1.875 0 Z"
+        fill="#e3f231"
+      />
+      <path
+        d="M -2.875 0 L -2.875 -9.5 L -1.875 -9.5 Z M -1.875 0 L -2.875 0 L -1.875 -9.5 Z"
+        fill="#e3f231"
+      />
+      <path
+        d="M 3.5 -2.5 L 4.5 -1.75 L 4.5 2 Z M 3.5 -2.5 L 4.5 2 L 3.5 2.75 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -4.5 2 L -4.5 -1.75 L -3.5 -2.5 Z M -3.5 2.75 L -4.5 2 L -3.5 -2.5 Z"
+        fill="#c8f4f0"
+      />
+      <path
+        d="M 0 -0.5 L 3.5 -0.5 L 3.5 1 Z M 0 -0.5 L 3.5 1 L 0 1 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M -3.5 1 L -3.5 -0.5 L 0 -0.5 Z M 0 1 L -3.5 1 L 0 -0.5 Z"
+        fill="#83bfc7"
+      />
+    </g>
+  </defs>
+  <text
+    x="428"
+    y="164"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="24"
+    fill="#d4eced"
+  >
+    Reed
+  </text>
+  <g transform="translate(428 350) rotate(0) scale(16)">
+    <use xlink:href="#Reed" />
+  </g>
+  <text
+    x="428"
+    y="463"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#e3f231"
+  >
+    25°
+  </text>
+  <g transform="translate(368 553) rotate(-12.5) scale(4)">
+    <use xlink:href="#Reed" />
+  </g>
+  <g transform="translate(428 553) rotate(0) scale(4)">
+    <use xlink:href="#Reed" />
+  </g>
+  <g transform="translate(488 553) rotate(12.5) scale(4)">
+    <use xlink:href="#Reed" />
+  </g>
+  <g transform="translate(368 634) rotate(-12.5) scale(0.5)">
+    <use xlink:href="#Reed" />
+  </g>
+  <g transform="translate(428 634) rotate(0) scale(0.5)">
+    <use xlink:href="#Reed" />
+  </g>
+  <g transform="translate(488 634) rotate(12.5) scale(0.5)">
+    <use xlink:href="#Reed" />
+  </g>
+  <image
+    x="356"
+    y="676"
+    width="144"
+    height="120"
+    xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAB4CAYAAAAdUXtXAAAACXBIWXMAAAsTAAALEwEAmpwYAAADa0lEQVR4nO3ZTW8OQBTF8S6nkS76IpJ5KBJBGpWmT0pJ2CCEiIXuiESUlZVGIojGW4TEp/BBr303XM9iZvS3OF9g5j/nnntmrizWIGdQ/vEM5sADnjLDGQAIQAEgEESrM+BA4AsAgSA4EAhixDMwwjq4hDKwANTBJZSBBaAOLqEMLAB1cAllYAGog0soA2t4gB4/v5DSufX1lE6cOZ3Ss5fTlFqfH4AAFADiQDGqjDAjLAAkAwUHEqKj9TgywmxhASBrfLR2FSFaDxQA+suXoAeqHGiW1wKgCiAA1eZZ5tBmoFfv1lLauLyZ0smzp1J6/3UrpdbnByAABYA4UIwqI8wICwDJQMGBhOhoPY6MMFtYAMgaH61dRYjWAwWA/vIl6IEqB5rltQCoAghAtXmWkYH8hQWAjLBo7Si2ML/xASAhOkaRz1SfqQEgn6nBgfRA0XocGWE+UwNAyZegia4caJZXA6AKIADV5llGBvKVEQBarDG/NEnpzadpSjfu3Expur2Z0tuvV1Iqi5OkalfqrkgE0ARAALrCgTiQEVaMMBmoyEBCdBGihei3tjBbmDW+WuP1QFUPpEiszfs6RaImOgDkKyM40AFLvHT7fkrff+2l9PDFbkr3njxOae/nbkrLZ6cptQam+xEGoCmAALTLgTiQEVaMMBmoyEBC9LIQLUTv2cJsYdb4ao3XA1U9kCKxNu/rFIma6ACQr4zgQAcscfvug5SefvyW0+cfKT368CWlndf7Ka2cm6bUGpjuRxiApgAC0D4H4kBGWDHCZKAiAwnRK0K0EL1jC7OFWeOrNV4PVPVAisTavK9TJGqiA0C+MoIDHbDEhWMnUzq/sZXS1eu3Ulpb30zp4ta1lOaXj6fUGpjuRxiAjgMIQNc4EAcywooRJgMVGUiInheiheiLtjBbmDW+WuP1QFUPpEiszfs6RaImOgDkKyM40IwWemR5ktLCympKR5YmKS0cXU2pNQD/3QgDUG1+pgDiQAEgIyxau4sRJgMFgP7wEoToyoGE6Np8FBlh1vgAkDU+WjuKEK1IDAAlXoIQXTmQEF2bj6JDO8KoAggEddgz4EAdXEIZWADq4BLKwAJQB5dQBhaAOriEMrAA1MEllIEFoA4uoQwsAHVwCWVgAaiDSygDC0AdXEIZWADq4BLKwPoNWwVt5M/1dLEAAAAASUVORK5CYII="
+  />
+  <defs>
+    <g id="Span">
+      <defs>
+        <linearGradient
+          id="Span-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Span-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Span-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Span-1)" />
+      <path
+        d="M 0 -2.25 L 3.25 -1 L 3.25 1.75 Z M 0 -2.25 L 3.25 1.75 L 0 2.75 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -3.25 1.75 L -3.25 -1 L 0 -2.25 Z M 0 2.75 L -3.25 1.75 L 0 -2.25 Z"
+        fill="#c8f4f0"
+      />
+      <path
+        d="M 0 -1 L 2.25 -1 L 2.25 1.5 Z M 0 -1 L 2.25 1.5 L 0 1.5 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M -2.25 1.5 L -2.25 -1 L 0 -1 Z M 0 1.5 L -2.25 1.5 L 0 -1 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 1.625 -7.25 L 4.375 -7.25 L 4.375 3.25 Z M 1.625 -7.25 L 4.375 3.25 L 1.625 3.25 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -4.375 3.25 L -4.375 -7.25 L -1.625 -7.25 Z M -1.625 3.25 L -4.375 3.25 L -1.625 -7.25 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 1.625 -7.25 L 2.125 -6.75 L 2.125 3.25 Z M 1.625 -7.25 L 2.125 3.25 L 1.625 3.25 Z"
+        fill="#13171c"
+      />
+      <path
+        d="M -2.125 3.25 L -2.125 -6.75 L -1.625 -7.25 Z M -1.625 3.25 L -2.125 3.25 L -1.625 -7.25 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 4.375 -7.25 L 4.375 3.25 L 3.875 3.25 Z M 4.375 -7.25 L 3.875 3.25 L 3.875 -6.75 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -3.875 3.25 L -4.375 3.25 L -4.375 -7.25 Z M -3.875 -6.75 L -3.875 3.25 L -4.375 -7.25 Z"
+        fill="#13171c"
+      />
+      <path
+        d="M 1.625 -7.25 L 4.375 -7.25 L 3.875 -6.75 Z M 1.625 -7.25 L 3.875 -6.75 L 2.125 -6.75 Z"
+        fill="#41464d"
+      />
+      <path
+        d="M -3.875 -6.75 L -4.375 -7.25 L -1.625 -7.25 Z M -2.125 -6.75 L -3.875 -6.75 L -1.625 -7.25 Z"
+        fill="#41464d"
+      />
+      <path
+        d="M 2.4375 -7.25 L 3.5625 -7.25 L 3.5625 -1 Z M 2.4375 -7.25 L 3.5625 -1 L 2.4375 -1 Z"
+        fill="#e3f231"
+      />
+      <path
+        d="M -3.5625 -1 L -3.5625 -7.25 L -2.4375 -7.25 Z M -2.4375 -1 L -3.5625 -1 L -2.4375 -7.25 Z"
+        fill="#e3f231"
+      />
+    </g>
+  </defs>
+  <text
+    x="636"
+    y="164"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="24"
+    fill="#d4eced"
+  >
+    Span
+  </text>
+  <g transform="translate(636 350) rotate(0) scale(16)">
+    <use xlink:href="#Span" />
+  </g>
+  <text
+    x="636"
+    y="463"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#e3f231"
+  >
+    35°
+  </text>
+  <g transform="translate(576 553) rotate(-17.5) scale(4)">
+    <use xlink:href="#Span" />
+  </g>
+  <g transform="translate(636 553) rotate(0) scale(4)">
+    <use xlink:href="#Span" />
+  </g>
+  <g transform="translate(696 553) rotate(17.5) scale(4)">
+    <use xlink:href="#Span" />
+  </g>
+  <g transform="translate(576 634) rotate(-17.5) scale(0.5)">
+    <use xlink:href="#Span" />
+  </g>
+  <g transform="translate(636 634) rotate(0) scale(0.5)">
+    <use xlink:href="#Span" />
+  </g>
+  <g transform="translate(696 634) rotate(17.5) scale(0.5)">
+    <use xlink:href="#Span" />
+  </g>
+  <image
+    x="564"
+    y="676"
+    width="144"
+    height="120"
+    xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAB4CAYAAAAdUXtXAAAACXBIWXMAAAsTAAALEwEAmpwYAAADQ0lEQVR4nO2cPWtUURRFU+5ChcDY3HwUmkEDLzOQRrAQC5HU+QEGFLWxTJFS8gfSW1iI+DePraVHi7t3ZhWrf7y95nzc+5I97Y8C3oH+8R3sIQ/y6D/eAQIhUCEQEtSsd0AFQr5CICQoKhASVOI7oIUZhKBgEMggBAWDQAYhKBgEMghBwSCQQQgKBoEMQlAwCGQQgoJBIIMQFAwCGYSgYBDIIAQFg0AGISgYBDIIQcEgkEEICgaBDEJQMAhkEIKCQSCDEBQMAhmEoGDsBHq4Omrx/su2xergpIXb88ggIwRCoEIgKlDNrj60MFpYIRAzUFGBGKKLIZotrNjCDIYyt7XZ7XlkkBFDNAIVAlGBanb1YY2nhRUCMQMVFeiPkvjo8VGLu2/bFgdPlxZuzyODtmXdwtwCc3seGWSEQAhUCEQFqtnVhxZGCysEYgYqKhBDdDFEs4UVW5jBUOa2Nrs9jwwyYohGoEIgKlDNrj6s8bSwQqDmzPHy9UWLs/MXLe6Yge73EI1AgxaGQGP67LOzMxAVaCAQAo3pP3QqEEN0IRAtrKhAzEDFVQZDdHEOZDCQsYUtXKYi0JbbeCoQVxnalTX+6uO2xdcfv1q8+Xzd4urTtgXfAyFQIZBB5aECLXyRiEDXtDAqEDOQdukujCF6TM0LgdjCCoFY44sKRAsr/i6MGag4SGSI5iR6nyGaq4x9trC/WuPXzzctbr7/bHF5c9tifbppwV3Y5HMgBBqcAyHQwn/noALd0sJmb2C0sIVPWhFowxBNBWIL065cprKFDbYwBFrYwqhAt2xhs9sXLWxhC0OgDVvYzAr0YHXY4smzsxaX7z60OH/1tsXxyWmL1eG6xewOYb+FIdAagRDolApEBaKFiRbGDCRmIIboFUM0Q/QxWxhbGGv8YI3nHGhwDsRB4ph+XsdBIifRhUBcZRQVyKAMw7g/LQxG1DtAIIMQFAwCGYSgYBDIIAQFg0AGISgYBDIIQcEgkEEICgaBDEJQMAhkEIKCQSCDEBQMAhmEoGAQyCAEBYNABiEoGAQyCEHBIJBBCAoGgQxCUDAIZBCCgkEggxAUDAIZhKBgEMggBAWDQAYhKBgEMghBwSCQQQgK5je659RH+E7nZgAAAABJRU5ErkJggg=="
+  />
+  <defs>
+    <g id="Clasp">
+      <defs>
+        <linearGradient
+          id="Clasp-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Clasp-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Clasp-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Clasp-1)" />
+      <path
+        d="M 1.25 -5.75 L 4 -5.75 L 4 2.5 Z M 1.25 -5.75 L 4 2.5 L 1.25 2.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -4 2.5 L -4 -5.75 L -1.25 -5.75 Z M -1.25 2.5 L -4 2.5 L -1.25 -5.75 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 1.25 -5.75 L 1.75 -5.25 L 1.75 2.5 Z M 1.25 -5.75 L 1.75 2.5 L 1.25 2.5 Z"
+        fill="#13171c"
+      />
+      <path
+        d="M -1.75 2.5 L -1.75 -5.25 L -1.25 -5.75 Z M -1.25 2.5 L -1.75 2.5 L -1.25 -5.75 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 4 -5.75 L 4 2.5 L 3.5 2.5 Z M 4 -5.75 L 3.5 2.5 L 3.5 -5.25 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -3.5 2.5 L -4 2.5 L -4 -5.75 Z M -3.5 -5.25 L -3.5 2.5 L -4 -5.75 Z"
+        fill="#13171c"
+      />
+      <path
+        d="M 1.25 -5.75 L 4 -5.75 L 3.5 -5.25 Z M 1.25 -5.75 L 3.5 -5.25 L 1.75 -5.25 Z"
+        fill="#41464d"
+      />
+      <path
+        d="M -3.5 -5.25 L -4 -5.75 L -1.25 -5.75 Z M -1.75 -5.25 L -3.5 -5.25 L -1.25 -5.75 Z"
+        fill="#41464d"
+      />
+      <path
+        d="M 1.9375 -5.75 L 3.3125 -5.75 L 3.3125 -2.25 Z M 1.9375 -5.75 L 3.3125 -2.25 L 1.9375 -2.25 Z"
+        fill="#e3f231"
+      />
+      <path
+        d="M -3.3125 -2.25 L -3.3125 -5.75 L -1.9375 -5.75 Z M -1.9375 -2.25 L -3.3125 -2.25 L -1.9375 -5.75 Z"
+        fill="#e3f231"
+      />
+      <path
+        d="M 3 -2.25 L 4.25 -1.25 L 4.25 1.5 Z M 3 -2.25 L 4.25 1.5 L 3 3 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -4.25 1.5 L -4.25 -1.25 L -3 -2.25 Z M -3 3 L -4.25 1.5 L -3 -2.25 Z"
+        fill="#c8f4f0"
+      />
+      <path
+        d="M 0 0.75 L 3 0.75 L 3 3 Z M 0 0.75 L 3 3 L 0 3 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M -3 3 L -3 0.75 L 0 0.75 Z M 0 3 L -3 3 L 0 0.75 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 3 L 3 3 L 1.5 3.75 Z M 0 3 L 1.5 3.75 L 0 3.75 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -1.5 3.75 L -3 3 L 0 3 Z M 0 3.75 L -1.5 3.75 L 0 3 Z"
+        fill="#5c9cae"
+      />
+    </g>
+  </defs>
+  <text
+    x="844"
+    y="164"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="24"
+    fill="#d4eced"
+  >
+    Clasp
+  </text>
+  <g transform="translate(844 350) rotate(0) scale(16)">
+    <use xlink:href="#Clasp" />
+  </g>
+  <text
+    x="844"
+    y="463"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#e3f231"
+  >
+    45°
+  </text>
+  <g transform="translate(784 553) rotate(-22.5) scale(4)">
+    <use xlink:href="#Clasp" />
+  </g>
+  <g transform="translate(844 553) rotate(0) scale(4)">
+    <use xlink:href="#Clasp" />
+  </g>
+  <g transform="translate(904 553) rotate(22.5) scale(4)">
+    <use xlink:href="#Clasp" />
+  </g>
+  <g transform="translate(784 634) rotate(-22.5) scale(0.5)">
+    <use xlink:href="#Clasp" />
+  </g>
+  <g transform="translate(844 634) rotate(0) scale(0.5)">
+    <use xlink:href="#Clasp" />
+  </g>
+  <g transform="translate(904 634) rotate(22.5) scale(0.5)">
+    <use xlink:href="#Clasp" />
+  </g>
+  <image
+    x="772"
+    y="676"
+    width="144"
+    height="120"
+    xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAB4CAYAAAAdUXtXAAAACXBIWXMAAAsTAAALEwEAmpwYAAADQElEQVR4nO2ZvWqVURREU06RFHbm2IhJQJDLlUgUBQslnWm0jKBYaGFlqUWKFCKIIiK3UZG86fYRzPYWZyZZxXqBM+vbf9+GrowC3kD/+QYbyIM8WuMNEAiBCoGQoGa9ARUI+QqBkKCoQEhQiW9ACzMIQcEgkEEICgaBDEJQMAhkEIKCQSCDEBQMAhmEoGAQyCAEBYNABiEoGAQyCEHBIJBBCAoGgQxCUDAIZBCCgkEggxAUDAIZhKBgEMggBAWDQAYhKBgEMghBwSCQQQgKBoEMQlAwCGQQgoJBIIMQFAwCGYSgYBDIIAQFg0AGISgYBDIIQcEgkEEICgaBDEJQMAhkEIKCQSCDEBRMvEDff99usbfosX39RovV2UGL2e+HQAhUCEQFqlRoYbSwQiBmoKICMUTX7HZEC2MLKwRija/ZVYUhmjtQIdA5vwTuQIMKtM7XgkADgRBoTJ9lLu0M9O3nssXDx4ctFvv7LVZnd1vMfj8EQqBCICpQpUILo4UVAjEDFRWIIbpmtyNaGFtYIRBrfM2uKgzR3IEKgc75JXAHGlSgdb4WBBoIhEBj+ixzYWagq3uLFm9PT1vce/Coxa3lQYs7T45bbG7vtJidDwIhUCEQFahmVx5aGC2sEIgZqKhADNHFEM0WVmxhBgMZa/wOazwCHXMHogJxSBRrPJdocQfiV8YmvzJ6Q/S1m8sW73/9afHmy48Wrz59bXH07qTF1vZui9lLjv0lGoF2EQiBTqhAVCBamGhhzEBiBmKI3mKIZog+YgtjC2ONH6zx3IEGdyAOiWP6vY5DIpfoQiB+ZRQVaM0SevjidYuXn1ctnn342OL+0+ctZgtw4VoYAo3pb4pAVKBCIFpYza4utDBmoEKgf3wJDNGDCsQQPaa3IloYa3whEGt8za4oDNEcEguBGl8CQ/SgAjFEj+mt6NK2MBgIhAQj9g2oQAYhKBgEMghBwSCQQQgKBoEMQlAwCGQQgoJBIIMQFAwCGYSgYBDIIAQFg0AGISgYBDIIQcEgkEEICgaBDEJQMAhkEIKCQSCDEBQMAhmEoGAQyCAEBYNABiEoGAQyCEHBIJBBCAoGgQxCUDAIZBCCgkEggxAUzF/V8h6WT6YQVwAAAABJRU5ErkJggg=="
+  />
+  <defs>
+    <g id="Swift">
+      <defs>
+        <linearGradient
+          id="Swift-0"
+          gradientUnits="userSpaceOnUse"
+          x1="-3.5777087639996634"
+          y1="-1.7888543819998317"
+          x2="3.5777087639996634"
+          y2="1.7888543819998317"
+        >
+          <stop offset="0%" stop-color="#52575e" />
+          <stop offset="100%" stop-color="#22262b" />
+        </linearGradient>
+        <linearGradient
+          id="Swift-1"
+          gradientUnits="userSpaceOnUse"
+          x1="-2.862167011199731"
+          y1="-1.4310835055998654"
+          x2="2.862167011199731"
+          y2="1.4310835055998654"
+        >
+          <stop offset="0%" stop-color="#22262b" />
+          <stop offset="100%" stop-color="#52575e" />
+        </linearGradient>
+      </defs>
+      <circle cx="0" cy="0" r="4" fill="url(#Swift-0)" />
+      <circle cx="0" cy="0" r="3.2" fill="url(#Swift-1)" />
+      <path
+        d="M 1.25 -8 L 3.75 -8 L 3.75 1.5 Z M 1.25 -8 L 3.75 1.5 L 1.25 1.5 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M -3.75 1.5 L -3.75 -8 L -1.25 -8 Z M -1.25 1.5 L -3.75 1.5 L -1.25 -8 Z"
+        fill="#22262b"
+      />
+      <path
+        d="M 1.25 -8 L 1.75 -7.5 L 1.75 1.5 Z M 1.25 -8 L 1.75 1.5 L 1.25 1.5 Z"
+        fill="#13171c"
+      />
+      <path
+        d="M -1.75 1.5 L -1.75 -7.5 L -1.25 -8 Z M -1.25 1.5 L -1.75 1.5 L -1.25 -8 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M 3.75 -8 L 3.75 1.5 L 3.25 1.5 Z M 3.75 -8 L 3.25 1.5 L 3.25 -7.5 Z"
+        fill="#5a6068"
+      />
+      <path
+        d="M -3.25 1.5 L -3.75 1.5 L -3.75 -8 Z M -3.25 -7.5 L -3.25 1.5 L -3.75 -8 Z"
+        fill="#13171c"
+      />
+      <path
+        d="M 1.25 -8 L 3.75 -8 L 3.25 -7.5 Z M 1.25 -8 L 3.25 -7.5 L 1.75 -7.5 Z"
+        fill="#41464d"
+      />
+      <path
+        d="M -3.25 -7.5 L -3.75 -8 L -1.25 -8 Z M -1.75 -7.5 L -3.25 -7.5 L -1.25 -8 Z"
+        fill="#41464d"
+      />
+      <path d="M 2 -8 L 3 -8 L 3 -1 Z M 2 -8 L 3 -1 L 2 -1 Z" fill="#e3f231" />
+      <path
+        d="M -3 -1 L -3 -8 L -2 -8 Z M -2 -1 L -3 -1 L -2 -8 Z"
+        fill="#e3f231"
+      />
+      <path
+        d="M 3.75 -3.5 L 5 1 L 2 3 Z M 3.75 -3.5 L 2 3 L 2 -0.75 Z"
+        fill="#376781"
+      />
+      <path
+        d="M -2 3 L -5 1 L -3.75 -3.5 Z M -2 -0.75 L -2 3 L -3.75 -3.5 Z"
+        fill="#c8f4f0"
+      />
+      <path
+        d="M 0 -1 L 3.25 -1 L 3.25 1.5 Z M 0 -1 L 3.25 1.5 L 0 1.5 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M -3.25 1.5 L -3.25 -1 L 0 -1 Z M 0 1.5 L -3.25 1.5 L 0 -1 Z"
+        fill="#83bfc7"
+      />
+      <path
+        d="M 0 1.5 L 1.125 1.5 L 1.125 4.75 Z M 0 1.5 L 1.125 4.75 L 0 4.75 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M -1.125 4.75 L -1.125 1.5 L 0 1.5 Z M 0 4.75 L -1.125 4.75 L 0 1.5 Z"
+        fill="#292e33"
+      />
+      <path
+        d="M 0.75 1.5 L 1.125 1.5 L 1.125 4.75 Z M 0.75 1.5 L 1.125 4.75 L 0.75 4.75 Z"
+        fill="#13171c"
+      />
+      <path
+        d="M -1.125 4.75 L -1.125 1.5 L -0.75 1.5 Z M -0.75 4.75 L -1.125 4.75 L -0.75 1.5 Z"
+        fill="#52575e"
+      />
+    </g>
+  </defs>
+  <text
+    x="1052"
+    y="164"
+    text-anchor="middle"
+    font-family="Helvetica Neue"
+    font-size="24"
+    fill="#d4eced"
+  >
+    Swift
+  </text>
+  <g transform="translate(1052 350) rotate(0) scale(16)">
+    <use xlink:href="#Swift" />
+  </g>
+  <text
+    x="1052"
+    y="463"
+    text-anchor="middle"
+    font-family="Menlo"
+    font-size="16"
+    fill="#e3f231"
+  >
+    40°
+  </text>
+  <g transform="translate(992 553) rotate(-20) scale(4)">
+    <use xlink:href="#Swift" />
+  </g>
+  <g transform="translate(1052 553) rotate(0) scale(4)">
+    <use xlink:href="#Swift" />
+  </g>
+  <g transform="translate(1112 553) rotate(20) scale(4)">
+    <use xlink:href="#Swift" />
+  </g>
+  <g transform="translate(992 634) rotate(-20) scale(0.5)">
+    <use xlink:href="#Swift" />
+  </g>
+  <g transform="translate(1052 634) rotate(0) scale(0.5)">
+    <use xlink:href="#Swift" />
+  </g>
+  <g transform="translate(1112 634) rotate(20) scale(0.5)">
+    <use xlink:href="#Swift" />
+  </g>
+  <image
+    x="980"
+    y="676"
+    width="144"
+    height="120"
+    xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAB4CAYAAAAdUXtXAAAACXBIWXMAAAsTAAALEwEAmpwYAAADb0lEQVR4nO2ZMWrUcRBGU05sxCVGMokEZBFxA5rESAxYKAqLjQS0WQQLbyAI2m2h4IoSNBcIWAheR7DQw3z2NmZcdGaSV7wD7G/ef+ab2QU75wLewP7yDRaQB3lsjjdAIAQSAiGBst6ADoR8QiAkEB0ICdTxDRhhBYpgjUGgAkWwxiBQgSJYYxCoQBGsMQhUoAjWGAQqUARrDAIVKII1BoEKFMEag0AFimCNQaACRbDGIFCBIlhjEKhAEawxCFSgCNYYBCpQBGsMAhUogjUGgQoUwRqDQAWKYI1pL9DrD9dDDK9uhTi/einEu8ObIbLfD4EQSAhEB1JXGGGMMCEQGUh0IEK0sscRI4wtTAjEGq/srkKI5g4kBDrml8AdyOlA83wtCOQIhECenmVObQaazjZCDEdbIQYr6yFmn3ZCZL8fAiGQEIgOpK4wwhhhQiAykOhAhGhljyNGGFuYEIg1XtldhRDNHUgIdMwvgTuQ04Hm+VoQyBEIgTw9y5yYDHRm6WKIw89PQty6fT/ElY2tEC/ejkMsDtZCZNcHgRBICEQHUnbnYYQxwoRAZCDRgQjRIkSzhYktrEAgY41fY41HoDF3IDoQh0RjjecSbdyB+Ctjkb8yYiF6+96DEF+/fwsxeTkN8ej5qxD704MQg+FmiOwlp/wlGoE2EQiBDuhAdCBGmDHCyEBGBiJEDwjRhOh9tjC2MNZ4Z43nDuTcgTgkevq9jkMil2ghEH9liA70W0u8+3gS4suPnyGezT6GePrmfYjJwVGI5dFuiGxhyo8wBNpFIAQ6ogPRgRhhxggjAxkZiBC9TIgmRE/YwtjCWOOdNZ47kHMH4pDo6fc6DolcooVA/JUhOtCcLXRv/DDEzt6dEKNrN0KsXN4OkS3AiRthCOTpb4pAdCAhECNM2d2FEUYGEgL94UsgRDsdiBDt6aOIEcYaLwRijVd2RyFEc0gUAgW+BEK004EI0Z4+ik7tCIuytDoMcfbCeggr8BsRCIHUBToQHUgIxAgTHYgMpOxxxAgjRAuB/vEXwxbmdCAE8vTRxRbGHUgIxAgTHeg/t1wykDPCEMjTO8+pzUDgCIQEXuYN6EAFimCNQaACRbDGIFCBIlhjEKhAEawxCFSgCNYYBCpQBGsMAhUogjUGgQoUwRqDQAWKYI1BoAJFsMb8ApLf/wTvKdciAAAAAElFTkSuQmCC"
+  />
+</svg>

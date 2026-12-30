@@ -44,7 +44,12 @@ it("uses the Fighter outline for both the glass clip and perimeter", () => {
     FIGHTER_MK1_DRAWING.cockpit,
     FIGHTER_MK1_DRAWING.cockpit,
   ]);
-  expect(ctx.fillRect).toHaveBeenCalledWith(9, -3, 17, 6);
+  expect(ctx.fillRect).toHaveBeenCalledWith(
+    5.85,
+    -1.95,
+    expect.closeTo(11.05, 12),
+    3.9,
+  );
 });
 
 it("draws the Mk.2 cubics in local flight coordinates with the SVG material", () => {
@@ -99,26 +104,34 @@ it("draws the Mk.2 cubics in local flight coordinates with the SVG material", ()
   expect(depth).toBe(0);
   expect(paths[0]).toEqual(paths[1]);
   expect(paths[0]).toEqual([
-    ["move", 8.5, 0],
+    ["move", 5.525, 0],
     [
       "cubic",
-      4.04748,
-      -3.10891,
-      expect.closeTo(0.58916),
-      -2.99998,
-      -6.5,
-      -2.99998,
+      expect.closeTo(2.630862, 12),
+      -2.0207915,
+      expect.closeTo(0.382954),
+      -1.949987,
+      -4.225,
+      -1.949987,
     ],
-    ["line", -8.5, 0],
-    ["line", -6.5, 2.99998],
-    ["cubic", expect.closeTo(0.5789), 2.99998, 4.02904, 3.24113, 8.5, 0],
+    ["line", expect.closeTo(-5.525, 12), 0],
+    ["line", -4.225, 1.949987],
+    [
+      "cubic",
+      expect.closeTo(0.376285),
+      1.949987,
+      2.618876,
+      2.1067345,
+      5.525,
+      0,
+    ],
     ["close"],
   ]);
   const [x1, y1, x2, y2] = ctx.createLinearGradient.mock.calls[0];
-  expect(x1).toBeCloseTo(3.4219040387843545 * Math.cos((-79 * Math.PI) / 180));
-  expect(y1).toBeCloseTo(3.4219040387843545 * Math.sin((-79 * Math.PI) / 180));
-  expect(x2).toBeCloseTo(-4.185140020290534 * Math.cos((-79 * Math.PI) / 180));
-  expect(y2).toBeCloseTo(-4.185140020290534 * Math.sin((-79 * Math.PI) / 180));
+  expect(x1).toBeCloseTo(2.2242376252098306 * Math.cos((-79 * Math.PI) / 180));
+  expect(y1).toBeCloseTo(2.2242376252098306 * Math.sin((-79 * Math.PI) / 180));
+  expect(x2).toBeCloseTo(-2.7203410131888472 * Math.cos((-79 * Math.PI) / 180));
+  expect(y2).toBeCloseTo(-2.7203410131888472 * Math.sin((-79 * Math.PI) / 180));
   expect(gradient.addColorStop).toHaveBeenCalledTimes(6);
   expect(ctx.rotate).toHaveBeenCalledWith((-39 * Math.PI) / 180);
   expect(ctx.fill).toHaveBeenCalledOnce();

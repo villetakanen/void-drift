@@ -1,4 +1,4 @@
-import { type GameObject, Vec2 } from "@void-drift/core";
+import { AHK_MK1_STABILIZERS, type GameObject, Vec2 } from "@void-drift/core";
 import {
   ASSEMBLED_ION_DEFAULTS,
   engineImpulse,
@@ -14,7 +14,7 @@ import {
   type Sample,
   TOTAL_TICKS,
 } from "../../../lib/instrument";
-import { BOW, SELECTED_STABILIZERS, slotsFor } from "./hull";
+import { SELECTED_STABILIZERS, slotsFor } from "./hull";
 
 /**
  * The Hunter-Killer is not a game hull, so the game's flight function cannot
@@ -43,8 +43,7 @@ export interface FlightGeometry {
   otherMass: number;
   inertiaPerMass: number;
 }
-const LENGTH = 2 * BOW;
-const WIDTH = 40;
+
 /** The study's geometry with the given side engines in their own placement. */
 export function hunterKillerGeometry(
   engine: HunterKillerFlight["engine"],
@@ -58,7 +57,7 @@ export function hunterKillerGeometry(
       0,
     ),
     // The game's box estimate, about the middle of the hull's length.
-    inertiaPerMass: (LENGTH ** 2 + WIDTH ** 2) / 12,
+    inertiaPerMass: AHK_MK1_STABILIZERS.inertiaPerMass,
   };
 }
 

@@ -10,10 +10,11 @@ const config = {
   test: {
     include: [
       "src/components/camera.browser.test.ts",
+      "src/components/thrust-pads.browser.test.ts",
       "src/components/lab/mount-planner/*.browser.test.ts",
-      "../../packages/design-system/src/**/*.browser.test.ts",
-      "../../packages/mode-a/src/**/*.browser.test.ts",
-      "../../packages/ship-cad/src/**/*.browser.test.ts",
+      "src/components/lab/instruments.browser.test.ts",
+      "src/components/lab/instrument-guides.browser.test.ts",
+      "../../packages/*/src/**/*.browser.test.ts",
     ],
     browser: {
       enabled: true,

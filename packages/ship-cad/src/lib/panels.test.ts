@@ -33,6 +33,33 @@ const onlyMoved = (before: Model, after: Model, moved: string[]) =>
   });
 
 describe("Link", () => {
+  it("uses the first surface on each side and keeps both adjustments on unlink", () => {
+    const start = seedModel();
+    for (const face of start.faces) {
+      if (face.id === TIP) face.shadeAdjustment = -1;
+      if (face.id === STARBOARD_TIP) face.shadeAdjustment = 2;
+    }
+    const { model } = link(start, [TIP, NOSE]);
+    const shades = (m: Model) =>
+      [NOSE, TIP, STARBOARD_TIP, STARBOARD_NOSE].map(
+        (id) => m.faces.find((f) => f.id === id)?.shadeAdjustment,
+      );
+    expect(shades(model)).toEqual([-1, -1, 2, 2]);
+    expect(shades(unlink(model, [TIP]))).toEqual([-1, -1, 2, 2]);
+    expect(shades(link(start, [STARBOARD_TIP, TIP]).model)).toEqual([
+      undefined,
+      2,
+      2,
+      undefined,
+    ]);
+    expect(shades(link(start, [NOSE, TIP]).model)).toEqual(
+      Array(4).fill(undefined),
+    );
+    expect(modelProblem({ ...start, panels: model.panels })).toContain(
+      "inconsistent shade adjustments",
+    );
+  });
+
   it("links two faces that already share a plane", () => {
     const { model, selection } = link(seed, [NOSE, TIP]);
     expect(model.panels).toEqual([

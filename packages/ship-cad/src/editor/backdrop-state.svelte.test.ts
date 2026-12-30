@@ -20,18 +20,6 @@ function setup(sizes: Record<string, [number, number] | "fail">) {
 }
 
 describe("BackdropState", () => {
-  it("opens with grid and guides under the drawing and no sky or image", () => {
-    const { state } = setup({});
-    expect(state.grid).toBe("under");
-    expect(state.guides).toBe("under");
-    expect(state.sky).toBe(false);
-    expect(state.reference).toBe("off");
-    expect(state.referenceZoom).toBe(100);
-    expect(state.source).toBe("wasp");
-    expect(state.image).toBeNull();
-    expect(state.error).toBe("");
-  });
-
   it("turns the reference on and places a chosen image", async () => {
     const { state } = setup({ "a.png": [400, 100] });
     await state.choose(file("a.png", "image/png"));

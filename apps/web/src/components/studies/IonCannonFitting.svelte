@@ -1,7 +1,6 @@
 <script lang="ts">
 import { COLOR } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   buildMounts,
   drawBuild,
   LoadoutSchema,
@@ -99,7 +98,7 @@ onMount(() => {
       900,
       210,
       -Math.PI / 2,
-      BUILD_FLIGHT_SCALE,
+      1,
       "",
       undefined,
       undefined,
@@ -113,7 +112,7 @@ onMount(() => {
       900,
       470,
       -Math.PI / 2,
-      BUILD_FLIGHT_SCALE * 3,
+      3,
       "",
       undefined,
       undefined,

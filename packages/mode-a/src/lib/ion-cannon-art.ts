@@ -31,17 +31,13 @@ export const ION_CANNON_ART: readonly (readonly [string, string])[] = [
   ["#83c7d0", "M245.76161 52.732132h3.8834298v1.995883h-3.8834298z"],
 ];
 let paths: readonly (readonly [string, Path2D])[] | undefined;
-export function drawIonCannon(
-  ctx: CanvasRenderingContext2D,
-  flightScale: number,
-) {
+export function drawIonCannon(ctx: CanvasRenderingContext2D) {
   paths ??= ION_CANNON_ART.map(
     ([color, path]) => [color, new Path2D(path)] as const,
   );
   ctx.save();
   ctx.rotate(Math.PI / 2);
-  const scale =
-    ION_CANNON_GEOMETRY.length / flightScale / ION_CANNON_GEOMETRY.sourceLength;
+  const scale = ION_CANNON_GEOMETRY.length / ION_CANNON_GEOMETRY.sourceLength;
   ctx.scale(scale, scale);
   ctx.translate(-ION_CANNON_GEOMETRY.centreX, -ION_CANNON_GEOMETRY.anchorY);
   for (const [color, path] of paths) {

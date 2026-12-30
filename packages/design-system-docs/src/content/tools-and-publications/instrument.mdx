@@ -1,0 +1,80 @@
+---
+title: "Instrument"
+purpose: "Place a live activity, controls and settings in a workbench or study."
+source: production
+order: 8
+defines:
+  - "packages/design-system/src/Instrument.svelte"
+specs:
+  - "docs/specs/design-system/instrument/spec.md#architecture"
+---
+
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import LabFields from "../../components/LabFields.svelte";
+import InstrumentPartsExample from "@ds-host/InstrumentPartsExample";
+import InstrumentCompositionExample from "../../components/InstrumentCompositionExample.svelte";
+
+# Instrument
+
+Use `Instrument` to give a live tool or visualisation the available space. It places optional operating controls and a SideSheet over the activity. Opening or closing the sheet leaves the activity's dimensions and scale unchanged.
+
+## Workbench
+
+Drag the lower-right corner to resize the workbench, then collapse Navigation. The activity adapts while the controls retain their size. The [Fields guide](/lab/ds/tools-and-publications/fields#live-example) explains the settings and their validation.
+
+<ComponentFrame>
+  <LabFields client:load />
+</ComponentFrame>
+
+## Composition
+
+Supply `activity` and `sheet`, then add `zoom`, `readout` and `controls` as needed. Give a workbench parent a height. Bind `active` to stop the activity while it is offscreen.
+
+<ComponentFrame>
+  <InstrumentCompositionExample client:load />
+</ComponentFrame>
+
+```svelte
+<Instrument sheetTitle="Activity" sheetLabel="Activity settings" bind:active>
+  {#snippet activity()}<Activity {tick} {magnification} />{/snippet}
+  {#snippet zoom()}<Zoom framing="Fit" bind:value={magnification} />{/snippet}
+  {#snippet readout()}<span>Tick {tick} / {duration}</span>{/snippet}
+  {#snippet controls()}
+    <Playback {tick} {duration} {tickRate} {playing}
+      onseek={(value) => tick = value} onplayingchange={(value) => playing = value} />
+  {/snippet}
+  {#snippet sheet()}<p>Activity settings</p>{/snippet}
+</Instrument>
+```
+
+The host advances `tick` only while `active` and `playing`. It applies `magnification` to the activity. See the [complete example](https://github.com/villetakanen/void-drift/blob/main/packages/design-system-docs/src/components/InstrumentCompositionExample.svelte), [Zoom](/lab/ds/tools-and-publications/zoom) and [Playback](/lab/ds/tools-and-publications/playback).
+
+| Input | Role |
+| --- | --- |
+| `activity`, `sheet` | Required live content and overlay [SideSheet](/lab/ds/tools-and-publications/side-sheet) content. |
+| `sheetTitle`, `sheetLabel` | Required visible title and accessible sheet name. |
+| `zoom`, `controls` | Optional operating controls at the upper left and bottom. |
+| `readout` | Optional persistent observation at the upper right, beside the sheet. |
+| `active` | Bindable visibility state for suspending activity. |
+| `snapshot` | Optional `() => string` callback supplying the current observation. |
+| `sheetOpen` | Bindable expanded state, initially `true`. |
+| `mode` | `workbench` (default) fills its parent. `study` fills the viewport between passages. The document controls scroll snapping. |
+
+## Compact snapshot
+
+**Copy snapshot** calls `snapshot` once when pressed. If the clipboard is unavailable, the sheet keeps that instant’s text selectable while playback continues.
+
+Try [Twin Light Laser](/lab/studies/twin-light-laser-2026-12-28/#022--fx-instrument) or the [measurement example](/lab/ds/tools-and-publications/instrument-parts#compare-paths-and-measurements). Abbreviate labels and keep exact values and units.
+
+```text
+TLL/FX  T=1.50s  TICK=90  DIST=120u  Z=8×  FOC=BALL
+DISP=SCENE  LYR=SKY+WORLD+FX+GLOW+LFX
+```
+
+## Operate a scene
+
+[Flight Scene](/lab/flight-scene) combines zoom, B1–B3 burn selection and playback. Choose B2, press Play and drag the timeline to pause. Open the full-window study to try the same scene between passages.
+
+<InstrumentPartsExample client:load part="scene" />
+
+Use [FlightSceneEmbed](https://github.com/villetakanen/void-drift/blob/main/apps/web/src/components/lab/flight-scene/FlightSceneEmbed.astro) for a study with a fixed document. For paths and measurements, see [Instrument parts](/lab/ds/tools-and-publications/instrument-parts#compare-paths-and-measurements).

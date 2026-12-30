@@ -12,7 +12,7 @@ verified:
 ## Context
 
 Tray is a quiet navigation column beneath the [page header](../page-header/spec.md).
-It uses the base surface and neutral resting links selected in the original `/lab/ds/tray`
+It uses the base surface and neutral resting links selected in the original `/lab/ds/tools-and-publications/tray`
 design reference. The Design system and Lab layouts use it; Design studies
 retain their own navigation. Field Guide also uses Tray for its index,
 article destinations and title-screen return link.
@@ -21,7 +21,7 @@ article destinations and title-screen return link.
 
 **Contract:** `packages/design-system/src/Tray.svelte`
 
-**Usage:** [/lab/ds/tray](../../../../packages/design-system-docs/src/content/tray.mdx)
+**Usage:** [/lab/ds/tools-and-publications/tray](../../../../packages/design-system-docs/src/content/tools-and-publications/tray.mdx)
 
 Tray renders only host-supplied navigation; the host owns routing, current-page
 resolution, sizing and scrolling.
@@ -36,7 +36,7 @@ resolution, sizing and scrolling.
 - The [Documentation layout](../documentation-layout/spec.md#architecture), [Lab](../../lab/spec.md)
   and [Field Guide](../../game/field-guide/spec.md) each supply their own
   destinations and current selection.
-- The canonical page at `/lab/ds/tray` uses Tray in a
+- The canonical page at `/lab/ds/tools-and-publications/tray` uses Tray in a
   [Component frame](../component-frame/spec.md). The demo host supplies the
   Structure and Controls groups to illustrate anatomy.
 - Presentation uses shared tokens from `packages/design-system/src/styles/tokens.css`;
@@ -87,7 +87,7 @@ Scenario: Preserve layout and adoption boundaries
   Then those layouts retain their own navigation without adopting Tray
 
 Scenario: Inspect the canonical example
-  Given the canonical Tray page at /lab/ds/tray
+  Given the canonical Tray page at /lab/ds/tools-and-publications/tray
   When I inspect the framed demo and its documentation
   Then one example uses the same Tray component as the live Design system and Lab rails
   And the host sizes the demo to 256px within the available frame width

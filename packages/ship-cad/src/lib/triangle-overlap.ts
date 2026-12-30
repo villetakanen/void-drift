@@ -11,7 +11,9 @@ export function trianglesOverlap(
     for (let i = 0; i < 3; i++) {
       const p = triangle[i],
         q = triangle[(i + 1) % 3];
-      const project = (v: CadPoint2D) => (q.y - p.y) * v.x - (q.x - p.x) * v.y;
+      // Project relative to the edge so both endpoints give exactly zero.
+      const project = (v: CadPoint2D) =>
+        (q.y - p.y) * (v.x - p.x) - (q.x - p.x) * (v.y - p.y);
       const ap = a.map(project),
         bp = b.map(project);
       if (

@@ -1,10 +1,10 @@
 ---
 generated:
   by: openai-codex/gpt-6
-  at: "2026-12-13T06:39:32Z"
+  at: "2026-12-20T09:14:19Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-13T07:16:39Z"
+    at: "2026-12-20T14:11:38Z"
 ---
 
 # Remove Face
@@ -35,7 +35,7 @@ Pointer movement and focus changes alone neither select nor delete. Losing stage
 
 ### Constraints
 
-- On confirmation, delete the entire marked footprint and its qualifying nodes in one model edit. [Panels](../body-shaping/panels/spec.md#constraints) owns panel cleanup in that same edit. Deletion needs no further confirmation and has no undo.
+- On confirmation, delete the entire marked footprint and its qualifying nodes in one model edit. [Panels](../body-shaping/panels/spec.md#constraints) owns panel cleanup in that same edit. Deletion needs no further confirmation. [Undo](../edit-history/spec.md) restores the whole cut in one step.
 - A node qualifies if at least one deleted face uses it and no surviving face uses it. Keep nodes that were already loose and nodes that surviving faces use. To preserve [Model](../../model/spec.md#constraints)'s reciprocal mirror links, remove an off-centre twin pair only if both nodes independently qualify; otherwise keep both. This also applies when cutting a face with no twin.
 - If a qualifying node is an anchor of a surviving edge-locked node, [unlock](../body-shaping/spec.md#edge-locked-nodes) the survivor and its mirror twin without moving either, in the same edit as the deletion.
 - Keep every layer. Preserve surviving identities, relative order, coordinates and mirror links. Change no remembered selection except through Selection's [Validity rule](../../selection/spec.md#constraints), which prunes references to deleted faces and nodes.
@@ -121,6 +121,7 @@ Feature: Remove Face
     Then the twin panel becomes the target, the footprint stays the same and nothing is deleted
     When I click the same face again
     Then both panels and their faces are deleted
+    And the model discards their shade adjustments and retains the adjustments on surviving surfaces
 
   Scenario: Deselect without editing the model
     Given Remove Face is active with a face selected

@@ -12,7 +12,6 @@ import {
   massWellReach,
 } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   drawBuild,
   type FlightLayerId,
   GRAVITY_TUNING,
@@ -158,7 +157,7 @@ onMount(() => {
           vx + shipOffset,
           vy + 30,
           -Math.PI / 2,
-          BUILD_FLIGHT_SCALE,
+          1,
           "",
         );
         world.setTransform(dpr, 0, 0, dpr, 0, 0);

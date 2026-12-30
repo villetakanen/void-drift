@@ -12,9 +12,9 @@ describe("LHI physical definitions", () => {
       StabilizerGroupSchema.parse(ship.stabilizers);
     }
     expect(WASP_MOUNTS.map((m) => m.position)).toEqual([
-      [1.5, -12],
-      [1.5, 12],
-      [-17.5, 0],
+      [0.975, -7.8],
+      [0.975, 7.8],
+      [-11.375, 0],
     ]);
     expect(WASP_DRAWING.facets).toEqual(WASP.facets);
     expect(WASP_MOUNTS.map((m) => m.layer)).toEqual([
@@ -23,16 +23,16 @@ describe("LHI physical definitions", () => {
       "above",
     ]);
     expect(LHI_BUG_MOUNTS.map((m) => m.position)).toEqual([
-      [-2.75, 0],
-      [-15.75, 0],
+      [-1.7875, 0],
+      [-10.2375, 0],
     ]);
     expect(LHI_BUG_CHASSIS.stabilizers.pairs.map((p) => p.x)).toEqual([
-      15.75, -16.25,
+      10.2375, -10.5625,
     ]);
-    expect(LHI_BUG_CHASSIS.stabilizers.inertiaPerMass).toBe(198.35);
+    expect(LHI_BUG_CHASSIS.stabilizers.inertiaPerMass).toBe(128.9275);
     expect(LHI_BUG_CHASSIS.contactRadiusFlight).toBe(16);
     const bow = LHI_BUG_DRAWING.facets.find((f) =>
-      f.points.some(([x, y]) => x === 22.25 && y === -3),
+      f.points.some(([x, y]) => x === 14.4625 && y === -1.95),
     );
     expect(bow?.color).toBe("#c8f4f0");
     expect(

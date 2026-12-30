@@ -1,4 +1,4 @@
-import { BUILD_FLIGHT_SCALE, type BuildMount } from "@void-drift/mode-a";
+import type { BuildMount } from "@void-drift/mode-a";
 import { z } from "zod";
 
 export const FormIdSchema = z.enum(["Rail shroud"]);
@@ -253,7 +253,6 @@ export function fittingPainter(
   return (ctx: CanvasRenderingContext2D, mount: BuildMount) => {
     if (mount.key !== key) return false;
     ctx.save();
-    ctx.scale(1 / BUILD_FLIGHT_SCALE, 1 / BUILD_FLIGHT_SCALE);
     drawForm(ctx, id);
     if (inspection) drawInspection(ctx, inspection);
     ctx.restore();
@@ -266,10 +265,7 @@ export function outletInShip(
 ): Point {
   const c = Math.cos(mount.angle),
     s = Math.sin(mount.angle);
-  return [
-    mount.x * BUILD_FLIGHT_SCALE + x * c - y * s,
-    mount.y * BUILD_FLIGHT_SCALE + x * s + y * c,
-  ];
+  return [mount.x + x * c - y * s, mount.y + x * s + y * c];
 }
 export function drawInspection(
   ctx: CanvasRenderingContext2D,

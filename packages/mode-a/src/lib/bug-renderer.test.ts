@@ -5,7 +5,6 @@ import {
 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import {
-  BUILD_FLIGHT_SCALE,
   buildCollisionRadius,
   buildMounts,
   buildNozzlePose,
@@ -53,7 +52,7 @@ describe("LHI physical rendering", () => {
     expect(buildMounts(defaultLoadout("bug"))[0].label).toBe(
       "Middle · Equipment",
     );
-    expect(lhiStabilizers("bug")?.front.x).toBe(15.75);
+    expect(lhiStabilizers("bug")?.front.x).toBe(10.2375);
     expect(stabilizerMount("bug").lever).toBe(
       stabilizerGroupLever(stabilizerGroup("bug")),
     );
@@ -141,6 +140,5 @@ describe("LHI physical rendering", () => {
     build.hull[0] = "drone-launcher";
     expect(buildCollisionRadius(build)).toBeGreaterThanOrEqual(16);
     expect(LHI_BUG_CHASSIS.contactRadiusFlight).toBe(16);
-    expect(16 * BUILD_FLIGHT_SCALE).toBeLessThan(16);
   });
 });

@@ -1,10 +1,10 @@
 ---
 generated:
-  by: openai-codex/gpt-6
-  at: "2026-12-13T06:39:25Z"
+  by: antigravity/gemini-4-neon-high
+  at: "2026-12-29T21:15:43Z"
 verified:
   - by: human:ville-takanen
-    at: "2026-12-13T07:16:39Z"
+    at: "2026-12-29T21:22:18Z"
 ---
 
 # ShipCAD
@@ -32,7 +32,7 @@ flowchart LR
     Editor <-->|saves and restores designs| Local["Browser localStorage"]
     CAD -->|reads cockpit entries and footprints| Catalog["Production cockpit catalog"]
     CAD -->|imports shared standalone SVG masters| Core["Core ship artwork"]
-    CAD -->|reads flight scale, Practice sky and fleet references| Mode["@void-drift/mode-a"]
+    CAD -->|reads Practice sky and fleet references| Mode["@void-drift/mode-a"]
     CAD -->|exports| SVG["Self-contained SVG master"]
 ```
 
@@ -44,12 +44,12 @@ flowchart LR
 | CAD logic | `packages/ship-cad/src/lib/` | Owns model geometry, artwork colormaps, selection rules and hit-testing, validation and file export. Does not import Svelte or Astro. |
 | Workbench UI | `packages/ship-cad/src/ui/` | May hold domain-free primitives built strictly with Svelte 5 Runes and `@void-drift/design-system` CSS tokens, with no ShipCAD domain imports, so they can be promoted cleanly to `@void-drift/design-system`. |
 | [Design system](../design-system/spec.md) | Shared UI boundary, independent of the game engine and Astro host | Provides the tokens, surfaces and controls ShipCAD composes. |
-| Mode A | `packages/mode-a` | Supplies flight scale, Practice sky and production fleet references. Defines its roster using [Core ship definitions](../core/ships/spec.md#architecture). |
+| Mode A | `packages/mode-a` | Supplies Practice sky and production fleet references. Defines its roster using [Core ship definitions](../core/ships/spec.md#architecture). |
 
 `apps/web` declares `@void-drift/ship-cad` as a `workspace:*` dependency and adds the package's integration to its Astro configuration. The route, the editor and the CAD logic live in that one pnpm workspace package. ShipCAD has no separate deployment.
 
 For shared Core [cockpit artwork](../design-system/cockpits/spec.md#architecture),
-ShipCAD uses the same standalone SVG master as `/lab/ds/cockpits` and places it
+ShipCAD uses the same standalone SVG master as `/lab/ds/game-art/cockpits` and places it
 as a cockpit stamp.
 
 ### Constraints

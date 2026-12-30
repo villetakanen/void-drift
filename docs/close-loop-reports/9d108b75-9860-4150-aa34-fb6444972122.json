@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "9d108b75-9860-4150-aa34-fb6444972122",
+  "recorded_at": "2026-12-28T11:05:41+00:00",
+  "loop": "Void Drift #113 and #114 instrument guide polish on feat/ds-polish, pushed as 9cab5cd0",
+  "worked": [
+    "Comparing the rendered examples with Flight Scene and Motion helped distinguish shared controls from layout code specific to each example.",
+    "Putting the live parts first and using Flight Scene in the full-window study removed the separate orbit demonstration without changing shared components or Lab tools.",
+    "I exercised the examples at 1280 and 1600 CSS pixels. The selected pre-push checks passed for repository contracts, lint, types, tests and build."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I initially described the problem as mostly presentation based on source and conversation history before looking at the rendered examples.",
+      "effect": "The user had to bring the visual result back into the discussion before I checked it directly.",
+      "interpretation": "I gave too much weight to component imports as evidence of what the guide teaches."
+    },
+    {
+      "area": "project",
+      "observation": "The measurement example uses the existing display components but supplies its own positioning and scaling. Flight Scene supplies zoom and playback placement internally.",
+      "effect": "I had to explain which layout decisions the shared instrument area actually provides. The guide changes leave the measurement layout in place.",
+      "interpretation": "The distinction between reusing a complete scene and assembling independent controls may have contributed to the scope confusion."
+    },
+    {
+      "area": "harness",
+      "observation": "My initial preview selectors targeted a hidden orbit example and later treated the placement radio group as a button.",
+      "effect": "Two preview attempts timed out. I corrected the selectors and finished the visual and interaction checks.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "I bundled Git status and log commands with the initial close-loop skill read.",
+      "effect": "I performed unnecessary read-only checks outside the closeout instructions.",
+      "interpretation": "I assumed a normal repository check was part of closeout before reading the reporting boundary."
+    }
+  ]
+}

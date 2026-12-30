@@ -5,29 +5,53 @@
   viewBox="0 0 100 90"
 >
   <title>gather: speculative family posture</title>
-  <g transform="translate(50.0 45.0) scale(0.65)">
-    <polygon points="-4,-6 -2,-8 2,-8 4,-6 4,8 -4,8" fill="#303e4c" />
-    <polygon points="-4,-6 -2,-8 -2,6 -4,8" fill="#bad7da" />
-    <polygon points="-2,-8 2,-8 2,6 -2,6" fill="#648894" />
-    <polygon points="-1,-6 1,-6 1,6 -1,6" fill="#64d4df" />
-    <polygon points="-10,7 -8,5 8,5 10,7 10,10 -10,10" fill="#303e4c" />
-    <polygon points="-10,7 -8,5 -8,8 -10,10" fill="#bad7da" />
-    <polygon points="-8,5 8,5 8,8 -8,8" fill="#648894" />
-    <polygon points="-10,5 -18,-9 -16,-15 -7,2" fill="#8aaeb8" />
-    <polygon points="-7,2 -16,-15 -12,-12 -4,5" fill="#364f60" />
-    <polygon points="10,5 18,-9 16,-15 7,2" fill="#486b7d" />
-    <polygon points="7,2 16,-15 12,-12 4,5" fill="#91b3bd" />
+  <g transform="translate(50.0 45.0)">
     <polygon
-      points="-18,-13 -16,-15 -15,-15 -13,-13 -13,-10 -18,-10"
+      points="-2.6,-3.9 -1.3,-5.2 1.3,-5.2 2.6,-3.9 2.6,5.2 -2.6,5.2"
       fill="#303e4c"
     />
-    <polygon points="-18,-13 -16,-15 -16,-12 -18,-10" fill="#bad7da" />
-    <polygon points="-16,-15 -15,-15 -15,-12 -16,-12" fill="#648894" />
+    <polygon points="-2.6,-3.9 -1.3,-5.2 -1.3,3.9 -2.6,5.2" fill="#bad7da" />
+    <polygon points="-1.3,-5.2 1.3,-5.2 1.3,3.9 -1.3,3.9" fill="#648894" />
+    <polygon points="-0.65,-3.9 0.65,-3.9 0.65,3.9 -0.65,3.9" fill="#64d4df" />
     <polygon
-      points="13,-13 15,-15 16,-15 18,-13 18,-10 13,-10"
+      points="-6.5,4.55 -5.2,3.25 5.2,3.25 6.5,4.55 6.5,6.5 -6.5,6.5"
       fill="#303e4c"
     />
-    <polygon points="13,-13 15,-15 15,-12 13,-10" fill="#bad7da" />
-    <polygon points="15,-15 16,-15 16,-12 15,-12" fill="#648894" />
+    <polygon points="-6.5,4.55 -5.2,3.25 -5.2,5.2 -6.5,6.5" fill="#bad7da" />
+    <polygon points="-5.2,3.25 5.2,3.25 5.2,5.2 -5.2,5.2" fill="#648894" />
+    <polygon
+      points="-6.5,3.25 -11.7,-5.85 -10.4,-9.75 -4.55,1.3"
+      fill="#8aaeb8"
+    />
+    <polygon
+      points="-4.55,1.3 -10.4,-9.75 -7.8,-7.8 -2.6,3.25"
+      fill="#364f60"
+    />
+    <polygon points="6.5,3.25 11.7,-5.85 10.4,-9.75 4.55,1.3" fill="#486b7d" />
+    <polygon points="4.55,1.3 10.4,-9.75 7.8,-7.8 2.6,3.25" fill="#91b3bd" />
+    <polygon
+      points="-11.7,-8.45 -10.4,-9.75 -9.75,-9.75 -8.45,-8.45 -8.45,-6.5 -11.7,-6.5"
+      fill="#303e4c"
+    />
+    <polygon
+      points="-11.7,-8.45 -10.4,-9.75 -10.4,-7.8 -11.7,-6.5"
+      fill="#bad7da"
+    />
+    <polygon
+      points="-10.4,-9.75 -9.75,-9.75 -9.75,-7.8 -10.4,-7.8"
+      fill="#648894"
+    />
+    <polygon
+      points="8.45,-8.45 9.75,-9.75 10.4,-9.75 11.7,-8.45 11.7,-6.5 8.45,-6.5"
+      fill="#303e4c"
+    />
+    <polygon
+      points="8.45,-8.45 9.75,-9.75 9.75,-7.8 8.45,-6.5"
+      fill="#bad7da"
+    />
+    <polygon
+      points="9.75,-9.75 10.4,-9.75 10.4,-7.8 9.75,-7.8"
+      fill="#648894"
+    />
   </g>
 </svg>

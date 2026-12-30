@@ -34,7 +34,7 @@ export interface CockpitDefinition {
 // Intersection of adjacent outward-offset edges gives the mitered stroke boundary.
 function perimeter(
   points: readonly (readonly [number, number])[],
-  offset = 0.175,
+  offset = 0.11375,
 ): CockpitFootprint {
   const edges = points.map(([x, y], i) => {
     const [nx, ny] = points[(i + 1) % points.length];
@@ -75,9 +75,9 @@ export function createCockpitCatalog(master: {
       name: "Daehan cockpit",
       manufacturer: "Daehan",
       referenceShips: ["Scout"],
-      dimensions: { length: 12, width: 12 },
-      viewBox: { x: -7.5, y: -7.5, width: 15, height: 15 },
-      footprint: { kind: "circle", radius: 6.8 },
+      dimensions: { length: 7.8, width: 7.8 },
+      viewBox: { x: -4.875, y: -4.875, width: 9.75, height: 9.75 },
+      footprint: { kind: "circle", radius: 4.42 },
       svg: daehanSvg,
     },
     aegis: {
@@ -85,8 +85,8 @@ export function createCockpitCatalog(master: {
       name: "Advance visor Mk.1",
       manufacturer: "Aegis",
       referenceShips: ["XF-1"],
-      dimensions: { length: 17, width: 6 },
-      viewBox: { x: -4, y: -9.5, width: 8, height: 19 },
+      dimensions: { length: 11.05, width: 3.9 },
+      viewBox: { x: -2.6, y: -6.175, width: 5.2, height: 12.35 },
       // Core's authored polygon runs opposite to the perimeter helper.
       footprint: perimeter([...master.outline].reverse()),
       svg: master.svg,
@@ -96,9 +96,9 @@ export function createCockpitCatalog(master: {
       name: "Aegis/Advance Mk.2",
       manufacturer: "Aegis",
       referenceShips: [],
-      dimensions: { length: 17, width: 6 },
-      viewBox: { x: -4, y: -9.5, width: 8, height: 19 },
-      footprint: perimeter(master.mk2.footprintInput, 0.18),
+      dimensions: { length: 11.05, width: 3.9 },
+      viewBox: { x: -2.6, y: -6.175, width: 5.2, height: 12.35 },
+      footprint: perimeter(master.mk2.footprintInput, 0.117),
       svg: master.mk2.svg,
     },
     lhi: {
@@ -106,15 +106,15 @@ export function createCockpitCatalog(master: {
       name: "LHI cockpit",
       manufacturer: "LHI",
       referenceShips: ["Wasp", "Fiddler"],
-      dimensions: { length: 19.5, width: 6 },
-      viewBox: { x: -4, y: -10.5, width: 8, height: 21 },
+      dimensions: { length: 12.675, width: 3.9 },
+      viewBox: { x: -2.6, y: -6.825, width: 5.2, height: 13.65 },
       footprint: perimeter([
-        [0, -9.75],
-        [3, -3.75],
-        [3, 5.25],
-        [0, 9.75],
-        [-3, 5.25],
-        [-3, -3.75],
+        [0, -6.3375],
+        [1.95, -2.4375],
+        [1.95, 3.4125],
+        [0, 6.3375],
+        [-1.95, 3.4125],
+        [-1.95, -2.4375],
       ]),
       svg: lhiSvg,
     },

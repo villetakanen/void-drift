@@ -81,30 +81,27 @@ describe("Corvette Mk.1", () => {
   });
   it("registers the hull and cockpit around the pivot", () => {
     const points = drawing.facets.flatMap((f) => f.points);
-    expect(Math.min(...points.map((p) => p[0]))).toBe(-42.25);
-    expect(Math.max(...points.map((p) => p[0]))).toBe(50.25);
-    expect(Math.min(...points.map((p) => p[1]))).toBe(-26.25);
-    expect(Math.max(...points.map((p) => p[1]))).toBe(26.25);
-    expect(drawing.cockpit).toEqual({ x: 25.25, y: 0 });
-    expect(hull.length).toBe(92.5);
-    expect(hull.width).toBe(52.5);
+    expect(Math.min(...points.map((p) => p[0]))).toBe(-27.4625);
+    expect(Math.max(...points.map((p) => p[0]))).toBe(32.6625);
+    expect(Math.min(...points.map((p) => p[1]))).toBe(-17.0625);
+    expect(Math.max(...points.map((p) => p[1]))).toBe(17.0625);
+    expect(drawing.cockpit).toEqual({ x: 16.4125, y: 0 });
+    expect(hull.length).toBe(60.125);
+    expect(hull.width).toBe(34.125);
     expect(hull.radius).toBeCloseTo(
       Math.max(...points.map(([x, y]) => Math.hypot(x, y))),
       12,
     );
-    expect(hull.inertiaPerMass).toBeCloseTo(
-      (92.5 ** 2 + 52.5 ** 2) / 12 + 4 ** 2,
-      12,
-    );
+    expect(hull.inertiaPerMass).toBeCloseTo(623.1604166666667, 12);
   });
   it("defines all physical mount pairs", () => {
     expect(mounts).toHaveLength(10);
     const expected = [
-      [[-7.5, -18], 42, ["engine"], "beneath"],
-      [[-19, -15.5], 26, ["engine"], "above"],
-      [[40.5, -7], 0, ["weapon", "support"], "beneath"],
-      [[1.5, -15], 0, ["weapon", "support"], "above"],
-      [[-10.5, -6.5], 0, ["engine", "weapon", "support"], "above"],
+      [[-4.875, -11.7], 42, ["engine"], "beneath"],
+      [[-12.35, -10.075], 26, ["engine"], "above"],
+      [[26.325, -4.55], 0, ["weapon", "support"], "beneath"],
+      [[0.975, -9.75], 0, ["weapon", "support"], "above"],
+      [[-6.825, -4.225], 0, ["engine", "weapon", "support"], "above"],
     ] as const;
     expect(new Set(mounts.map((m) => m.id)).size).toBe(10);
     for (const [i, [position, angle, accepts, layer]] of expected.entries()) {
@@ -128,9 +125,9 @@ describe("Corvette Mk.1", () => {
     expect(stabilizers.energy).toBe("per-pair");
     expect(stabilizers.inertiaPerMass).toBe(hull.inertiaPerMass);
     expect(stabilizers.pairs.map(({ x, y }) => [x, y])).toEqual([
-      [38, 5],
-      [32, 7],
-      [17.5, 9.5],
+      [24.7, 3.25],
+      [20.8, 4.55],
+      [11.375, 6.175],
     ]);
     for (const p of stabilizers.pairs) {
       expect(p.fx).toBeCloseTo(-Math.cos((73 * Math.PI) / 180));
@@ -145,13 +142,13 @@ describe("Corvette Mk.1", () => {
       facetRampColor("chrome", "80"),
       facetRampColor("chrome", "40"),
     ]);
-    expect(drawing.markings[0].y).toBe(-4.6);
-    expect(drawing.markings[1].y).toBe(4.6);
+    expect(drawing.markings[0].y).toBe(-2.99);
+    expect(drawing.markings[1].y).toBe(2.99);
     expect(drawing.markings[0].angle).toBe((197 * Math.PI) / 180);
     expect(drawing.markings[1].angle).toBe((-16 * Math.PI) / 180);
     for (const marking of drawing.markings) {
       expect(marking.path.length).toBeGreaterThan(100);
-      expect(marking.x).toBeCloseTo(30.35);
+      expect(marking.x).toBeCloseTo(19.7275);
       expect(marking.scale).toBeGreaterThan(0);
     }
   });
@@ -165,10 +162,13 @@ describe("Corvette Mk.1", () => {
       lifeSupportDrain: 0.72,
       maxTurn: 180,
       turnResponse: 2.5,
-      length: 92.5,
-      width: 52.5,
-      contactRadius: 50.25,
-      slotLinkLines: { "side-1-starboard": -15.5, "side-2-starboard": -27 },
+      length: 60.125,
+      width: 34.125,
+      contactRadius: 32.6625,
+      slotLinkLines: {
+        "side-1-starboard": -10.075,
+        "side-2-starboard": -17.55,
+      },
     });
     expect(chassis.mounts).toBe(mounts);
     expect(chassis.stabilizers).toBe(stabilizers);

@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "87e11a90-99c3-40eb-849a-63087774e639",
+  "recorded_at": "2026-12-20T08:26:00Z",
+  "loop": "ShipCAD #83 automatic facet lighting and ShipCAD test pruning",
+  "worked": [
+    "Checking the response on a grid of valid slopes confirmed that all eleven stops were reachable before implementation.",
+    "Comparing migrated Bug and Corvette fills and reopening SVG metadata helped verify Classic compatibility.",
+    "Running ShipCAD separately clarified the workspace test count and verified the remaining 336 unit and 25 browser tests."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "Legacy test fixtures inherited Balanced lighting after the seed changed.",
+      "effect": "Four unit tests failed until the fixtures described the old angle-only light explicitly.",
+      "interpretation": "The shared fresh-design factory appears to have coupled historical fixtures to new defaults."
+    },
+    {
+      "area": "harness",
+      "observation": "The first pruning assignments left duplicate selection tests in place and one subsequent edit deleted a helper still called by three browser tests.",
+      "effect": "I split the follow-up work by failure and restored the helper before the final browser run.",
+      "interpretation": "The initial assignments may have grouped too many files for a thorough pass."
+    },
+    {
+      "area": "project",
+      "observation": "Workspace spec lint reported 18 unrelated findings. The standalone ShipCAD Svelte check reported one error and nine warnings on both the original and changed code.",
+      "effect": "I checked the ShipCAD specs separately and compared Svelte diagnostics against the branch baseline.",
+      "interpretation": null
+    }
+  ]
+}

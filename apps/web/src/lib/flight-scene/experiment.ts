@@ -12,7 +12,7 @@ export interface FlightExperiment {
   create(sim: Simulation): FlightExperimentRun;
 }
 export interface FlightExperimentRun {
-  /** Shared build renderer callback: mount-local builder units, with real hull
+  /** Shared build renderer callback: mount-local world units, with real hull
    * occlusion. Return true to replace this occupied mount's artwork only. */
   fittingPainter?(ctx: CanvasRenderingContext2D, mount: BuildMount): boolean;
   /**
@@ -26,8 +26,7 @@ export interface FlightExperimentRun {
     input: { left: boolean; right: boolean },
   ): void;
   /**
-   * A study hull's whole ship artwork, in ship-local builder units at flight
-   * scale, in place of the carrier's hull and fittings. Flight, collision and
+   * A study hull's whole ship artwork, in ship-local world units, in place of the carrier's hull and fittings. Flight, collision and
    * energy stay the carrier's.
    */
   drawShip?(ctx: CanvasRenderingContext2D): void;

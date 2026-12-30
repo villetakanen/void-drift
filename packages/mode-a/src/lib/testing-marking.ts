@@ -20,10 +20,10 @@ export interface TestingMarking {
 export function testingMarkingLines(marking: TestingMarking) {
   const lines: [number, number, number, number][] = [];
   const step = marking.width * (1 + marking.gap);
-  for (let d = -20; d <= 20 + 1e-9; d += step) {
+  for (let d = -13; d <= 13 + 1e-9; d += step) {
     const ox = d / Math.SQRT2,
       oy = -d / Math.SQRT2;
-    lines.push([ox - 20, oy - 20, ox + 20, oy + 20]);
+    lines.push([ox - 13, oy - 13, ox + 13, oy + 13]);
   }
   return lines;
 }
@@ -39,7 +39,8 @@ function bounds(marking: TestingMarking) {
   };
 }
 
-const PIXELS_PER_UNIT = 24;
+// Preserve the released Service ion stamp resolution independently of camera zoom.
+const STAMP_WIDTH = 336;
 const stamps = new WeakMap<TestingMarking, HTMLCanvasElement>();
 
 /** Stroke the marking once into a cached stamp; frames only draw the image. */
@@ -48,11 +49,12 @@ function stamp(marking: TestingMarking) {
   if (cached) return cached;
   const box = bounds(marking);
   const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(box.w * PIXELS_PER_UNIT);
-  canvas.height = Math.ceil(box.h * PIXELS_PER_UNIT);
+  const pixelsPerUnit = STAMP_WIDTH / box.w;
+  canvas.width = STAMP_WIDTH;
+  canvas.height = Math.ceil(box.h * pixelsPerUnit);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Testing marking stamps require Canvas 2D");
-  ctx.scale(PIXELS_PER_UNIT, PIXELS_PER_UNIT);
+  ctx.scale(pixelsPerUnit, pixelsPerUnit);
   ctx.translate(-box.x, -box.y);
   ctx.beginPath();
   for (const face of marking.body)
@@ -61,7 +63,7 @@ function stamp(marking: TestingMarking) {
       else ctx.moveTo(x, y);
   ctx.clip();
   ctx.beginPath();
-  ctx.rect(marking.band.x, marking.band.y, 40, 10);
+  ctx.rect(marking.band.x, marking.band.y, 26, 6.5);
   ctx.clip();
   ctx.strokeStyle = COLOR.brand;
   ctx.lineWidth = marking.width;

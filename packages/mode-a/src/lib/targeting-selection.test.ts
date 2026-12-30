@@ -1,6 +1,5 @@
 import { Vec2 } from "@void-drift/core";
 import { describe, expect, it, vi } from "vitest";
-import { BUILD_FLIGHT_SCALE } from "./build-renderer";
 import { createStar } from "./game-loop";
 import {
   liveShipBody,
@@ -94,7 +93,7 @@ it("uses direct, exclusive centre distance for drone pursuit", () => {
 });
 
 describe("shared mounted acquisition", () => {
-  const halfWidth = (CHASSIS.fighter.width * BUILD_FLIGHT_SCALE) / 2;
+  const halfWidth = CHASSIS.fighter.width / 2;
   it.each([
     {
       name: "beyond the rounded far corner",

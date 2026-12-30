@@ -1,8 +1,8 @@
 ---
 /** Static to-scale specimen: the two game ships, the first Mk.2 draft and the amended draft at the Fighter's width, noses level. */
 const views = [
-  { zoom: 7, label: "Enlarged, 4.55 pixels per hull unit" },
-  { zoom: 1, label: "Flight scale, 0.65 pixels per hull unit" },
+  { zoom: 7, label: "Enlarged, 7 pixels per WU" },
+  { zoom: 1, label: "Flight scale, 1 pixel per hull unit" },
 ] as const;
 ---
 
@@ -22,7 +22,6 @@ const views = [
 import { FIGHTER_MK1_DRAWING } from "@void-drift/core";
 import {
   AHK_LOADOUT,
-  BUILD_FLIGHT_SCALE,
   drawBuild,
   FIGHTER,
   starterLoadout,
@@ -34,22 +33,22 @@ const DRAFTS = [
   {
     label: "Mk.2 first draft",
     src: `${MEDIA}01-shipcad-draft.svg`,
-    left: -20.8125,
-    width: 41.625,
-    length: 76.5625,
+    left: -13.528125,
+    width: 27.05625,
+    length: 49.765625,
   },
   {
     label: "Mk.2 amended, at the Fighter's width",
     src: `${MEDIA}02-2-mk2-fighter-width.svg`,
-    left: -20,
-    width: 40,
-    length: 76.6337,
+    left: -13,
+    width: 26,
+    length: 49.811905,
   },
 ];
 /** Layout in hull units: bow up, one column per ship, noses on one line. */
 const COLUMN = 52;
 const MARGIN = 12;
-const LONGEST = 76.6337;
+const LONGEST = 49.811905;
 /** The A/H-K Mk.1's origin is the middle of its 62-unit draft, scaled to Fighter width. */
 const AHK_BOW = (31 * 2 * FIGHTER.width) / 56.5;
 
@@ -70,7 +69,7 @@ for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
 )) {
   const style = getComputedStyle(canvas);
   const zoom = Number(canvas.dataset.zoom);
-  const s = BUILD_FLIGHT_SCALE * zoom; // pixels per hull unit
+  const s = zoom; // pixels per hull unit
   const width = Math.round(4 * COLUMN * s);
   const height = Math.round((LONGEST + 2 * MARGIN) * s);
   canvas.width = width * dpr;

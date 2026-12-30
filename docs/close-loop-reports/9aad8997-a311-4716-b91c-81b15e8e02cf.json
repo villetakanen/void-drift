@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "9aad8997-a311-4716-b91c-81b15e8e02cf",
+  "recorded_at": "2026-12-20T07:38:09.778798+00:00",
+  "loop": "ShipCAD #81 ridge profiles and surface readouts",
+  "worked": [
+    "Resolving the shared ridge example before implementation clarified how to compare adjacent planes.",
+    "Chromium screenshots showed both option panes at 1280 × 720."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "The first implementation assignment returned without changes.",
+      "effect": "I split node and surface work into separate assignments.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "An existing light artwork test edit failed formatting.",
+      "effect": "Restoring the original edit after workspace formatting left lint failing on that file.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "I included a checkout status command when loading the close-loop skill.",
+      "effect": "That command went beyond the reporting boundary. I used the earlier implementation context for the report.",
+      "interpretation": null
+    }
+  ]
+}

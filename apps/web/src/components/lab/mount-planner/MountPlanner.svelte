@@ -4,7 +4,6 @@ import { loadCanvasFonts } from "@void-drift/design-system/canvas/load-fonts";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import {
-  BUILD_FLIGHT_SCALE,
   buildHullPoints,
   buildSlotLinks,
   CHASSIS,
@@ -523,17 +522,7 @@ function draw() {
   flight.width = 200 * dpr;
   flight.height = 100 * dpr;
   small.scale(dpr, dpr);
-  drawBuild(
-    small,
-    plan.previewLoadout,
-    100,
-    50,
-    a,
-    BUILD_FLIGHT_SCALE,
-    "",
-    undefined,
-    mounts,
-  );
+  drawBuild(small, plan.previewLoadout, 100, 50, a, 1, "", undefined, mounts);
 }
 $effect(() => {
   plan;
@@ -862,7 +851,7 @@ onMount(() => {
       <canvas
         bind:this={flight}
         aria-label="Production flight scale preview"
-      ></canvas><span>Flight scale · {BUILD_FLIGHT_SCALE}×</span>
+      ></canvas><span>Flight scale · 1×</span>
     </div>
     <button
       type="button"

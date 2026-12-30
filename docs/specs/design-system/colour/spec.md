@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-03T07:55:18Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-24T15:53:01Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-03T08:19:09Z"
+    at: "2026-12-24T16:51:11Z"
 ---
 
 # Colour roles
@@ -17,7 +17,7 @@ Colour roles distinguish identity, action, selection and information across CSS 
 
 **Contract:** `packages/design-system/src/styles/tokens.css`, `packages/design-system/src/canvas/colors.ts`
 
-**Usage:** [/lab/ds/tokens](../../../../packages/design-system-docs/src/content/tokens.mdx)
+**Usage:** [/lab/ds/foundations/colour-roles](../../../../packages/design-system-docs/src/content/foundations/colour-roles.mdx)
 
 ### Architecture
 
@@ -58,13 +58,14 @@ literal and never the palette name behind it, when rendering interface colours.
 | Border  | `--color-border-faint`              | `lch(100% 0 0 / 0.051)`              | Lab stage grids                                                                |
 | Border  | `--color-grid`                      | `lch(45.22% 12.57 223.2)`            | Builder blueprint grid                                                         |
 | Surface | `--color-void`                      | `lch(1.57% 4.76 285.25)`             | The page and the canvas clear (elevation 0)                                    |
-| Surface | `--color-elev-1`..`-3`              | see [Elevation](../inputs/spec.md)   | Panels, displays, overlay panes                                                |
+| Surface | `--color-elev-1`..`-3`              | see [Elevation tokens](../../../../packages/design-system/src/styles/tokens.css)   | Consoles, displays, overlay panes                                              |
 | Surface | `--color-glass`                     | `lch(1.57% 4.76 285.25 / 0.91)`      | The void over the live stage. (see [Surfaces and layers](../surfaces/spec.md)) |
 | Surface | `--color-surface-hover`             | `lch(100% 0 0 / 0.051)`              | Hover tint on any surface                                                      |
 | Scrim   | `--color-backdrop`                  | `lch(0% 0 0 / 0.11)`                 | Dims what a Lab overlay pane covers                                            |
 | Scrim   | `--scrim-filter`, `--scrim-surface` | see [Scrim](#scrim-the-offline-feed) | Shades the stage behind a dialog                                               |
 | Surface | `--panel-fill`                      | elev-2                               | Panels; see [Panels](../surfaces/spec.md#panels)                               |
-- Console surfaces use `--color-elev-1`; `--color-void-light` aliases it.
+- Console, display and overlay surfaces use successive elevations of one hue with equal lightness and chroma increments. `--color-void-light` aliases the console elevation.
+- The display surface adds scanlines and a darkened edge. Its shadow supplies a dark bezel and exterior shadow. The [surface and shadow tokens](../../../../packages/design-system/src/styles/tokens.css) define the values.
 - Borders are white at fixed strengths so one token reads on every surface.
 - `theme-color` in `Layout.astro` is `#050510`, the void in sRGB, because a meta tag cannot read
   a token; `pnpm check:contracts` fails if either side changes alone.
@@ -137,7 +138,7 @@ Scenario: Identify a correctable blocking condition
   Then both use the shared alert role rather than a screen-local palette colour
 
 Scenario: Keep neutral navigation scoped to Tray
-  Given the shared Tray in a live rail or its framed demo at /lab/ds/tray
+  Given the shared Tray in a live rail or its framed demo at /lab/ds/tools-and-publications/tray
   When its navigation renders
   Then resting links use the text role on the void
   And current-page text and edge use the selected role

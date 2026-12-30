@@ -27,7 +27,7 @@ backdrop; the component does not take its system from an active game.
   [Surfaces and layers](../surfaces/spec.md). The page owns its content and
   interaction; the backdrop owns this shared visual composition and uses the
   [shared stellar appearance](../../game/render/spec.md#scenarios).
-- Its canonical design-system reference is `/lab/ds/game-field-backdrop`; that
+- Its canonical design-system reference is `/lab/ds/game-interface/game-field-backdrop`; that
   page lists the component sources and demonstrates the same composition used
   by all four consumers.
 - Each time it mounts, it gets a newly seeded, separate generated system from the same
@@ -67,7 +67,7 @@ backdrop; the component does not take its system from an active game.
 ### Definition of Done
 
 - Title Screen, Settings and Top Scores show the same generated field and scrim composition.
-- `/lab/ds/game-field-backdrop` demonstrates the component and names its source files and contract.
+- `/lab/ds/game-interface/game-field-backdrop` demonstrates the component and names its source files and contract.
 - The backdrop uses the seeded solar-system generation rules without taking or changing an active game's system state.
 - The outermost planet's orbit path passes through the upper corner of the Title Screen panel using one shared orbit-radius value on every consumer.
 - The visible field contains the Sun, generated planets, their circular orbit paths and the prepared sky, without ships, derelicts, ship or encounter effects, arena boundaries or gameplay influence guides.

@@ -35,7 +35,7 @@ const ships = ["wasp", "scout", "fighter", "corvette"] as const;
     <button type="button">Reset</button>
   </div>
   <p>
-    Shared size across all ships. Enlarged views 3×; lower views 0.65× flight
+    Shared size across all ships. Enlarged views 3×; lower views 1× flight
     scale. Production equipment mounts are below Wasp and Scout, above Fighter
     and Corvette.
   </p>
@@ -115,7 +115,7 @@ if (host) {
       ctx.clearRect(0, 0, 400, 450);
       for (const [x, y, zoom] of [
         [200, 185, 3],
-        [200, 405, 0.65],
+        [200, 405, 1],
       ]) {
         const part = () => {
           ctx.save();

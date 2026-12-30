@@ -1,6 +1,5 @@
 <script lang="ts">
 import type { StabilizerPair } from "../lib/model-schema";
-import { stabilizerSlit } from "../lib/stabilizer-art";
 import {
   type StabilizerPreviewCommand,
   stabilizerPreview,
@@ -49,9 +48,15 @@ const result = $derived(stabilizerPreview(pairs, preview));
   <circle cx="0" cy="0" r={4 / scale} class="origin" />
   {#each pairs as pair, index}
     {#each [-1, 1] as side}
-      {@const slit = stabilizerSlit(pair, side as 1 | -1)}
       {@const active = result.outlets[index].side === side}
-      <line {...slit} class:selected={selectedIndex === index} class:active />
+      <circle
+        cx={side * pair.x}
+        cy={pair.y}
+        r={7 / scale}
+        class="outlet"
+        class:selected={selectedIndex === index}
+        class:active
+      />
       {#if selectedIndex === index}
         <line
           x1={side * pair.x}
@@ -100,13 +105,18 @@ line {
   vector-effect: non-scaling-stroke;
   stroke-linecap: round;
 }
-line.selected,
+circle.outlet.selected,
 .handle {
   stroke: var(--color-action);
 }
-line.active {
+circle.outlet.active {
   stroke: var(--color-text);
-  stroke-width: 4;
+}
+.outlet {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
 }
 line.exhaust {
   stroke: var(--color-brand);

@@ -49,24 +49,24 @@ describe("Advance Fighter Mk.2 artwork", () => {
 
   it("uniformly scales and anchors the bow, wings and both spikes", () => {
     const points = FIGHTER_MK2_DRAWING.facets.flatMap((f) => f.points);
-    const scale = 40 / 41.625;
-    const shift = ((34.3125 + 42.25) * scale - 73) / 2;
-    const nose = 48 + shift;
+    const scale = 26 / 41.625;
+    const shift = ((34.3125 + 42.25) * scale - 47.45) / 2;
+    const nose = 31.2 + shift;
     const hasCad = (x: number, y: number) =>
       points.some(
         ([px, py]) =>
           Math.abs(px - (nose - (y + 34.3125) * scale)) < 1e-12 &&
           Math.abs(py - x * scale) < 1e-12,
       );
-    expect(FIGHTER_MK2_DRAWING.width).toBe(20);
+    expect(FIGHTER_MK2_DRAWING.width).toBe(13);
     expect(
       Math.max(...points.map((p) => p[1])) -
         Math.min(...points.map((p) => p[1])),
-    ).toBeCloseTo(40, 12);
-    expect(shift).toBeCloseTo(0.2867867868, 8);
+    ).toBeCloseTo(26, 12);
+    expect(shift).toBeCloseTo(0.1864114114, 8);
     expect(Math.max(...points.map((p) => p[0]))).toBeCloseTo(nose, 12);
     expect(nose - Math.min(...points.map((p) => p[0]))).toBeCloseTo(
-      73.57357357,
+      47.82282282,
       8,
     );
     for (const [x, y] of [
@@ -81,9 +81,13 @@ describe("Advance Fighter Mk.2 artwork", () => {
 
   it("registers the preview mounts and both optional nose pairs", () => {
     const { mountOffsetX } = FIGHTER_MK2_HULL;
-    const scale = 40 / 41.625;
-    expect(FIGHTER_MK2_CHASSIS.hullMounts[0][0]).toBeCloseTo(5 + mountOffsetX);
-    expect(FIGHTER_MK2_CHASSIS.aftMounts[0][0]).toBeCloseTo(-17 + mountOffsetX);
+    const scale = 26 / 41.625;
+    expect(FIGHTER_MK2_CHASSIS.hullMounts[0][0]).toBeCloseTo(
+      3.25 + mountOffsetX,
+    );
+    expect(FIGHTER_MK2_CHASSIS.aftMounts[0][0]).toBeCloseTo(
+      -11.05 + mountOffsetX,
+    );
     const group = FIGHTER_MK2_CHASSIS.stabilizers;
     expect(group.installation).toBe("optional");
     expect(group.energy).toBe("per-pair");
@@ -93,7 +97,7 @@ describe("Advance Fighter Mk.2 artwork", () => {
       [29, 5.5],
     ].entries()) {
       const pair = group.pairs[index];
-      expect(pair.x).toBeCloseTo(48 + (x - 48) * scale + mountOffsetX);
+      expect(pair.x).toBeCloseTo(31.2 + (x - 48) * scale + mountOffsetX);
       expect(pair.y).toBeCloseTo(y * scale);
       expect(pair.side).toBe(1);
       expect(pair.forceYSide).toBe(-1);
@@ -102,22 +106,19 @@ describe("Advance Fighter Mk.2 artwork", () => {
 
   it("provides contact and turning data about the shifted pivot", () => {
     const points = FIGHTER_MK2_DRAWING.facets.flatMap((f) => f.points);
-    const length = (34.3125 + 42.25) * (40 / 41.625);
-    const shift = (length - 73) / 2;
+    const length = (34.3125 + 42.25) * (26 / 41.625);
+    const shift = (length - 47.45) / 2;
     expect(FIGHTER_MK2_HULL.mountOffsetX).toBeCloseTo(shift, 12);
     expect(FIGHTER_MK2_HULL.length).toBeCloseTo(length, 12);
-    expect(FIGHTER_MK2_HULL.width).toBe(40);
+    expect(FIGHTER_MK2_HULL.width).toBe(26);
     expect(FIGHTER_MK2_HULL.radius).toBeCloseTo(
       Math.max(...points.map(([x, y]) => Math.hypot(x, y))),
       12,
     );
-    expect(FIGHTER_MK2_HULL.radius).toBeCloseTo(48 + shift, 12);
-    expect(FIGHTER_MK2_HULL.inertiaPerMass).toBeCloseTo(
-      (length ** 2 + 40 ** 2) / 12 + (48 + shift - length / 2) ** 2,
-      12,
-    );
+    expect(FIGHTER_MK2_HULL.radius).toBeCloseTo(31.2 + shift, 12);
+    expect(FIGHTER_MK2_HULL.inertiaPerMass).toBeCloseTo(465.83716445424403, 12);
     expect(FIGHTER_MK2_HULL.inertiaPerMass).not.toBeCloseTo(
-      (73 ** 2 + 40 ** 2) / 12 + (23 / 2) ** 2,
+      461.2833333333333,
       4,
     );
   });

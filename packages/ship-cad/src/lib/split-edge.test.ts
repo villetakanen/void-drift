@@ -5,6 +5,26 @@ import { link } from "./panels";
 import { listSplitEdges, splitEdge } from "./split-edge";
 
 describe("split edge", () => {
+  it("keeps the original adjustment on both halves of each side", () => {
+    const model = seedModel();
+    for (const face of model.faces) {
+      if (face.id === "body/face:nose:port-shoulder") face.shadeAdjustment = -1;
+      if (face.id === "body/face:starboard-shoulder:nose")
+        face.shadeAdjustment = 2;
+    }
+    const result = splitEdge(
+      model,
+      ["body/nose", "body/port-shoulder"],
+      0.5,
+      "cut",
+    );
+    if (!result.ok) throw new Error(result.reason);
+    const halves = result.model.faces.filter((face) =>
+      face.id.includes("/cut/"),
+    );
+    expect(halves.map((face) => face.shadeAdjustment)).toEqual([-1, -1, 2, 2]);
+  });
+
   it("enumerates once in winding order and splits a mirrored edge into panels", () => {
     const model = seedModel();
     const edges = listSplitEdges(model);

@@ -6,10 +6,10 @@ let {
   value = $bindable(),
   min,
   max,
-  step,
+  step = 0.01,
   label,
   unit = "",
-  digits = 0,
+  digits,
   compact = false,
   valueText,
   disabled = false,
@@ -17,7 +17,7 @@ let {
   value: number;
   min: number;
   max: number;
-  step: number;
+  step?: number;
   label: string;
   unit?: string;
   digits?: number;
@@ -33,9 +33,33 @@ let {
 
 const id = `slider-${Math.random().toString(36).slice(2, 8)}`;
 const p = $derived(Math.max(0, Math.min(1, (value - min) / (max - min))));
+const onGrid = $derived(isOnGrid(value));
 const text = $derived(
-  valueText ?? `${value.toFixed(digits)}${unit ? ` ${unit}` : ""}`,
+  valueText ??
+    `${value.toFixed(digits ?? (Number.isInteger(step) && Number.isInteger(value) ? 0 : 2))}${unit ? ` ${unit}` : ""}`,
 );
+
+function isOnGrid(candidate: number) {
+  const steps = (candidate - min) / step;
+  return Math.abs(steps - Math.round(steps)) < 1e-9;
+}
+
+// Keep decimal steps from accumulating floating-point noise without rounding
+// an accepted host value to the step grid.
+function decimalPlaces(number: number) {
+  const [coefficient, exponent = "0"] = String(number).toLowerCase().split("e");
+  return Math.max(
+    0,
+    (coefficient.split(".")[1]?.length ?? 0) - Number(exponent),
+  );
+}
+
+function applyValue(input: HTMLInputElement, next: number) {
+  value = Math.max(min, Math.min(max, next));
+  // The host may cap or otherwise replace the requested value.
+  input.step = isOnGrid(value) ? String(step) : "any";
+  input.value = String(value);
+}
 </script>
 
 <div
@@ -57,15 +81,41 @@ const text = $derived(
       type="range"
       {min}
       {max}
-      {step}
+      step={onGrid ? step : "any"}
       {value}
       {disabled}
       oninput={(event) => {
         const input = event.currentTarget;
-        value = input.valueAsNumber;
-        // A host may apply a different value than asked; keep the input on it
-        // so the next key step starts from the value shown.
-        if (input.valueAsNumber !== value) input.value = String(value);
+        if (onGrid) {
+          applyValue(input, input.valueAsNumber);
+        } else {
+          const places = Math.min(
+            20,
+            Math.max(decimalPlaces(min), decimalPlaces(step)),
+          );
+          const next =
+            min + Math.round((input.valueAsNumber - min) / step) * step;
+          applyValue(input, Number(next.toFixed(places)));
+        }
+      }}
+      onkeydown={(event) => {
+        if (onGrid) return;
+        const direction =
+          event.key === "ArrowUp" || event.key === "ArrowRight"
+            ? 1
+            : event.key === "ArrowDown" || event.key === "ArrowLeft"
+              ? -1
+              : 0;
+        if (!direction) return;
+        event.preventDefault();
+        const places = Math.min(
+          20,
+          Math.max(decimalPlaces(value), decimalPlaces(step)),
+        );
+        applyValue(
+          event.currentTarget,
+          Number((value + direction * step).toFixed(places)),
+        );
       }}
       aria-valuetext={text || "No value"}
     >

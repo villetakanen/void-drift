@@ -1,3 +1,4 @@
+import { STABILIZER_ART } from "@void-drift/core";
 import { circleCorners, circleGradient } from "./circle-art";
 import { getCockpit } from "./cockpit-catalog";
 import {
@@ -6,12 +7,11 @@ import {
 } from "./mesh-stamp-projection";
 import { fillGroups, resolveFaces } from "./model";
 import type { Model } from "./model-schema";
+import { faceExtrema, outlineData } from "./outline";
 import { serializeModel } from "./saved-model";
-import { stabilizerSlit } from "./stabilizer-art";
+import { stabilizerTransform } from "./stabilizer-art";
 
 type Point = { x: number; y: number };
-const clipPath = (vertices: readonly Point[]) =>
-  `M ${vertices.map(({ x, y }) => `${x} ${y}`).join(" L ")} Z`;
 const escapeXml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
@@ -28,8 +28,12 @@ export function toSvgMaster(model: Model): string {
   // at 1e6 a 32-bit float still resolves 1/16 unit. Measure half the span
   // separately so opposite finite extremes cannot overflow during subtraction.
   const centers: Point[] = [
-    ...faces.flatMap((face) => face.vertices),
+    ...faces.flatMap(faceExtrema),
     ...model.parts.filter((part) => part.kind !== "mesh"),
+    ...(model.stabilizers ?? []).flatMap((pair) => [
+      { x: pair.x, y: pair.y },
+      { x: -pair.x, y: pair.y },
+    ]),
   ];
   const rebase = centers.some(
     ({ x, y }) => Math.max(Math.abs(x), Math.abs(y)) > 1e6,
@@ -83,7 +87,10 @@ export function toSvgMaster(model: Model): string {
       const center = scaled(part);
       if (footprint.kind === "circle") {
         bounds.push(
-          ...circleCorners({ ...center, radius: footprint.radius * scale }),
+          ...circleCorners({
+            ...center,
+            radius: footprint.radius * scale,
+          }),
         );
       } else {
         bounds.push(
@@ -103,9 +110,8 @@ export function toSvgMaster(model: Model): string {
     const meshFaces = faces.filter((face) => face.mesh === part.id);
     for (const group of fillGroups(model, meshFaces)) {
       const paths = group.map((face) => {
-        const vertices = face.vertices.map(scaled);
-        bounds.push(...vertices);
-        return `M ${vertices.map(({ x, y }) => `${x} ${y}`).join(" L ")} Z`;
+        bounds.push(...faceExtrema(face).map(scaled));
+        return outlineData(face.vertices, scaled);
       });
       body.push(
         `<path d="${paths.join(" ")}" fill="${escapeXml(group[0].color)}"/>`,
@@ -123,7 +129,7 @@ export function toSvgMaster(model: Model): string {
       groupMeshStampPieces(pieces).forEach((group, index) => {
         const clip = `${id}-clip-${index}`;
         defs.push(
-          `<clipPath id="${clip}" clipPathUnits="userSpaceOnUse"><path clip-rule="nonzero" d="${group.clips.map((clip) => clipPath(clip.map(scaled))).join(" ")}"/></clipPath>`,
+          `<clipPath id="${clip}" clipPathUnits="userSpaceOnUse"><path clip-rule="nonzero" d="${group.clips.map((clip) => outlineData(clip, scaled)).join(" ")}"/></clipPath>`,
         );
         body.push(
           `<g clip-path="url(#${clip})"><use href="#${id}" xlink:href="#${id}" transform="matrix(${group.transform.map((value, i) => (i === 4 ? coordinate(value, origin.x) : i === 5 ? coordinate(value, origin.y) : value * scale)).join(" ")})"/></g>`,
@@ -133,16 +139,19 @@ export function toSvgMaster(model: Model): string {
   }
   for (const pair of model.stabilizers ?? []) {
     for (const side of [-1, 1] as const) {
-      const slit = stabilizerSlit(pair, side);
-      const a = scaled({ x: slit.x1, y: slit.y1 });
-      const b = scaled({ x: slit.x2, y: slit.y2 });
-      const radius = scale / 2;
+      const t = stabilizerTransform(pair, side);
+      const center = scaled({ x: t.x, y: t.y });
+      const { housing, vent, bevel, slit } = STABILIZER_ART;
+      // The housing encloses the other painted elements. Transform its vertices
+      // to include rotated outlets in the exported viewBox.
       bounds.push(
-        ...circleCorners({ ...a, radius }),
-        ...circleCorners({ ...b, radius }),
+        ...housing.points.map(([x, y]) => ({
+          x: center.x + (t.a * x + t.c * y) * scale,
+          y: center.y + (t.b * x + t.d * y) * scale,
+        })),
       );
       body.push(
-        `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#d8e2e8" stroke-width="${scale}" stroke-linecap="round"/>`,
+        `<g transform="matrix(${t.a * scale} ${t.b * scale} ${t.c * scale} ${t.d * scale} ${center.x} ${center.y})"><path d="M ${housing.points.map(([x, y]) => `${x} ${y}`).join(" L ")} Z" fill="${housing.color}"/><rect x="${vent.x}" y="${vent.y}" width="${vent.width}" height="${vent.height}" fill="${vent.color}"/>${[bevel, slit].map((line) => `<line x1="${line.x}" y1="${line.y1}" x2="${line.x}" y2="${line.y2}" stroke="${line.color}" stroke-width="${line.width}"/>`).join("")}</g>`,
       );
     }
   }

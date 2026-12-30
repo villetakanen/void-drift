@@ -52,4 +52,4 @@ packages/ship-cad/            # "@void-drift/ship-cad" — CAD-only, never impor
 
 - **Zero contamination of `mode-a`:** `packages/mode-a` never depends on `@void-drift/ship-cad`. When an agent integrates a ship into `mode-a`, polygon colors are written as self-contained CSS `lch(...)` strings read directly from the exported SVG.
 - **Zero production bundle weight:** Only `/lab/ship-cad` in `apps/web` imports `@void-drift/ship-cad`.
-- **Exact game parity in preview:** `ship-cad` reads `BUILD_FLIGHT_SCALE = 0.65`, fleet hull silhouettes (`WASP`, `SCOUT`, `FIGHTER`, `CRUISER`, `FIDDLER`), and `cockpit-material.ts` visual rules directly from `@void-drift/mode-a`.
+- **Exact game parity in preview:** `ship-cad` reads fleet hull silhouettes (`WASP`, `SCOUT`, `FIGHTER`, `CRUISER`, `FIDDLER`), and `cockpit-material.ts` visual rules directly from `@void-drift/mode-a`.

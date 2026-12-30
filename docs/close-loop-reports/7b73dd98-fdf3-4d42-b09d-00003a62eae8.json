@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "run_id": "7b73dd98-fdf3-4d42-b09d-00003a62eae8",
+  "recorded_at": "2026-12-26T17:27:35Z",
+  "loop": "Void Drift #116 Fields, shared action defaults and Instrument composition",
+  "worked": [
+    "Comparing the rendered guide at two widths and the smallest workbench size exposed layout problems.",
+    "Testing a host value between slider steps caught precision loss. Browser tests now exercise the accepted value and keyboard adjustment."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "The bare button displayed browser styling and the first guide assembled a custom layout around the shared sheet.",
+      "effect": "The example taught consumers an incomplete composition and needed rework.",
+      "interpretation": "I suspect I checked individual controls too narrowly and missed how the example composed them."
+    },
+    {
+      "area": "harness",
+      "observation": "SpecFlow paused after a malformed provider response and later on a draft that required a formatting correction.",
+      "effect": "I had to inspect the draft and repeat commissioning before review completed.",
+      "interpretation": null
+    },
+    {
+      "area": "context",
+      "observation": "I described local workflow complexity as an upstream dependency without establishing one.",
+      "effect": "The user corrected the scope before I filed #119 for local cleanup.",
+      "interpretation": "I may have conflated the local adapter with the runner that invokes it."
+    }
+  ]
+}

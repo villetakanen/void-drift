@@ -17,7 +17,7 @@ A row of icons keeps commands close to the work they affect while leaving room f
 
 **Contract:** `packages/design-system/src/CommandBar.svelte`
 
-**Usage:** [/lab/ds/command-bar](../../../../../packages/design-system-docs/src/content/command-bar.mdx)
+**Usage:** [/lab/ds/tools-and-publications/command-bar](../../../../../packages/design-system-docs/src/content/tools-and-publications/command-bar.mdx)
 
 The host names the group, places it and supplies the commands in display order. Each command has an icon, a stable name, an availability flag and an action. The bar can run commands on a surface with no list or selection.
 

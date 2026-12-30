@@ -1,6 +1,9 @@
-import { FissionExhaust, type PlumeEmitter } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
+  FissionExhaust,
+  type PlumeEmitter,
+  STABILIZER_OUTLET_DEPTH,
+} from "@void-drift/core";
+import {
   drawStabilizerSlits,
   LIGHT_ION_BEAM,
   nozzleOffset,
@@ -51,8 +54,8 @@ export function corvetteExperiment(
         return {
           style: mount.part === "plasma" ? "plasma" : "default",
           beam: partIon(part)?.beam,
-          x: (mount.x + offset * Math.cos(mount.angle)) * BUILD_FLIGHT_SCALE,
-          y: (mount.y + offset * Math.sin(mount.angle)) * BUILD_FLIGHT_SCALE,
+          x: mount.x + offset * Math.cos(mount.angle),
+          y: mount.y + offset * Math.sin(mount.angle),
           angle: mount.angle,
           output: 0,
         };
@@ -60,8 +63,8 @@ export function corvetteExperiment(
       const stabilizers: PlumeEmitter[] = pairs.flatMap((pair) =>
         [-1, 1].map((side) => ({
           beam: LIGHT_ION_BEAM,
-          x: (pair.x - pair.fx) * BUILD_FLIGHT_SCALE,
-          y: (side * pair.y + side * pair.fy) * BUILD_FLIGHT_SCALE,
+          x: pair.x - STABILIZER_OUTLET_DEPTH * pair.fx,
+          y: side * pair.y + side * STABILIZER_OUTLET_DEPTH * pair.fy,
           angle: Math.atan2(-side * pair.fy, pair.fx),
           output: 0,
         })),

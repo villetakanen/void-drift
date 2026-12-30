@@ -1,0 +1,1223 @@
+{
+  "version": "2.0.0",
+  "light": {
+    "direction": 296.565051177078,
+    "elevation": 41.810314895778596,
+    "response": "balanced",
+    "contrast": 100
+  },
+  "parts": [
+    {
+      "kind": "circle",
+      "id": "r1",
+      "name": "Bearing",
+      "x": 0,
+      "y": 0,
+      "radius": 4,
+      "colormap": "weapon",
+      "appearance": "raised"
+    },
+    {
+      "kind": "circle",
+      "id": "r2",
+      "name": "Channel",
+      "x": 0,
+      "y": 0,
+      "radius": 3.2,
+      "colormap": "weapon",
+      "appearance": "recessed"
+    },
+    {
+      "kind": "mesh",
+      "id": "p3",
+      "name": "Ground rails",
+      "colormap": "weapon"
+    },
+    {
+      "kind": "mesh",
+      "id": "p32",
+      "name": "Optical bed",
+      "colormap": "weapon"
+    },
+    { "kind": "mesh", "id": "p45", "name": "Lapped rim", "colormap": "weapon" },
+    {
+      "kind": "mesh",
+      "id": "p66",
+      "name": "Laser line",
+      "colormap": "weapon",
+      "stamps": [
+        {
+          "id": "p66L",
+          "name": "Port laser line",
+          "x": -1.25,
+          "y": -5.25,
+          "width": 1,
+          "height": 12,
+          "rotation": 0,
+          "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWPYmvwfK2IYWhIAMFSFwfQYoU4AAAAASUVORK5CYII="
+        },
+        {
+          "id": "p66R",
+          "name": "Starboard laser line",
+          "x": 1.25,
+          "y": -5.25,
+          "width": 1,
+          "height": 12,
+          "rotation": 0,
+          "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWPYmvwfK2IYWhIAMFSFwfQYoU4AAAAASUVORK5CYII="
+        }
+      ]
+    },
+    {
+      "kind": "mesh",
+      "id": "p79",
+      "name": "Hot centre",
+      "colormap": "weapon",
+      "stamps": [
+        {
+          "id": "p79L",
+          "name": "Port hot centre",
+          "x": -1.25,
+          "y": -5.25,
+          "width": 1,
+          "height": 12,
+          "rotation": 0,
+          "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWN4ePo/VsQwtCQAsCaqwYp90X4AAAAASUVORK5CYII="
+        },
+        {
+          "id": "p79R",
+          "name": "Starboard hot centre",
+          "x": 1.25,
+          "y": -5.25,
+          "width": 1,
+          "height": 12,
+          "rotation": 0,
+          "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWN4ePo/VsQwtCQAsCaqwYp90X4AAAAASUVORK5CYII="
+        }
+      ]
+    },
+    { "kind": "mesh", "id": "p92", "name": "Side rib", "colormap": "ship" },
+    { "kind": "mesh", "id": "p105", "name": "Swept cover", "colormap": "ship" },
+    {
+      "kind": "mesh",
+      "id": "p118",
+      "name": "Leading bevel",
+      "colormap": "ship"
+    },
+    { "kind": "mesh", "id": "p127", "name": "Casing", "colormap": "weapon" },
+    { "kind": "mesh", "id": "p138", "name": "End face", "colormap": "weapon" },
+    { "kind": "mesh", "id": "p149", "name": "Spine", "colormap": "ship" },
+    {
+      "kind": "mesh",
+      "id": "p160",
+      "name": "Shoulder bar",
+      "colormap": "ship"
+    },
+    { "kind": "mesh", "id": "p173", "name": "Recess", "colormap": "weapon" }
+  ],
+  "nodes": [
+    { "id": "n5", "mesh": "p3", "x": 0.5, "y": -9.5, "z": 0, "mirror": "n6" },
+    { "id": "n6", "mesh": "p3", "x": -0.5, "y": -9.5, "z": 0, "mirror": "n5" },
+    { "id": "n7", "mesh": "p3", "x": 0.785, "y": -9.5, "z": 0, "mirror": "n8" },
+    {
+      "id": "n8",
+      "mesh": "p3",
+      "x": -0.785,
+      "y": -9.5,
+      "z": 0,
+      "mirror": "n7"
+    },
+    {
+      "id": "n9",
+      "mesh": "p3",
+      "x": 0.73075,
+      "y": 2.25,
+      "z": 0,
+      "mirror": "n10"
+    },
+    {
+      "id": "n10",
+      "mesh": "p3",
+      "x": -0.73075,
+      "y": 2.25,
+      "z": 0,
+      "mirror": "n9"
+    },
+    {
+      "id": "n12",
+      "mesh": "p3",
+      "x": 0.4125,
+      "y": 2.25,
+      "z": 0,
+      "mirror": "n13"
+    },
+    {
+      "id": "n13",
+      "mesh": "p3",
+      "x": -0.4125,
+      "y": 2.25,
+      "z": 0,
+      "mirror": "n12"
+    },
+    {
+      "id": "n17",
+      "mesh": "p3",
+      "x": 1.7149999999999999,
+      "y": -9.5,
+      "z": 0,
+      "mirror": "n18"
+    },
+    {
+      "id": "n18",
+      "mesh": "p3",
+      "x": -1.7149999999999999,
+      "y": -9.5,
+      "z": 0,
+      "mirror": "n17"
+    },
+    {
+      "id": "n19",
+      "mesh": "p3",
+      "x": 1.76925,
+      "y": 2.25,
+      "z": 0,
+      "mirror": "n20"
+    },
+    {
+      "id": "n20",
+      "mesh": "p3",
+      "x": -1.76925,
+      "y": 2.25,
+      "z": 0,
+      "mirror": "n19"
+    },
+    { "id": "n25", "mesh": "p3", "x": 2, "y": -9.5, "z": 0, "mirror": "n26" },
+    { "id": "n26", "mesh": "p3", "x": -2, "y": -9.5, "z": 0, "mirror": "n25" },
+    {
+      "id": "n27",
+      "mesh": "p3",
+      "x": 2.0875,
+      "y": 2.25,
+      "z": 0,
+      "mirror": "n28"
+    },
+    {
+      "id": "n28",
+      "mesh": "p3",
+      "x": -2.0875,
+      "y": 2.25,
+      "z": 0,
+      "mirror": "n27"
+    },
+    {
+      "id": "n34",
+      "mesh": "p32",
+      "x": 0.8125,
+      "y": -9.5,
+      "z": 0,
+      "mirror": "n35"
+    },
+    {
+      "id": "n35",
+      "mesh": "p32",
+      "x": -0.8125,
+      "y": -9.5,
+      "z": 0,
+      "mirror": "n34"
+    },
+    {
+      "id": "n36",
+      "mesh": "p32",
+      "x": 1.6875,
+      "y": -9.5,
+      "z": 0,
+      "mirror": "n37"
+    },
+    {
+      "id": "n37",
+      "mesh": "p32",
+      "x": -1.6875,
+      "y": -9.5,
+      "z": 0,
+      "mirror": "n36"
+    },
+    {
+      "id": "n38",
+      "mesh": "p32",
+      "x": 1.6875,
+      "y": 2,
+      "z": 0,
+      "mirror": "n39"
+    },
+    {
+      "id": "n39",
+      "mesh": "p32",
+      "x": -1.6875,
+      "y": 2,
+      "z": 0,
+      "mirror": "n38"
+    },
+    {
+      "id": "n41",
+      "mesh": "p32",
+      "x": 0.8125,
+      "y": 2,
+      "z": 0,
+      "mirror": "n42"
+    },
+    {
+      "id": "n42",
+      "mesh": "p32",
+      "x": -0.8125,
+      "y": 2,
+      "z": 0,
+      "mirror": "n41"
+    },
+    {
+      "id": "n47",
+      "mesh": "p45",
+      "x": 0.5,
+      "y": -9.5,
+      "z": 0,
+      "mirror": "n48"
+    },
+    {
+      "id": "n48",
+      "mesh": "p45",
+      "x": -0.5,
+      "y": -9.5,
+      "z": 0,
+      "mirror": "n47"
+    },
+    {
+      "id": "n49",
+      "mesh": "p45",
+      "x": 0.75,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n50"
+    },
+    {
+      "id": "n50",
+      "mesh": "p45",
+      "x": -0.75,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n49"
+    },
+    {
+      "id": "n51",
+      "mesh": "p45",
+      "x": 1.75,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n52"
+    },
+    {
+      "id": "n52",
+      "mesh": "p45",
+      "x": -1.75,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n51"
+    },
+    { "id": "n54", "mesh": "p45", "x": 2, "y": -9.5, "z": 0, "mirror": "n55" },
+    { "id": "n55", "mesh": "p45", "x": -2, "y": -9.5, "z": 0, "mirror": "n54" },
+    {
+      "id": "n57",
+      "mesh": "p45",
+      "x": 1.75,
+      "y": -9.3125,
+      "z": 0,
+      "mirror": "n58"
+    },
+    {
+      "id": "n58",
+      "mesh": "p45",
+      "x": -1.75,
+      "y": -9.3125,
+      "z": 0,
+      "mirror": "n57"
+    },
+    {
+      "id": "n60",
+      "mesh": "p45",
+      "x": 0.75,
+      "y": -9.3125,
+      "z": 0,
+      "mirror": "n61"
+    },
+    {
+      "id": "n61",
+      "mesh": "p45",
+      "x": -0.75,
+      "y": -9.3125,
+      "z": 0,
+      "mirror": "n60"
+    },
+    {
+      "id": "n68",
+      "mesh": "p66",
+      "x": 1.0575,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n69"
+    },
+    {
+      "id": "n69",
+      "mesh": "p66",
+      "x": -1.0575,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n68"
+    },
+    {
+      "id": "n70",
+      "mesh": "p66",
+      "x": 1.4425,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n71"
+    },
+    {
+      "id": "n71",
+      "mesh": "p66",
+      "x": -1.4425,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n70"
+    },
+    {
+      "id": "n72",
+      "mesh": "p66",
+      "x": 1.4425,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n73"
+    },
+    {
+      "id": "n73",
+      "mesh": "p66",
+      "x": -1.4425,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n72"
+    },
+    {
+      "id": "n75",
+      "mesh": "p66",
+      "x": 1.0575,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n76"
+    },
+    {
+      "id": "n76",
+      "mesh": "p66",
+      "x": -1.0575,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n75"
+    },
+    {
+      "id": "n81",
+      "mesh": "p79",
+      "x": 1.1925,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n82"
+    },
+    {
+      "id": "n82",
+      "mesh": "p79",
+      "x": -1.1925,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n81"
+    },
+    {
+      "id": "n83",
+      "mesh": "p79",
+      "x": 1.3075,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n84"
+    },
+    {
+      "id": "n84",
+      "mesh": "p79",
+      "x": -1.3075,
+      "y": -9.75,
+      "z": 0,
+      "mirror": "n83"
+    },
+    {
+      "id": "n85",
+      "mesh": "p79",
+      "x": 1.3075,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n86"
+    },
+    {
+      "id": "n86",
+      "mesh": "p79",
+      "x": -1.3075,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n85"
+    },
+    {
+      "id": "n88",
+      "mesh": "p79",
+      "x": 1.1925,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n89"
+    },
+    {
+      "id": "n89",
+      "mesh": "p79",
+      "x": -1.1925,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n88"
+    },
+    { "id": "n94", "mesh": "p92", "x": 2, "y": -8.75, "z": 0, "mirror": "n95" },
+    {
+      "id": "n95",
+      "mesh": "p92",
+      "x": -2,
+      "y": -8.75,
+      "z": 0,
+      "mirror": "n94"
+    },
+    { "id": "n96", "mesh": "p92", "x": 2.75, "y": -4, "z": 0, "mirror": "n97" },
+    {
+      "id": "n97",
+      "mesh": "p92",
+      "x": -2.75,
+      "y": -4,
+      "z": 0,
+      "mirror": "n96"
+    },
+    {
+      "id": "n98",
+      "mesh": "p92",
+      "x": 2.75,
+      "y": 2.5,
+      "z": 0,
+      "mirror": "n99"
+    },
+    {
+      "id": "n99",
+      "mesh": "p92",
+      "x": -2.75,
+      "y": 2.5,
+      "z": 0,
+      "mirror": "n98"
+    },
+    { "id": "n101", "mesh": "p92", "x": 2, "y": 3, "z": 0, "mirror": "n102" },
+    { "id": "n102", "mesh": "p92", "x": -2, "y": 3, "z": 0, "mirror": "n101" },
+    {
+      "id": "n107",
+      "mesh": "p105",
+      "x": 2.75,
+      "y": -3.75,
+      "z": 0,
+      "mirror": "n108"
+    },
+    {
+      "id": "n108",
+      "mesh": "p105",
+      "x": -2.75,
+      "y": -3.75,
+      "z": 0,
+      "mirror": "n107"
+    },
+    {
+      "id": "n109",
+      "mesh": "p105",
+      "x": 4,
+      "y": -1.5,
+      "z": 0,
+      "mirror": "n110"
+    },
+    {
+      "id": "n110",
+      "mesh": "p105",
+      "x": -4,
+      "y": -1.5,
+      "z": 0,
+      "mirror": "n109"
+    },
+    {
+      "id": "n111",
+      "mesh": "p105",
+      "x": 4,
+      "y": 1.25,
+      "z": 0,
+      "mirror": "n112"
+    },
+    {
+      "id": "n112",
+      "mesh": "p105",
+      "x": -4,
+      "y": 1.25,
+      "z": 0,
+      "mirror": "n111"
+    },
+    {
+      "id": "n114",
+      "mesh": "p105",
+      "x": 2.75,
+      "y": 2.5,
+      "z": 0,
+      "mirror": "n115"
+    },
+    {
+      "id": "n115",
+      "mesh": "p105",
+      "x": -2.75,
+      "y": 2.5,
+      "z": 0,
+      "mirror": "n114"
+    },
+    {
+      "id": "n120",
+      "mesh": "p118",
+      "x": 2.75,
+      "y": -3.75,
+      "z": 0,
+      "mirror": "n121"
+    },
+    {
+      "id": "n121",
+      "mesh": "p118",
+      "x": -2.75,
+      "y": -3.75,
+      "z": 0,
+      "mirror": "n120"
+    },
+    {
+      "id": "n122",
+      "mesh": "p118",
+      "x": 4,
+      "y": -1.5,
+      "z": 0,
+      "mirror": "n123"
+    },
+    {
+      "id": "n123",
+      "mesh": "p118",
+      "x": -4,
+      "y": -1.5,
+      "z": 0,
+      "mirror": "n122"
+    },
+    {
+      "id": "n124",
+      "mesh": "p118",
+      "x": 3.5,
+      "y": -1,
+      "z": 0,
+      "mirror": "n125"
+    },
+    {
+      "id": "n125",
+      "mesh": "p118",
+      "x": -3.5,
+      "y": -1,
+      "z": 0,
+      "mirror": "n124"
+    },
+    { "id": "n129", "mesh": "p127", "x": 0, "y": -0.5, "z": 0, "mirror": null },
+    {
+      "id": "n130",
+      "mesh": "p127",
+      "x": 1.75,
+      "y": 0.25,
+      "z": 0,
+      "mirror": "n131"
+    },
+    {
+      "id": "n131",
+      "mesh": "p127",
+      "x": -1.75,
+      "y": 0.25,
+      "z": 0,
+      "mirror": "n130"
+    },
+    {
+      "id": "n132",
+      "mesh": "p127",
+      "x": 1.75,
+      "y": 2.75,
+      "z": 0,
+      "mirror": "n133"
+    },
+    {
+      "id": "n133",
+      "mesh": "p127",
+      "x": -1.75,
+      "y": 2.75,
+      "z": 0,
+      "mirror": "n132"
+    },
+    { "id": "n135", "mesh": "p127", "x": 0, "y": 4.25, "z": 0, "mirror": null },
+    { "id": "n140", "mesh": "p138", "x": 0, "y": 3.5, "z": 0, "mirror": null },
+    {
+      "id": "n141",
+      "mesh": "p138",
+      "x": 1.75,
+      "y": 2,
+      "z": 0,
+      "mirror": "n142"
+    },
+    {
+      "id": "n142",
+      "mesh": "p138",
+      "x": -1.75,
+      "y": 2,
+      "z": 0,
+      "mirror": "n141"
+    },
+    {
+      "id": "n143",
+      "mesh": "p138",
+      "x": 1.75,
+      "y": 2.75,
+      "z": 0,
+      "mirror": "n144"
+    },
+    {
+      "id": "n144",
+      "mesh": "p138",
+      "x": -1.75,
+      "y": 2.75,
+      "z": 0,
+      "mirror": "n143"
+    },
+    { "id": "n146", "mesh": "p138", "x": 0, "y": 4.25, "z": 0, "mirror": null },
+    {
+      "id": "n151",
+      "mesh": "p149",
+      "x": 0,
+      "y": -1.75,
+      "z": 0,
+      "mirror": null
+    },
+    {
+      "id": "n152",
+      "mesh": "p149",
+      "x": 0.75,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n153"
+    },
+    {
+      "id": "n153",
+      "mesh": "p149",
+      "x": -0.75,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n152"
+    },
+    {
+      "id": "n154",
+      "mesh": "p149",
+      "x": 0.75,
+      "y": 1.75,
+      "z": 0,
+      "mirror": "n155"
+    },
+    {
+      "id": "n155",
+      "mesh": "p149",
+      "x": -0.75,
+      "y": 1.75,
+      "z": 0,
+      "mirror": "n154"
+    },
+    { "id": "n157", "mesh": "p149", "x": 0, "y": 2.75, "z": 0, "mirror": null },
+    {
+      "id": "n162",
+      "mesh": "p160",
+      "x": 0.75,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n163"
+    },
+    {
+      "id": "n163",
+      "mesh": "p160",
+      "x": -0.75,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n162"
+    },
+    {
+      "id": "n164",
+      "mesh": "p160",
+      "x": 3,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n165"
+    },
+    {
+      "id": "n165",
+      "mesh": "p160",
+      "x": -3,
+      "y": -0.75,
+      "z": 0,
+      "mirror": "n164"
+    },
+    { "id": "n166", "mesh": "p160", "x": 3, "y": 0, "z": 0, "mirror": "n167" },
+    { "id": "n167", "mesh": "p160", "x": -3, "y": 0, "z": 0, "mirror": "n166" },
+    {
+      "id": "n169",
+      "mesh": "p160",
+      "x": 0.75,
+      "y": 1,
+      "z": 0,
+      "mirror": "n170"
+    },
+    {
+      "id": "n170",
+      "mesh": "p160",
+      "x": -0.75,
+      "y": 1,
+      "z": 0,
+      "mirror": "n169"
+    },
+    {
+      "id": "n175",
+      "mesh": "p173",
+      "x": 0.375,
+      "y": 2.75,
+      "z": 0,
+      "mirror": "n176"
+    },
+    {
+      "id": "n176",
+      "mesh": "p173",
+      "x": -0.375,
+      "y": 2.75,
+      "z": 0,
+      "mirror": "n175"
+    },
+    {
+      "id": "n177",
+      "mesh": "p173",
+      "x": 1.5,
+      "y": 1.75,
+      "z": 0,
+      "mirror": "n178"
+    },
+    {
+      "id": "n178",
+      "mesh": "p173",
+      "x": -1.5,
+      "y": 1.75,
+      "z": 0,
+      "mirror": "n177"
+    },
+    {
+      "id": "n179",
+      "mesh": "p173",
+      "x": 1.5,
+      "y": 2.0625,
+      "z": 0,
+      "mirror": "n180"
+    },
+    {
+      "id": "n180",
+      "mesh": "p173",
+      "x": -1.5,
+      "y": 2.0625,
+      "z": 0,
+      "mirror": "n179"
+    },
+    {
+      "id": "n182",
+      "mesh": "p173",
+      "x": 0.375,
+      "y": 3.0625,
+      "z": 0,
+      "mirror": "n183"
+    },
+    {
+      "id": "n183",
+      "mesh": "p173",
+      "x": -0.375,
+      "y": 3.0625,
+      "z": 0,
+      "mirror": "n182"
+    }
+  ],
+  "faces": [
+    {
+      "id": "f4",
+      "mesh": "p3",
+      "nodes": ["n5", "n7", "n9"],
+      "shadeAdjustment": -4
+    },
+    {
+      "id": "f11",
+      "mesh": "p3",
+      "nodes": ["n5", "n9", "n12"],
+      "shadeAdjustment": -4
+    },
+    {
+      "id": "f14",
+      "mesh": "p3",
+      "nodes": ["n10", "n8", "n6"],
+      "shadeAdjustment": 3
+    },
+    {
+      "id": "f15",
+      "mesh": "p3",
+      "nodes": ["n13", "n10", "n6"],
+      "shadeAdjustment": 3
+    },
+    {
+      "id": "f16",
+      "mesh": "p3",
+      "nodes": ["n7", "n17", "n19"],
+      "shadeAdjustment": 1
+    },
+    {
+      "id": "f21",
+      "mesh": "p3",
+      "nodes": ["n7", "n19", "n9"],
+      "shadeAdjustment": 1
+    },
+    {
+      "id": "f22",
+      "mesh": "p3",
+      "nodes": ["n20", "n18", "n8"],
+      "shadeAdjustment": 1
+    },
+    {
+      "id": "f23",
+      "mesh": "p3",
+      "nodes": ["n10", "n20", "n8"],
+      "shadeAdjustment": 1
+    },
+    {
+      "id": "f24",
+      "mesh": "p3",
+      "nodes": ["n17", "n25", "n27"],
+      "shadeAdjustment": 3
+    },
+    {
+      "id": "f29",
+      "mesh": "p3",
+      "nodes": ["n17", "n27", "n19"],
+      "shadeAdjustment": 3
+    },
+    {
+      "id": "f30",
+      "mesh": "p3",
+      "nodes": ["n28", "n26", "n18"],
+      "shadeAdjustment": -4
+    },
+    {
+      "id": "f31",
+      "mesh": "p3",
+      "nodes": ["n20", "n28", "n18"],
+      "shadeAdjustment": -4
+    },
+    {
+      "id": "f33",
+      "mesh": "p32",
+      "nodes": ["n34", "n36", "n38"],
+      "shadeAdjustment": 4
+    },
+    {
+      "id": "f40",
+      "mesh": "p32",
+      "nodes": ["n34", "n38", "n41"],
+      "shadeAdjustment": 4
+    },
+    {
+      "id": "f43",
+      "mesh": "p32",
+      "nodes": ["n39", "n37", "n35"],
+      "shadeAdjustment": 4
+    },
+    {
+      "id": "f44",
+      "mesh": "p32",
+      "nodes": ["n42", "n39", "n35"],
+      "shadeAdjustment": 4
+    },
+    {
+      "id": "f46",
+      "mesh": "p45",
+      "nodes": ["n47", "n49", "n51"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f53",
+      "mesh": "p45",
+      "nodes": ["n47", "n51", "n54"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f56",
+      "mesh": "p45",
+      "nodes": ["n47", "n54", "n57"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f59",
+      "mesh": "p45",
+      "nodes": ["n47", "n57", "n60"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f62",
+      "mesh": "p45",
+      "nodes": ["n52", "n50", "n48"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f63",
+      "mesh": "p45",
+      "nodes": ["n55", "n52", "n48"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f64",
+      "mesh": "p45",
+      "nodes": ["n58", "n55", "n48"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f65",
+      "mesh": "p45",
+      "nodes": ["n61", "n58", "n48"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f67",
+      "mesh": "p66",
+      "nodes": ["n68", "n70", "n72"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f74",
+      "mesh": "p66",
+      "nodes": ["n68", "n72", "n75"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f77",
+      "mesh": "p66",
+      "nodes": ["n73", "n71", "n69"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f78",
+      "mesh": "p66",
+      "nodes": ["n76", "n73", "n69"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f80",
+      "mesh": "p79",
+      "nodes": ["n81", "n83", "n85"],
+      "shadeAdjustment": -4
+    },
+    {
+      "id": "f87",
+      "mesh": "p79",
+      "nodes": ["n81", "n85", "n88"],
+      "shadeAdjustment": -4
+    },
+    {
+      "id": "f90",
+      "mesh": "p79",
+      "nodes": ["n86", "n84", "n82"],
+      "shadeAdjustment": -4
+    },
+    {
+      "id": "f91",
+      "mesh": "p79",
+      "nodes": ["n89", "n86", "n82"],
+      "shadeAdjustment": -4
+    },
+    {
+      "id": "f93",
+      "mesh": "p92",
+      "nodes": ["n94", "n96", "n98"],
+      "shadeAdjustment": 3
+    },
+    {
+      "id": "f100",
+      "mesh": "p92",
+      "nodes": ["n94", "n98", "n101"],
+      "shadeAdjustment": 3
+    },
+    {
+      "id": "f103",
+      "mesh": "p92",
+      "nodes": ["n99", "n97", "n95"],
+      "shadeAdjustment": -4
+    },
+    {
+      "id": "f104",
+      "mesh": "p92",
+      "nodes": ["n102", "n99", "n95"],
+      "shadeAdjustment": -4
+    },
+    {
+      "id": "f106",
+      "mesh": "p105",
+      "nodes": ["n107", "n109", "n111"],
+      "shadeAdjustment": 3
+    },
+    {
+      "id": "f113",
+      "mesh": "p105",
+      "nodes": ["n107", "n111", "n114"],
+      "shadeAdjustment": 3
+    },
+    {
+      "id": "f116",
+      "mesh": "p105",
+      "nodes": ["n112", "n110", "n108"],
+      "shadeAdjustment": -5
+    },
+    {
+      "id": "f117",
+      "mesh": "p105",
+      "nodes": ["n115", "n112", "n108"],
+      "shadeAdjustment": -5
+    },
+    {
+      "id": "f119",
+      "mesh": "p118",
+      "nodes": ["n120", "n122", "n124"],
+      "shadeAdjustment": 5
+    },
+    {
+      "id": "f126",
+      "mesh": "p118",
+      "nodes": ["n125", "n123", "n121"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f128",
+      "mesh": "p127",
+      "nodes": ["n129", "n130", "n132"],
+      "shadeAdjustment": 3
+    },
+    {
+      "id": "f134",
+      "mesh": "p127",
+      "nodes": ["n129", "n132", "n135"],
+      "shadeAdjustment": 3
+    },
+    {
+      "id": "f136",
+      "mesh": "p127",
+      "nodes": ["n133", "n131", "n129"],
+      "shadeAdjustment": -3
+    },
+    {
+      "id": "f137",
+      "mesh": "p127",
+      "nodes": ["n135", "n133", "n129"],
+      "shadeAdjustment": -3
+    },
+    {
+      "id": "f139",
+      "mesh": "p138",
+      "nodes": ["n140", "n141", "n143"],
+      "shadeAdjustment": 5
+    },
+    {
+      "id": "f145",
+      "mesh": "p138",
+      "nodes": ["n140", "n143", "n146"],
+      "shadeAdjustment": 5
+    },
+    {
+      "id": "f147",
+      "mesh": "p138",
+      "nodes": ["n144", "n142", "n140"],
+      "shadeAdjustment": 1
+    },
+    {
+      "id": "f148",
+      "mesh": "p138",
+      "nodes": ["n146", "n144", "n140"],
+      "shadeAdjustment": 1
+    },
+    {
+      "id": "f150",
+      "mesh": "p149",
+      "nodes": ["n151", "n152", "n154"],
+      "shadeAdjustment": 2
+    },
+    {
+      "id": "f156",
+      "mesh": "p149",
+      "nodes": ["n151", "n154", "n157"],
+      "shadeAdjustment": 2
+    },
+    {
+      "id": "f158",
+      "mesh": "p149",
+      "nodes": ["n155", "n153", "n151"],
+      "shadeAdjustment": -3
+    },
+    {
+      "id": "f159",
+      "mesh": "p149",
+      "nodes": ["n157", "n155", "n151"],
+      "shadeAdjustment": -3
+    },
+    { "id": "f161", "mesh": "p160", "nodes": ["n162", "n164", "n166"] },
+    { "id": "f168", "mesh": "p160", "nodes": ["n162", "n166", "n169"] },
+    {
+      "id": "f171",
+      "mesh": "p160",
+      "nodes": ["n167", "n165", "n163"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f172",
+      "mesh": "p160",
+      "nodes": ["n170", "n167", "n163"],
+      "shadeAdjustment": -2
+    },
+    {
+      "id": "f174",
+      "mesh": "p173",
+      "nodes": ["n175", "n177", "n179"],
+      "shadeAdjustment": 5
+    },
+    {
+      "id": "f181",
+      "mesh": "p173",
+      "nodes": ["n175", "n179", "n182"],
+      "shadeAdjustment": 5
+    },
+    {
+      "id": "f184",
+      "mesh": "p173",
+      "nodes": ["n180", "n178", "n176"],
+      "shadeAdjustment": 5
+    },
+    {
+      "id": "f185",
+      "mesh": "p173",
+      "nodes": ["n183", "n180", "n176"],
+      "shadeAdjustment": 5
+    }
+  ],
+  "panels": []
+}

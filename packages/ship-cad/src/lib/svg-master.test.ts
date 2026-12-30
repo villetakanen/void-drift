@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
+import { addCockpit } from "./cockpit";
 import { addMesh, moveMeshes, renamePart } from "./mesh-order";
 import {
   groupMeshStampPieces,
@@ -25,6 +26,29 @@ function metadataText(svg: string): string {
 }
 
 describe("SVG master", () => {
+  it("keeps world dimensions through repeated saves and SVG metadata imports", () => {
+    const model = addCockpit(
+      { ...seedModel(), stabilizers: [{ x: 8, y: 10, aim: 37, side: 1 }] },
+      [],
+      "visor",
+      "aegis",
+    );
+    const original = toSvgMaster(model);
+    expect(original).toContain('width="5.2" height="12.35"');
+    let json = metadataText(original);
+    for (let pass = 0; pass < 3; pass++) {
+      const opened = decodeModel(json);
+      if (opened.kind !== "valid") throw new Error(opened.kind);
+      expect(opened.migrated).toBeUndefined();
+      const saved = serializeModel(opened.model);
+      if (!saved) throw new Error("Save failed");
+      const reopened = decodeModel(saved);
+      if (reopened.kind !== "valid") throw new Error(reopened.kind);
+      const exported = toSvgMaster(reopened.model);
+      expect(exported).toEqual(original);
+      json = metadataText(exported);
+    }
+  });
   it("frames the painted slits alone and beyond other artwork", () => {
     const model: Model = {
       ...seedModel(),
@@ -35,11 +59,48 @@ describe("SVG master", () => {
       stabilizers: [{ x: 8, y: 10, aim: 0, side: 1 }],
     };
     const svg = toSvgMaster(model);
-    expect(svg).toContain('viewBox="-10.5 9.5 21 1"');
-    expect(svg.match(/stroke-linecap="round"/g)).toHaveLength(2);
-    expect(
-      toSvgMaster({ ...model, parts: [{ ...rim, x: 0, y: 0 }] }),
-    ).toContain('viewBox="-10.5 -4 21 14.5"');
+    const box =
+      svg
+        .match(/viewBox="([^"]+)"/)?.[1]
+        .split(" ")
+        .map(Number) ?? [];
+    expect(box[0]).toBeCloseTo(-10.08);
+    expect(box[1]).toBeCloseTo(9.22);
+    expect(box[2]).toBeCloseTo(20.16);
+    expect(box[3]).toBeCloseTo(1.43);
+    expect(svg.match(/stroke="#69cfff"/g)).toHaveLength(2);
+    const withRim = toSvgMaster({ ...model, parts: [{ ...rim, x: 0, y: 0 }] });
+    const rimBox =
+      withRim
+        .match(/viewBox="([^"]+)"/)?.[1]
+        .split(" ")
+        .map(Number) ?? [];
+    expect(rimBox[0]).toBeCloseTo(-10.08);
+    expect(rimBox[1]).toBeCloseTo(-4);
+    expect(rimBox[2]).toBeCloseTo(20.16);
+    expect(rimBox[3]).toBeCloseTo(14.65);
+  });
+
+  it("frames rotated outlet housing at both mirrored mounts", () => {
+    const model: Model = {
+      ...seedModel(),
+      nodes: [],
+      faces: [],
+      panels: [],
+      parts: [],
+      stabilizers: [{ x: 8, y: 10, aim: 45, side: 1 }],
+    };
+    const svg = toSvgMaster(model);
+    const [x, y, width, height] =
+      svg
+        .match(/viewBox="([^"]+)"/)?.[1]
+        .split(" ")
+        .map(Number) ?? [];
+    const extent = 2.86 / Math.sqrt(2);
+    expect(x).toBeCloseTo(-8 - extent);
+    expect(y).toBeCloseTo(10 - 2.86 / Math.sqrt(2));
+    expect(width).toBeCloseTo(16 + 2 * extent);
+    expect(height).toBeGreaterThan(2.6);
   });
 
   it("round-trips stabilizers in model metadata after an artwork edit", () => {
@@ -223,7 +284,7 @@ describe("SVG master", () => {
     };
     const source = {
       ...seed,
-      version: "1.12.3",
+      version: "2.12.3",
       extension,
       parts: seed.parts.map((part) => ({ ...part, owner: part.id })),
       light: { ...seed.light, extension },
@@ -332,12 +393,12 @@ describe("SVG master", () => {
     // Cubic derivative roots plus 0.175 stroke radius bound the sides;
     // endpoint-tangent miter intersections give the bow and stern extrema.
     // Rounded outward independently of the catalog's sampled footprint.
-    expect(box[0]).toBeLessThanOrEqual(13 - 3.175448);
-    expect(box[0] + box[2]).toBeGreaterThanOrEqual(13 + 3.179027);
-    expect(box[1]).toBeLessThanOrEqual(-7 - 8.801852);
-    expect(box[1] + box[3]).toBeGreaterThanOrEqual(-7 + 8.710325);
-    expect(box[2]).toBeLessThan(6.7);
-    expect(box[3]).toBeLessThan(18);
+    expect(box[0]).toBeLessThanOrEqual(13 - 2.0640412);
+    expect(box[0] + box[2]).toBeGreaterThanOrEqual(13 + 2.06636755);
+    expect(box[1]).toBeLessThanOrEqual(-7 - 5.7212038);
+    expect(box[1] + box[3]).toBeGreaterThanOrEqual(-7 + 5.66171125);
+    expect(box[2]).toBeLessThan(4.355);
+    expect(box[3]).toBeLessThan(11.7);
   });
 
   it("frames opposite extreme cockpit coordinates with finite dimensions", () => {
@@ -425,4 +486,22 @@ describe("SVG master", () => {
     };
     expect(() => toSvgMaster(model)).toThrow("Cannot export an invalid model");
   });
+});
+
+it("retains 2.1.0 coordinates and unfamiliar mesh data through rename and SVG export", () => {
+  const seed = seedModel();
+  const input = {
+    ...seed,
+    version: "2.1.0",
+    parts: seed.parts.map((part) => ({ ...part, unfamiliar: { value: 42 } })),
+  };
+  const decoded = decodeModel(JSON.stringify(input));
+  if (decoded.kind !== "valid") throw new Error(decoded.kind);
+  const edited = renamePart(decoded.model, "body", "Rebuilt");
+  const expected = {
+    ...input,
+    parts: input.parts.map((part) => ({ ...part, name: "Rebuilt" })),
+  };
+  expect(JSON.parse(serializeModel(edited) ?? "")).toEqual(expected);
+  expect(JSON.parse(metadataText(toSvgMaster(edited)))).toEqual(expected);
 });

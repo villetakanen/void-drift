@@ -24,6 +24,59 @@ function memory(initial: Record<string, string> = {}) {
 }
 
 describe("design library", () => {
+  const seed = seedModel();
+  const original = JSON.stringify({
+    ...seed,
+    version: "1.0.0",
+    light: { direction: seed.light.direction, elevation: seed.light.elevation },
+  });
+  const legacyLibrary = JSON.stringify({
+    version: 1,
+    active: 1,
+    designs: [
+      { id: 1, model: original },
+      { id: 2, model: JSON.stringify(seedModel()) },
+    ],
+  });
+
+  it.each([LIBRARY_KEY, SEMVER_LIBRARY_KEY])(
+    "converts %s once before editing and retains the original through peer saves",
+    (key) => {
+      const storage = memory({ [key]: legacyLibrary });
+      const session = DesignStorage.open(() => storage);
+      const model = session.entries[0].model;
+      if (!model) throw Error("Missing legacy model");
+      expect(model.version).toBe("2.0.0");
+      expect(model.nodes[0].y).toBe(seedModel().nodes[0].y * 0.65);
+      const reopened = DesignStorage.open(() => storage);
+      expect(reopened.entries[0].model).toEqual(model);
+      expect(storage.setItem).toHaveBeenCalledTimes(1);
+      const edited = { ...model, light: { direction: 10, elevation: 90 } };
+      expect(reopened.save(1, edited)).toBe(true);
+      expect(reopened.save(2, seedModel())).toBe(true);
+      const saved = JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null");
+      expect(saved.designs[0].original).toBe(original);
+      expect(DesignStorage.open(() => storage).entries[0].model).toEqual(
+        edited,
+      );
+      if (key !== LIBRARY_KEY)
+        expect(storage.data.get(key)).toBe(legacyLibrary);
+    },
+  );
+
+  it("blocks saves after a refused protected conversion until reopening", () => {
+    const storage = memory({ [LIBRARY_KEY]: legacyLibrary });
+    storage.setItem.mockImplementationOnce(() => {
+      throw Error("Quota exceeded");
+    });
+    const session = DesignStorage.open(() => storage);
+    expect(session.failed).toBe(true);
+    expect(session.save(2, seedModel())).toBe(false);
+    expect(storage.data.get(LIBRARY_KEY)).toBe(legacyLibrary);
+    expect(DesignStorage.open(() => storage).failed).toBe(false);
+    expect(storage.setItem).toHaveBeenCalledTimes(2);
+  });
+
   it("leaves the seed unsaved, then stores both designs and restores selection", () => {
     const storage = memory();
     const session = DesignStorage.open(() => storage);
@@ -42,7 +95,7 @@ describe("design library", () => {
   const hull =
     '{"parts":[{"kind":"mesh","id":"body","name":"Hull","colormap":"ship"}],"nodes":[],"faces":[],"panels":[]}';
   const numeric = JSON.stringify({ version: 0, ...JSON.parse(hull) });
-  const unsupported = '{  "version": "2.0.0", "future" : [] }';
+  const unsupported = '{  "version": "3.0.0", "future" : [] }';
   const source = JSON.stringify({
     version: 1,
     active: 9,
@@ -86,7 +139,7 @@ describe("design library", () => {
     expect(library.designs[0]).toEqual({ id: 2, model: unsupported });
     expect(library.designs[1]).toEqual({ id: 5, model: "{" });
     expect(JSON.parse(library.designs[2].model)).toMatchObject({
-      version: "1.0.0",
+      version: "2.0.0",
       ...JSON.parse(hull),
     });
     const model = copied.entries[2].model;
@@ -115,7 +168,7 @@ describe("design library", () => {
     const model = seedModel();
     const opaque = { kind: "future", id: "future-layer", data: [1, null] };
     const raw = JSON.stringify(
-      { ...model, version: "1.7.3", parts: [...model.parts, opaque] },
+      { ...model, version: "2.7.3", parts: [...model.parts, opaque] },
       null,
       2,
     );
@@ -172,7 +225,7 @@ describe("design library", () => {
       JSON.parse(
         JSON.parse(storage.data.get(LIBRARY_KEY) ?? "null").designs[0].model,
       ).version,
-    ).toBe("1.0.0");
+    ).toBe("2.0.0");
     expect(storage.data.get(DRAFT_KEY)).toBe(hull);
   });
 

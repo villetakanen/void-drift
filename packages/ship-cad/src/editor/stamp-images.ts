@@ -2,6 +2,7 @@ import {
   groupMeshStampPieces,
   type MeshStampPiece,
 } from "../lib/mesh-stamp-projection";
+import { traceOutline } from "../lib/outline";
 
 export type ProjectedStamp = {
   dataUrl: string;
@@ -54,9 +55,7 @@ export class StampImages {
         ctx.save();
         ctx.beginPath();
         for (const clip of group.clips) {
-          ctx.moveTo(clip[0].x, clip[0].y);
-          for (const p of clip.slice(1)) ctx.lineTo(p.x, p.y);
-          ctx.closePath();
+          traceOutline(ctx, clip);
         }
         ctx.clip("nonzero");
         ctx.transform(...group.transform);
