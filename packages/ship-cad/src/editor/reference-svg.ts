@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { formatVersionSchema } from "../lib/model-schema";
 import { type CadRect, cadRectSchema } from "../lib/reference-image";
-import { LEGACY_TO_WU } from "../lib/world-units";
 
 // Only inspect the coordinate format. Never restore editable geometry.
 const legacyMetadata = z.union([
@@ -17,14 +16,12 @@ const legacyMetadata = z.union([
   }),
 ]);
 
-function registrationScale(metadata: string) {
+function hasLegacyCoordinates(metadata: string) {
   try {
-    return legacyMetadata.safeParse(JSON.parse(metadata)).success
-      ? LEGACY_TO_WU
-      : 1;
+    return legacyMetadata.safeParse(JSON.parse(metadata)).success;
   } catch {
     // Older references may have a marker without readable JSON.
-    return 1;
+    return false;
   }
 }
 
@@ -52,7 +49,9 @@ export function svgRegistration(text: string): CadRect | null {
   const parts = viewBox?.split(/[\s,]+/) ?? [];
   if (parts.length !== 4 || !parts.every((part) => number.test(part)))
     throw new Error("Invalid ShipCAD viewBox");
-  const factor = registrationScale(master.textContent ?? "");
-  const [x, y, width, height] = parts.map((value) => Number(value) * factor);
+  const bounds = parts.map(Number);
+  const [x, y, width, height] = hasLegacyCoordinates(master.textContent ?? "")
+    ? bounds.map((value) => value * 0.65)
+    : bounds;
   return cadRectSchema.parse({ x, y, width, height });
 }

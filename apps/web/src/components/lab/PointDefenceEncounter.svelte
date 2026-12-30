@@ -1,7 +1,6 @@
 <script lang="ts">
 import Switch from "@void-drift/design-system/Switch.svelte";
 import {
-  BUILD_FLIGHT_SCALE,
   defaultLoadout,
   drawBuild,
   drawSalvage,
@@ -174,7 +173,7 @@ onMount(() => {
         sim.ship.pos.x,
         sim.ship.pos.y,
         sim.ship.rotation,
-        BUILD_FLIGHT_SCALE,
+        1,
         "",
         undefined,
         undefined,

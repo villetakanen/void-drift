@@ -2,7 +2,6 @@
 import { COLOR } from "@void-drift/core";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import {
-  BUILD_FLIGHT_SCALE,
   buildMounts,
   drawBuild,
   drawNonEngineFitting,
@@ -99,7 +98,7 @@ onMount(() => {
         w / 2,
         310,
         -Math.PI / 2,
-        BUILD_FLIGHT_SCALE * 4,
+        4,
         key,
         palette,
         mounts,
@@ -118,7 +117,7 @@ onMount(() => {
         w / 2,
         454,
         -Math.PI / 2,
-        BUILD_FLIGHT_SCALE,
+        1,
         "",
         undefined,
         mounts,
@@ -142,7 +141,7 @@ onMount(() => {
       ctx.save();
       ctx.translate(x, 75);
       ctx.rotate(-Math.PI / 2);
-      ctx.scale(5 * BUILD_FLIGHT_SCALE, 5 * BUILD_FLIGHT_SCALE);
+      ctx.scale(5, 5);
       if (i === 0) {
         for (const face of ENGINE_ART.plasma[3]) {
           ctx.fillStyle =

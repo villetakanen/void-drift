@@ -2,7 +2,6 @@ import { Camera, type FxPass, Renderer } from "@void-drift/core";
 import { parseFacetShadeRamps } from "@void-drift/design-system/facet-shade-ramps";
 import css from "@void-drift/design-system/styles/facet-shade-ramps.css?raw";
 import {
-  BUILD_FLIGHT_SCALE,
   defaultLoadout,
   FLIGHT_PASSES,
   type FlightFrame,
@@ -54,7 +53,7 @@ function barrel(ctx: Context, tick: number) {
   ctx.restore();
 }
 
-const nose = WASP.length * BUILD_FLIGHT_SCALE;
+const nose = WASP.length;
 const barrelLength = 11.75;
 
 // Fit includes the fixtures and space for the contact effect around the armour.
@@ -64,8 +63,7 @@ export function projection(
   gap: number,
   zoom: number | "Fit",
 ) {
-  const centre =
-    (gap + WASP.fullLength * BUILD_FLIGHT_SCALE - barrelLength) / 2;
+  const centre = (gap + WASP.fullLength - barrelLength) / 2;
   // Keep the experiment centred even when the 296px sheet covers the right edge.
   const scale =
     zoom === "Fit"

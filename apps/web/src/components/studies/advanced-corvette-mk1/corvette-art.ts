@@ -22,7 +22,7 @@ export function drawHull(
   );
   ctx.save();
   try {
-    ctx.translate(15.25, 0);
+    ctx.translate(9.9125, 0);
     ctx.rotate(Math.PI / 2);
     for (const face of hull) {
       ctx.fillStyle = face.fill;
@@ -40,7 +40,7 @@ export function drawHull(
     ctx.restore();
   }
   ctx.save();
-  ctx.translate(25.25, 0);
+  ctx.translate(16.4125, 0);
   drawAegisMk2Glass(ctx);
   ctx.restore();
 }

@@ -4,12 +4,7 @@ import {
   FIGHTER_MK2_HULL,
 } from "@void-drift/core";
 import { expect, it, vi } from "vitest";
-import {
-  BUILD_FLIGHT_SCALE,
-  buildCollisionRadius,
-  buildMounts,
-  drawBuild,
-} from "./build-renderer";
+import { buildCollisionRadius, buildMounts, drawBuild } from "./build-renderer";
 import { drawCockpitMaterial } from "./cockpit-material";
 import { defaultLoadout } from "./schemas/loadout";
 import { stabilizerGroup } from "./stabilizers";
@@ -26,9 +21,7 @@ it("registers every Fighter mount and uses the Mk.2 contact radius", () => {
     mounts.filter((m) => m.group === "aft").map(({ x, y }) => [x, y]),
   ).toEqual(FIGHTER_MK2_CHASSIS.aftMounts);
   expect(mounts[0].x).toBe(FIGHTER_MK2_CHASSIS.sideX);
-  expect(buildCollisionRadius(build)).toBe(
-    FIGHTER_MK2_CHASSIS.contactRadius * BUILD_FLIGHT_SCALE,
-  );
+  expect(buildCollisionRadius(build)).toBe(FIGHTER_MK2_CHASSIS.contactRadius);
   expect(stabilizerGroup(build.chassis).pairs).toHaveLength(2);
 });
 
@@ -47,7 +40,7 @@ it("places the unscaled visor at the transformed CAD cockpit centre", () => {
   });
   drawCockpitMaterial(ctx, "fighter-mk2");
   expect(translate).toHaveBeenCalledWith(
-    48 + FIGHTER_MK2_HULL.mountOffsetX - 24.3125 * (40 / 41.625),
+    31.2 + FIGHTER_MK2_HULL.mountOffsetX - 24.3125 * (26 / 41.625),
     0,
   );
 });

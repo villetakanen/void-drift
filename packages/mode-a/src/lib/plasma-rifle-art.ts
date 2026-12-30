@@ -17,15 +17,12 @@ export const PLASMA_RIFLE_ENVELOPE = [
 ].map(([x, y]) => [-y * PLASMA_RIFLE_SCALE, x * PLASMA_RIFLE_SCALE] as const);
 
 let paths: readonly Path2D[] | undefined;
-export function drawPlasmaRifle(
-  ctx: CanvasRenderingContext2D,
-  flightScale: number,
-) {
+export function drawPlasmaRifle(ctx: CanvasRenderingContext2D) {
   paths ??= PLASMA_RIFLE_PATHS.map((face) => new Path2D(face.path));
   const cached = paths;
   ctx.save();
   ctx.rotate(Math.PI / 2);
-  ctx.scale(PLASMA_RIFLE_SCALE / flightScale, PLASMA_RIFLE_SCALE / flightScale);
+  ctx.scale(PLASMA_RIFLE_SCALE, PLASMA_RIFLE_SCALE);
   PLASMA_RIFLE_PATHS.forEach((face, i) => {
     ctx.save();
     const [a, b, c, d, e, f] = face.matrix;

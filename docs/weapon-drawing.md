@@ -48,7 +48,7 @@ consume the shared artwork and anchors; an effects painter does not invent a
 second muzzle position.
 
 Current sizes are a 16-world-unit cannon length and an 8-world-unit turret base
-diameter. The build renderer converts through the shared 0.65 flight scale.
+diameter. The builder and flight use the same world dimensions.
 Mount layering belongs to the chassis: exposed artwork must read as a complete
 assembly, while a partly buried fitting must retain its identity in the visible
 forward portion. Clearance alone does not establish a successful weapon form.

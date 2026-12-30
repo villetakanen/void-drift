@@ -30,7 +30,7 @@ const marking = $derived(
 {#if part.category === "E"}
   <svg
     aria-hidden="true"
-    viewBox="-18 -20 36 40"
+    viewBox="-11.7 -13 23.4 26"
     style:color={part.id === "fusion"
       ? ENGINE_ACCENT.fusion
       : part.id === "plasma"
@@ -51,7 +51,7 @@ const marking = $derived(
           {/each}
         </clipPath>
         <clipPath id="{uid}-marking-band">
-          <rect x={marking.band.x} y={marking.band.y} width="40" height="10" />
+          <rect x={marking.band.x} y={marking.band.y} width="26" height="6.5" />
         </clipPath>
         <g clip-path="url(#{uid}-marking-body)">
           <g

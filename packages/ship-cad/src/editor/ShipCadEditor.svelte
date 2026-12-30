@@ -97,7 +97,6 @@ import {
   wheelZoomStep,
   zoomView,
 } from "../lib/view";
-import { LEGACY_TO_WU } from "../lib/world-units";
 import {
   isEditableShortcutTarget,
   matchToolRailShortcut,
@@ -2552,11 +2551,10 @@ function stageKey(event: KeyboardEvent) {
 }
 
 const outlinePaths = new WeakMap<object, Path2D>();
-const slotScale = LEGACY_TO_WU / SLOT_STYLE.referenceScale;
-const slotHalfWidth = (SLOT_STYLE.width * slotScale) / 2;
-const slotHalfHeight = (SLOT_STYLE.height * slotScale) / 2;
-const slotGap = SLOT_STYLE.gap * slotScale;
-const slotBorder = SLOT_STYLE.border * slotScale;
+const slotHalfWidth = SLOT_STYLE.width / 2;
+const slotHalfHeight = SLOT_STYLE.height / 2;
+const slotGap = SLOT_STYLE.gap;
+const slotBorder = SLOT_STYLE.border;
 function outlinePath(geometry: (typeof meshGeometry)[number]) {
   let path = outlinePaths.get(geometry);
   if (!path) {

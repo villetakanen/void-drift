@@ -14,12 +14,7 @@ import {
   type Star,
   stampHeatBand,
 } from "@void-drift/core";
-import {
-  BUILD_FLIGHT_SCALE,
-  type BuildMount,
-  buildMounts,
-  weaponPose,
-} from "./build-renderer";
+import { type BuildMount, buildMounts, weaponPose } from "./build-renderer";
 import { DroneLight } from "./drone-fx";
 import { isLiveGauntletActor } from "./gauntlet";
 import {
@@ -65,8 +60,8 @@ export function drawGravityFold(
     sin = Math.sin(ship.rotation);
   let index = 0;
   for (const mount of collectors(loadout)) {
-    const x = ship.pos.x + (mount.x * cos - mount.y * sin) * BUILD_FLIGHT_SCALE;
-    const y = ship.pos.y + (mount.x * sin + mount.y * cos) * BUILD_FLIGHT_SCALE;
+    const x = ship.pos.x + (mount.x * cos - mount.y * sin);
+    const y = ship.pos.y + (mount.x * sin + mount.y * cos);
     if (pass && (!pass.visible(x, y, 48) || !pass.budget.take(true))) continue;
     ctx.save();
     ctx.translate(x, y);

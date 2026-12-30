@@ -101,12 +101,7 @@ const items =
 </div>
 
 <script>
-import {
-  BUILD_FLIGHT_SCALE,
-  drawBuild,
-  FIGHTER,
-  starterLoadout,
-} from "@void-drift/mode-a";
+import { drawBuild, FIGHTER, starterLoadout } from "@void-drift/mode-a";
 import { HUNTER_KILLER_DRAFT as DRAFT } from "./draft";
 
 type Colouring = {
@@ -168,7 +163,7 @@ function drawnBounds(canvas: HTMLCanvasElement, painter: Painter, dpr: number) {
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
   ctx.save();
   ctx.translate(WIDTH / 2, HEIGHT / 2);
-  painter(ctx, BUILD_FLIGHT_SCALE * zoom);
+  painter(ctx, zoom);
   ctx.restore();
   const { data, width, height } = ctx.getImageData(
     0,
@@ -230,7 +225,7 @@ for (const host of document.querySelectorAll<HTMLElement>(
         WIDTH / 2 - bounds.cx * row.zoom,
         row.y - bounds.cy * row.zoom,
       );
-      painter(ctx, BUILD_FLIGHT_SCALE * row.zoom);
+      painter(ctx, row.zoom);
       ctx.restore();
     }
     canvas.dataset.worldWidth = bounds.width.toFixed(1);

@@ -24,8 +24,8 @@ const tracks = $derived(tracksFor(burn, withFighter));
   </div>
   <p>
     Side engines: two Light ions at the Fighter's mounts. Aft: both mounts
-    empty, or two Light ions. One pair is the rear pair at x 29, y 5.5. Two
-    pairs add the forward pair at x 35.5, y 3.5. Both at 73°, mirrored.
+    empty, or two Light ions. One pair is the rear pair at x 18.85, y 3.575. Two
+    pairs add the forward pair at x 23.075, y 2.275. Both at 73°, mirrored.
   </p>
   <p>
     The Fighter reference flies the game's own Fighter with the same engines and

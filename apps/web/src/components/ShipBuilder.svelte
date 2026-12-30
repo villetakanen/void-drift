@@ -124,7 +124,7 @@ const framing = $derived.by(() => {
   const points: number[][] = hull.map((p) => [p[0], p[1]]);
   for (const m of mounts) {
     // Bounds include the fitting, slot number, caption and selection brackets.
-    const r = Math.max(12, m.width, m.height);
+    const r = Math.max(7.8, m.width, m.height);
     for (const x of [-r, r])
       for (const y of [-r, r])
         points.push([
@@ -334,8 +334,8 @@ function launch(
                         : slot.label}
                       style:left={`${((framing.x + slot.y * previewScale) / previewWidth) * 100}%`}
                       style:top={`${((previewY - slot.x * previewScale) / previewHeight) * 100}%`}
-                      style:width={`${(((SLOT_STYLE.width + 2 * SLOT_STYLE.gap) / SLOT_STYLE.referenceScale) * previewScale * 100) / previewWidth}%`}
-                      style:height={`${(((SLOT_STYLE.height + 2 * SLOT_STYLE.gap) / SLOT_STYLE.referenceScale) * previewScale * 100) / previewHeight}%`}
+                      style:width={`${((SLOT_STYLE.width + 2 * SLOT_STYLE.gap) * previewScale * 100) / previewWidth}%`}
+                      style:height={`${((SLOT_STYLE.height + 2 * SLOT_STYLE.gap) * previewScale * 100) / previewHeight}%`}
                       style:transform={`translate(-50%, -50%) rotate(${slot.angle}rad)`}
                       aria-label={`${slot.label}: ${slot.part ? `${PARTS[slot.part].name}${slot.part === "rail" ? " (disabled)" : ""}` : "Empty"}${primaryLabel ? `; linked to ${primaryLabel}; edit the pair there` : ""}`}
                       aria-pressed={mount.key === slot.key}

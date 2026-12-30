@@ -13,7 +13,7 @@ import { MK2_ART } from "./mk2-experiment";
 
 /**
  * Where the Mk.2's three mirrored slot pairs sit, in ship-local hull units:
- * +x forward, +y starboard, origin as the Fighter's (nose at x 48). Offsets
+ * +x forward, +y starboard, origin as the Fighter's (nose at x 31.2). Offsets
  * `...Y` are the distance out from the centreline, port is its negative.
  */
 export interface Mk2Slots {
@@ -35,18 +35,14 @@ export interface Mk2Slots {
   aftBeneath: boolean;
 }
 
-/**
- * The Fighter's slots, which the Mk.2 keeps: `FIGHTER` for the side and hull
- * pairs, `buildMounts` in the game's build-renderer for the aft pair (x -22 plus the +5 the game adds to Fighter aft mounts,
- * 5 out), and `starterLoadout("fighter")` for the parts.
- */
+/** Use the production Fighter mounts and starter fitting. */
 export const FIGHTER_SLOTS: Mk2Slots = {
   sideX: FIGHTER.sideX,
   sideY: FIGHTER.arm,
   sideAngle: Math.round((FIGHTER.angle * 180) / Math.PI),
   engine: "ion",
-  aftX: -17,
-  aftY: 5,
+  aftX: FIGHTER.aftMounts[1][0],
+  aftY: FIGHTER.aftMounts[1][1],
   aftLeft: "ion",
   aftRight: "ion",
   hullX: FIGHTER.hullMounts[1][0],
@@ -58,16 +54,16 @@ export const FIGHTER_SLOTS: Mk2Slots = {
 
 /** Selected in 02.7, with the parts fitted when it was selected. */
 export const SELECTED_SLOTS: Mk2Slots = {
-  sideX: -13.5,
-  sideY: 15.5,
+  sideX: -8.775,
+  sideY: 10.075,
   sideAngle: 26,
   engine: "ion",
-  aftX: -14,
-  aftY: 6,
+  aftX: -9.1,
+  aftY: 3.9,
   aftLeft: "ion-point-defence",
   aftRight: "ion",
-  hullX: 12,
-  hullY: 10.5,
+  hullX: 7.8,
+  hullY: 6.825,
   hullLeft: "light-ion-cannon",
   hullRight: "drone-launcher",
   aftBeneath: false,
@@ -96,8 +92,8 @@ function mount(
     part,
     group,
     index: 0,
-    width: group === "side" ? 14 : 11,
-    height: 9,
+    width: group === "side" ? 9.1 : 7.15,
+    height: 5.85,
     // The Fighter draws side and hull-mount parts beneath its hull.
     underHull: group !== "aft",
   };
@@ -188,7 +184,7 @@ export function loadMk2Hull(): Promise<HTMLCanvasElement> {
   });
 }
 
-/** The artwork in ship-local units: a quarter turn about the nose at x 48. */
+/** The artwork in ship-local units: a quarter turn about the nose at x 31.2. */
 export function drawMk2Hull(
   ctx: CanvasRenderingContext2D,
   raster: HTMLCanvasElement,

@@ -16,7 +16,6 @@ import {
   version0ModelSchema,
 } from "./model-schema";
 import { validateModel } from "./model-validity";
-import { LEGACY_TO_WU } from "./world-units";
 
 export type ModelDecodeResult =
   | { kind: "valid"; model: Model; migrated?: true }
@@ -126,14 +125,14 @@ export function decodeModel(json: string): ModelDecodeResult {
   if (migrated) {
     if (hasOpaqueLayers(model))
       return { kind: "unsupported", reason: "unsafe-legacy-geometry" };
-    model = convertWorldUnits(model);
+    model = migratePreV2Geometry(model);
     if (!model) return { kind: "invalid" };
   }
   return { kind: "valid", model, ...(migrated && { migrated: true as const }) };
 }
 
-function convertWorldUnits(model: Model): Model | null {
-  const scale = (n: number) => n * LEGACY_TO_WU;
+function migratePreV2Geometry(model: Model): Model | null {
+  const scale = (n: number) => n * 0.65;
   const converted = {
     ...model,
     version: "2.0.0",

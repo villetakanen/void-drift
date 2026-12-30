@@ -20,19 +20,19 @@ type Label = {
 };
 const initial = (): Record<Side, Label> => ({
   port: {
-    x: -4.6,
-    y: -15.1,
-    width: 17,
-    height: 1.4132763210252104,
+    x: -2.99,
+    y: -9.815,
+    width: 11.05,
+    height: 0.9186296086663868,
     rotation: 107,
     skew: 22,
     uppercase: false,
   },
   starboard: {
-    x: 4.6,
-    y: -15.1,
-    width: 17.1,
-    height: 1.5700012808945956,
+    x: 2.99,
+    y: -9.815,
+    width: 11.115,
+    height: 1.020500832581487,
     rotation: -106,
     skew: -22,
     uppercase: true,

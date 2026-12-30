@@ -334,19 +334,14 @@ describe("placed layer selection", () => {
     expect(modelSchema.safeParse(withCockpit).success).toBe(true);
     expect(validateModel(withCockpit).valid).toBe(true);
     // Gold trim extends beyond the Aegis glass polygon.
-    expect(
-      hitTestElement(withCockpit, { x: 3.1 * 0.65, y: 18 }, "mesh", 1),
-    ).toEqual(ref("mesh", "cockpit"));
+    expect(hitTestElement(withCockpit, { x: 2.015, y: 18 }, "mesh", 1)).toEqual(
+      ref("mesh", "cockpit"),
+    );
     expect(hitTestElement(withCockpit, { x: 0, y: 18 }, "mesh", 1)).toEqual(
       ref("mesh", "cockpit"),
     );
     expect(
-      hitTestElement(
-        withCockpit,
-        { x: 2.9 * 0.65, y: 18 - 8 * 0.65 },
-        "mesh",
-        1,
-      ),
+      hitTestElement(withCockpit, { x: 1.885, y: 18 - 5.2 }, "mesh", 1),
     ).toEqual(ref("mesh", "body"));
     expect(listElements(withCockpit, "mesh")).toEqual([
       ref("mesh", "body"),

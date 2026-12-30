@@ -82,30 +82,30 @@ export function defaultCorvetteSlots(): CorvetteSlots {
   return CorvetteSlotsSchema.parse({
     total: 10,
     forward: {
-      x: 40.5,
-      y: 7,
+      x: 26.325,
+      y: 4.55,
       layer: "below",
       type: "equipment",
       port: "light-ion-cannon",
       starboard: "light-ion-cannon",
     },
     aft: {
-      x: 1.5,
-      y: 15,
+      x: 0.975,
+      y: 9.75,
       layer: "above",
       type: "equipment",
       port: "ion-point-defence",
       starboard: "ion-point-defence",
     },
     third: {
-      x: -10.5,
-      y: 6.5,
+      x: -6.825,
+      y: 4.225,
       layer: "above",
       type: "universal",
       port: "drone-launcher",
       starboard: "heavy-well",
     },
-    centre: { x: -8, layer: "above", type: "support", part: "gravity-coil" },
+    centre: { x: -5.2, layer: "above", type: "support", part: "gravity-coil" },
   });
 }
 
@@ -160,8 +160,8 @@ export function physicalMounts(state: CorvetteSlots): BuildMount[] {
       angle: 0,
       group: "hull" as const,
       index,
-      width: 11,
-      height: 9,
+      width: 7.15,
+      height: 5.85,
       underHull: group.layer === "below",
     };
     if (key === "centre")
@@ -199,8 +199,8 @@ export const corvetteEngineMounts = (
       part: engines[index],
       group: "side" as const,
       index,
-      width: 14,
-      height: 9,
+      width: 9.1,
+      height: 5.85,
       underHull: CORVETTE_DEFAULT_ENGINE_LAYERS[index] === "Below hull",
     })),
   );

@@ -185,7 +185,7 @@ export const CHASSIS = {
     hull: 5,
     aft: 2,
     baseSpeed: 280,
-    slotLinkLines: { right: -66, "aft-1": -54 },
+    slotLinkLines: { right: -42.9, "aft-1": -35.1 },
   }),
   wasp: ChassisSchema.parse({
     releaseClass: "scored",
@@ -216,7 +216,7 @@ export const CHASSIS = {
     turnResponse: SCOUT.turnResponse,
     length: SCOUT.length,
     width: SCOUT.width,
-    slotLinkLines: { right: -40 },
+    slotLinkLines: { right: -26 },
   }),
   fighter: ChassisSchema.parse({
     releaseClass: "scored",
@@ -246,8 +246,8 @@ export const CHASSIS = {
     hull: 4,
     aft: 2,
     angle: 42,
-    arm: 18,
-    sideX: -7.5,
+    arm: 11.7,
+    sideX: -4.875,
   }),
   corvette: ChassisSchema.parse({
     releaseClass: "preview",
@@ -260,8 +260,8 @@ export const CHASSIS = {
     arm: CRUISER.arm,
     sideX: CRUISER.sideX,
     length: CRUISER.length,
-    width: 25,
-    slotLinkLines: { right: -56 },
+    width: 16.25,
+    slotLinkLines: { right: -36.4 },
   }),
 };
 /** Flight-only hostile chassis; it is deliberately absent from the player catalog. */
@@ -274,10 +274,10 @@ export const AHK_CHASSIS = Object.freeze(
     hull: 0,
     aft: 2,
     angle: 35,
-    arm: 11,
-    sideX: -14.5,
-    length: (62 * 40) / 56.5,
-    width: 40,
+    arm: 7.15,
+    sideX: -9.425,
+    length: (62 * 26) / 56.5,
+    width: 26,
     slotLinkLines: {},
     baseCapacity: 200,
     baseSolar: 0,
@@ -468,7 +468,7 @@ export const PARTS = {
     limit: ION_DEFAULTS.maxSpeed * SERVICE_ION_STRENGTH,
     draw: LIGHT_ION_DRAW * SERVICE_ION_STRENGTH,
     response: "steady",
-    mount: -1,
+    mount: -0.65,
     testingOnly: true,
     ion: {
       strength: SERVICE_ION_STRENGTH,
@@ -850,8 +850,8 @@ export function buildStats(
     : (sideThrust *
         (Math.cos(angle) * chassis.arm + Math.sin(angle) * chassis.sideX) +
         side2Thrust *
-          (Math.cos((26 * Math.PI) / 180) * 15.5 -
-            Math.sin((26 * Math.PI) / 180) * 19)) /
+          (Math.cos((26 * Math.PI) / 180) * 10.075 -
+            Math.sin((26 * Math.PI) / 180) * 12.35)) /
       (mass * stabilizers.inertiaPerMass);
   return {
     poweredCruiseCeiling: chassis.baseSpeed + installedEngineContribution,

@@ -81,8 +81,8 @@ describe("Corvette Mk.1 fittings", () => {
       );
       expect(stats.turnRate).toBeCloseTo(
         (PARTS.ion.thrust *
-          (Number(!!side) * (18 * Math.cos(a) - 7.5 * Math.sin(a)) +
-            Number(!!side2) * (15.5 * Math.cos(b) - 19 * Math.sin(b)))) /
+          (Number(!!side) * (11.7 * Math.cos(a) - 4.875 * Math.sin(a)) +
+            Number(!!side2) * (10.075 * Math.cos(b) - 12.35 * Math.sin(b)))) /
           (stats.mass * CHASSIS["corvette-mk1"].stabilizers.inertiaPerMass),
       );
     }

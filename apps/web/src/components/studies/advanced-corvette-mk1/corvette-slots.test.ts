@@ -17,33 +17,33 @@ it("returns the confirmed configuration as fresh validated state", () => {
   expect(state).toEqual({
     total: 10,
     forward: {
-      x: 40.5,
-      y: 7,
+      x: 26.325,
+      y: 4.55,
       layer: "below",
       type: "equipment",
       port: "light-ion-cannon",
       starboard: "light-ion-cannon",
     },
     aft: {
-      x: 1.5,
-      y: 15,
+      x: 0.975,
+      y: 9.75,
       layer: "above",
       type: "equipment",
       port: "ion-point-defence",
       starboard: "ion-point-defence",
     },
     third: {
-      x: -10.5,
-      y: 6.5,
+      x: -6.825,
+      y: 4.225,
       layer: "above",
       type: "universal",
       port: "drone-launcher",
       starboard: "heavy-well",
     },
-    centre: { x: -8, layer: "above", type: "support", part: "gravity-coil" },
+    centre: { x: -5.2, layer: "above", type: "support", part: "gravity-coil" },
   });
   state.forward.x = 0;
-  expect(defaultCorvetteSlots().forward.x).toBe(40.5);
+  expect(defaultCorvetteSlots().forward.x).toBe(26.325);
   expect(CORVETTE_DEFAULT.sidePairs).toHaveLength(2);
   expect(CORVETTE_DEFAULT.stabilizerPairs).toHaveLength(3);
 });

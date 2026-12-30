@@ -75,8 +75,8 @@ describe("Mk.2 slot placement", () => {
       // Each nozzle sits on its engine's axis through the mount.
       for (const [i, plume] of plumes.entries()) {
         expect(plume.angle).toBe(mounts[i].angle);
-        const dx = plume.x / 0.65 - mounts[i].x;
-        const dy = plume.y / 0.65 - mounts[i].y;
+        const dx = plume.x - mounts[i].x;
+        const dy = plume.y - mounts[i].y;
         expect(
           dx * Math.sin(mounts[i].angle) - dy * Math.cos(mounts[i].angle),
         ).toBeCloseTo(0, 6);

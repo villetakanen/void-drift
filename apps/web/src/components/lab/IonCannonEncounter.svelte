@@ -1,7 +1,6 @@
 <script lang="ts">
 import Switch from "@void-drift/design-system/Switch.svelte";
 import {
-  BUILD_FLIGHT_SCALE,
   CHASSIS,
   defaultLoadout,
   drawBuild,
@@ -147,8 +146,7 @@ onMount(() => {
       ctx.rotate(sim.ship.rotation);
       ctx.strokeStyle = "#437e99";
       ctx.setLineDash([3, 4]);
-      const width =
-        CHASSIS[sim.settings.loadout.chassis].width * BUILD_FLIGHT_SCALE;
+      const width = CHASSIS[sim.settings.loadout.chassis].width;
       ctx.strokeRect(0, -width / 2, ION_CANNON.range, width);
       ctx.restore();
     }
@@ -160,7 +158,7 @@ onMount(() => {
         sim.ship.pos.x,
         sim.ship.pos.y,
         sim.ship.rotation,
-        BUILD_FLIGHT_SCALE,
+        1,
         "",
         undefined,
         undefined,

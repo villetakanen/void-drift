@@ -6,7 +6,7 @@ import {
   initializePlanets,
   paintArc,
 } from "@void-drift/core";
-import { BUILD_FLIGHT_SCALE, drawBuild } from "./build-renderer";
+import { drawBuild } from "./build-renderer";
 import { FlightFx } from "./gravity-fold-fx";
 import type { SalvageBody } from "./salvage";
 import { drawSalvage, drawSalvageApertures } from "./salvage-renderer";
@@ -232,7 +232,7 @@ export class FxBench {
           sim.ship.pos.x,
           sim.ship.pos.y,
           sim.ship.rotation,
-          BUILD_FLIGHT_SCALE,
+          1,
           "",
           undefined,
           undefined,

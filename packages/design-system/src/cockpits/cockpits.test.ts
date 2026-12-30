@@ -2,25 +2,25 @@ import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { COCKPIT_IDS, createCockpitCatalog, isCockpitId } from "./index";
 
-const fixture = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -9.5 8 19"><defs><linearGradient id="cockpit-aegis-glass" /></defs><path fill="url(#cockpit-aegis-glass)" /></svg>`;
+const fixture = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2.6 -6.175 5.2 12.35"><defs><linearGradient id="cockpit-aegis-glass" /></defs><path fill="url(#cockpit-aegis-glass)" /></svg>`;
 const { COCKPIT_LIST, getCockpit, toCockpitSvgStamp } = createCockpitCatalog({
   svg: fixture,
   mk2: {
     svg: fixture.replaceAll("cockpit-aegis-", "cockpit-aegis-advance-mk2-"),
     footprintInput: [
-      [0, -8.5],
-      [3, 0],
-      [0, 8.5],
-      [-3, 0],
+      [0, -5.525],
+      [1.95, 0],
+      [0, 5.525],
+      [-1.95, 0],
     ],
   },
   outline: [
-    [0, -8.5],
-    [-3, -2.5],
-    [-3, 6.5],
-    [0, 8.5],
-    [3, 6.5],
-    [3, -2.5],
+    [0, -5.525],
+    [-1.95, -1.625],
+    [-1.95, 4.225],
+    [0, 5.525],
+    [1.95, 4.225],
+    [1.95, -1.625],
   ],
 });
 
@@ -40,10 +40,10 @@ describe("cockpit catalog", () => {
         dimensions.width,
       ]),
     ).toEqual([
-      ["Daehan cockpit", "Daehan", 12, 12],
-      ["Advance visor Mk.1", "Aegis", 17, 6],
-      ["Aegis/Advance Mk.2", "Aegis", 17, 6],
-      ["LHI cockpit", "LHI", 19.5, 6],
+      ["Daehan cockpit", "Daehan", 7.8, 7.8],
+      ["Advance visor Mk.1", "Aegis", 11.05, 3.9],
+      ["Aegis/Advance Mk.2", "Aegis", 11.05, 3.9],
+      ["LHI cockpit", "LHI", 12.675, 3.9],
     ]);
     expect(isCockpitId("aegis")).toBe(true);
     expect(isCockpitId("frigate")).toBe(false);
@@ -67,7 +67,7 @@ describe("cockpit catalog", () => {
   it("includes the painted collar and mitered perimeter in footprints", () => {
     expect(getCockpit("daehan").footprint).toEqual({
       kind: "circle",
-      radius: 6.8,
+      radius: 4.42,
     });
     for (const id of ["aegis", "lhi"] as const) {
       const { footprint, dimensions } = getCockpit(id);
@@ -75,10 +75,10 @@ describe("cockpit catalog", () => {
       const xs = footprint.points.map((p) => p[0]);
       const ys = footprint.points.map((p) => p[1]);
       expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(
-        dimensions.width + 0.35,
+        dimensions.width + 0.2275,
       );
       expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(
-        dimensions.length + 0.35,
+        dimensions.length + 0.2275,
       );
     }
   });

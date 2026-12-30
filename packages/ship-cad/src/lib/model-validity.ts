@@ -16,9 +16,8 @@ import {
   Y_MIN,
 } from "./model-schema";
 import { trianglesOverlap } from "./triangle-overlap";
-import { LEGACY_TO_WU } from "./world-units";
 
-const MIGRATED_MIRROR_X_MIN = MIRROR_X_MIN * LEGACY_TO_WU;
+const MIGRATED_MIRROR_X_MIN = 0.1625;
 
 // The Model spec's Validity rule. A model that breaks any of it is not
 // restored, and an edit never commits one.

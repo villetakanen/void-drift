@@ -5,7 +5,7 @@ import {
 } from "@void-drift/design-system/canvas";
 
 /** Half the hull's drawn width, in local units; the drawing scales itself to it. */
-const HULL_WIDTH = 20;
+const HULL_WIDTH = 13;
 
 /**
  * The ShipCAD draft of 6 December 2026, read from its SVG export: panels in

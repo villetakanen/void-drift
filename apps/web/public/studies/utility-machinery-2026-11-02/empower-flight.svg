@@ -5,23 +5,44 @@
   viewBox="0 0 100 90"
 >
   <title>empower: speculative family posture</title>
-  <g transform="translate(50.0 45.0) scale(0.65)">
-    <polygon points="-4,-6 -2,-8 2,-8 4,-6 4,8 -4,8" fill="#303e4c" />
-    <polygon points="-4,-6 -2,-8 -2,6 -4,8" fill="#bad7da" />
-    <polygon points="-2,-8 2,-8 2,6 -2,6" fill="#648894" />
-    <polygon points="-1,-6 1,-6 1,6 -1,6" fill="#64d4df" />
-    <polygon points="-12,-9 -10,-11 -8,-11 -6,-9 -6,11 -12,11" fill="#303e4c" />
-    <polygon points="-12,-9 -10,-11 -10,9 -12,11" fill="#bad7da" />
-    <polygon points="-10,-11 -8,-11 -8,9 -10,9" fill="#648894" />
-    <polygon points="6,-9 8,-11 10,-11 12,-9 12,11 6,11" fill="#303e4c" />
-    <polygon points="6,-9 8,-11 8,9 6,11" fill="#bad7da" />
-    <polygon points="8,-11 10,-11 10,9 8,9" fill="#648894" />
-    <polygon points="-9,6 -7,4 7,4 9,6 9,9 -9,9" fill="#303e4c" />
-    <polygon points="-9,6 -7,4 -7,7 -9,9" fill="#bad7da" />
-    <polygon points="-7,4 7,4 7,7 -7,7" fill="#648894" />
-    <polygon points="-12,-11 -9,-16 -6,-11" fill="#9cbcc5" />
-    <polygon points="6,-11 9,-16 12,-11" fill="#7b9eab" />
-    <polygon points="-10,-8 -8,-8 -8,1 -10,1" fill="#64d4df" />
-    <polygon points="8,-8 10,-8 10,1 8,1" fill="#64d4df" />
+  <g transform="translate(50.0 45.0)">
+    <polygon
+      points="-2.6,-3.9 -1.3,-5.2 1.3,-5.2 2.6,-3.9 2.6,5.2 -2.6,5.2"
+      fill="#303e4c"
+    />
+    <polygon points="-2.6,-3.9 -1.3,-5.2 -1.3,3.9 -2.6,5.2" fill="#bad7da" />
+    <polygon points="-1.3,-5.2 1.3,-5.2 1.3,3.9 -1.3,3.9" fill="#648894" />
+    <polygon points="-0.65,-3.9 0.65,-3.9 0.65,3.9 -0.65,3.9" fill="#64d4df" />
+    <polygon
+      points="-7.8,-5.85 -6.5,-7.15 -5.2,-7.15 -3.9,-5.85 -3.9,7.15 -7.8,7.15"
+      fill="#303e4c"
+    />
+    <polygon
+      points="-7.8,-5.85 -6.5,-7.15 -6.5,5.85 -7.8,7.15"
+      fill="#bad7da"
+    />
+    <polygon
+      points="-6.5,-7.15 -5.2,-7.15 -5.2,5.85 -6.5,5.85"
+      fill="#648894"
+    />
+    <polygon
+      points="3.9,-5.85 5.2,-7.15 6.5,-7.15 7.8,-5.85 7.8,7.15 3.9,7.15"
+      fill="#303e4c"
+    />
+    <polygon points="3.9,-5.85 5.2,-7.15 5.2,5.85 3.9,7.15" fill="#bad7da" />
+    <polygon points="5.2,-7.15 6.5,-7.15 6.5,5.85 5.2,5.85" fill="#648894" />
+    <polygon
+      points="-5.85,3.9 -4.55,2.6 4.55,2.6 5.85,3.9 5.85,5.85 -5.85,5.85"
+      fill="#303e4c"
+    />
+    <polygon
+      points="-5.85,3.9 -4.55,2.6 -4.55,4.55 -5.85,5.85"
+      fill="#bad7da"
+    />
+    <polygon points="-4.55,2.6 4.55,2.6 4.55,4.55 -4.55,4.55" fill="#648894" />
+    <polygon points="-7.8,-7.15 -5.85,-10.4 -3.9,-7.15" fill="#9cbcc5" />
+    <polygon points="3.9,-7.15 5.85,-10.4 7.8,-7.15" fill="#7b9eab" />
+    <polygon points="-6.5,-5.2 -5.2,-5.2 -5.2,0.65 -6.5,0.65" fill="#64d4df" />
+    <polygon points="5.2,-5.2 6.5,-5.2 6.5,0.65 5.2,0.65" fill="#64d4df" />
   </g>
 </svg>

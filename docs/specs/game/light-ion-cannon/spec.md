@@ -1,7 +1,7 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-25T08:37:38Z"
+  by: "antigravity/gemini-4-neon-high"
+  at: "2026-12-29T21:15:08Z"
 verified:
   - by: "human:ville-takanen"
     at: "2026-11-25T09:16:37+02:00"
@@ -25,7 +25,7 @@ equipment and universal slots accept it; support and engine slots reject it.
 `schemas/salvage.ts` owns the validated weapon definition and discharge event.
 `ion-cannon-art.ts` owns the supplied paths, housing-centred anchor and channel-tip
 muzzle. Canvas artwork, catalogue SVG and `build-renderer.ts` consume that owner.
-One 16-unit flight extent uses the existing 0.65 builder-to-flight transform.
+The cannon uses a 16-unit extent directly in world units across the builder and flight.
 The fitting has 9 mass and zero idle draw. A new device's Wasp is fitted with one; no other chassis is fitted with it by default.
 
 `salvage.ts` owns acquisition, power, cooldown, physical contact and damage.
@@ -44,8 +44,8 @@ without a storage migration.
 - The builder shows 12–48 damage/s per cannon, three shots/s, 300 units and
   0.2p/shot. Continuous firing is 0.6p/s per cannon; idle fittings consume none.
 - A forward heading-aligned acquisition rectangle starts at the ship position and
-  extends 300 units. Its width is the chassis hull width at the shared 0.65 flight
-  scale, centred laterally; boundary contact counts.
+  extends 300 units. Its width is the chassis hull width in world units, centred
+  laterally; boundary contact counts.
   Live wrecks and fragments use their actual shared polygon collision geometry;
   collectible energy is transparent to acquisition and rays. Star and planet
   circles block acquisition and muzzle rays, taking precedence at equal contact.

@@ -15,7 +15,7 @@ import {
 
 const instanceId = $props.id();
 const markerId = `${instanceId}-arrow`;
-const pivot = 15.25;
+const pivot = 9.9125;
 const faces = ENGINE_ART.ion[3];
 const counts = ["1", "2", "3"];
 const choices = [
@@ -234,25 +234,25 @@ function move(event: PointerEvent) {
                 Math.PI})"
             >
               <path
-                d="M -1.2 -3.2 L 1 -2.6 L 1 2.6 L -1.2 3.2 Z"
+                d="M -0.78 -2.08 L 0.65 -1.69 L 0.65 1.69 L -0.78 2.08 Z"
                 fill="#080b13"
               />
               <rect
-                x="-0.45"
-                y="-2.2"
-                width="0.9"
-                height="4.4"
+                x="-0.2925"
+                y="-1.43"
+                width="0.585"
+                height="2.86"
                 fill="#303d4c"
               />
               <path
-                d="M 0.65 -2.5 V 2.5"
+                d="M 0.4225 -1.625 V 1.625"
                 stroke="#718594"
-                stroke-width="0.25"
+                stroke-width="0.1625"
               />
               <path
-                d="M -0.7 -2.3 V 2.3"
+                d="M -0.455 -1.495 V 1.495"
                 stroke="#69cfff"
-                stroke-width="0.45"
+                stroke-width="0.2925"
               />
             </g>
           {/each}
@@ -330,7 +330,7 @@ function move(event: PointerEvent) {
           {/each}
         {/each}
       </svg>
-      <p>Bow up · pivot CAD (0, 15.25) · 1 CAD unit = 1 hull unit</p>
+      <p>Bow up · pivot CAD (0, 9.9125) · 1 CAD unit = 1 hull unit</p>
     </div>
     <div class="controls">
       <SegmentedControl

@@ -28,7 +28,7 @@ const ids = ["storage", "solar", "gravity", "repair"] as const;
           aria-label={`${id}, ${small ? "mounted gameplay scale" : "enlarged"}`}
         >
           <g
-            transform={`rotate(-90) scale(${small ? utilityArtworkScale(id) * 0.65 : 1})`}
+            transform={`rotate(-90) scale(${small ? utilityArtworkScale(id) : 1})`}
           >
             {id === "storage" ? (
               <g transform="rotate(90)">
@@ -61,7 +61,7 @@ const ids = ["storage", "solar", "gravity", "repair"] as const;
 </div>
 <h2>Existing battery on production hulls</h2>
 <p>
-  Real loadouts and production drawing rules, enlarged and at 0.65 flight scale.
+  Real loadouts and production drawing rules, enlarged and at 1 flight scale.
   Storage occupies the first equipment mount; engines use the default loadout.
 </p>
 <div class="gallery">
@@ -94,7 +94,7 @@ for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
   build.hull[0] = "battery";
   build.aft.fill("ion");
   drawBuild(ctx, build, 150, 150, -Math.PI / 2, 2.5);
-  drawBuild(ctx, build, 150, 325, -Math.PI / 2, 0.65);
+  drawBuild(ctx, build, 150, 325, -Math.PI / 2, 1);
 }
 </script>
 <style>

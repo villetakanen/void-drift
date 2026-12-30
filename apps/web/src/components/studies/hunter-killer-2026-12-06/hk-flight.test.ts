@@ -1,4 +1,3 @@
-import { FIGHTER_MK1_DRAWING } from "@void-drift/core";
 import {
   CHASSIS,
   defaultLoadout,
@@ -13,20 +12,17 @@ import { type FlightGeometry, flyHunterKiller } from "./hk-flight";
 // The study model must agree with the game where the game can fly the same
 // thing: a Fighter with two side engines, its one stabilizer pair and nothing
 // else fitted.
-const xs = FIGHTER_MK1_DRAWING.hull.map((point) => point[0]);
-const nose = Math.max(...xs);
-const stern = Math.min(...xs);
 const fighter: FlightGeometry = {
   side: {
     x: FIGHTER.sideX,
     y: FIGHTER.arm,
     angle: (FIGHTER.angle * 180) / Math.PI,
   },
-  stabilizers: [{ x: 34, y: 2.5, angle: (Math.atan2(66, 20) * 180) / Math.PI }],
+  stabilizers: [
+    { x: 22.1, y: 1.625, angle: (Math.atan2(66, 20) * 180) / Math.PI },
+  ],
   otherMass: 0,
-  inertiaPerMass:
-    ((nose - stern) ** 2 + (2 * FIGHTER.width) ** 2) / 12 +
-    ((nose + stern) / 2) ** 2,
+  inertiaPerMass: FIGHTER.stabilizers.inertiaPerMass,
 };
 
 describe("Hunter-Killer study flight model", () => {

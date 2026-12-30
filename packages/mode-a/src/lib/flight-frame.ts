@@ -7,7 +7,6 @@ import {
   type Renderer,
 } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   type BuildMount,
   drawBuild,
   drawNonEngineFitting,
@@ -318,7 +317,6 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
             drawNonEngineFitting(context, mount);
             if (weapon && weapon.readyAt <= combat.time) {
               context.save();
-              context.scale(1 / BUILD_FLIGHT_SCALE, 1 / BUILD_FLIGHT_SCALE);
               context.translate(DRONE_SEAT, 0);
               drawDrone(context);
               context.restore();
@@ -333,7 +331,6 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
           if (!weapon) return false;
           drawNonEngineFitting(context, mount);
           context.save();
-          context.scale(1 / BUILD_FLIGHT_SCALE, 1 / BUILD_FLIGHT_SCALE);
           drawPlasmaRifleCharge(context, plasmaChargeAppearance(weapon.plasma));
           context.restore();
           return true;
@@ -347,7 +344,7 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
           sim.ship.pos.x,
           sim.ship.pos.y,
           sim.ship.rotation,
-          BUILD_FLIGHT_SCALE,
+          1,
           "",
           undefined,
           undefined,
@@ -371,7 +368,7 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
           sim.ship.pos.x,
           sim.ship.pos.y,
           sim.ship.rotation,
-          BUILD_FLIGHT_SCALE,
+          1,
         );
       } else if (stockShip)
         renderer.drawShip(sim.ship, sim.settings.profile.tint, stockShip);
@@ -383,7 +380,7 @@ export const FLIGHT_PASSES: readonly FlightPass[] = [
             opponent.ship.pos.x,
             opponent.ship.pos.y,
             opponent.ship.rotation,
-            BUILD_FLIGHT_SCALE,
+            1,
             "",
             undefined,
             undefined,

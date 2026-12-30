@@ -1,17 +1,20 @@
+/** Distance in WU from the stabilizer pivot to the plume origin. */
+export const STABILIZER_OUTLET_DEPTH = 0.65;
+
 /** Ship-local outlet artwork. Local +x points along the applied force. */
 export const STABILIZER_ART = {
   housing: {
     points: [
-      [-1.2, -3.2],
-      [1, -2.6],
-      [1, 2.6],
-      [-1.2, 3.2],
+      [-0.78, -2.08],
+      [0.65, -1.69],
+      [0.65, 1.69],
+      [-0.78, 2.08],
     ],
     color: "#080b13",
   },
-  vent: { x: -0.45, y: -2.2, width: 0.9, height: 4.4, color: "#303d4c" },
-  bevel: { x: 0.65, y1: -2.5, y2: 2.5, width: 0.25, color: "#718594" },
-  slit: { x: -0.7, y1: -2.3, y2: 2.3, width: 0.45, color: "#69cfff" },
+  vent: { x: -0.2925, y: -1.43, width: 0.585, height: 2.86, color: "#303d4c" },
+  bevel: { x: 0.4225, y1: -1.625, y2: 1.625, width: 0.1625, color: "#718594" },
+  slit: { x: -0.455, y1: -1.495, y2: 1.495, width: 0.2925, color: "#69cfff" },
 } as const;
 
 const STABILIZER_LINES = [STABILIZER_ART.bevel, STABILIZER_ART.slit] as const;

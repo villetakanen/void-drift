@@ -24,7 +24,7 @@ const UtilityArtSchema = z.object({
   repair: z.array(UtilityFaceSchema),
 });
 export const UTILITY_ACCENT = "#cedb17";
-export const UTILITY_MOUNT_SCALE = 0.35;
+export const UTILITY_MOUNT_SCALE = 0.2275;
 // Resting faces; Gravity coil superseded by the accepted M / Inset ring. Local +x points forward, as in ship/engine artwork.
 export const UTILITY_ART = UtilityArtSchema.parse({
   storage: [

@@ -167,15 +167,11 @@ export const POINT_DEFENCE_TURRET: readonly (readonly [
  * Draw at the mount origin facing +x. `turn` is the turret angle relative to
  * the mount direction; the base and its lighting stay with the ship.
  */
-export function drawPointDefence(
-  ctx: CanvasRenderingContext2D,
-  flightScale: number,
-  turn = 0,
-) {
+export function drawPointDefence(ctx: CanvasRenderingContext2D, turn = 0) {
   const { centreX, centreY } = POINT_DEFENCE_GEOMETRY;
   ctx.save();
   ctx.rotate(Math.PI / 2);
-  const scale = POINT_DEFENCE_SOURCE_SCALE / flightScale;
+  const scale = POINT_DEFENCE_SOURCE_SCALE;
   ctx.scale(scale, scale);
   ctx.translate(-centreX, -centreY);
   for (const disc of POINT_DEFENCE_BASE) {

@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -9.5 8 19">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2.6 -6.175 5.2 12.35">
   <title>Advance visor Mk.1</title>
   <defs>
     <linearGradient
       id="cockpit-aegis-glass"
       gradientUnits="userSpaceOnUse"
-      x1="3.4219040387843545"
+      x1="2.224237625209830425"
       y1="0"
-      x2="-4.185140020290534"
+      x2="-2.7203410131888471"
       y2="0"
       gradientTransform="rotate(-169)"
     >
@@ -19,7 +19,7 @@
     </linearGradient>
     <path
       id="cockpit-aegis-outline"
-      d="M 0 -8.5 L -3 -2.5 L -3 6.5 L 0 8.5 L 3 6.5 L 3 -2.5 Z"
+      d="M 0 -5.525 L -1.95 -1.625 L -1.95 4.225 L 0 5.525 L 1.95 4.225 L 1.95 -1.625 Z"
     />
     <clipPath id="cockpit-aegis-clip">
       <use href="#cockpit-aegis-outline" />
@@ -29,7 +29,7 @@
   <g clip-path="url(#cockpit-aegis-clip)">
     <path
       transform="rotate(-129)"
-      d="M 2 -20 Q -4 0 2 20 L -2 20 Q -8 0 -2 -20 Z"
+      d="M 1.3 -13 Q -2.6 0 1.3 13 L -1.3 13 Q -5.2 0 -1.3 -13 Z"
       fill="#427fe0"
       fill-opacity="0.32"
     />
@@ -38,7 +38,7 @@
     href="#cockpit-aegis-outline"
     fill="none"
     stroke="#bba14e"
-    stroke-width="0.35"
+    stroke-width="0.2275"
     stroke-linejoin="miter"
   />
 </svg>

@@ -30,7 +30,7 @@ Targeting `>= 1280px` desktop viewports using Void Drift's shared Lab tokens, su
 
 ### Right rail — Live Game & Fleet Preview
 
-- **`0.65×` Flight-scale preview** (`BUILD_FLIGHT_SCALE`) on dark void backdrop — permanent check that small details still read under 30–60 px.
+- **`1×` Flight-scale preview** on dark void backdrop — permanent check that small details still read under 30–60 px.
 - **`1.0×` Native & Enlarged Hangar preview**.
 - **Fleet comparison strip**: Current ship drawn at matching scale beside Wasp, Scout, Fighter, Corvette, and Fiddler.
 - **Readouts & Actions**:

@@ -1,7 +1,6 @@
-import { paintBeam } from "@void-drift/core";
+import { paintBeam, STABILIZER_OUTLET_DEPTH } from "@void-drift/core";
 import { LIGHT_ION_BEAM, STABILIZER_STRENGTH } from "@void-drift/mode-a";
 import type { StabilizerPair } from "../lib/model-schema";
-import { LEGACY_TO_WU } from "../lib/world-units";
 import {
   type StabilizerPreviewCommand,
   stabilizerPreview,
@@ -19,10 +18,10 @@ export function drawStabilizerPlumes(
     const pair = pairs[index];
     const { x, y } = outlet.exhaust;
     ctx.save();
-    // Flight's emitter is one authored unit outboard of the mount.
+    // Use the same outlet depth as flight.
     ctx.translate(
-      outlet.side * pair.x + x * LEGACY_TO_WU,
-      pair.y + y * LEGACY_TO_WU,
+      outlet.side * pair.x + x * STABILIZER_OUTLET_DEPTH,
+      pair.y + y * STABILIZER_OUTLET_DEPTH,
     );
     // paintBeam extends along local -x, opposite the emitter's force axis.
     ctx.rotate(Math.atan2(-y, -x));

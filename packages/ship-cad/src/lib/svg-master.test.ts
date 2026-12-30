@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedModel } from "./body";
+import { addCockpit } from "./cockpit";
 import { addMesh, moveMeshes, renamePart } from "./mesh-order";
 import {
   groupMeshStampPieces,
@@ -25,6 +26,29 @@ function metadataText(svg: string): string {
 }
 
 describe("SVG master", () => {
+  it("keeps world dimensions through repeated saves and SVG metadata imports", () => {
+    const model = addCockpit(
+      { ...seedModel(), stabilizers: [{ x: 8, y: 10, aim: 37, side: 1 }] },
+      [],
+      "visor",
+      "aegis",
+    );
+    const original = toSvgMaster(model);
+    expect(original).toContain('width="5.2" height="12.35"');
+    let json = metadataText(original);
+    for (let pass = 0; pass < 3; pass++) {
+      const opened = decodeModel(json);
+      if (opened.kind !== "valid") throw new Error(opened.kind);
+      expect(opened.migrated).toBeUndefined();
+      const saved = serializeModel(opened.model);
+      if (!saved) throw new Error("Save failed");
+      const reopened = decodeModel(saved);
+      if (reopened.kind !== "valid") throw new Error(reopened.kind);
+      const exported = toSvgMaster(reopened.model);
+      expect(exported).toEqual(original);
+      json = metadataText(exported);
+    }
+  });
   it("frames the painted slits alone and beyond other artwork", () => {
     const model: Model = {
       ...seedModel(),
@@ -72,11 +96,11 @@ describe("SVG master", () => {
         .match(/viewBox="([^"]+)"/)?.[1]
         .split(" ")
         .map(Number) ?? [];
-    const extent = (4.4 * 0.65) / Math.sqrt(2);
+    const extent = 2.86 / Math.sqrt(2);
     expect(x).toBeCloseTo(-8 - extent);
-    expect(y).toBeCloseTo(10 - (4.4 * 0.65) / Math.sqrt(2));
+    expect(y).toBeCloseTo(10 - 2.86 / Math.sqrt(2));
     expect(width).toBeCloseTo(16 + 2 * extent);
-    expect(height).toBeGreaterThan(4 * 0.65);
+    expect(height).toBeGreaterThan(2.6);
   });
 
   it("round-trips stabilizers in model metadata after an artwork edit", () => {
@@ -369,12 +393,12 @@ describe("SVG master", () => {
     // Cubic derivative roots plus 0.175 stroke radius bound the sides;
     // endpoint-tangent miter intersections give the bow and stern extrema.
     // Rounded outward independently of the catalog's sampled footprint.
-    expect(box[0]).toBeLessThanOrEqual(13 - 3.175448 * 0.65);
-    expect(box[0] + box[2]).toBeGreaterThanOrEqual(13 + 3.179027 * 0.65);
-    expect(box[1]).toBeLessThanOrEqual(-7 - 8.801852 * 0.65);
-    expect(box[1] + box[3]).toBeGreaterThanOrEqual(-7 + 8.710325 * 0.65);
-    expect(box[2]).toBeLessThan(6.7 * 0.65);
-    expect(box[3]).toBeLessThan(18 * 0.65);
+    expect(box[0]).toBeLessThanOrEqual(13 - 2.0640412);
+    expect(box[0] + box[2]).toBeGreaterThanOrEqual(13 + 2.06636755);
+    expect(box[1]).toBeLessThanOrEqual(-7 - 5.7212038);
+    expect(box[1] + box[3]).toBeGreaterThanOrEqual(-7 + 5.66171125);
+    expect(box[2]).toBeLessThan(4.355);
+    expect(box[3]).toBeLessThan(11.7);
   });
 
   it("frames opposite extreme cockpit coordinates with finite dimensions", () => {

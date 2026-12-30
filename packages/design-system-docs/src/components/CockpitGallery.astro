@@ -35,7 +35,7 @@ const gallerySvg = (cockpit: (typeof COCKPIT_LIST)[number], scale: number) => {
         <figure>
           <h3>{cockpit.name}</h3>
           <div class="samples">
-            {[8, 0.65].map((scale) => (
+            {[8, 1].map((scale) => (
               <div>
                 <div class="sample" set:html={gallerySvg(cockpit, scale)}></div>
                 <small>{scale}×</small>

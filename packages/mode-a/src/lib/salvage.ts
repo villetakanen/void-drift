@@ -15,7 +15,6 @@ import {
   Vec2,
 } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   type BuildMount,
   buildMounts,
   plasmaVentOutlets,
@@ -410,8 +409,7 @@ export class SalvageSystem {
       (PLASMA_RIFLE.ventReferenceAcceleration *
         PLASMA_RIFLE_VENT_REFERENCE_MASS) /
       buildStats(loadout).mass;
-    this.ionAcquisitionWidth =
-      flightChassis(loadout).width * BUILD_FLIGHT_SCALE;
+    this.ionAcquisitionWidth = flightChassis(loadout).width;
     this.randomState = seed >>> 0;
     this.scheduleState = (seed ^ 0x9e3779b9) >>> 0;
     const { min, max } = encounter.firstPass;

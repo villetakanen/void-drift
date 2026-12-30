@@ -38,12 +38,12 @@ export interface SlotPlacement {
 }
 /** Selected in 02.2. */
 export const SELECTED_SLOTS: SlotPlacement = {
-  sideX: -18.5,
-  sideY: 11.5,
+  sideX: -12.025,
+  sideY: 7.475,
   sideAngle: 30,
   engine: "fusion",
-  aftX: -12.5,
-  aftY: 6.5,
+  aftX: -8.125,
+  aftY: 4.225,
   aftLeft: "ion-point-defence",
   aftRight: "drone-launcher",
   aftBeneath: false,
@@ -54,12 +54,12 @@ export const SELECTED_SLOTS: SlotPlacement = {
  * outboard: 0° pushes the bow aft, 90° sideways.
  */
 export const SELECTED_STABILIZERS = [
-  { x: 15.5, y: 4, angle: 68 },
-  { x: 10, y: 6, angle: 68 },
+  { x: 10.075, y: 2.6, angle: 68 },
+  { x: 6.5, y: 3.9, angle: 68 },
 ];
 
 /** Selected in 02.4: Light ion side engines sit further forward, angled wider. */
-export const LIGHT_ION_SIDE = { sideX: -14.5, sideY: 11, sideAngle: 35 };
+export const LIGHT_ION_SIDE = { sideX: -9.425, sideY: 7.15, sideAngle: 35 };
 /** The selected slots with one of the side engines fitted. */
 export function slotsFor(engine: PartId): SlotPlacement {
   return {
@@ -87,8 +87,8 @@ function mount(
     part,
     group,
     index: 0,
-    width: group === "side" ? 14 : 11,
-    height: 9,
+    width: group === "side" ? 9.1 : 7.15,
+    height: 5.85,
   };
 }
 export function slotMounts(slots: SlotPlacement): BuildMount[] {

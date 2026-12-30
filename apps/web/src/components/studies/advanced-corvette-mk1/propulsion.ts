@@ -1,4 +1,8 @@
-import { FIGHTER_MK2_CHASSIS, FIGHTER_MK2_HULL } from "@void-drift/core";
+import {
+  CORVETTE_MK1_HULL,
+  FIGHTER_MK2_CHASSIS,
+  FIGHTER_MK2_HULL,
+} from "@void-drift/core";
 import {
   ASSEMBLED_ION_DEFAULTS,
   ION_REFERENCE_MASS,
@@ -44,15 +48,15 @@ export function inertiaPerMass(
 /** Provisional mounts on the selected Option 2 hull, not a fitting decision. */
 export const CORVETTE_DEFAULT: PropulsionLayout = {
   bareMass: 127,
-  inertiaPerMass: inertiaPerMass(92.5, 52.5, 50.25),
+  inertiaPerMass: CORVETTE_MK1_HULL.inertiaPerMass,
   sidePairs: [
-    { x: -7.5, y: 18, angle: 42 },
-    { x: -19, y: 15.5, angle: 26 },
+    { x: -4.875, y: 11.7, angle: 42 },
+    { x: -12.35, y: 10.075, angle: 26 },
   ],
   stabilizerPairs: [
-    { x: 38, y: 5, angle: 73 },
-    { x: 32, y: 7, angle: 73 },
-    { x: 17.5, y: 9.5, angle: 73 },
+    { x: 24.7, y: 3.25, angle: 73 },
+    { x: 20.8, y: 4.55, angle: 73 },
+    { x: 11.375, y: 6.175, angle: 73 },
   ],
   aftEngines: 0,
 };

@@ -50,12 +50,12 @@ describe("catalog footprints", () => {
     expect(cockpit.footprint.points).toHaveLength(AEGIS_VISOR_OUTLINE.length);
     const outlineWidth = Math.max(...AEGIS_VISOR_OUTLINE.map(([x]) => x));
     expect(Math.max(...cockpit.footprint.points.map(([x]) => x))).toBeCloseTo(
-      outlineWidth + 0.175,
+      outlineWidth + 0.11375,
     );
     expect(
       hitCockpit(
         { cockpit: "aegis", x: 0, y: 0 },
-        { x: (outlineWidth + 0.1) * 0.65, y: 0 },
+        { x: outlineWidth + 0.065, y: 0 },
       ),
     ).toBe(true);
   });
@@ -77,22 +77,22 @@ describe("catalog footprints", () => {
     expect(hitCockpit(placed, { x: 30, y: 30 })).toBe(false);
     if (footprint.kind === "circle") {
       expect(shape).toHaveLength(64);
-      expect(shape[0]).toEqual({ x: 11 + footprint.radius * 0.65, y: -7 });
+      expect(shape[0]).toEqual({ x: 11 + footprint.radius, y: -7 });
       const angle = Math.PI / 64;
       expect(
         hitCockpit(placed, {
-          x: 11 + (footprint.radius * 0.65 - 0.0001) * Math.cos(angle),
-          y: -7 + (footprint.radius * 0.65 - 0.0001) * Math.sin(angle),
+          x: 11 + (footprint.radius - 0.0001) * Math.cos(angle),
+          y: -7 + (footprint.radius - 0.0001) * Math.sin(angle),
         }),
       ).toBe(true);
       expect(
-        hitCockpit(placed, { x: 11 + footprint.radius * 0.65 + 0.001, y: -7 }),
+        hitCockpit(placed, { x: 11 + footprint.radius + 0.001, y: -7 }),
       ).toBe(false);
     } else {
       expect(shape).toEqual(
         footprint.points.map(([x, y]) => ({
-          x: x * 0.65 + 11,
-          y: y * 0.65 - 7,
+          x: x + 11,
+          y: y - 7,
         })),
       );
       expect(hitCockpit(placed, shape[0])).toBe(true);
@@ -102,10 +102,10 @@ describe("catalog footprints", () => {
 
 it("hits the Advance curved painted perimeter rather than its viewBox", () => {
   const placed = { cockpit: "aegis-advance-mk2" as const, x: 0, y: 0 };
-  expect(hitCockpit(placed, { x: 0, y: -8.65 * 0.65 })).toBe(true);
-  expect(hitCockpit(placed, { x: 3.1 * 0.65, y: 5 * 0.65 })).toBe(true);
-  expect(hitCockpit(placed, { x: 3.3 * 0.65, y: 5 * 0.65 })).toBe(false);
-  expect(hitCockpit(placed, { x: 2 * 0.65, y: -7 * 0.65 })).toBe(false);
+  expect(hitCockpit(placed, { x: 0, y: -5.6225 })).toBe(true);
+  expect(hitCockpit(placed, { x: 2.015, y: 3.25 })).toBe(true);
+  expect(hitCockpit(placed, { x: 2.145, y: 3.25 })).toBe(false);
+  expect(hitCockpit(placed, { x: 1.3, y: -4.55 })).toBe(false);
 });
 
 describe("cockpit model edits", () => {

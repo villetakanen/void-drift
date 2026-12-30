@@ -8,22 +8,22 @@ describe("Fighter Mk.1 chassis", () => {
       stabilizers: FIGHTER_MK1_STABILIZERS,
       mass: 95,
       baseSpeed: 330,
-      sideX: -12,
-      arm: 15,
+      sideX: -7.8,
+      arm: 9.75,
       turnResponse: 2.5,
       angle: (26 * Math.PI) / 180,
       hullMounts: [
-        [5, -11],
-        [5, 11],
+        [3.25, -7.15],
+        [3.25, 7.15],
       ],
       aftMounts: [
-        [-17, -5],
-        [-17, 5],
+        [-11.05, -3.25],
+        [-11.05, 3.25],
       ],
-      length: 48,
-      width: 20,
-      contactRadius: 48,
-      slotLinkLines: { right: -40 },
+      length: 31.2,
+      width: 13,
+      contactRadius: 31.2,
+      slotLinkLines: { right: -26 },
     });
   });
 });

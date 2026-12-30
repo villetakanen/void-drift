@@ -9,7 +9,6 @@ import type {
 } from "../lib/model-schema";
 import { faceExtrema } from "../lib/outline";
 import { stabilizerTransform } from "../lib/stabilizer-art";
-import { LEGACY_TO_WU } from "../lib/world-units";
 
 type DraftItem =
   | { kind: "mesh"; groups: readonly (readonly ResolvedFace[])[] }
@@ -46,11 +45,11 @@ export function draftBounds(
         circleCorners({
           x,
           y,
-          radius: footprint.radius * LEGACY_TO_WU,
+          radius: footprint.radius,
         }).forEach(include);
       } else {
         for (const [dx, dy] of footprint.points) {
-          include({ x: x + dx * LEGACY_TO_WU, y: y + dy * LEGACY_TO_WU });
+          include({ x: x + dx, y: y + dy });
         }
       }
     }

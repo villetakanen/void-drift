@@ -1,7 +1,6 @@
 <script lang="ts">
 import { COLOR, canvasFont, drawStar, drawSunFields } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   drawBuild,
   Simulation,
   starterLoadout,
@@ -81,7 +80,7 @@ onMount(() => {
         star.pos.x + 180,
         star.pos.y + 82,
         -0.3,
-        BUILD_FLIGHT_SCALE,
+        1,
       );
       ctx.restore();
       ctx.fillStyle = COLOR.textMuted;

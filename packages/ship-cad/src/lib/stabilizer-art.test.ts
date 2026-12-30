@@ -29,14 +29,18 @@ it("hits the whole transformed housing and its tolerance on either side", () => 
         y: t.y + t.b * x + t.d * y,
       });
       expect(hitsStabilizerHousing(pair, side, world(0, 0), 9 / 16)).toBe(true);
-      expect(hitsStabilizerHousing(pair, side, world(0.9, 2.5), 0)).toBe(true);
-      expect(hitsStabilizerHousing(pair, side, world(1.4, 0), 9 / 16)).toBe(
+      expect(hitsStabilizerHousing(pair, side, world(0.585, 1.625), 0)).toBe(
         true,
       );
-      expect(hitsStabilizerHousing(pair, side, world(2, 0), 9 / 16)).toBe(
+      expect(hitsStabilizerHousing(pair, side, world(0.91, 0), 9 / 16)).toBe(
+        true,
+      );
+      expect(hitsStabilizerHousing(pair, side, world(1.3, 0), 9 / 16)).toBe(
         false,
       );
-      expect(hitsStabilizerHousing(pair, side, world(0.9, 3.1), 0)).toBe(false);
+      expect(hitsStabilizerHousing(pair, side, world(0.585, 2.015), 0)).toBe(
+        false,
+      );
     }
   }
 });

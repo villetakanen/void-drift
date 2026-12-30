@@ -14,7 +14,7 @@ Draft part of the [ShipCAD epic](README.md), 2026-11-27.
   - `z`: height out of the screen (`z >= 0` typically; `z = 0` baseline).
 - **Game ship-local space (`packages/mode-a`, `+x` forward, `+y` right):**
   - `gameX = -y`, `gameY = x`.
-- **Scale:** 1 CAD unit = 1 `mode-a` ship unit (`BUILD_FLIGHT_SCALE = 0.65` in flight).
+- **Scale:** 1 CAD unit = 1 world unit.
 
 ### `Mirror X` geometry & asymmetric lighting
 
@@ -81,4 +81,4 @@ Owned strictly inside `packages/ship-cad/src/lib/colormaps.ts` (never imported b
 | `9` | `lch(34.5% 21.2 247.7)` | `lch(11.1% 4.2 258.3)` | `lch(38.0% 39.0 104.0)` | Deep away-facing bevel |
 | `10` | `lch(28.0% 19.4 254.0)` | `lch(7.5% 4.0 258.0)` | `lch(32.0% 34.0 104.0)` | Steepest recessed shadow |
 
-*(Curves can be visually tuned on a calibration sheet in `/lab/ship-cad` once we view them at `1.0×` and `0.65×` on the dark void backdrop.)*
+*(Curves can be visually tuned on a calibration sheet in `/lab/ship-cad` once we view them at `2×` and `1×` on the dark void backdrop.)*

@@ -1,7 +1,6 @@
 import type { CockpitId } from "@void-drift/design-system/cockpits";
 import { COCKPIT_LIST, getCockpit } from "../lib/cockpit-catalog";
 import type { PlacedCockpit } from "../lib/model-schema";
-import { LEGACY_TO_WU } from "../lib/world-units";
 
 const images = new Map<CockpitId, HTMLImageElement>();
 const listeners = new Set<() => void>();
@@ -33,11 +32,5 @@ export function drawCockpit(
   const image = images.get(part.cockpit);
   if (!image?.complete || !image.naturalWidth) return;
   const vb = getCockpit(part.cockpit).viewBox;
-  ctx.drawImage(
-    image,
-    part.x + vb.x * LEGACY_TO_WU,
-    part.y + vb.y * LEGACY_TO_WU,
-    vb.width * LEGACY_TO_WU,
-    vb.height * LEGACY_TO_WU,
-  );
+  ctx.drawImage(image, part.x + vb.x, part.y + vb.y, vb.width, vb.height);
 }

@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  BUILD_FLIGHT_SCALE,
-  buildCollisionRadius,
-  buildMounts,
-} from "./build-renderer";
+import { buildCollisionRadius, buildMounts } from "./build-renderer";
 import { PLASMA_RIFLE_ENVELOPE } from "./plasma-rifle-art";
 import { SalvageSystem } from "./salvage";
 import {
@@ -50,11 +46,11 @@ describe("Plasma rifle fitting", () => {
       const radius = buildCollisionRadius(build);
       for (const [forward, across] of PLASMA_RIFLE_ENVELOPE) {
         const x =
-          mount.x * BUILD_FLIGHT_SCALE +
+          mount.x +
           forward * Math.cos(mount.angle) -
           across * Math.sin(mount.angle);
         const y =
-          mount.y * BUILD_FLIGHT_SCALE +
+          mount.y +
           forward * Math.sin(mount.angle) +
           across * Math.cos(mount.angle);
         expect(Math.hypot(x, y)).toBeLessThanOrEqual(radius + 1e-9);

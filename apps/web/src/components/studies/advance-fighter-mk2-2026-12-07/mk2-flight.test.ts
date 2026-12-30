@@ -89,11 +89,14 @@ describe("Mk.2 study flight model", () => {
     const fighterLever = sideLever(chassisSide(fighter(null) as FlightLoadout));
     const selected = sideLever(slotsSide(SELECTED_SLOTS));
     expect(selected).toBeLessThan(fighterLever);
-    // Out 15.5 at x -13.5 against out 15 at x -12: the engine sits further
+    // Out 10.075 at x -8.775 against out 9.75 at x -7.8: the engine sits further
     // aft, and aft of the origin the sine term takes more away than the longer
     // arm adds.
     const a = (26 * Math.PI) / 180;
-    expect(selected).toBeCloseTo(Math.cos(a) * 15.5 + Math.sin(a) * -13.5, 6);
+    expect(selected).toBeCloseTo(
+      Math.cos(a) * 10.075 + Math.sin(a) * -8.775,
+      6,
+    );
   });
   it("the Mk.2 tracks turn differently from the same fitting on the Fighter's mounts", () => {
     const loadout = fighter(null) as FlightLoadout;

@@ -9,7 +9,6 @@ import {
 } from "@void-drift/core";
 import {
   type BodyAppearance,
-  BUILD_FLIGHT_SCALE,
   buildMounts,
   drawBuild,
   drawFlightFrame,
@@ -393,7 +392,7 @@ export class FlightScene {
                   sim.ship.pos.x,
                   sim.ship.pos.y,
                   sim.ship.rotation,
-                  BUILD_FLIGHT_SCALE,
+                  1,
                   "",
                   undefined,
                   mounts,
@@ -417,7 +416,6 @@ export class FlightScene {
                 ctx.save();
                 ctx.translate(sim.ship.pos.x, sim.ship.pos.y);
                 ctx.rotate(sim.ship.rotation);
-                ctx.scale(BUILD_FLIGHT_SCALE, BUILD_FLIGHT_SCALE);
                 drawShip(ctx);
                 ctx.restore();
               },

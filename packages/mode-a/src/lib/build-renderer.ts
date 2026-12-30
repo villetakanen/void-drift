@@ -12,6 +12,7 @@ import {
   LHI_BUG_CHASSIS,
   LHI_BUG_DRAWING,
   type PlumeEmitter,
+  STABILIZER_OUTLET_DEPTH,
 } from "@void-drift/core";
 import { drawCockpitMaterial } from "./cockpit-material";
 import { CRUISER } from "./cruiser";
@@ -58,7 +59,7 @@ import { drawStabilizerSlits, stabilizerGroup } from "./stabilizers";
 import { drawTestingMarking } from "./testing-marking";
 import { drawUtilityArtwork } from "./utility-art";
 import { WASP } from "./wasp";
-export const BUILD_FLIGHT_SCALE = 0.65;
+
 export type BuildHullVariant = "charcoal";
 const CHARCOAL_SCOUT_FACETS = [
   "#303343",
@@ -120,14 +121,14 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
           key: index ? "right" : "left",
           type: "engine",
           label: index ? "Starboard engine" : "Port engine",
-          x: -14.5,
-          y: side * 11,
+          x: -9.425,
+          y: side * 7.15,
           angle: -side * angle,
           part: build.side,
           group: "side",
           index,
-          width: 14,
-          height: 9,
+          width: 9.1,
+          height: 5.85,
           underHull: true,
         }),
       ),
@@ -136,14 +137,14 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
           key: `aft-${index}`,
           type: "weapon",
           label: index ? "Starboard launcher" : "Port point defence",
-          x: -12.5,
-          y: side * 6.5,
+          x: -8.125,
+          y: side * 4.225,
           angle: 0,
           part: build.aft[index] ?? null,
           group: "aft",
           index,
-          width: 11,
-          height: 9,
+          width: 7.15,
+          height: 5.85,
           underHull: false,
         }),
       ),
@@ -177,8 +178,8 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
             : build.aft[index],
         group: side ? "side" : hull ? "hull" : "aft",
         index,
-        width: side ? 14 : 11,
-        height: 9,
+        width: side ? 9.1 : 7.15,
+        height: 5.85,
         required: physical.required,
         underHull: physical.layer === "beneath",
       };
@@ -199,8 +200,8 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
           part: build.side,
           group: "side",
           index,
-          width: 14,
-          height: 9,
+          width: 9.1,
+          height: 5.85,
           underHull: true,
         }),
       ),
@@ -217,8 +218,8 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
           part: build.aft[index],
           group: "aft",
           index,
-          width: 14,
-          height: 9,
+          width: 9.1,
+          height: 5.85,
           underHull: false,
         }),
       ),
@@ -240,8 +241,8 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
           part: build.hull[index],
           group: "hull",
           index,
-          width: 11,
-          height: 9,
+          width: 7.15,
+          height: 5.85,
           underHull: true,
         }),
       ),
@@ -269,8 +270,8 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
         part: engine ? build.side : (build.hull[index] ?? null),
         group: engine ? "side" : "hull",
         index,
-        width: 11,
-        height: 9,
+        width: 7.15,
+        height: 5.85,
         required: physical.required,
         underHull: physical.layer === "beneath",
       };
@@ -291,8 +292,8 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
       part: build.side,
       group: "side",
       index: 0,
-      width: build.chassis !== "scout" ? 14 : 10,
-      height: build.chassis !== "scout" ? 9 : 8,
+      width: build.chassis !== "scout" ? 9.1 : 6.5,
+      height: build.chassis !== "scout" ? 5.85 : 5.2,
     },
     {
       key: "right",
@@ -305,8 +306,8 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
       part: build.side,
       group: "side",
       index: 1,
-      width: build.chassis !== "scout" ? 14 : 10,
-      height: build.chassis !== "scout" ? 9 : 8,
+      width: build.chassis !== "scout" ? 9.1 : 6.5,
+      height: build.chassis !== "scout" ? 5.85 : 5.2,
     },
     ...build.hull.map(
       (part, index): BuildMount => ({
@@ -323,13 +324,13 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
           ? fighterChassis.hullMounts[index][1]
           : build.chassis !== "scout"
             ? 0
-            : (index - (c.hull - 1) / 2) * 10,
+            : (index - (c.hull - 1) / 2) * 6.5,
         angle: 0,
         part,
         group: "hull",
         index,
-        width: build.chassis !== "scout" ? 11 : 10,
-        height: build.chassis !== "scout" ? 9 : 8,
+        width: build.chassis !== "scout" ? 7.15 : 6.5,
+        height: build.chassis !== "scout" ? 5.85 : 5.2,
         ...(fighter ? { underHull: true } : {}),
         ...(build.chassis === "scout" ? { underHull: false } : {}),
       }),
@@ -350,13 +351,13 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
             ? CRUISER.aftMounts[index][1]
             : fighter
               ? fighterChassis.aftMounts[index][1]
-              : (index - (c.aft - 1) / 2) * 12,
+              : (index - (c.aft - 1) / 2) * 7.8,
         angle: 0,
         part,
         group: "aft",
         index,
-        width: build.chassis !== "scout" ? 11 : 10,
-        height: build.chassis !== "scout" ? 9 : 8,
+        width: build.chassis !== "scout" ? 7.15 : 6.5,
+        height: build.chassis !== "scout" ? 5.85 : 5.2,
       }),
     ),
   ].map(
@@ -367,8 +368,8 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
           mount.x +
           (mount.group === "aft" && !fighter
             ? build.chassis === "scout"
-              ? -3
-              : 3
+              ? -1.95
+              : 1.95
             : 0),
         y: mount.y,
         angle: mount.angle,
@@ -386,8 +387,8 @@ export function engineOffset(build: FlightLoadout, mount: BuildMount) {
   const art = mount.part ? ENGINE_ART[engineArtId(mount.part)]?.[0] : undefined;
   const front = art
     ? Math.max(...art.flatMap((face) => face.points.map((p) => p[0])))
-    : 10;
-  return 36 / 7 - front + own;
+    : 6.5;
+  return 23.4 / 7 - front + own;
 }
 function drawEngine(
   ctx: CanvasRenderingContext2D,
@@ -623,8 +624,8 @@ export function drawBuild(
     )) {
       ctx.save();
       ctx.strokeStyle = primary.part ? slots.lime : slots.dark;
-      ctx.lineWidth = 1 / 7;
-      ctx.setLineDash([4 / 7, 4 / 7]);
+      ctx.lineWidth = SLOT_STYLE.linkWidth;
+      ctx.setLineDash([SLOT_STYLE.gap, SLOT_STYLE.gap]);
       ctx.beginPath();
       points.forEach(([x, y], index) => {
         if (index === 0) ctx.moveTo(x, y);
@@ -683,20 +684,20 @@ export function drawNonEngineFitting(
 ) {
   if (!mount.part) return;
   if (mount.part === "drone-launcher") {
-    drawDroneLauncher(ctx, BUILD_FLIGHT_SCALE);
+    drawDroneLauncher(ctx);
     return;
   }
   if (mount.part === "plasma-rifle") {
-    drawPlasmaRifle(ctx, BUILD_FLIGHT_SCALE);
+    drawPlasmaRifle(ctx);
     return;
   }
   if (mount.part === "light-ion-cannon") {
-    drawIonCannon(ctx, BUILD_FLIGHT_SCALE);
+    drawIonCannon(ctx);
     return;
   }
   if (mount.part === "ion-point-defence") {
     // The pivot sits on the mount; the turret turns by its simulated weapon angle.
-    drawPointDefence(ctx, BUILD_FLIGHT_SCALE, weaponAngle - mount.angle);
+    drawPointDefence(ctx, weaponAngle - mount.angle);
     return;
   }
 
@@ -712,7 +713,7 @@ export function drawNonEngineFitting(
   ctx.strokeStyle =
     PARTS[mount.part].category === "E" ? "#9af7ff" : COLOR.selected;
   ctx.fillStyle = "#071015";
-  ctx.lineWidth = 0.45;
+  ctx.lineWidth = 0.2925;
   ctx.fillRect(-mount.width / 2, -mount.height / 2, mount.width, mount.height);
   ctx.strokeRect(
     -mount.width / 2,
@@ -728,26 +729,26 @@ export function drawNonEngineFitting(
     if (mount.part === "laser") {
       ctx.rotate(weaponAngle - mount.angle);
       ctx.beginPath();
-      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.arc(0, 0, 1.95, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
-    ctx.fillRect(0, -2, barrel, 4);
-    ctx.strokeRect(0, -2, barrel, 4);
+    ctx.fillRect(0, -1.3, barrel, 2.6);
+    ctx.strokeRect(0, -1.3, barrel, 2.6);
     ctx.restore();
   } else if (mount.part === "coil") {
-    for (let i = -3; i <= 3; i += 3) {
+    for (let i = -1; i <= 1; i++) {
       ctx.beginPath();
-      ctx.ellipse(i, 0, 1.5, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(i * 1.95, 0, 0.975, 1.95, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
   } else if (mount.part) {
     ctx.strokeStyle = partIon(PARTS[mount.part]) ? "#9af7ff" : "#ffc56e";
     ctx.beginPath();
-    ctx.moveTo(-mount.width / 2, -3);
-    ctx.lineTo(-nozzleOffset(mount), -4);
-    ctx.lineTo(-nozzleOffset(mount), 4);
-    ctx.lineTo(-mount.width / 2, 3);
+    ctx.moveTo(-mount.width / 2, -1.95);
+    ctx.lineTo(-nozzleOffset(mount), -2.6);
+    ctx.lineTo(-nozzleOffset(mount), 2.6);
+    ctx.lineTo(-mount.width / 2, 1.95);
     ctx.stroke();
   }
 }
@@ -769,12 +770,13 @@ export interface SlotPalette {
   lime: string;
   ivory: string;
 }
+/** Hangar and ShipCAD overlay dimensions in world units. */
 export const SLOT_STYLE = {
-  width: 54,
-  height: 64,
-  gap: 4,
-  border: 1.5,
-  referenceScale: 7,
+  width: 35.1 / 7,
+  height: 41.6 / 7,
+  gap: 2.6 / 7,
+  border: 0.975 / 7,
+  linkWidth: 0.09285714285714286,
 } as const;
 /** Shared mount overlay for the Hangar and geometry authoring tools. */
 export function drawSlot(
@@ -790,12 +792,11 @@ export function drawSlot(
   ctx.save();
   // Convert ship-local forward +x into the study's upright slot coordinates.
   ctx.rotate(Math.PI / 2);
-  ctx.scale(1 / SLOT_STYLE.referenceScale, 1 / SLOT_STYLE.referenceScale);
   const { width, height, gap, border } = SLOT_STYLE;
   const w = width / 2 + gap,
     h = height / 2 + gap,
-    cw = w + 5,
-    ch = h + 5;
+    cw = w + 3.25 / 7,
+    ch = h + 3.25 / 7;
   const ink = mount.part ? palette.lime : palette.dark;
   if (backgroundOnly) {
     ctx.globalAlpha = 0.35;
@@ -807,12 +808,12 @@ export function drawSlot(
   ctx.globalAlpha = 1;
   ctx.strokeStyle = ink;
   ctx.lineWidth = border;
-  if (mount.linkedTo) ctx.setLineDash([4, 3]);
+  if (mount.linkedTo) ctx.setLineDash([gap, 1.95 / 7]);
   ctx.strokeRect(-w, -h, w * 2, h * 2);
   ctx.setLineDash([]);
   if (selected && !mount.linkedTo) {
     ctx.strokeStyle = palette.lime;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 1.95 / 7;
     ctx.beginPath();
     for (const [x, y] of [
       [-1, -1],
@@ -820,16 +821,16 @@ export function drawSlot(
       [1, 1],
       [-1, 1],
     ]) {
-      ctx.moveTo(x * (cw - 12), y * ch);
+      ctx.moveTo(x * (cw - 7.8 / 7), y * ch);
       ctx.lineTo(x * cw, y * ch);
-      ctx.lineTo(x * cw, y * (ch - 12));
+      ctx.lineTo(x * cw, y * (ch - 7.8 / 7));
     }
     ctx.stroke();
   }
   if (!mount.part) {
     ctx.fillStyle = ink;
     ctx.globalAlpha = 0.7;
-    ctx.font = canvasFont(32, 700);
+    ctx.font = canvasFont(20.8 / 7, 700);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(language.symbol, 0, 0);
@@ -837,20 +838,20 @@ export function drawSlot(
   }
   ctx.fillStyle = palette.dark;
   ctx.globalAlpha = 0.35;
-  ctx.fillRect(-cw - 23, -ch - 12, 22, 16);
+  ctx.fillRect(-cw - 14.95 / 7, -ch - 7.8 / 7, 14.3 / 7, 10.4 / 7);
   ctx.globalAlpha = 1;
-  ctx.font = canvasFont(11);
+  ctx.font = canvasFont(7.15 / 7);
   ctx.textAlign = "right";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = palette.ivory;
   ctx.fillText(
     typeof number === "number" ? String(number).padStart(2, "0") : number,
-    -cw - 5,
+    -cw - 3.25 / 7,
     -ch,
   );
-  ctx.translate(-w - 4, h);
+  ctx.translate(-w - gap, h);
   ctx.rotate(-Math.PI / 2);
-  ctx.font = canvasFont(8);
+  ctx.font = canvasFont(5.2 / 7);
   ctx.textAlign = "left";
   ctx.fillStyle = ink;
   ctx.fillText(language.label, 0, 0);
@@ -861,8 +862,8 @@ export function drawSlot(
 export function buildNozzlePose(build: FlightLoadout, mount: BuildMount) {
   const offset = engineOffset(build, mount) - nozzleOffset(mount);
   return {
-    x: (mount.x + offset * Math.cos(mount.angle)) * BUILD_FLIGHT_SCALE,
-    y: (mount.y + offset * Math.sin(mount.angle)) * BUILD_FLIGHT_SCALE,
+    x: mount.x + offset * Math.cos(mount.angle),
+    y: mount.y + offset * Math.sin(mount.angle),
     angle: mount.angle,
   };
 }
@@ -883,8 +884,8 @@ export function buildPlumeEmitters(build: FlightLoadout): PlumeEmitter[] {
       for (const side of [-1, 1])
         emitters.push({
           beam: LIGHT_ION_BEAM,
-          x: (m.x - m.fx) * BUILD_FLIGHT_SCALE,
-          y: (side * m.y + side * m.fy) * BUILD_FLIGHT_SCALE,
+          x: m.x - STABILIZER_OUTLET_DEPTH * m.fx,
+          y: side * m.y + side * STABILIZER_OUTLET_DEPTH * m.fy,
           angle: Math.atan2(-side * m.fy, m.fx),
           output: 0,
         });
@@ -894,7 +895,7 @@ export function buildPlumeEmitters(build: FlightLoadout): PlumeEmitter[] {
 
 export function nozzleOffset(mount: BuildMount) {
   if (!mount.part || PARTS[mount.part].category !== "E")
-    return mount.width / 2 + 3;
+    return mount.width / 2 + 1.95;
   return -Math.min(
     ...ENGINE_ART[engineArtId(mount.part)][0].flatMap((face) =>
       face.points.map((p) => p[0]),
@@ -916,18 +917,12 @@ function polygon(
   ctx.fill();
 }
 export function barrelLength(mount: BuildMount) {
-  if (mount.part === "drone-launcher")
-    return LAUNCHER_ANCHOR / BUILD_FLIGHT_SCALE;
+  if (mount.part === "drone-launcher") return LAUNCHER_ANCHOR;
   if (mount.part === "plasma-rifle")
-    return (
-      (-PLASMA_RIFLE_MOUTHS.primary[1] * PLASMA_RIFLE_SCALE) /
-      BUILD_FLIGHT_SCALE
-    );
-  if (mount.part === "light-ion-cannon")
-    return ION_CANNON_MUZZLE / BUILD_FLIGHT_SCALE;
-  if (mount.part === "ion-point-defence")
-    return POINT_DEFENCE_MUZZLE / BUILD_FLIGHT_SCALE;
-  return mount.width / 2 + (mount.part === "rail" ? 1 : 0);
+    return -PLASMA_RIFLE_MOUTHS.primary[1] * PLASMA_RIFLE_SCALE;
+  if (mount.part === "light-ion-cannon") return ION_CANNON_MUZZLE;
+  if (mount.part === "ion-point-defence") return POINT_DEFENCE_MUZZLE;
+  return mount.width / 2 + (mount.part === "rail" ? 0.65 : 0);
 }
 
 /** Same transform and barrel geometry as drawBuild; local angles include the slot. */
@@ -938,10 +933,10 @@ export function weaponPose(
 ) {
   const cos = Math.cos(ship.rotation),
     sin = Math.sin(ship.rotation);
-  const x = ship.pos.x + (mount.x * cos - mount.y * sin) * BUILD_FLIGHT_SCALE;
-  const y = ship.pos.y + (mount.x * sin + mount.y * cos) * BUILD_FLIGHT_SCALE;
+  const x = ship.pos.x + (mount.x * cos - mount.y * sin);
+  const y = ship.pos.y + (mount.x * sin + mount.y * cos);
   const angle = ship.rotation + localAngle;
-  const length = barrelLength(mount) * BUILD_FLIGHT_SCALE;
+  const length = barrelLength(mount);
   const lateral =
     mount.part === "light-ion-cannon"
       ? ION_CANNON_MUZZLE_SIDE
@@ -997,7 +992,7 @@ export function plasmaVentOutlets(
 function baseBuildCollisionRadius(build: FlightLoadout) {
   if (build.chassis === "bug") return LHI_BUG_CHASSIS.contactRadiusFlight;
   if (build.chassis === "corvette-mk1")
-    return CORVETTE_MK1_CHASSIS.contactRadius * BUILD_FLIGHT_SCALE;
+    return CORVETTE_MK1_CHASSIS.contactRadius;
   if (
     build.chassis === "ahk-mk1" ||
     build.chassis === "wasp" ||
@@ -1023,10 +1018,10 @@ function baseBuildCollisionRadius(build: FlightLoadout) {
           : mount.width / 2;
       return (
         Math.hypot(mount.x, mount.y) +
-        Math.hypot(Math.max(forward, rear), Math.max(mount.height / 2, 4))
+        Math.hypot(Math.max(forward, rear), Math.max(mount.height / 2, 2.6))
       );
     });
-    return Math.max(hull, ...fittings) * BUILD_FLIGHT_SCALE;
+    return Math.max(hull, ...fittings);
   }
   if (build.chassis === "corvette") {
     const hull = Math.max(
@@ -1035,9 +1030,10 @@ function baseBuildCollisionRadius(build: FlightLoadout) {
       ),
     );
     const fittings = buildMounts(build).map(
-      (m) => Math.hypot(m.x, m.y) + Math.hypot(m.width / 2 + 3, m.height / 2),
+      (m) =>
+        Math.hypot(m.x, m.y) + Math.hypot(m.width / 2 + 1.95, m.height / 2),
     );
-    return Math.max(hull, ...fittings) * BUILD_FLIGHT_SCALE;
+    return Math.max(hull, ...fittings);
   }
   if (build.chassis === "scout") {
     const hull = Math.max(
@@ -1060,16 +1056,14 @@ function baseBuildCollisionRadius(build: FlightLoadout) {
           : mount.width / 2;
       return (
         Math.hypot(mount.x, mount.y) +
-        Math.hypot(Math.max(forward, rear), Math.max(mount.height / 2, 4))
+        Math.hypot(Math.max(forward, rear), Math.max(mount.height / 2, 2.6))
       );
     });
-    return Math.max(hull, ...fittings) * BUILD_FLIGHT_SCALE;
+    return Math.max(hull, ...fittings);
   }
-  return (
-    (build.chassis === "fighter-mk2"
-      ? FIGHTER_MK2_CHASSIS.contactRadius
-      : FIGHTER.contactRadius) * BUILD_FLIGHT_SCALE
-  );
+  return build.chassis === "fighter-mk2"
+    ? FIGHTER_MK2_CHASSIS.contactRadius
+    : FIGHTER.contactRadius;
 }
 
 /** Include every actual accepted engine vertex, including the Scout mounting offset. */
@@ -1086,8 +1080,8 @@ export function buildCollisionRadius(build: FlightLoadout) {
       radius = Math.max(
         radius,
         Math.hypot(
-          mount.x * BUILD_FLIGHT_SCALE + forward * cos - across * sin,
-          mount.y * BUILD_FLIGHT_SCALE + forward * sin + across * cos,
+          mount.x + forward * cos - across * sin,
+          mount.y + forward * sin + across * cos,
         ),
       );
     }
@@ -1097,8 +1091,7 @@ export function buildCollisionRadius(build: FlightLoadout) {
       // The turret turns, so its muzzle may point anywhere about the pivot.
       radius = Math.max(
         radius,
-        (Math.hypot(mount.x, mount.y) + barrelLength(mount)) *
-          BUILD_FLIGHT_SCALE,
+        Math.hypot(mount.x, mount.y) + barrelLength(mount),
       );
       continue;
     }
@@ -1109,7 +1102,7 @@ export function buildCollisionRadius(build: FlightLoadout) {
       Math.hypot(
         mount.x + Math.cos(mount.angle) * tip,
         mount.y + Math.sin(mount.angle) * tip,
-      ) * BUILD_FLIGHT_SCALE,
+      ),
     );
   }
   for (const mount of buildMounts(build)) {
@@ -1126,7 +1119,7 @@ export function buildCollisionRadius(build: FlightLoadout) {
             mount.y +
               (x + offset) * Math.sin(mount.angle) +
               y * Math.cos(mount.angle),
-          ) * BUILD_FLIGHT_SCALE,
+          ),
         );
       }
   }

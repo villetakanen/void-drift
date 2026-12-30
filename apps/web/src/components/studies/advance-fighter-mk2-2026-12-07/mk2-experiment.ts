@@ -1,6 +1,6 @@
 import type { PlumeEmitter } from "@void-drift/core";
+import { STABILIZER_OUTLET_DEPTH } from "@void-drift/core";
 import {
-  BUILD_FLIGHT_SCALE,
   type BuildMount,
   drawStabilizerSlits,
   LIGHT_ION_BEAM,
@@ -37,11 +37,11 @@ export interface Mk2Flight {
 /** The Mk.2 first draft with lettering, a ShipCAD SVG: +x starboard, -y forward. */
 export const MK2_ART = {
   src: "/studies/advance-fighter-mk2-2026-12-07/02-3-lettering-both.svg",
-  left: -20.8125,
-  width: 41.625,
-  length: 76.5625,
+  left: -13.528125,
+  width: 27.05625,
+  length: 49.765625,
   /** The viewBox's top edge sits on the Fighter's nose, ship-local x. */
-  nose: 48,
+  nose: 31.2,
   /** Raster pixels per hull unit: above the largest view's pixels per unit. */
   pixelsPerUnit: 8,
 } as const;
@@ -99,8 +99,8 @@ export function mk2EnginePlumes(flight: Mk2Flight): PlumeEmitter[] {
     return {
       style: "default",
       beam: part ? partIon(part)?.beam : undefined,
-      x: (mount.x + offset * Math.cos(mount.angle)) * BUILD_FLIGHT_SCALE,
-      y: (mount.y + offset * Math.sin(mount.angle)) * BUILD_FLIGHT_SCALE,
+      x: mount.x + offset * Math.cos(mount.angle),
+      y: mount.y + offset * Math.sin(mount.angle),
       angle: mount.angle,
       output: 0,
     };
@@ -135,8 +135,8 @@ export function mk2Experiment(flight: Mk2Flight): FlightExperiment {
       const stabilizerOutlets: PlumeEmitter[] = pairs.flatMap((pair) =>
         [-1, 1].map((side) => ({
           beam: LIGHT_ION_BEAM,
-          x: (pair.x - pair.fx) * BUILD_FLIGHT_SCALE,
-          y: (side * pair.y + side * pair.fy) * BUILD_FLIGHT_SCALE,
+          x: pair.x - STABILIZER_OUTLET_DEPTH * pair.fx,
+          y: side * pair.y + side * STABILIZER_OUTLET_DEPTH * pair.fy,
           angle: Math.atan2(-side * pair.fy, pair.fx),
           output: 0,
         })),

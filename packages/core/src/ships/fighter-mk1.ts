@@ -2,41 +2,41 @@ import { LEGACY_SHIP_SHADES as shade } from "@void-drift/design-system/canvas";
 import { AEGIS_VISOR_OUTLINE } from "./aegis-visor";
 import { FIGHTER_MK1_STABILIZERS } from "./stabilizers";
 
-const cockpitCentre = [17.5, 0] as const;
-const length = 48;
+const cockpitCentre = [11.375, 0] as const;
+const length = 31.2;
 
 /** Chassis geometry in ship-local units (+x forward); angle is in radians. */
 export const FIGHTER_MK1_CHASSIS = {
   stabilizers: FIGHTER_MK1_STABILIZERS,
   mass: 95,
   baseSpeed: 330,
-  sideX: -12,
-  arm: 15,
+  sideX: -7.8,
+  arm: 9.75,
   turnResponse: 2.5,
   angle: (26 * Math.PI) / 180,
   hullMounts: [
-    [5, -11],
-    [5, 11],
+    [3.25, -7.15],
+    [3.25, 7.15],
   ],
   aftMounts: [
-    [-17, -5],
-    [-17, 5],
+    [-11.05, -3.25],
+    [-11.05, 3.25],
   ],
   length,
-  width: 20,
+  width: 13,
   contactRadius: length,
-  slotLinkLines: { right: -40 },
+  slotLinkLines: { right: -26 },
 } as const;
 
 /** Mk.1 Fighter artwork in local units (+x forward), independent of a playable build. */
 export const FIGHTER_MK1_DRAWING = {
   hull: [
-    [48, 0],
-    [-18, -20],
-    [-25, -17],
-    [-19, 0],
-    [-25, 17],
-    [-18, 20],
+    [31.2, 0],
+    [-11.7, -13],
+    [-16.25, -11.05],
+    [-12.35, 0],
+    [-16.25, 11.05],
+    [-11.7, 13],
   ],
   facets: [
     shade["95"],
@@ -46,18 +46,18 @@ export const FIGHTER_MK1_DRAWING = {
     shade["10"],
     shade["50"],
   ],
-  facetOrigin: [-3, 0],
+  facetOrigin: [-1.95, 0],
   ridge: [
-    [38, 0],
-    [-15, -4],
-    [-21, 0],
-    [-15, 4],
+    [24.7, 0],
+    [-9.75, -2.6],
+    [-13.65, 0],
+    [-9.75, 2.6],
   ],
   ridgeColor: "#a2d8df",
   ridgeShade: [
-    [38, 0],
-    [-21, 0],
-    [-15, 4],
+    [24.7, 0],
+    [-13.65, 0],
+    [-9.75, 2.6],
   ],
   ridgeShadeColor: "#51869e",
   cockpitCentre,

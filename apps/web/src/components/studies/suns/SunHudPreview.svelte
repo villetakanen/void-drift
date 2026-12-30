@@ -1,7 +1,7 @@
 <script lang="ts">
 import { drawStar, SUN_CONFIG } from "@void-drift/core";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
-import { BUILD_FLIGHT_SCALE, drawBuild } from "@void-drift/mode-a";
+import { drawBuild } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import { loadout, reach } from "./charging";
 
@@ -62,7 +62,7 @@ onMount(() => {
       pulseSpeed: SUN_CONFIG.G.pulseSpeed,
       time,
     });
-    drawBuild(ctx, loadout, shipX, shipY, -0.45, BUILD_FLIGHT_SCALE);
+    drawBuild(ctx, loadout, shipX, shipY, -0.45, 1);
     ctx.restore();
     frame = requestAnimationFrame(draw);
   };

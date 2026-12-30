@@ -2,7 +2,6 @@ import { EnginePlume, type FxPass, Vec2 } from "@void-drift/core";
 import {
   ASSEMBLED_ION_DEFAULTS,
   applyBuildEngines,
-  BUILD_FLIGHT_SCALE,
   buildCollisionRadius,
   buildPlumeEmitters,
   defaultLoadout,
@@ -77,7 +76,7 @@ export function createRenderModelFixture(
   }
 
   function drawWorld(ctx: CanvasRenderingContext2D, heading: number) {
-    drawBuild(ctx, build, center.x, center.y, heading, BUILD_FLIGHT_SCALE);
+    drawBuild(ctx, build, center.x, center.y, heading, 1);
   }
 
   function drawLfx(ctx: CanvasRenderingContext2D, pulse: boolean) {

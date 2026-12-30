@@ -66,7 +66,14 @@ function glass(
   ctx.fillRect(back, -50, front - back, 100);
   if (ship === "scout") {
     const c = SCOUT.cockpit;
-    const roll = ctx.createRadialGradient(c.x + 2, -2, 1, c.x, c.y, c.radius);
+    const roll = ctx.createRadialGradient(
+      c.x + 1.3,
+      -1.3,
+      0.65,
+      c.x,
+      c.y,
+      c.radius,
+    );
     roll.addColorStop(0, "#02070e00");
     roll.addColorStop(0.65, "#02070e30");
     roll.addColorStop(1, "#02070ed9");
@@ -160,10 +167,10 @@ function aegisReflection(
   alpha: number,
 ) {
   ctx.beginPath();
-  ctx.moveTo(2, -20);
-  ctx.quadraticCurveTo(-4, 0, 2, 20);
-  ctx.lineTo(-2, 20);
-  ctx.quadraticCurveTo(-8, 0, -2, -20);
+  ctx.moveTo(1.3, -13);
+  ctx.quadraticCurveTo(-2.6, 0, 1.3, 13);
+  ctx.lineTo(-1.3, 13);
+  ctx.quadraticCurveTo(-5.2, 0, -1.3, -13);
   ctx.closePath();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = colour;
@@ -172,7 +179,7 @@ function aegisReflection(
 
 function strokeAegisPerimeter(ctx: CanvasRenderingContext2D) {
   ctx.strokeStyle = "#bba14e";
-  ctx.lineWidth = 0.35;
+  ctx.lineWidth = 0.2275;
   ctx.lineJoin = "miter";
   ctx.stroke();
 }
@@ -231,8 +238,8 @@ export function drawAegisGlass(
 }
 
 // The SVG uses the Mk.1 gradient endpoints even though the Mk.2 outline differs.
-const MK2_GRADIENT_HIGH = 3.4219040387843545;
-const MK2_GRADIENT_LOW = -4.185140020290534;
+const MK2_GRADIENT_HIGH = 2.2242376252098306;
+const MK2_GRADIENT_LOW = -2.7203410131888472;
 
 // Convert the relative bow-up geometry once; its control hull covers the fill.
 const mk2Geometry = (() => {
@@ -346,9 +353,9 @@ export function drawLhiGlass(
     ctx.clip();
     const gradient = ctx.createLinearGradient(
       front,
-      index === 0 ? -2 : 3,
+      index === 0 ? -1.3 : 1.95,
       back,
-      index === 0 ? 2 : -3,
+      index === 0 ? 1.3 : -1.95,
     );
     for (const [stop, color] of [
       [0, "#ecd365"],
@@ -370,8 +377,8 @@ export function drawLhiGlass(
     // Opposite slopes meet on the ridge in A; the second pane steps aft in B.
     ctx.beginPath();
     ctx.moveTo(edge + length * 0.23, 0);
-    ctx.lineTo(edge + length * 0.23 + 1.8, index === 0 ? -5 : 5);
-    ctx.lineTo(edge + 1.8, index === 0 ? -5 : 5);
+    ctx.lineTo(edge + length * 0.23 + 1.17, index === 0 ? -3.25 : 3.25);
+    ctx.lineTo(edge + 1.17, index === 0 ? -3.25 : 3.25);
     ctx.lineTo(edge, 0);
     ctx.closePath();
     ctx.fillStyle = "rgba(3,7,12,.65)";
@@ -387,7 +394,7 @@ export function drawLhiGlass(
   });
   ctx.closePath();
   ctx.strokeStyle = "#bba14e";
-  ctx.lineWidth = 0.35;
+  ctx.lineWidth = 0.2275;
   ctx.lineJoin = "miter";
   ctx.stroke();
 }
@@ -410,7 +417,7 @@ export function drawCockpitMaterial(
     ctx.restore();
   } else if (ship === "bug") {
     ctx.save();
-    ctx.translate(-2.75, 0);
+    ctx.translate(-1.7875, 0);
     drawLhiGlass(ctx, true);
     ctx.restore();
   } else if (ship === "wasp" || ship === "fiddler")
