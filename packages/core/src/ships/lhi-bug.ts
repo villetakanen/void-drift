@@ -142,6 +142,7 @@ export const LHI_BUG_DRAWING = {
 
 export const LHI_BUG_STABILIZERS = {
   ...WASP_STABILIZERS,
+  // Calibrated for the released turn response with WU levers, independent of hull bounds.
   inertiaPerMass: 128.9275,
   pairs: WASP_STABILIZERS.pairs.map((pair) => ({
     ...pair,

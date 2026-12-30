@@ -16,6 +16,7 @@ import {
   version0ModelSchema,
 } from "./model-schema";
 import { validateModel } from "./model-validity";
+import { PRE_V2_UNIT_IN_WU } from "./pre-v2";
 
 export type ModelDecodeResult =
   | { kind: "valid"; model: Model; migrated?: true }
@@ -132,7 +133,7 @@ export function decodeModel(json: string): ModelDecodeResult {
 }
 
 function migratePreV2Geometry(model: Model): Model | null {
-  const scale = (n: number) => n * 0.65;
+  const scale = (n: number) => n * PRE_V2_UNIT_IN_WU;
   const converted = {
     ...model,
     version: "2.0.0",

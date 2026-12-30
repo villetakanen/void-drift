@@ -14,13 +14,13 @@ export const StabilizerPairSchema = z.object({
 export const StabilizerGroupSchema = z.object({
   installation: z.enum(["optional", "built-in"]),
   energy: z.enum(["group", "per-pair"]),
+  // Effective inertia per mass is calibrated to the production turn response with WU levers.
   inertiaPerMass: z.number().finite().positive(),
   pairs: z.array(StabilizerPairSchema).nonempty(),
 });
 export type StabilizerPair = z.infer<typeof StabilizerPairSchema>;
 export type StabilizerGroup = z.infer<typeof StabilizerGroupSchema>;
 
-// Effective inertia per mass is calibrated to the production turn response with WU levers.
 const fighterEdge = Math.hypot(66, 20);
 const angle = (degrees: number) => (degrees * Math.PI) / 180;
 

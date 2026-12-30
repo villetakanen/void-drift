@@ -97,6 +97,7 @@ export const FIGHTER_MK2_HULL = {
   width: 26,
   mountOffsetX,
   radius: noseX,
+  // Calibrated for the released turn response with WU levers, independent of hull bounds.
   inertiaPerMass: 465.83716445424403,
 } as const;
 

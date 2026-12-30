@@ -17,6 +17,7 @@ import {
 } from "./model-schema";
 import { trianglesOverlap } from "./triangle-overlap";
 
+// The smallest supported migrated pair stays valid even if the editing grid changes.
 const MIGRATED_MIRROR_X_MIN = 0.1625;
 
 // The Model spec's Validity rule. A model that breaks any of it is not

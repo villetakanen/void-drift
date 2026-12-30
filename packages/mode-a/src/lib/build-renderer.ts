@@ -778,6 +778,25 @@ export const SLOT_STYLE = {
   border: 0.975 / 7,
   linkWidth: 0.09285714285714286,
 } as const;
+// Give Canvas a normal font size even when a label spans less than one WU.
+// Keep the anchor in slot coordinates and isolate the transform to the glyphs.
+function slotText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  weight: 400 | 700 = 400,
+) {
+  const fontSize = 32;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / fontSize, size / fontSize);
+  ctx.font = canvasFont(fontSize, weight);
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
 /** Shared mount overlay for the Hangar and geometry authoring tools. */
 export function drawSlot(
   ctx: CanvasRenderingContext2D,
@@ -830,31 +849,30 @@ export function drawSlot(
   if (!mount.part) {
     ctx.fillStyle = ink;
     ctx.globalAlpha = 0.7;
-    ctx.font = canvasFont(20.8 / 7, 700);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(language.symbol, 0, 0);
+    slotText(ctx, language.symbol, 0, 0, 20.8 / 7, 700);
     ctx.globalAlpha = 1;
   }
   ctx.fillStyle = palette.dark;
   ctx.globalAlpha = 0.35;
   ctx.fillRect(-cw - 14.95 / 7, -ch - 7.8 / 7, 14.3 / 7, 10.4 / 7);
   ctx.globalAlpha = 1;
-  ctx.font = canvasFont(7.15 / 7);
   ctx.textAlign = "right";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = palette.ivory;
-  ctx.fillText(
+  slotText(
+    ctx,
     typeof number === "number" ? String(number).padStart(2, "0") : number,
     -cw - 3.25 / 7,
     -ch,
+    7.15 / 7,
   );
   ctx.translate(-w - gap, h);
   ctx.rotate(-Math.PI / 2);
-  ctx.font = canvasFont(5.2 / 7);
   ctx.textAlign = "left";
   ctx.fillStyle = ink;
-  ctx.fillText(language.label, 0, 0);
+  slotText(ctx, language.label, 0, 0, 5.2 / 7);
   ctx.restore();
 }
 

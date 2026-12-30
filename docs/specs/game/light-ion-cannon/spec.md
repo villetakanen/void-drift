@@ -4,7 +4,7 @@ generated:
   at: "2026-12-29T21:15:08Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-25T09:16:37+02:00"
+    at: "2026-12-29T21:22:18Z"
 ---
 
 # Light Ion Cannon

@@ -70,6 +70,7 @@ export const CORVETTE_MK1_HULL = {
   length: 60.125,
   width: 34.125,
   radius: 32.6625,
+  // Calibrated for the released turn response with WU levers, independent of hull bounds.
   inertiaPerMass: 623.1604166666667,
 } as const;
 const stabilizerPair = (x: number, y: number) => ({

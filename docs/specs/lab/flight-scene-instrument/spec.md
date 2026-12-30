@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "google/gemini-4-neon-high"
+  by: "antigravity/gemini-4-neon-high"
   at: "2026-12-29T21:15:44Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-29T19:06:36Z"
+    at: "2026-12-29T21:22:18Z"
 ---
 
 # Flight scene instrument

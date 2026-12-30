@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatVersionSchema } from "../lib/model-schema";
+import { PRE_V2_UNIT_IN_WU } from "../lib/pre-v2";
 import { type CadRect, cadRectSchema } from "../lib/reference-image";
 
 // Only inspect the coordinate format. Never restore editable geometry.
@@ -51,7 +52,7 @@ export function svgRegistration(text: string): CadRect | null {
     throw new Error("Invalid ShipCAD viewBox");
   const bounds = parts.map(Number);
   const [x, y, width, height] = hasLegacyCoordinates(master.textContent ?? "")
-    ? bounds.map((value) => value * 0.65)
+    ? bounds.map((value) => value * PRE_V2_UNIT_IN_WU)
     : bounds;
   return cadRectSchema.parse({ x, y, width, height });
 }
