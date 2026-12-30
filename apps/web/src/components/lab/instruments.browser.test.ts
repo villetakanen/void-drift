@@ -1,11 +1,13 @@
 import "@void-drift/design-system/styles/reset.css";
 import "@void-drift/design-system/styles/tokens.css";
+import { FxPass } from "@void-drift/core";
 import { FLIGHT_PASSES, FlightFx, Simulation } from "@void-drift/mode-a";
 import { flushSync, mount, unmount } from "svelte";
 import { assert, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { drawGameField, PRACTICE_BACKGROUND } from "../../lib/game-field";
 import FxInstrument from "../studies/twin-light-laser/FxInstrument.svelte";
+import { ionCannon, ionFlash } from "../studies/twin-light-laser/ion";
 import { laser } from "../studies/twin-light-laser/laser";
 import { stage } from "../studies/twin-light-laser/scene";
 import InstrumentSceneExample from "./InstrumentSceneExample.svelte";
@@ -76,7 +78,32 @@ test("laser dispatches the production ship, accumulated light and live light on 
   expect(canvases.lfx.toDataURL() === live).toBe(false);
 });
 
-test("laser opens at its inspection instant and permits zoom and seek", async ({
+test("ion fire leaves collision light only within reach", () => {
+  const cannon = ionCannon();
+  const canvas = document.createElement("canvas");
+  canvas.width = 480;
+  const ctx = canvas.getContext("2d");
+  const pass = new FxPass();
+  function exposure(gap: number) {
+    assert(ctx);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pass.begin(ctx);
+    cannon.emit(ctx, pass, 75, gap, 20, 75);
+    pass.end(ctx);
+    return canvas.toDataURL();
+  }
+  const dark = canvas.toDataURL();
+  expect(exposure(300) === dark).toBe(false);
+  expect(exposure(301) === dark).toBe(true);
+  const flashes = Array.from({ length: 181 }, (_, tick) => tick).filter(
+    ionFlash,
+  );
+  expect(flashes).toEqual([
+    70, 71, 72, 73, 74, 90, 91, 92, 93, 94, 110, 111, 112, 113, 114,
+  ]);
+});
+
+test("ion cannon opens on a flash and preserves the selected instant across weapons, zoom and seek", async ({
   onTestFinished,
 }) => {
   const element = host();
@@ -99,6 +126,17 @@ test("laser opens at its inspection instant and permits zoom and seek", async ({
   assert(fx);
   await vi.waitFor(() => expect(fx.height).toBe(1080));
   const contact = fx.toDataURL();
+  const ion = element.querySelector<HTMLInputElement>(
+    'input[value="Ion cannon"]',
+  );
+  const laserOption = element.querySelector<HTMLInputElement>(
+    'input[value="Laser"]',
+  );
+  assert(ion?.checked && laserOption?.parentElement && ion.parentElement);
+  await userEvent.click(laserOption.parentElement);
+  expect(fx.toDataURL() === contact).toBe(false);
+  await userEvent.click(ion.parentElement);
+  expect(fx.toDataURL() === contact).toBe(true);
   assert(zoom.parentElement);
   await userEvent.click(zoom.parentElement);
   expect(zoom.checked).toBe(true);
@@ -108,6 +146,8 @@ test("laser opens at its inspection instant and permits zoom and seek", async ({
   await userEvent.click(fit.parentElement);
   expect(fx.toDataURL() === contact).toBe(true);
   timeline.focus();
+  await userEvent.keyboard("{End}");
+  expect(timeline.value).toBe("180");
   await userEvent.keyboard("{Home}");
   await vi.waitFor(() => expect(element.textContent).toContain("0.00 s"));
   expect(fx.toDataURL() === contact).toBe(false);
@@ -117,7 +157,7 @@ test("laser opens at its inspection instant and permits zoom and seek", async ({
   expect(fx.toDataURL() === contact).toBe(true);
 });
 
-test("laser updates distance and toggles FX and its glow together", async ({
+test("FX instrument updates distance and toggles FX and its glow together", async ({
   onTestFinished,
 }) => {
   const element = host();
@@ -131,6 +171,9 @@ test("laser updates distance and toggles FX and its glow together", async ({
     'input[type="range"][max="400"]',
   );
   assert(distance);
+  const summary = element.querySelector("summary");
+  assert(summary);
+  await userEvent.click(summary);
   await vi.waitFor(() =>
     expect(element.querySelector("dd")?.textContent?.trim()).toBe("120 u"),
   );

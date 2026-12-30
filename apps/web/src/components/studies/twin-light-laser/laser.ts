@@ -1,4 +1,38 @@
+import { parseFacetShadeRamps } from "@void-drift/design-system/facet-shade-ramps";
+import css from "@void-drift/design-system/styles/facet-shade-ramps.css?raw";
 import type { Experiment } from "./scene";
+
+type Context = CanvasRenderingContext2D;
+const [ship, weapon] = parseFacetShadeRamps(css);
+
+function facet(ctx: Context, color: string, path: string) {
+  ctx.fillStyle = color;
+  ctx.fill(new Path2D(path));
+}
+
+// One port channel from 01-mantle.svg, turned to face right.
+// The channel is fitting artwork. Only the emitted light belongs on LFX.
+function barrel(ctx: Context, tick: number) {
+  const w = weapon.shades;
+  ctx.save();
+
+  facet(ctx, w[4].value, "M-11.75 -0.84 L-0.25 -0.75 V0.75 L-11.75 0.84 Z");
+  facet(ctx, w[9].value, "M-11.75 -0.84 L-0.25 -0.75 V-0.465 L-11.75 -0.52 Z");
+  facet(ctx, w[2].value, "M-11.75 0.84 L-0.25 0.75 V0.465 L-11.75 0.52 Z");
+  facet(ctx, w[1].value, "M-11.75 -0.4375 H-0.25 V0.4375 H-11.75 Z");
+  facet(
+    ctx,
+    w[7].value,
+    "M0 -0.5 V0.5 L-0.25 0.75 L-0.4375 0.5 V-0.5 L-0.25 -0.75 Z",
+  );
+  facet(ctx, ship.shades[9].value, "M-11.75 -1.5 H-5.75 L-1 -0.75 H-11.75 Z");
+  facet(ctx, ship.shades[1].value, "M-11.75 1.5 H-5.75 L-1 0.75 H-11.75 Z");
+  if (tick >= 30 && tick < 120) {
+    ctx.fillStyle = tick < 60 ? "#b563ff" : "#fffaff";
+    ctx.fillRect(-9, -0.1925, 9, 0.385);
+  }
+  ctx.restore();
+}
 
 function stamp(core: string, edge: string) {
   const canvas = document.createElement("canvas");
@@ -32,7 +66,10 @@ export function laser(): Experiment {
     smoke: i % 2 === 0,
   }));
   return {
-    emit(ctx, pass, tick, gap) {
+    name: "Mantle",
+    barrel,
+    emit(ctx, pass, tick, gap, muzzle, y) {
+      ctx.translate(muzzle, y);
       if (tick < 60 || tick >= 150) return;
       ctx.translate(gap, 0);
       for (let i = Math.max(0, tick - 89); i <= Math.min(59, tick - 60); i++) {

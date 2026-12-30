@@ -1,6 +1,4 @@
 import { Camera, type FxPass, Renderer } from "@void-drift/core";
-import { parseFacetShadeRamps } from "@void-drift/design-system/facet-shade-ramps";
-import css from "@void-drift/design-system/styles/facet-shade-ramps.css?raw";
 import {
   defaultLoadout,
   FLIGHT_PASSES,
@@ -18,39 +16,17 @@ import { drawGameField, PRACTICE_BACKGROUND } from "../../../lib/game-field";
 
 type Context = CanvasRenderingContext2D;
 export interface Experiment {
-  emit(ctx: Context, pass: FxPass, tick: number, gap: number): void;
+  name: string;
+  barrel(ctx: Context, tick: number): void;
+  emit(
+    ctx: Context,
+    pass: FxPass,
+    tick: number,
+    gap: number,
+    muzzle: number,
+    y: number,
+  ): void;
   light(ctx: Context, tick: number, gap: number): void;
-}
-
-const [ship, weapon] = parseFacetShadeRamps(css);
-
-function facet(ctx: Context, color: string, path: string) {
-  ctx.fillStyle = color;
-  ctx.fill(new Path2D(path));
-}
-
-// One port channel from 01-mantle.svg, turned to face right.
-// The channel is fitting artwork. Only the emitted light belongs on LFX.
-function barrel(ctx: Context, tick: number) {
-  const w = weapon.shades;
-  ctx.save();
-
-  facet(ctx, w[4].value, "M-11.75 -0.84 L-0.25 -0.75 V0.75 L-11.75 0.84 Z");
-  facet(ctx, w[9].value, "M-11.75 -0.84 L-0.25 -0.75 V-0.465 L-11.75 -0.52 Z");
-  facet(ctx, w[2].value, "M-11.75 0.84 L-0.25 0.75 V0.465 L-11.75 0.52 Z");
-  facet(ctx, w[1].value, "M-11.75 -0.4375 H-0.25 V0.4375 H-11.75 Z");
-  facet(
-    ctx,
-    w[7].value,
-    "M0 -0.5 V0.5 L-0.25 0.75 L-0.4375 0.5 V-0.5 L-0.25 -0.75 Z",
-  );
-  facet(ctx, ship.shades[9].value, "M-11.75 -1.5 H-5.75 L-1 -0.75 H-11.75 Z");
-  facet(ctx, ship.shades[1].value, "M-11.75 1.5 H-5.75 L-1 0.75 H-11.75 Z");
-  if (tick >= 30 && tick < 120) {
-    ctx.fillStyle = tick < 60 ? "#b563ff" : "#fffaff";
-    ctx.fillRect(-9, -0.1925, 9, 0.385);
-  }
-  ctx.restore();
 }
 
 const nose = WASP.length;
@@ -118,33 +94,32 @@ export function stage(
     sim,
     fx: new FlightFx(),
     lightOverlay(ctx, pass) {
-      if (!pass.visible(muzzle + gap, y, 90)) return;
+      if (!pass.visible(muzzle + gap / 2, y, gap / 2 + 90, 90)) return;
       ctx.save();
-      ctx.translate(muzzle, y);
-      experiment.emit(ctx, pass, frame.sim.ticks, gap);
+      experiment.emit(ctx, pass, frame.sim.ticks, gap, muzzle, y);
       ctx.restore();
     },
   };
   const passes: FlightPass[] = [
     ...FLIGHT_PASSES,
     {
-      id: "mantle",
-      name: "Mantle",
+      id: "study-weapon",
+      name: experiment.name,
       layer: "world",
       space: "world",
       source: "twin-light-laser/scene.ts",
-      draws: "Single barrel and its channel",
+      draws: "Weapon fitting",
       draw({ sim }, ctx) {
         ctx.translate(muzzle, y);
-        barrel(ctx, sim.ticks);
+        experiment.barrel(ctx, sim.ticks);
       },
     },
     {
-      id: "laser",
-      name: "Twin Light Laser",
+      id: "study-light",
+      name: experiment.name,
       layer: "lfx",
       space: "world",
-      source: "twin-light-laser/laser.ts",
+      source: "twin-light-laser/scene.ts",
       draws: "Live beam and contact",
       draw({ sim }, ctx) {
         ctx.translate(muzzle, y);

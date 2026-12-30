@@ -3,6 +3,7 @@ import Instrument from "@void-drift/design-system/Instrument.svelte";
 import Playback from "@void-drift/design-system/Playback.svelte";
 import ReadoutPane from "@void-drift/design-system/ReadoutPane.svelte";
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import SideSheetSection from "@void-drift/design-system/SideSheetSection.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
 import Zoom from "@void-drift/design-system/Zoom.svelte";
@@ -12,13 +13,19 @@ import {
   PRACTICE_BACKGROUND,
 } from "../../../lib/game-field";
 import GameField from "../../GameField.svelte";
+import { ionCannon } from "./ion";
 import { laser } from "./laser";
 import { stage } from "./scene";
 
 const id = $props.id();
 const duration = Math.round(3 / STEP);
+let weapon = $state("Ion cannon");
 const experiment = $derived(
-  typeof document === "undefined" ? undefined : laser(),
+  typeof document === "undefined"
+    ? undefined
+    : weapon === "Ion cannon"
+      ? ionCannon()
+      : laser(),
 );
 let canvases = $state<FlightLayerCanvases>({});
 let width = $state(0),
@@ -89,7 +96,7 @@ $effect(() => {
     >
       <GameField
         bind:canvases
-        label="A single Mantle barrel fires at a Wasp"
+        label={`${experiment?.name} fires at a Wasp`}
         width={height ? (1080 * width) / height : 1920}
         cameraX={scene?.centre.x}
         cameraY={scene?.centre.y}
@@ -109,7 +116,7 @@ $effect(() => {
     <ReadoutPane
       groups={[
         {
-          label: "Barrel and Wasp",
+          label: experiment?.name ?? weapon,
           readings: [{ label: "Distance", value: gap, unit: "u" }],
         },
       ]}
@@ -129,24 +136,35 @@ $effect(() => {
     />
   {/snippet}
   {#snippet sheet()}
-    <SideSheetSection title="Barrel and Wasp">
-      <RingSlider
-        label="Distance"
-        min={10}
-        max={400}
-        step={1}
-        unit="u"
-        bind:value={gap}
+    <SideSheetSection title="Weapon">
+      <SegmentedControl
+        label="Weapon"
+        options={["Ion cannon", "Laser"]}
+        bind:value={weapon}
+        stretch
       />
     </SideSheetSection>
-    <SideSheetSection title="Layers">
-      {#each keys as key}
-        <div class="row">
-          <label for={id + key}>{names[key]}</label>
-          <Switch id={id + key} bind:checked={layers[key]} />
-        </div>
-      {/each}
-    </SideSheetSection>
+    <details>
+      <summary>Distance and layers</summary>
+      <SideSheetSection title="Barrel and Wasp">
+        <RingSlider
+          label="Distance"
+          min={10}
+          max={400}
+          step={1}
+          unit="u"
+          bind:value={gap}
+        />
+      </SideSheetSection>
+      <SideSheetSection title="Layers">
+        {#each keys as key}
+          <div class="row">
+            <label for={id + key}>{names[key]}</label>
+            <Switch id={id + key} bind:checked={layers[key]} />
+          </div>
+        {/each}
+      </SideSheetSection>
+    </details>
   {/snippet}
 </Instrument>
 
@@ -159,6 +177,11 @@ $effect(() => {
 /* Keep black outside the isolated stack. */
 .field {
   background: black;
+}
+summary {
+  cursor: pointer;
+  padding: var(--spacing-md);
+  font-family: var(--font-family-ui);
 }
 .row {
   display: flex;
