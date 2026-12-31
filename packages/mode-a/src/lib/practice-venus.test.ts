@@ -1,4 +1,8 @@
-import { SURVIVAL_CONFIG, YELLOW_FAMILY_RADIUS } from "@void-drift/core";
+import {
+  closestSurface,
+  SURVIVAL_CONFIG,
+  YELLOW_FAMILY_RADIUS,
+} from "@void-drift/core";
 import { expect, it } from "vitest";
 import { gameSettings, Simulation, stockSettings } from "./simulation";
 
@@ -47,17 +51,24 @@ it("bounces off Venus without hull damage in Practice", () => {
   const sim = new Simulation({ ...stockSettings(), mode: "practice" });
   const venus = sim.planets.find((p) => p.id === "venus");
   if (!venus) throw new Error("Practice Venus missing");
-  sim.ship.pos.set(
-    venus.pos.x + venus.radius + sim.ship.radius - 1,
-    venus.pos.y,
-  );
+  sim.ship.pos.set(venus.pos.x + venus.radius + sim.ship.radius, venus.pos.y);
+  const shape = sim.ship.collisionShape;
+  if (!shape?.pieces) throw new Error("Practice ship chassis missing");
+  const clearance = () =>
+    closestSurface(
+      shape,
+      { x: sim.ship.pos.x, y: sim.ship.pos.y, rotation: sim.ship.rotation },
+      venus.pos.x,
+      venus.pos.y,
+    ).distance - venus.radius;
+  for (let i = 0; i < 4; i++) sim.ship.pos.x -= clearance() - 0.1;
+  expect(clearance()).toBeGreaterThan(0);
+  expect(clearance()).toBeLessThan(0.2);
   sim.ship.vel.set(-100, 0);
   sim.start();
   sim.step(idle);
   expect(sim.ship.vel.x).toBeGreaterThan(0);
-  expect(
-    Math.hypot(sim.ship.pos.x - venus.pos.x, sim.ship.pos.y - venus.pos.y),
-  ).toBeGreaterThanOrEqual(venus.radius + sim.ship.radius);
+  expect(clearance()).toBeGreaterThan(0);
   expect(sim.state.resources.hull).toBe(SURVIVAL_CONFIG.INITIAL_HULL);
   expect(sim.state.status).toBe("PLAYING");
 });
