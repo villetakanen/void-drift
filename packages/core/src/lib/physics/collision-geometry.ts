@@ -22,6 +22,20 @@ type Point = { x: number; y: number };
 type Part = { points?: Point[]; center: Point; radius: number };
 const EPS = 1e-6;
 
+function part(shape: CollisionShape, pose: CollisionPose, index: number): Part {
+  const center = { x: pose.x, y: pose.y };
+  if (!shape.pieces) return { center, radius: shape.radius };
+  const c = Math.cos(pose.rotation),
+    s = Math.sin(pose.rotation);
+  return {
+    center,
+    radius: 0,
+    points: shape.pieces[index].map(([x, y]) => ({
+      x: pose.x + x * c - y * s,
+      y: pose.y + x * s + y * c,
+    })),
+  };
+}
 function parts(shape: CollisionShape, pose: CollisionPose): Part[] {
   const center = { x: pose.x, y: pose.y };
   if (!shape.pieces) return [{ center, radius: shape.radius }];
@@ -186,8 +200,8 @@ export function sweepContact(
   function sweepPair(i: number, j: number) {
     let t = 0;
     for (let k = 0; k < 512; k++) {
-      const pa = parts(a, interpolate(a0, a1, t))[i],
-        pb = parts(b, interpolate(b0, b1, t))[j];
+      const pa = part(a, interpolate(a0, a1, t), i),
+        pb = part(b, interpolate(b0, b1, t), j);
       const { gap, nx, ny } = separation(pa, pb);
       if (gap <= EPS) {
         const u = feature(pa, nx, ny, 1),

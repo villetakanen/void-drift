@@ -19,6 +19,7 @@ export type CollisionBody = {
   inertia: number;
   maxSpin?: number;
   removed?: boolean;
+  expiresAt?: number;
 };
 
 type Contact = NonNullable<ReturnType<typeof sweepContact>>;
@@ -83,9 +84,16 @@ export class CollisionWorld {
     }
     const maintained = new Set<string>();
     let elapsed = 0;
-    // Bound repeated zero-time contacts in dense scenes.
-    const limit = Math.min(256, Math.max(32, paths.length * paths.length * 4));
-    for (let iteration = 0; iteration < limit; iteration++) {
+    const cache = new Map<
+      string,
+      {
+        time: number;
+        contact?: Contact;
+        separation: boolean;
+        persistent?: boolean;
+      } | null
+    >();
+    for (;;) {
       let best:
         | {
             a: Path;
@@ -96,14 +104,59 @@ export class CollisionWorld {
             persistent?: boolean;
           }
         | undefined;
+      let expiry: Path | undefined;
+      let expiryTime = Infinity;
+      for (const path of paths) {
+        const at = path.body.expiresAt;
+        if (
+          !path.body.removed &&
+          at !== undefined &&
+          at <= 1 &&
+          at < expiryTime
+        ) {
+          expiry = path;
+          expiryTime = Math.max(elapsed, at);
+        }
+      }
       for (let i = 0; i < paths.length; i++) {
         const a = paths[i];
         if (a.body.removed) continue;
         for (let j = i + 1; j < paths.length; j++) {
           const b = paths[j];
           if (b.body.removed) continue;
-          if (!mayMeet(a, b)) continue;
           const pair = key(a.body, b.body);
+          if (cache.has(pair)) {
+            const event = cache.get(pair);
+            if (event) {
+              const t =
+                elapsed < 1
+                  ? Math.max(0, (event.time - elapsed) / (1 - elapsed))
+                  : 0;
+              if (!best || t < best.t - 1e-9)
+                best = {
+                  a,
+                  b,
+                  t,
+                  contact: event.contact,
+                  separation: event.separation,
+                  persistent: event.persistent,
+                };
+            }
+            continue;
+          }
+          if (!mayMeet(a, b)) {
+            this.active.delete(pair);
+            cache.set(pair, null);
+            continue;
+          }
+          let candidate:
+            | {
+                t: number;
+                contact?: Contact;
+                separation: boolean;
+                persistent?: boolean;
+              }
+            | undefined;
           if (this.active.has(pair)) {
             if (!touching(a, b, 0)) {
               this.active.delete(pair);
@@ -117,25 +170,40 @@ export class CollisionWorld {
                   b.from,
                   b.from,
                 );
-                if (contact && (!best || best.t > 0))
-                  best = {
-                    a,
-                    b,
+                if (contact)
+                  candidate = {
                     contact,
                     t: 0,
                     separation: false,
                     persistent: true,
                   };
+                cache.set(
+                  pair,
+                  candidate ? { ...candidate, time: elapsed } : null,
+                );
+                if (candidate && (!best || best.t > 0))
+                  best = { a, b, ...candidate };
                 continue;
               }
               // Find the first sampled separation so a later strike can start a new episode.
               for (let sample = 1; sample <= 16; sample++) {
                 const t = sample / 16;
                 if (!touching(a, b, t)) {
-                  if (!best || t < best.t) best = { a, b, t, separation: true };
+                  candidate = { t, separation: true };
                   break;
                 }
               }
+              cache.set(
+                pair,
+                candidate
+                  ? {
+                      ...candidate,
+                      time: elapsed + (1 - elapsed) * candidate.t,
+                    }
+                  : null,
+              );
+              if (candidate && (!best || candidate.t < best.t - 1e-9))
+                best = { a, b, ...candidate };
               continue;
             }
           }
@@ -147,9 +215,33 @@ export class CollisionWorld {
             b.from,
             b.to,
           );
-          if (contact && (!best || contact.t < best.t - 1e-9))
-            best = { a, b, contact, t: contact.t, separation: false };
+          candidate = contact
+            ? { contact, t: contact.t, separation: false }
+            : undefined;
+          cache.set(
+            pair,
+            candidate
+              ? { ...candidate, time: elapsed + (1 - elapsed) * candidate.t }
+              : null,
+          );
+          if (candidate && (!best || candidate.t < best.t - 1e-9))
+            best = { a, b, ...candidate };
         }
+      }
+      if (
+        expiry &&
+        (!best || expiryTime <= elapsed + (1 - elapsed) * best.t + 1e-9)
+      ) {
+        const t =
+          elapsed < 1 ? Math.max(0, (expiryTime - elapsed) / (1 - elapsed)) : 0;
+        elapsed = expiryTime;
+        for (const path of paths) {
+          path.from = mix(path.from, path.to, t);
+          path.body.end = { ...path.from };
+        }
+        expiry.body.removed = true;
+        expiry.to = { ...expiry.from };
+        continue;
       }
       if (!best) break;
       const t = Math.max(0, Math.min(1, best.t));
@@ -160,6 +252,7 @@ export class CollisionWorld {
       }
       const { a, b } = best;
       if (best.separation) {
+        cache.delete(key(a.body, b.body));
         this.active.delete(key(a.body, b.body));
         continue;
       }
@@ -169,9 +262,15 @@ export class CollisionWorld {
         vx: body.vx,
         vy: body.vy,
         spin: body.spin,
+        shape: body.shape,
       }));
       if (best.persistent) maintained.add(key(a.body, b.body));
-      else if (contact.depth <= 0 || this.closing(a.body, b.body, contact) < 0)
+      else if (
+        contact.depth <= 0 ||
+        this.closing(a.body, b.body, contact) < 0 ||
+        a.body.kind === "transient" ||
+        b.body.kind === "transient"
+      )
         onImpact(a.body, b.body, elapsed, { x: contact.x, y: contact.y });
       if (!a.body.removed && !b.body.removed)
         this.respond(a.body, b.body, contact);
@@ -184,10 +283,31 @@ export class CollisionWorld {
           rotation:
             paths[i].to.rotation + (body.spin - previous[i].spin) * remaining,
         };
+        if (body.removed) {
+          paths[i].to = { ...body.end };
+        }
         // Position correction is included in the remaining path.
-        paths[i].to.x += body.end.x - paths[i].from.x;
-        paths[i].to.y += body.end.y - paths[i].from.y;
+        if (!body.removed) {
+          paths[i].to.x += body.end.x - paths[i].from.x;
+          paths[i].to.y += body.end.y - paths[i].from.y;
+        }
         paths[i].from = { ...body.end };
+      }
+      const changed = new Set([a.body.id, b.body.id]);
+      for (let i = 0; i < previous.length; i++) {
+        const body = paths[i].body;
+        if (
+          body.vx !== previous[i].vx ||
+          body.vy !== previous[i].vy ||
+          body.spin !== previous[i].spin ||
+          body.shape !== previous[i].shape ||
+          body.removed
+        )
+          changed.add(body.id);
+      }
+      for (const pair of cache.keys()) {
+        const [left, right] = JSON.parse(pair) as [string, string];
+        if (changed.has(left) || changed.has(right)) cache.delete(pair);
       }
       for (const body of bodies) {
         if (!ids.has(body.id) && !body.removed) {
@@ -243,6 +363,14 @@ export class CollisionWorld {
         a.spin = Math.max(-a.maxSpin, Math.min(a.maxSpin, a.spin));
       if (b.maxSpin !== undefined)
         b.spin = Math.max(-b.maxSpin, Math.min(b.maxSpin, b.spin));
+      const deficit = -restitution * closing - this.closing(a, b, c);
+      if (deficit > 0 && aim + bim > 0) {
+        const extra = deficit / (aim + bim);
+        a.vx -= extra * c.nx * aim;
+        a.vy -= extra * c.ny * aim;
+        b.vx += extra * c.nx * bim;
+        b.vy += extra * c.ny * bim;
+      }
     }
     if (c.depth > 0 && aim + bim > 0) {
       const correction = (c.depth + 1e-6) / (aim + bim);

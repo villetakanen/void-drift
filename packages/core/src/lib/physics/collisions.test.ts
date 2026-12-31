@@ -88,4 +88,34 @@ describe("CollisionWorld", () => {
     }
     expect(run(true)).toEqual(run(false));
   });
+  it("delivers all contacts in a dense transient swarm", () => {
+    const bodies = Array.from({ length: 24 }, (_, i) =>
+      body(`${i}`, 0, 0, "transient"),
+    );
+    let impacts = 0;
+    new CollisionWorld().resolve(bodies, 1, () => impacts++);
+    expect(impacts).toBe(276);
+  });
+
+  it("expires a body before an equal-time impact and freezes its position", () => {
+    const a = body("a", -4, 4, "transient");
+    const b = body("b", 0, 0, "kinematic");
+    a.expiresAt = 0.5;
+    let impacts = 0;
+    new CollisionWorld().resolve([a, b], 1, () => impacts++);
+    expect(impacts).toBe(0);
+    expect(a.removed).toBe(true);
+    expect(a.end.x).toBeCloseTo(-2);
+  });
+
+  it("reports an initially overlapping stationary transient only once", () => {
+    const a = body("a", 0, 0, "transient");
+    const b = body("b", 1, 0, "kinematic");
+    const world = new CollisionWorld();
+    let impacts = 0;
+    world.resolve([a, b], 1, () => impacts++);
+    a.start = { ...a.end };
+    world.resolve([a, b], 1, () => impacts++);
+    expect(impacts).toBe(1);
+  });
 });
