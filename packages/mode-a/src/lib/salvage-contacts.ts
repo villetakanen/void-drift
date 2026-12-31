@@ -37,7 +37,6 @@ export function salvageContacts(
     arena.radius,
   );
   const physical = new Map<CollisionBody, SalvageBody>();
-  const terminals = new Map<CollisionBody, "expiry" | "exit">();
   const known = new Set<SalvageBody>();
   const startTime = system.time;
   function add(body: SalvageBody, birth = 0) {
@@ -83,43 +82,37 @@ export function salvageContacts(
       mass,
       inertia: (mass * shape.radius ** 2) / 2,
     };
-    let expiresAt =
+    const expiresAt =
       body.life === undefined || dt <= 0
         ? Infinity
         : born
           ? birth + body.life / dt
           : (dt + body.life) / dt;
-    let cause: "expiry" | "exit" = "expiry";
+    if (expiresAt <= 1) collision.expiresAt = Math.max(birth, expiresAt);
     if (body.kind !== "fragment") {
-      const x = start.x - arena.centerX;
-      const y = start.y - arena.centerY;
-      const dx = end.x - start.x;
-      const dy = end.y - start.y;
-      const aa = dx * dx + dy * dy;
-      const bb = 2 * (x * dx + y * dy);
-      const cc = x * x + y * y - arena.radius ** 2;
-      const exit =
-        cc > 0
-          ? birth
-          : aa > 0 &&
-              Math.hypot(end.x - arena.centerX, end.y - arena.centerY) >
-                arena.radius
-            ? birth +
-              (1 - birth) *
-                Math.max(
-                  0,
-                  (-bb + Math.sqrt(Math.max(0, bb * bb - 4 * aa * cc))) /
-                    (2 * aa),
-                )
-            : Infinity;
-      if (exit <= expiresAt) {
-        expiresAt = exit;
-        cause = "exit";
-      }
-    }
-    if (expiresAt <= 1) {
-      Object.assign(collision, { expiresAt: Math.max(birth, expiresAt) });
-      terminals.set(collision, cause);
+      collision.exitAt = (from, to, elapsed) => {
+        const x = from.x - arena.centerX;
+        const y = from.y - arena.centerY;
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const aa = dx * dx + dy * dy;
+        const bb = 2 * (x * dx + y * dy);
+        const cc = x * x + y * y - arena.radius ** 2;
+        if (cc > 0) return elapsed;
+        if (
+          aa === 0 ||
+          Math.hypot(to.x - arena.centerX, to.y - arena.centerY) <= arena.radius
+        )
+          return Infinity;
+        return (
+          elapsed +
+          (1 - elapsed) *
+            Math.max(
+              0,
+              (-bb + Math.sqrt(Math.max(0, bb * bb - 4 * aa * cc))) / (2 * aa),
+            )
+        );
+      };
     }
     physical.set(collision, body);
     bodies.push(collision);
@@ -190,9 +183,15 @@ export function salvageContacts(
         vy: collision.vy,
       });
       if (body.kind !== "cell") body.spin = collision.spin;
-      const terminal = terminals.get(collision);
-      if (terminal && collision.removed)
-        system.destroyContact(body, terminal, startTime + dt);
+      if (
+        collision.removed &&
+        (collision.exited || collision.expiresAt !== undefined)
+      )
+        system.destroyContact(
+          body,
+          collision.exited ? "exit" : "expiry",
+          startTime + dt,
+        );
     }
     for (const [group, id] of ignored) {
       const ship = ships.find((item) => item.id === id);

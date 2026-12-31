@@ -1,4 +1,4 @@
-import { type CollisionBody, Vec2 } from "@void-drift/core";
+import { type CollisionBody, CollisionWorld, Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { createStar } from "./game-loop";
 import { type SalvageBody, SalvageSystem } from "./salvage";
@@ -93,4 +93,76 @@ describe("shared salvage contacts", () => {
         .every((body) => body.suppressShipContact),
     ).toBe(true);
   });
+  it.each([
+    {
+      start: -10,
+      velocity: 20,
+      otherStart: -3,
+      otherVelocity: -30,
+      removed: false,
+    },
+    {
+      start: -10,
+      velocity: 0,
+      otherStart: -15,
+      otherVelocity: 40,
+      removed: true,
+    },
+  ])(
+    "recomputes arena exit after a wreck deflects: $removed",
+    ({ start, velocity, otherStart, otherVelocity, removed }) => {
+      const system = new SalvageSystem(defaultLoadout("fighter"), 42);
+      const arena = system.contactEncounter;
+      const edge = arena.centerX + arena.radius;
+      const wreck: SalvageBody = {
+        id: 1,
+        group: 1,
+        kind: "wreck",
+        x: edge + start,
+        y: arena.centerY,
+        previousX: edge + start,
+        previousY: arena.centerY,
+        vx: velocity,
+        vy: 0,
+        radius: 1,
+        hull: 85,
+        life: 20,
+        rotation: 0,
+      };
+      system.bodies = [wreck];
+      const star = createStar("G", arena.centerX, arena.centerY);
+      star.radius = 0;
+      const other: CollisionBody = {
+        id: "other",
+        kind: "dynamic",
+        shape: { radius: 1 },
+        start: { x: edge + otherStart, y: arena.centerY, rotation: 0 },
+        end: {
+          x: edge + otherStart + otherVelocity,
+          y: arena.centerY,
+          rotation: 0,
+        },
+        vx: otherVelocity,
+        vy: 0,
+        spin: 0,
+        mass: 100,
+        inertia: 50,
+      };
+      const bodies = [other];
+      const contacts = salvageContacts(
+        system,
+        new Set([wreck]),
+        1,
+        star,
+        [],
+        [],
+        bodies,
+      );
+      bodies[1].shape = { radius: 1 };
+      new CollisionWorld().resolve(bodies, 1, contacts.impact);
+      contacts.finish();
+      expect(bodies[1].removed ?? false).toBe(removed);
+      expect(system.bodies.includes(wreck)).toBe(!removed);
+    },
+  );
 });

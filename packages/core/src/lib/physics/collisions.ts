@@ -20,6 +20,8 @@ export type CollisionBody = {
   maxSpin?: number;
   removed?: boolean;
   expiresAt?: number;
+  exitAt?: (from: CollisionPose, to: CollisionPose, elapsed: number) => number;
+  exited?: boolean;
 };
 
 type Contact = NonNullable<ReturnType<typeof sweepContact>>;
@@ -107,16 +109,15 @@ export class CollisionWorld {
         | undefined;
       let expiry: Path | undefined;
       let expiryTime = Infinity;
+      let isExit = false;
       for (const path of paths) {
-        const at = path.body.expiresAt;
-        if (
-          !path.body.removed &&
-          at !== undefined &&
-          at <= 1 &&
-          at < expiryTime
-        ) {
+        const exit =
+          path.body.exitAt?.(path.from, path.to, elapsed) ?? Infinity;
+        const at = Math.min(path.body.expiresAt ?? Infinity, exit);
+        if (!path.body.removed && at <= 1 && at < expiryTime) {
           expiry = path;
           expiryTime = Math.max(elapsed, at);
+          isExit = exit <= (path.body.expiresAt ?? Infinity);
         }
       }
       for (let i = 0; i < paths.length; i++) {
@@ -241,6 +242,7 @@ export class CollisionWorld {
           path.body.end = { ...path.from };
         }
         expiry.body.removed = true;
+        expiry.body.exited = isExit;
         expiry.to = { ...expiry.from };
         continue;
       }
