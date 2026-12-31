@@ -110,6 +110,40 @@ describe("shared mounted acquisition", () => {
     expect(f.system.ionDischarges).toBe(shots);
   });
 
+  it("uses visible ship material in both fleet and fallback cannon acquisition", () => {
+    const f = fixture("light-ion-cannon");
+    const target = circle(100, 0, 25);
+    target.collisionShape = {
+      radius: 25,
+      pieces: [
+        [
+          [0, 4],
+          [4, 4],
+          [4, 7],
+          [0, 7],
+        ],
+      ],
+    };
+    const blocker = { ...star, pos: new Vec2(origin + 50, origin), radius: 1 };
+    f.system.bodies.push(target);
+    expect(f.acquire([target], blocker)?.cannon).toBe(true);
+    expect(f.system.ionTrigger(f.ship, blocker, [])).toBe(true);
+
+    target.collisionShape = {
+      radius: 50,
+      pieces: [
+        [
+          [0, 40],
+          [4, 40],
+          [4, 45],
+          [0, 45],
+        ],
+      ],
+    };
+    expect(f.acquire([target])?.cannon).toBe(false);
+    expect(f.system.ionTrigger(f.ship, star, [])).toBe(false);
+  });
+
   it("does no acquisition work when every cannon is cooling", () => {
     const f = fixture("light-ion-cannon");
     f.system.weapons[0].readyAt = 10;

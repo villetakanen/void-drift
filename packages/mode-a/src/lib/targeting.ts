@@ -3,7 +3,6 @@ import {
   type GameObject,
   type Planet,
   type Star,
-  sweepContact,
 } from "@void-drift/core";
 import { weaponPose } from "./build-renderer";
 import {
@@ -25,6 +24,7 @@ import {
   POINT_DEFENCE,
   WEAPONS,
 } from "./schemas/salvage";
+import { shipForwardContacts } from "./ship-forward-contacts";
 
 /** Immutable selections captured before any weapon in a combat substep fires. */
 export interface WeaponAcquisition {
@@ -316,60 +316,16 @@ export function acquireFleetTargets(
         if (gapSquared > bound * bound) continue;
         if (body.kind !== "ship" && metrics)
           metrics.materialTests = (metrics.materialTests ?? 0) + 1;
-        const clampedForward = Math.max(0, Math.min(ION_CANNON.range, forward));
-        const signedLateral =
-          -dx * Math.sin(shooter.ship.rotation) +
-          dy * Math.cos(shooter.ship.rotation);
-        const clampedLateral = Math.max(
-          -width / 2,
-          Math.min(width / 2, signedLateral),
-        );
-        const witnessX =
-          request.x +
-          clampedForward * Math.cos(shooter.ship.rotation) -
-          clampedLateral * Math.sin(shooter.ship.rotation);
-        const witnessY =
-          request.y +
-          clampedForward * Math.sin(shooter.ship.rotation) +
-          clampedLateral * Math.cos(shooter.ship.rotation);
         const hit =
           body.kind === "ship"
-            ? (!body.collisionShape ||
-                !!sweepContact(
-                  body.collisionShape,
-                  { x: body.x, y: body.y, rotation: body.rotation },
-                  { x: body.x, y: body.y, rotation: body.rotation },
-                  {
-                    radius: Math.hypot(ION_CANNON.range / 2, width / 2),
-                    pieces: [
-                      [
-                        [-ION_CANNON.range / 2, -width / 2],
-                        [ION_CANNON.range / 2, -width / 2],
-                        [ION_CANNON.range / 2, width / 2],
-                        [-ION_CANNON.range / 2, width / 2],
-                      ],
-                    ],
-                  },
-                  {
-                    x:
-                      request.x +
-                      (Math.cos(shooter.ship.rotation) * ION_CANNON.range) / 2,
-                    y:
-                      request.y +
-                      (Math.sin(shooter.ship.rotation) * ION_CANNON.range) / 2,
-                    rotation: shooter.ship.rotation,
-                  },
-                  {
-                    x:
-                      request.x +
-                      (Math.cos(shooter.ship.rotation) * ION_CANNON.range) / 2,
-                    y:
-                      request.y +
-                      (Math.sin(shooter.ship.rotation) * ION_CANNON.range) / 2,
-                    rotation: shooter.ship.rotation,
-                  },
-                )) &&
-              visible(request, witnessX, witnessY)
+            ? shipForwardContacts(
+                body,
+                request.x,
+                request.y,
+                shooter.ship.rotation,
+                width,
+                ION_CANNON.range,
+              ).some((point) => visible(request, point.x, point.y))
             : derelictForwardContacts(
                 { ...body, kind: body.kind },
                 request.x,

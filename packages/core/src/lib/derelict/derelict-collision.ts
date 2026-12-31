@@ -480,6 +480,25 @@ export function derelictForwardContacts(
   width: number,
   range: number,
 ): Point[] {
+  return forwardPolygonContacts(
+    getDerelictWorldPolygons(shape),
+    x,
+    y,
+    angle,
+    width,
+    range,
+  );
+}
+
+/** Clip world-space material polygons to a forward acquisition rectangle. */
+export function forwardPolygonContacts(
+  polygons: readonly (readonly Point[])[],
+  x: number,
+  y: number,
+  angle: number,
+  width: number,
+  range: number,
+): Point[] {
   const c = Math.cos(angle),
     s = Math.sin(angle);
   const boundary = [
@@ -488,7 +507,7 @@ export function derelictForwardContacts(
     { x: range, y: width / 2 },
     { x: 0, y: width / 2 },
   ];
-  return getDerelictWorldPolygons(shape).flatMap((poly) => {
+  return polygons.flatMap((poly) => {
     const material = clip(
       poly.map((p) => ({
         x: (p.x - x) * c + (p.y - y) * s,

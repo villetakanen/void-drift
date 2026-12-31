@@ -1,5 +1,6 @@
 import { Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
+import { createStar } from "./game-loop";
 import { liveShipBody, SalvageSystem } from "./salvage";
 import { defaultLoadout } from "./schemas/loadout";
 
@@ -46,5 +47,28 @@ describe("weapon ship material", () => {
     );
     expect(body.previousRotation).toBe(1);
     expect(body.collisionShape).toBe(shape);
+  });
+  it("uses the nearest ship material for fallback point defence", () => {
+    const loadout = defaultLoadout("fighter");
+    loadout.hull[0] = "ion-point-defence";
+    const system = new SalvageSystem(loadout, 1);
+    const shooter = { ...ship, pos: new Vec2(400, 400) };
+    const turret = system.weapons.find(
+      (weapon) => weapon.kind === "ion-point-defence",
+    )!;
+    const target = liveShipBody(
+      2,
+      { ...ship, pos: new Vec2(450, 400), collisionShape: shape },
+      100,
+      () => {},
+    );
+    system.bodies.push(target);
+    const result = system.pointDefenceTarget(
+      turret,
+      shooter,
+      createStar("G", 1800, 1000),
+      [],
+    );
+    expect(result?.x).toBeCloseTo(450);
   });
 });

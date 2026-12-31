@@ -70,6 +70,7 @@ import {
   type WeaponEvent,
   WeaponEventSchema,
 } from "./schemas/salvage";
+import { shipForwardContacts } from "./ship-forward-contacts";
 import {
   acquireFleetTargets,
   PLAYER_BODY_ID,
@@ -665,18 +666,37 @@ export class SalvageSystem {
       if (this.targetingMetrics) this.targetingMetrics.comparisons++;
       if (body.kind === "cell" || body.hull <= 0) return false;
       if (body.kind === "ship") {
-        const dx = body.x - ship.pos.x;
-        const dy = body.y - ship.pos.y;
-        const forward =
-          dx * Math.cos(ship.rotation) + dy * Math.sin(ship.rotation);
-        const lateral = Math.abs(
-          -dx * Math.sin(ship.rotation) + dy * Math.cos(ship.rotation),
-        );
-        return (
-          forward > 0 &&
-          forward <= ION_CANNON.range + body.radius &&
-          lateral <= this.ionAcquisitionWidth / 2 + body.radius &&
-          this.lineClear(ship.pos.x, ship.pos.y, body.x, body.y, star, planets)
+        if (!body.collisionShape?.pieces?.length) {
+          const dx = body.x - ship.pos.x;
+          const dy = body.y - ship.pos.y;
+          const forward =
+            dx * Math.cos(ship.rotation) + dy * Math.sin(ship.rotation);
+          const lateral = Math.abs(
+            -dx * Math.sin(ship.rotation) + dy * Math.cos(ship.rotation),
+          );
+          return (
+            forward > 0 &&
+            forward <= ION_CANNON.range + body.radius &&
+            lateral <= this.ionAcquisitionWidth / 2 + body.radius &&
+            this.lineClear(
+              ship.pos.x,
+              ship.pos.y,
+              body.x,
+              body.y,
+              star,
+              planets,
+            )
+          );
+        }
+        return shipForwardContacts(
+          body,
+          ship.pos.x,
+          ship.pos.y,
+          ship.rotation,
+          this.ionAcquisitionWidth,
+          ION_CANNON.range,
+        ).some((p) =>
+          this.lineClear(ship.pos.x, ship.pos.y, p.x, p.y, star, planets),
         );
       }
       return derelictForwardContacts(
@@ -792,11 +812,18 @@ export class SalvageSystem {
               body,
               shape: null,
               bound: distance,
-              closest: {
-                distance,
-                x: pivot.x + dx * scale,
-                y: pivot.y + dy * scale,
-              },
+              closest: body.collisionShape
+                ? closestSurface(
+                    body.collisionShape,
+                    { x: body.x, y: body.y, rotation: body.rotation },
+                    pivot.x,
+                    pivot.y,
+                  )
+                : {
+                    distance,
+                    x: pivot.x + dx * scale,
+                    y: pivot.y + dy * scale,
+                  },
             },
           ];
         }
