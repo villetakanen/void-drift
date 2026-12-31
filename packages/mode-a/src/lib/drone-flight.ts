@@ -55,6 +55,8 @@ type Drone = z.infer<typeof DroneStateSchema> & {
   previousX: number;
   previousY: number;
   armedFrom: number;
+  terrainContact?: { time: number; x: number; y: number };
+  contactReady: boolean;
 };
 type Wave = {
   carrierId: number;
@@ -160,6 +162,7 @@ export class DroneFlight {
       previousX: x,
       previousY: y,
       armedFrom: Infinity,
+      contactReady: false,
     });
     return true;
   }
@@ -196,6 +199,7 @@ export class DroneFlight {
     planets: readonly Planet[] = [],
   ) {
     for (const drone of this.drones) {
+      drone.terrainContact = undefined;
       drone.previousX = drone.x;
       drone.previousY = drone.y;
       drone.armedFrom = drone.armed ? 0 : Infinity;
@@ -498,6 +502,7 @@ export class DroneFlight {
       );
       detonate = Math.min(detonate, from + offset);
     }
+    detonate = Math.min(detonate, drone.terrainContact?.time ?? Infinity);
     return { time: Math.min(recover, detonate), recover: recover < detonate };
   }
   resolve(
@@ -593,8 +598,14 @@ export class DroneFlight {
       }
       const wave = {
         carrierId: drone.carrierId,
-        x: drone.previousX + (drone.x - drone.previousX) * cursor,
-        y: drone.previousY + (drone.y - drone.previousY) * cursor,
+        x:
+          drone.terrainContact?.time === cursor
+            ? drone.terrainContact.x
+            : drone.previousX + (drone.x - drone.previousX) * cursor,
+        y:
+          drone.terrainContact?.time === cursor
+            ? drone.terrainContact.y
+            : drone.previousY + (drone.y - drone.previousY) * cursor,
         id: drone.id,
         time,
         hit: new Set<number>(),

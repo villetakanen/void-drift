@@ -1,8 +1,7 @@
-import type { CollisionBody } from "@void-drift/core";
+import { type CollisionBody, closestSurface } from "@void-drift/core";
 import type { DroneFlight } from "./drone-flight";
 import type { ContactShip } from "./flight-contacts";
 import { DRONE_BODY } from "./schemas/drone-body";
-import { DRONE_LAUNCHER } from "./schemas/salvage";
 
 /** Attach free drones to the shared contact world for this flight step. */
 export function droneContacts(
@@ -12,7 +11,21 @@ export function droneContacts(
   bodies: CollisionBody[],
 ) {
   const attached = system.drones
-    .filter((drone) => drone.hull > 0 && drone.released)
+    .filter((drone) => {
+      if (drone.hull <= 0 || !drone.released) return false;
+      if (!drone.contactReady) {
+        const carrier = ships.find((ship) => ship.id === drone.carrierId);
+        drone.contactReady =
+          !carrier ||
+          closestSurface(
+            carrier.body.shape,
+            carrier.body.start,
+            drone.previousX,
+            drone.previousY,
+          ).distance > 3;
+      }
+      return drone.contactReady;
+    })
     .map((drone) => {
       const body: CollisionBody = {
         id: `drone:${drone.id}`,
@@ -38,7 +51,7 @@ export function droneContacts(
     impact(
       a: CollisionBody,
       b: CollisionBody,
-      _time: number,
+      time: number,
       _point: { x: number; y: number },
     ) {
       const entry = attached.find(({ body }) => body === a || body === b);
@@ -52,21 +65,22 @@ export function droneContacts(
         entry.drone.target === null &&
         entry.drone.destination === carrier.id
       ) {
-        entry.drone.hull = 0;
+        // Resolve recovery alongside fuse and terrain events in time order.
         entry.body.removed = true;
-        carrier.resources.power = Math.min(
-          carrier.capacity,
-          carrier.resources.power + DRONE_LAUNCHER.energy,
-        );
       } else if (other.id.startsWith("world:")) {
-        // The existing drone resolver applies the detonation and blast damage.
+        // Preserve the solver event; moving terrain cannot be rechecked at its final pose.
+        entry.drone.terrainContact = {
+          time,
+          x: entry.body.end.x,
+          y: entry.body.end.y,
+        };
         entry.terrain = true;
         entry.body.removed = true;
       }
     },
     finish() {
       for (const { drone, body, terrain } of attached) {
-        if (terrain || drone.hull <= 0) continue;
+        if (terrain || body.removed || drone.hull <= 0) continue;
         drone.x = body.end.x;
         drone.y = body.end.y;
         drone.rotation = body.end.rotation;

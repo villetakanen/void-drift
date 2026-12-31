@@ -1,7 +1,15 @@
-import { type GameObject, planetPull, starPull, Vec2 } from "@void-drift/core";
+import {
+  type CollisionBody,
+  CollisionWorld,
+  type GameObject,
+  planetPull,
+  starPull,
+  Vec2,
+} from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { buildMounts, droneRailPose } from "./build-renderer";
 import { sweptFront } from "./drone-contact";
+import { droneContacts } from "./drone-contacts";
 import { DRONE_WAVE_SECONDS, DroneFlight } from "./drone-flight";
 import { advanceDroneAngle, applyDroneForwardImpulse } from "./drone-motion";
 import { predictTick } from "./drone-pilot";
@@ -543,6 +551,43 @@ describe("Encounter drone flight", () => {
     expect(carrier.hull).toBe(70);
     expect(outside.hull).toBe(100);
     expect(enemy.hull).toBe(67);
+  });
+  it("orders moving terrain contacts against earlier fuse events", () => {
+    for (const armed of [false, true]) {
+      const { flight, drone } = flightWithDrone();
+      Object.assign(drone, {
+        released: true,
+        previousX: 0,
+        previousY: 0,
+        x: 100,
+        y: 0,
+        vx: 100,
+        vy: 0,
+        armed,
+        armedFrom: 0,
+      });
+      const world: CollisionBody = {
+        id: "world:planet:1",
+        kind: "kinematic",
+        shape: { radius: 5 },
+        start: { x: 90, y: 0, rotation: 0 },
+        end: { x: 50, y: 0, rotation: 0 },
+        vx: -40,
+        vy: 0,
+        spin: 0,
+        mass: Infinity,
+        inertia: Infinity,
+      };
+      const bodies = [world];
+      const contacts = droneContacts(flight, 1, [], bodies);
+      new CollisionWorld().resolve(bodies, 1, contacts.impact);
+      contacts.finish();
+      const roster = [craft(PLAYER_BODY_ID + 1, 55), ...flight.bodies()];
+      flight.resolve(1, 0, roster, star, [], damage, () => {});
+      const event = flight.events.find((entry) => entry.kind === "detonation");
+      expect(event).toBeDefined();
+      expect(event?.x).toBeCloseTo(armed ? 20 : (100 * 82) / 140, 3);
+    }
   });
   it("resolves a lethal wave before a later proximity fuse and gives each overlapping front one hit", () => {
     const { flight, drone } = flightWithDrone();
