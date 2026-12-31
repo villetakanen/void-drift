@@ -79,6 +79,40 @@ describe("Fission contacts", () => {
     expect(sweepFissionFront(10, 0, 0, 0, 2, 79, 82)).toBeNull();
   });
 
+  it("uses moving chassis material instead of its bound in current rules", () => {
+    const shape = {
+      radius: 20,
+      pieces: [
+        [
+          [0, -2],
+          [12, -2],
+          [12, 2],
+          [0, 2],
+        ],
+      ] as [number, number][][],
+    };
+    const run = (physical: boolean, y: number, previousY = y) => {
+      const flight = new FissionFlight(undefined, physical);
+      flight.launch(ignition, STEP);
+      const body = {
+        ...target(PLAYER_BODY_ID + 1, 80, y),
+        previousY,
+        radius: 20,
+        collisionShape: shape,
+      };
+      flight.resolve(0.2, 0.3, [body], (victim, contact) => {
+        victim.hull -= contact.damage;
+      });
+      return flight.contacts;
+    };
+    expect(run(false, 30).length).toBeGreaterThan(0);
+    expect(run(true, 30)).toEqual([]);
+    const crossing = run(true, 40, -40);
+    expect(crossing.length).toBeGreaterThan(0);
+    expect(crossing[0].time).toBeGreaterThan(0.2);
+    expect(crossing[0].time).toBeLessThan(0.3);
+  });
+
   it("does not hit a ship whose arena wrap chord crosses the fan", () => {
     const flight = new FissionFlight();
     flight.launch(ignition, STEP);

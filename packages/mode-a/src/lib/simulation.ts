@@ -447,7 +447,7 @@ export class Simulation {
     );
     this.arenaRadius = seasonal ? ARENA_RADIUS : CURRENT_ARENA_RADIUS;
     this.droneFlight = new DroneFlight(this.arenaRadius);
-    this.fissionFlight = new FissionFlight(this.arenaRadius);
+    this.fissionFlight = new FissionFlight(this.arenaRadius, !seasonal);
     if (this.settings.mode === "practice") {
       this.star = createStar("G", 960, 540);
       this.planets = initializePlanets(960, 540);

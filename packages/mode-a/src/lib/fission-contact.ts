@@ -1,3 +1,7 @@
+import {
+  type CollisionShape,
+  getDerelictCollisionShape,
+} from "@void-drift/core";
 import type { FissionIgnitionEvent } from "./build-flight";
 import { positionAt } from "./drone-contact";
 import type { SalvageBody } from "./salvage";
@@ -124,6 +128,142 @@ export function sweepFissionFront(
   return Number.isFinite(hit.t) ? hit : null;
 }
 
+type Point = { x: number; y: number };
+
+/** Distance from a convex material piece to the annular fan, with a fan witness. */
+function pieceGap(points: Point[], outer: number) {
+  const inner = Math.max(0, outer - FISSION_FRONT.thickness);
+  let best = { gap: Infinity, x: 0, y: 0 };
+  const offer = (p: Point, q: Point) => {
+    const gap = Math.hypot(p.x - q.x, p.y - q.y);
+    if (gap < best.gap) best = { gap, x: q.x, y: q.y };
+  };
+  const onFan = (p: Point) => {
+    const angle = Math.max(
+      -FISSION_FRONT.halfAngle,
+      Math.min(FISSION_FRONT.halfAngle, Math.atan2(p.y, p.x)),
+    );
+    const r = Math.max(
+      inner,
+      Math.min(outer, p.x * Math.cos(angle) + p.y * Math.sin(angle)),
+    );
+    return { x: r * Math.cos(angle), y: r * Math.sin(angle) };
+  };
+  const closest = (p: Point, a: Point, b: Point) => {
+    const dx = b.x - a.x,
+      dy = b.y - a.y;
+    const t = Math.max(
+      0,
+      Math.min(
+        1,
+        ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1),
+      ),
+    );
+    return { x: a.x + dx * t, y: a.y + dy * t };
+  };
+  const inPiece = (p: Point) => {
+    let positive = false,
+      negative = false;
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i],
+        b = points[(i + 1) % points.length];
+      const c = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+      positive ||= c > 1e-10;
+      negative ||= c < -1e-10;
+    }
+    return !positive || !negative;
+  };
+  for (const p of points) offer(p, onFan(p));
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i],
+      b = points[(i + 1) % points.length];
+    const dx = b.x - a.x,
+      dy = b.y - a.y;
+    for (const sign of [-1, 1]) {
+      const u = { x: edgeX, y: sign * edgeY };
+      const c = { x: inner * u.x, y: inner * u.y },
+        d = { x: outer * u.x, y: outer * u.y };
+      offer(closest(c, a, b), c);
+      offer(closest(d, a, b), d);
+      offer(a, closest(a, c, d));
+      offer(b, closest(b, c, d));
+      const cross = dx * (d.y - c.y) - dy * (d.x - c.x);
+      if (Math.abs(cross) > 1e-12) {
+        const t =
+          ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / cross;
+        const v = ((c.x - a.x) * dy - (c.y - a.y) * dx) / cross;
+        if (t >= 0 && t <= 1 && v >= 0 && v <= 1) {
+          const p = { x: a.x + dx * t, y: a.y + dy * t };
+          offer(p, p);
+        }
+      }
+    }
+    for (const radius of [inner, outer]) {
+      roots(
+        dx * dx + dy * dy,
+        2 * (a.x * dx + a.y * dy),
+        a.x * a.x + a.y * a.y - radius * radius,
+        (t) => {
+          if (t < 0 || t > 1) return;
+          const p = { x: a.x + dx * t, y: a.y + dy * t };
+          if (p.x >= 0 && Math.abs(p.y) * edgeX <= p.x * edgeY + 1e-10)
+            offer(p, p);
+        },
+      );
+      // Closest point between a segment interior and the circular arc.
+      const length = Math.hypot(dx, dy);
+      if (length)
+        for (const sign of [-1, 1]) {
+          const q = {
+            x: ((sign * dy) / length) * radius,
+            y: ((-sign * dx) / length) * radius,
+          };
+          if (q.x >= 0 && Math.abs(q.y) * edgeX <= q.x * edgeY + 1e-10)
+            offer(closest(q, a, b), q);
+        }
+    }
+  }
+  const sample = { x: (inner + outer) / 2, y: 0 };
+  if (inPiece(sample)) offer(sample, sample);
+  return best;
+}
+
+function sweepFissionShape(
+  shape: CollisionShape,
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  rotation: number,
+  turn: number,
+  outerStart: number,
+  outerEnd: number,
+) {
+  const speed =
+    Math.hypot(dx, dy) +
+    Math.abs(turn) * shape.radius +
+    Math.abs(outerEnd - outerStart);
+  let t = 0;
+  for (let iteration = 0; iteration < 1024 && t <= 1; iteration++) {
+    const angle = rotation + turn * t,
+      c = Math.cos(angle),
+      s = Math.sin(angle);
+    let best = { gap: Infinity, x: 0, y: 0 };
+    for (const piece of shape.pieces ?? []) {
+      const points = piece.map(([px, py]) => ({
+        x: x + dx * t + px * c - py * s,
+        y: y + dy * t + px * s + py * c,
+      }));
+      const gap = pieceGap(points, outerStart + (outerEnd - outerStart) * t);
+      if (gap.gap < best.gap) best = gap;
+    }
+    if (best.gap <= 1e-6) return { t, x: best.x, y: best.y };
+    if (!speed || best.gap > speed * (1 - t)) return null;
+    t += best.gap / speed;
+  }
+  return null;
+}
+
 interface Front {
   ignition: FissionIgnitionEvent;
   index: 0 | 1;
@@ -134,7 +274,10 @@ interface Front {
 }
 
 export class FissionFlight {
-  constructor(private readonly arenaRadius?: number) {}
+  constructor(
+    private readonly arenaRadius?: number,
+    private readonly physicalShapes = false,
+  ) {}
 
   private fronts: Front[] = [];
   private readonly tickContacts: FissionContact[] = [];
@@ -191,15 +334,47 @@ export class FissionFlight {
         const dy = (body.sweepEndY ?? body.y) - startPose.y;
         const x = startPose.x - ignition.x + dx * phase;
         const y = startPose.y - ignition.y + dy * phase;
-        const hit = sweepFissionFront(
-          x * cos + y * sin,
-          -x * sin + y * cos,
-          (dx * cos + dy * sin) * duration,
-          (-dx * sin + dy * cos) * duration,
-          body.radius,
-          (from - front.launch) * FISSION_FRONT.speed,
-          (to - front.launch) * FISSION_FRONT.speed,
-        );
+        const lx = x * cos + y * sin,
+          ly = -x * sin + y * cos;
+        const ldx = (dx * cos + dy * sin) * duration,
+          ldy = (-dx * sin + dy * cos) * duration;
+        const outerStart = (from - front.launch) * FISSION_FRONT.speed;
+        const outerEnd = (to - front.launch) * FISSION_FRONT.speed;
+        const shape = this.physicalShapes
+          ? body.kind === "wreck"
+            ? getDerelictCollisionShape({
+                kind: "wreck",
+                x: 0,
+                y: 0,
+                rotation: 0,
+                shardIndex: body.shardIndex,
+                releasedMask: body.releasedMask,
+              })
+            : body.collisionShape
+          : undefined;
+        const previousRotation = body.previousRotation ?? body.rotation;
+        const turn = body.rotation - previousRotation;
+        const hit = shape?.pieces
+          ? sweepFissionShape(
+              shape,
+              lx,
+              ly,
+              ldx,
+              ldy,
+              previousRotation + turn * phase - ignition.exhaustAngle,
+              turn * duration,
+              outerStart,
+              outerEnd,
+            )
+          : sweepFissionFront(
+              lx,
+              ly,
+              ldx,
+              ldy,
+              body.radius,
+              outerStart,
+              outerEnd,
+            );
         if (hit)
           pending.push({
             front,
