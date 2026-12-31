@@ -3,10 +3,13 @@ import {
   type CollisionShape,
   interpolate,
   staticContact,
+  surfaceClearance,
   sweepContact,
   sweepRecontact,
 } from "./collision-geometry";
 import { DamageClearanceTracker } from "./damage-clearance";
+import { sweepFreshContact } from "./fresh-contact";
+import { GRAZE_HORIZON, grazeScale } from "./graze";
 
 export const SHIP_IMPACT_DAMAGE = 5;
 
@@ -70,6 +73,9 @@ const touching = (a: Path, b: Path, t: number) => {
 /** Resolves contact episodes across successive uninterrupted flight paths. */
 export class CollisionWorld {
   private active = new Set<string>();
+  private separated = new Set<string>();
+  private attenuated = new Map<string, { scale: number; remaining: number }>();
+  private motion = new Map<string, { vx: number; vy: number; spin: number }>();
   private damageBlocked = new Set<string>();
   private clearance = new DamageClearanceTracker();
 
@@ -97,7 +103,11 @@ export class CollisionWorld {
     const ids = new Set(ordered.map((body) => body.id));
     for (const pair of this.active) {
       const [a, b] = JSON.parse(pair) as [string, string];
-      if (!ids.has(a) || !ids.has(b)) this.active.delete(pair);
+      if (!ids.has(a) || !ids.has(b)) {
+        this.active.delete(pair);
+        this.separated.delete(pair);
+        this.attenuated.delete(pair);
+      }
     }
     for (const pair of this.damageBlocked) {
       const [a, b] = JSON.parse(pair) as [string, string];
@@ -120,6 +130,52 @@ export class CollisionWorld {
         pairs.push({ a, b, name: key(a.body, b.body) });
       }
     }
+    const touchingAtStart = new Set<string>();
+    const updateContacts = (t: number, rememberTouching = false) => {
+      for (const { a, b, name } of pairs) {
+        if (!this.active.has(name)) continue;
+        const ap = t === 0 ? a.from : interpolate(a.from, a.to, t);
+        const bp = t === 0 ? b.from : interpolate(b.from, b.to, t);
+        const gap = surfaceClearance(
+          a.body.shape,
+          ap,
+          b.body.shape,
+          bp,
+          0.1,
+          true,
+        );
+        if (gap === 0) {
+          if (rememberTouching) touchingAtStart.add(name);
+          continue;
+        }
+        if (gap >= 0.1 - 1e-10) {
+          this.active.delete(name);
+          this.separated.delete(name);
+          this.attenuated.delete(name);
+        } else if (gap > 0) this.separated.add(name);
+      }
+    };
+    // A clear reversal of an opening path is an external redirect, not scrape pressure.
+    for (const { a, b, name } of pairs) {
+      if (!this.separated.has(name)) continue;
+      const pa = this.motion.get(a.body.id),
+        pb = this.motion.get(b.body.id);
+      if (!pa || !pb) continue;
+      const dx = b.from.x - a.from.x,
+        dy = b.from.y - a.from.y;
+      const distance = Math.hypot(dx, dy);
+      if (!distance) continue;
+      const old = ((pb.vx - pa.vx) * dx + (pb.vy - pa.vy) * dy) / distance;
+      const now =
+        ((b.body.vx - a.body.vx) * dx + (b.body.vy - a.body.vy) * dy) /
+        distance;
+      if (old > 0 && now <= -5) {
+        this.active.delete(name);
+        this.separated.delete(name);
+        this.attenuated.delete(name);
+      }
+    }
+    updateContacts(0, true);
     const addPairs = (path: Path) => {
       for (const other of paths) {
         if (other === path) continue;
@@ -169,7 +225,7 @@ export class CollisionWorld {
       }
     };
     const pressure = (contacts: Pair[]) => {
-      const constraints = contacts.flatMap(({ a, b }) => {
+      const constraints = contacts.flatMap(({ a, b, name }) => {
         if (a.body.removed || b.body.removed) return [];
         const c = staticContact(
           a.body.shape,
@@ -179,21 +235,36 @@ export class CollisionWorld {
         );
         if (!c) return [];
         const q = this.constraint(a.body, b.body, c);
-        return q.denom > 0 ? [{ ...q, impulse: 0 }] : [];
+        return q.denom > 0
+          ? [{ ...q, impulse: 0, scale: this.attenuated.get(name)?.scale ?? 1 }]
+          : [];
       });
       for (let pass = 0; pass < 6; pass++) {
         let largest = 0;
         for (const q of constraints) {
+          if (pass > 0 && q.scale < 1) continue;
           const next = Math.max(
             0,
             q.impulse - this.closing(q.a, q.b, q.c) / q.denom,
           );
-          const impulse = next - q.impulse;
-          q.impulse = next;
+          const impulse = (next - q.impulse) * q.scale;
+          q.impulse += impulse;
           largest = Math.max(largest, Math.abs(impulse));
           this.applyImpulse(q, impulse);
         }
         if (largest < 1e-8) break;
+      }
+      // A clamped spin cannot absorb its predicted share of an impulse.
+      // Cancel any remaining inward motion through translation instead.
+      for (const q of constraints) {
+        if (q.scale < 1 || q.aim + q.bim <= 0) continue;
+        const deficit = -this.closing(q.a, q.b, q.c);
+        if (deficit <= 0) continue;
+        const impulse = deficit / (q.aim + q.bim);
+        q.a.vx -= impulse * q.c.nx * q.aim;
+        q.a.vy -= impulse * q.c.ny * q.aim;
+        q.b.vx += impulse * q.c.nx * q.bim;
+        q.b.vy += impulse * q.c.ny * q.bim;
       }
       correctPositions(contacts);
     };
@@ -212,7 +283,7 @@ export class CollisionWorld {
         !a.body.removed &&
         !b.body.removed &&
         this.active.has(name) &&
-        touching(a, b, 0),
+        touchingAtStart.has(name),
     );
     if (dt > 0) {
       const previous = paths.map(({ body }) => ({
@@ -236,27 +307,42 @@ export class CollisionWorld {
       const { a, b, name } = pair;
       pair.event = undefined;
       if (a.body.removed || b.body.removed) return;
-      if (!mayMeet(a, b)) {
-        this.active.delete(name);
-        return;
-      }
-      const active =
-        this.active.has(name) && (justContacted || touching(a, b, 0));
-      if (!active) this.active.delete(name);
-      const contact = (active ? sweepRecontact : sweepContact)(
-        a.body.shape,
-        a.from,
-        a.to,
-        b.body.shape,
-        b.from,
-        b.to,
-      );
-      if (contact)
+      if (!mayMeet(a, b)) return;
+      const active = this.active.has(name);
+      const atContact =
+        active &&
+        (justContacted || (!this.separated.has(name) && touching(a, b, 0)));
+      const transient =
+        a.body.kind === "transient" || b.body.kind === "transient";
+      const freshSweep = active && atContact && !transient;
+      const contact = (
+        freshSweep
+          ? sweepFreshContact
+          : active && atContact
+            ? sweepRecontact
+            : sweepContact
+      )(a.body.shape, a.from, a.to, b.body.shape, b.from, b.to);
+      if (contact) {
+        const freshTransient =
+          transient && active && atContact
+            ? sweepFreshContact(
+                a.body.shape,
+                a.from,
+                a.to,
+                b.body.shape,
+                b.from,
+                b.to,
+              )
+            : undefined;
         pair.event = {
           time: elapsed + (1 - elapsed) * contact.t,
           contact,
-          recontact: active,
+          recontact:
+            active &&
+            !freshSweep &&
+            !(freshTransient && freshTransient.t <= contact.t + 1e-6),
         };
+      }
     };
     for (const pair of pairs) predict(pair);
     for (;;) {
@@ -286,6 +372,7 @@ export class CollisionWorld {
       }
       if (!best && !expiry) {
         this.rearm(paths, 1);
+        updateContacts(1);
         break;
       }
       const expires =
@@ -299,6 +386,7 @@ export class CollisionWorld {
           ? Math.max(0, Math.min(1, (time - elapsed) / (1 - elapsed)))
           : 0;
       this.rearm(paths, t);
+      updateContacts(t);
       elapsed = time;
       for (const path of paths) {
         path.from = interpolate(path.from, path.to, t);
@@ -323,7 +411,19 @@ export class CollisionWorld {
               b.body.end,
             ) ?? best.event.contact)
           : best.event.contact;
+      const sustained = this.active.has(name) && best.event.recontact;
       this.active.add(name);
+      this.separated.delete(name);
+      const scale =
+        !sustained && a.body.kind === "dynamic" && b.body.kind === "dynamic"
+          ? grazeScale(a.body, b.body, contact)
+          : 1;
+      if (scale < 1)
+        this.attenuated.set(name, {
+          scale,
+          remaining: GRAZE_HORIZON + elapsed * dt,
+        });
+      else if (!sustained) this.attenuated.delete(name);
       const previous = paths.map(({ body }) => ({
         vx: body.vx,
         vy: body.vy,
@@ -343,10 +443,13 @@ export class CollisionWorld {
         body.end.x !== before.x ||
         body.end.y !== before.y;
       if (
-        contact.depth <= 0 ||
-        this.closing(a.body, b.body, contact) < 0 ||
-        a.body.kind === "transient" ||
-        b.body.kind === "transient"
+        (!sustained ||
+          a.body.kind === "transient" ||
+          b.body.kind === "transient") &&
+        (contact.depth <= 0 ||
+          this.closing(a.body, b.body, contact) < 0 ||
+          a.body.kind === "transient" ||
+          b.body.kind === "transient")
       ) {
         const dynamic = a.body.kind === "dynamic" && b.body.kind === "dynamic";
         const damageAllowed = !dynamic || !this.damageBlocked.has(name);
@@ -364,14 +467,10 @@ export class CollisionWorld {
         !b.body.removed &&
         (receives(a.body, b.body) || receives(b.body, a.body))
       )
-        this.respond(a.body, b.body, contact);
+        this.respond(a.body, b.body, contact, sustained, scale);
       // A pending recontact has already separated by its predicted event time.
       for (const pair of pairs) {
-        if (
-          pair !== best &&
-          pair.event?.recontact &&
-          pair.event.time <= elapsed + 1e-9
-        )
+        if (pair !== best && pair.event && pair.event.time <= elapsed + 1e-9)
           this.active.delete(pair.name);
       }
       // Propagate the impact through contacts that still touch this island.
@@ -429,6 +528,8 @@ export class CollisionWorld {
           )
             continue;
           contacts.push(pair);
+          // A separate impact changes the path used to predict this graze.
+          this.attenuated.delete(pair.name);
           if (addNeighbor(pair.a, pair.b)) expanded = true;
           if (addNeighbor(pair.b, pair.a)) expanded = true;
         }
@@ -466,12 +567,31 @@ export class CollisionWorld {
           changed.add(path);
         }
       }
-      for (const pair of pairs)
+      for (const pair of pairs) {
+        if (
+          pair !== best &&
+          (changed.has(pair.a) || changed.has(pair.b)) &&
+          this.active.has(pair.name) &&
+          !touching(pair.a, pair.b, 0)
+        ) {
+          this.active.delete(pair.name);
+          this.separated.delete(pair.name);
+          this.attenuated.delete(pair.name);
+        }
         if (pair === best || changed.has(pair.a) || changed.has(pair.b))
           predict(pair, pair === best);
+      }
+    }
+    for (const [name, attenuation] of this.attenuated) {
+      attenuation.remaining -= dt;
+      if (attenuation.remaining <= 0) this.attenuated.delete(name);
     }
     for (const path of paths) path.body.end = { ...path.to };
     if (dt > 0) correctPositions(pairs, true);
+    for (const { body } of paths)
+      this.motion.set(body.id, { vx: body.vx, vy: body.vy, spin: body.spin });
+    for (const id of this.motion.keys())
+      if (!ids.has(id)) this.motion.delete(id);
     for (const pair of this.damageBlocked) {
       const [a, b] = JSON.parse(pair) as [string, string];
       if (
@@ -561,22 +681,28 @@ export class CollisionWorld {
     b.end.y += c.ny * correction * bim;
   }
 
-  private respond(a: CollisionBody, b: CollisionBody, c: Contact): void {
+  private respond(
+    a: CollisionBody,
+    b: CollisionBody,
+    c: Contact,
+    sustained: boolean,
+    scale: number,
+  ): void {
     const q = this.constraint(a, b, c);
     const closing = this.closing(a, b, c);
     if (closing < 0 && q.denom > 0) {
       // For a one-way contact the exerting body determines restitution.
       const restitution =
-        -closing < 5
+        sustained || -closing < 5
           ? 0
           : receives(a, b) && receives(b, a)
             ? 0.25
             : (receives(a, b) ? b.kind : a.kind) === "kinematic"
               ? 0.8
               : 0.25;
-      this.applyImpulse(q, (-(1 + restitution) * closing) / q.denom);
+      this.applyImpulse(q, (-(1 + restitution) * closing * scale) / q.denom);
       const deficit = -restitution * closing - this.closing(a, b, c);
-      if (deficit > 0 && q.aim + q.bim > 0) {
+      if (scale === 1 && deficit > 0 && q.aim + q.bim > 0) {
         const extra = deficit / (q.aim + q.bim);
         a.vx -= extra * c.nx * q.aim;
         a.vy -= extra * c.ny * q.aim;

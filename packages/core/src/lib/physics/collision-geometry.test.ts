@@ -215,6 +215,13 @@ describe("collision geometry", () => {
       ),
     ).toBeCloseTo(5);
     expect(surfaceClearance(circle, pose(0, 0), circle, pose(7, 0))).toBe(5);
+    const rotated = pose(0, 0, Math.PI / 2);
+    expect(surfaceClearance(compound, rotated, circle, pose(0, 9), 0.1)).toBe(
+      0.1,
+    );
+    expect(
+      surfaceClearance(compound, rotated, circle, pose(0, 6.05), 0.1),
+    ).toBeCloseTo(0.05);
   });
   it("returns zero for touching, overlap and containment", () => {
     expect(surfaceClearance(bar, pose(0, 0), circle, pose(3, 0))).toBe(0);

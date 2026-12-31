@@ -38,6 +38,7 @@ export function salvageContacts(
   );
   const physical = new Map<CollisionBody, SalvageBody>();
   const known = new Set<SalvageBody>();
+  const births = new Map<CollisionBody, number>();
   const startTime = system.time;
   function add(body: SalvageBody, birth = 0) {
     if (known.has(body) || body.hull <= 0 || body.kind === "ship") return;
@@ -114,10 +115,47 @@ export function salvageContacts(
         );
       };
     }
+    births.set(collision, birth);
     physical.set(collision, body);
     bodies.push(collision);
   }
   for (const body of system.bodies) add(body);
+  function clearGroup(
+    group: number,
+    ship: ContactShip | undefined,
+    touching?: CollisionBody,
+    atStart = false,
+  ) {
+    const pieces = [...physical].filter(
+      ([, body]) =>
+        body.group === group && body.suppressShipContact && body.hull > 0,
+    );
+    if (
+      !ship ||
+      pieces.every(
+        ([collision]) =>
+          collision === touching ||
+          collision.removed ||
+          !sweepContact(
+            collision.shape,
+            atStart ? collision.start : collision.end,
+            atStart ? collision.start : collision.end,
+            ship.body.shape,
+            atStart ? ship.body.start : ship.body.end,
+            atStart ? ship.body.start : ship.body.end,
+          ),
+      )
+    ) {
+      for (const [, body] of pieces) body.suppressShipContact = false;
+      ignored.delete(group);
+    }
+  }
+  // Before the solver advances, the start poses describe the actual clearance.
+  for (const [group, id] of ignored) {
+    const ship = ships.find((item) => item.id === id);
+    if (!ship) continue;
+    clearGroup(group, ship, undefined, true);
+  }
   function impact(
     a: CollisionBody,
     b: CollisionBody,
@@ -135,6 +173,13 @@ export function salvageContacts(
       collision.removed = true;
       return;
     }
+    if (
+      ship &&
+      body.suppressShipContact &&
+      (ignored.get(body.group) ?? PLAYER_BODY_ID) === ship.id &&
+      time > (births.get(collision) ?? 0) + 1e-9
+    )
+      clearGroup(body.group, ship, collision);
     if (
       ship &&
       body.suppressShipContact &&
@@ -197,27 +242,7 @@ export function salvageContacts(
     }
     for (const [group, id] of ignored) {
       const ship = ships.find((item) => item.id === id);
-      const pieces = [...physical].filter(
-        ([, body]) =>
-          body.group === group && body.suppressShipContact && body.hull > 0,
-      );
-      if (
-        !ship ||
-        pieces.every(
-          ([collision]) =>
-            !sweepContact(
-              collision.shape,
-              collision.end,
-              collision.end,
-              ship.body.shape,
-              ship.body.end,
-              ship.body.end,
-            ),
-        )
-      ) {
-        for (const [, body] of pieces) body.suppressShipContact = false;
-        ignored.delete(group);
-      }
+      clearGroup(group, ship);
     }
     system.bodies = system.bodies.filter((body) => body.hull > 0);
   }

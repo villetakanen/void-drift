@@ -105,6 +105,33 @@ describe("CollisionWorld", () => {
     expect(supported.vx).toBeGreaterThanOrEqual(-0.02);
   });
 
+  it("keeps a tolerance-sized gap sustained during a redirected contact", () => {
+    const world = new CollisionWorld();
+    const wall = body("wall", 0, 0, "kinematic");
+    const supported = body("supported", 2, 0);
+    wall.shape = {
+      radius: Math.SQRT2,
+      pieces: [
+        [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ],
+      ],
+    };
+    world.resolve([wall, supported], 0, () => {});
+    supported.start.x = supported.end.x = 2 + 5e-7;
+    const incoming = body("incoming", 4.1, -4);
+    incoming.end.x = 3.7;
+    const impacts: string[] = [];
+    world.resolve([wall, supported, incoming], 0.1, (a, b) =>
+      impacts.push(`${a.id}:${b.id}`),
+    );
+    expect(impacts).toEqual(["incoming:supported"]);
+    expect(supported.end.x).toBeGreaterThanOrEqual(2 - 1e-6);
+  });
+
   it("does not apply wall pressure after the support clears", () => {
     const world = new CollisionWorld();
     const wall = body("wall", 0, 0, "kinematic");
@@ -149,9 +176,15 @@ describe("CollisionWorld", () => {
     expect(damage).toEqual([true]);
   });
 
-  it.each(["dynamic", "transient"] as const)(
-    "starts a fresh %s contact after 0.03 units of clearance",
-    (kind) => {
+  it.each([
+    ["dynamic", 0.099, false],
+    ["dynamic", 0.1, true],
+    ["dynamic", 0.11, true],
+    ["transient", 0.099, false],
+    ["transient", 0.1, true],
+  ] as const)(
+    "responds to %s retouch after %s clearance (fresh=%s)",
+    (kind, gap, fresh) => {
       const world = new CollisionWorld();
       const a = body("a", 0, 0);
       const b = body("b", 2, -8, kind);
@@ -168,15 +201,37 @@ describe("CollisionWorld", () => {
       };
       place(2, -8);
       resolve();
-      place(2.03, 0);
+      place(2 + gap, -8);
       resolve();
       place(2, -8);
       resolve();
-      expect(damage).toHaveLength(2);
-      expect(b.vx - a.vx).toBeGreaterThan(0);
-      if (kind === "dynamic") expect(damage).toEqual([true, false]);
+      expect(damage).toHaveLength(kind === "dynamic" && !fresh ? 1 : 2);
+      if (fresh) expect(b.vx - a.vx).toBeGreaterThan(0);
+      else expect(b.vx - a.vx).toBeCloseTo(0);
+      if (kind === "dynamic")
+        expect(damage).toEqual(fresh ? [true, false] : [true]);
     },
   );
+
+  it("rebounds after an external fast reversal across a small gap", () => {
+    const world = new CollisionWorld();
+    const a = body("a", 0, 0);
+    const b = body("b", 2, -8);
+    let impacts = 0;
+    const resolve = () => world.resolve([a, b], 0, () => impacts++);
+    resolve();
+    a.start.x = a.end.x = 0;
+    b.start.x = b.end.x = 2.05;
+    a.vx = 0;
+    b.vx = 1;
+    resolve();
+    b.vx = -600;
+    b.start.x = 2.05;
+    b.end.x = 1.95;
+    world.resolve([a, b], 1 / 6000, () => impacts++);
+    expect(b.vx - a.vx).toBeGreaterThan(0);
+    expect(impacts).toBe(2);
+  });
 
   it("expires an already touching body before a time-zero impulse", () => {
     const world = new CollisionWorld();

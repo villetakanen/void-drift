@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-31T19:52:24Z"
+  at: "2026-12-31T20:40:55Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-31T19:54:11Z"
+    at: "2026-12-31T20:43:40Z"
 ---
 
 # Collisions
@@ -13,7 +13,9 @@ verified:
 
 The flight simulation resolves collisions between all physical bodies. Each
 body defines its collision geometry once. Physical contact and weapon queries
-use that geometry at the body's current position and orientation.
+use that geometry at the body's current position and orientation. When two dynamic
+bodies would clear each other after a shallow clip, the contact should barely
+disturb either body's flight.
 
 ## Blueprint
 
@@ -44,9 +46,8 @@ or body membership, recompute affected contacts for the rest of the step.
 | Transient | Drones, detached fragments and energy cells | No | Yes |
 
 At each fresh contact, resolve eligible gameplay consequences, including
-damage, destruction, breakup and collection. Gameplay triggers retain their own
-separation rules,
-including [collective separation after a ram](../derelict/spec.md#scenarios).
+damage, destruction, breakup and collection. On retouch, resolve any gameplay trigger rearmed by its own separation
+rule even if physical contact counts as sustained. This includes [collective separation after a ram](../derelict/spec.md#scenarios).
 Core sets collision damage. A damaging ship-to-ship
 impact deals 5 hull damage to each damageable ship.
 [Practice](../../game/test-flight/spec.md#scenarios) protects the player from
@@ -57,7 +58,7 @@ Resolve the physical response only if both bodies survive. A body receives an
 impulse only if its class receives force, its partner exerts force and their
 surfaces are closing. Apply the impulse along the contact normal. Measure relative
 normal closing speed at the contact point, including the rotation of both
-surfaces. When an impact rebounds, restitution
+surfaces. When an impact receives the full rebound response, restitution
 sets the rebound speed as a fraction of that closing speed. The body exerting force
 sets the coefficient to 0.8 if kinematic or 0.25 if dynamic.
 Mass, turning inertia and the offset from the flight pivot determine the
@@ -128,9 +129,9 @@ Feature: Collisions
     When a wing strikes a remaining plate on a later pass
     Then the wreck and ship resolve the ram at that plate
 
-  Scenario: A wing clips a ship between flight steps
+  Scenario: A wing strikes another ship between flight steps
     Given a pilot is turning across the path of another ship
-    When the wing strikes the other ship between flight steps at a normal closing speed of 8 u/s and both survive
+    When the wing makes a substantial off-centre strike between flight steps at a normal closing speed of 8 u/s and both survive
     Then both ships deflect and their contact surfaces separate
     And an off-centre impulse changes spin within each ship's turn limit
 
@@ -149,7 +150,16 @@ Feature: Collisions
       Then they settle against each other without repeatedly rebounding
       And their surfaces overlap by at most 1 u at the end of each physics substep
 
-  Rule: For fresh strikes eligible for an impulse, closing speed determines rebound. Below 5 u/s the impulse cancels inward normal motion. At 5 u/s or faster, restitution applies. This threshold affects rebound only.
+  Rule: When two dynamic bodies would naturally clear each other after a brief shallow clip, the impulse and its turning effect decrease progressively as the clip becomes more glancing
+
+    Scenario: A wingtip brushes a passing ship
+      Given two damageable ships whose paths would carry their surfaces clear after a brief shallow clip
+      And their next strike is eligible for collision damage
+      When their wingtips touch and both ships survive
+      Then both take the configured collision damage at first touch
+      And both emerge close to their incoming courses and spin rates
+
+  Rule: Every other fresh strike eligible for an impulse receives the full response determined by closing speed. Below 5 u/s the impulse cancels inward normal motion. At 5 u/s or faster, restitution applies. This threshold affects rebound only.
 
     Scenario Outline: First contact between damageable ships
       Given two ships approach nose to nose along the line through their flight pivots
@@ -163,7 +173,18 @@ Feature: Collisions
         | 5 u/s    | 1.25 u/s |
         | 8 u/s    | 2 u/s    |
 
-  Rule: Any gap between the surfaces ends physical contact. Their next touch is a fresh strike.
+  Rule: A pair resumes sustained contact across gaps below 0.1 u unless a separate event redirects a body into a renewed strike. At or beyond 0.1 u their next touch is a fresh strike.
+
+    Scenario Outline: Two ships touch again during a scrape
+      Given two ships have struck and their closest surfaces then reach a maximum gap of <gap>
+      When their surfaces meet again without redirection by a separate event
+      Then the solver treats the touch as <response>
+
+      Examples:
+        | gap     | response          |
+        | 0.099 u | sustained contact |
+        | 0.1 u   | a fresh strike    |
+        | 0.11 u  | a fresh strike    |
 
     Scenario: A redirected ship strikes again within the same step
       Given two ships rebound and their closest surfaces clear by only 0.01 u

@@ -226,24 +226,46 @@ function edgeProjection(x: number, y: number, a: Point, b: Point): number {
   );
 }
 
-/** Minimum distance between the material of two shapes. */
+/** Minimum distance between the material of two shapes, capped at maxDistance. */
 export function surfaceClearance(
   a: CollisionShape,
   ap: CollisionPose,
   b: CollisionShape,
   bp: CollisionPose,
+  maxDistance = Infinity,
+  contactEpsilon = false,
 ): number {
-  const aa = parts(a, ap),
-    bb = parts(b, bp);
-  let minimum = Infinity;
+  const dx = ap.x - bp.x,
+    dy = ap.y - bp.y;
+  const limit = a.radius + b.radius + maxDistance + EPS;
+  if (dx * dx + dy * dy > limit * limit) return maxDistance;
+  const ab = bounds(a),
+    bb = bounds(b);
+  const ac = Math.cos(ap.rotation),
+    as = Math.sin(ap.rotation),
+    bc = Math.cos(bp.rotation),
+    bs = Math.sin(bp.rotation);
+  const aa: Part[] = [],
+    ba: Part[] = [];
+  let minimum = maxDistance;
   const pointEdgeDistance = (p: Point, u: Point, v: Point) => {
     const dx = v.x - u.x,
       dy = v.y - u.y;
     const t = edgeProjection(p.x, p.y, u, v);
     return Math.hypot(p.x - u.x - t * dx, p.y - u.y - t * dy);
   };
-  for (const pa of aa)
-    for (const pb of bb) {
+  for (let i = 0; i < ab.length; i++)
+    for (let j = 0; j < bb.length; j++) {
+      const x =
+        ap.x + ab[i].x * ac - ab[i].y * as - bp.x - bb[j].x * bc + bb[j].y * bs;
+      const y =
+        ap.y + ab[i].x * as + ab[i].y * ac - bp.y - bb[j].x * bs - bb[j].y * bc;
+      const radius = ab[i].radius + bb[j].radius + minimum + EPS;
+      if (x * x + y * y > radius * radius) continue;
+      aa[i] ??= part(a, ap, i);
+      ba[j] ??= part(b, bp, j);
+      const pa = aa[i],
+        pb = ba[j];
       if (!pa.points && !pb.points) {
         minimum = Math.min(
           minimum,
@@ -256,7 +278,18 @@ export function surfaceClearance(
         );
         continue;
       }
-      if (separation(pa, pb).gap <= 0) return 0;
+      const { gap } = separation(pa, pb, minimum);
+      if (gap <= 0) return 0;
+      const contactLimit = a.radius + b.radius + EPS;
+      const pieceLimit = ab[i].radius + bb[j].radius + EPS;
+      if (
+        contactEpsilon &&
+        gap <= EPS &&
+        dx * dx + dy * dy <= contactLimit * contactLimit &&
+        x * x + y * y <= pieceLimit * pieceLimit
+      )
+        return 0;
+      if (gap >= minimum) continue;
       const verticesToEdges = (vertices: Point[], polygon: Point[]) => {
         for (const p of vertices)
           for (let i = 0; i < polygon.length; i++)
