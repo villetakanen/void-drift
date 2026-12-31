@@ -75,6 +75,85 @@ describe("CollisionWorld", () => {
     expect(impacts).toBe(2);
   });
 
+  it("rearms damage per pair only after five units of clearance", () => {
+    const world = new CollisionWorld();
+    const a = body("a", 0, 0);
+    const b = body("b", 2, -1);
+    const c = body("c", 20, 0);
+    const allowed: string[] = [];
+    const resolve = (bodies: CollisionBody[]) =>
+      world.resolve(bodies, 0, (left, right, _t, _contact, damageAllowed) => {
+        allowed.push(`${left.id}:${right.id}:${damageAllowed}`);
+      });
+    const place = (target: CollisionBody, x: number, vx: number) => {
+      target.start.x = target.end.x = x;
+      target.vx = vx;
+    };
+    resolve([a, b, c]);
+    place(b, 6.9, 0);
+    resolve([a, b, c]);
+    place(b, 2, -1);
+    a.vx = 0;
+    resolve([a, b, c]);
+    expect(b.vx).toBeCloseTo(-0.375);
+    place(c, 2, -1);
+    place(b, 6.9, 0);
+    a.vx = 0;
+    resolve([a, b, c]);
+    place(c, 20, 0);
+    place(b, 7, 0);
+    resolve([a, b, c]);
+    place(b, 2, -1);
+    a.vx = 0;
+    resolve([a, b, c]);
+    place(b, 7, 0);
+    resolve([a, b, c]);
+    place(b, 2, -1);
+    a.vx = 0;
+    resolve([a, b, c]);
+    expect(allowed).toEqual([
+      "a:b:true",
+      "a:b:false",
+      "a:c:true",
+      "a:b:true",
+      "a:b:true",
+    ]);
+  });
+
+  it("rearms when rotating surfaces clear between step endpoints", () => {
+    const world = new CollisionWorld();
+    const a = body("a", 0, 0);
+    const b = body("b", 2, -1);
+    const allowed: boolean[] = [];
+    const resolve = () =>
+      world.resolve([a, b], 0, (_a, _b, _t, _contact, damage) =>
+        allowed.push(damage),
+      );
+    resolve();
+    a.shape = {
+      radius: Math.hypot(2, 0.1),
+      pieces: [
+        [
+          [-2, -0.1],
+          [2, -0.1],
+          [2, 0.1],
+          [-2, 0.1],
+        ],
+      ],
+    };
+    a.start = { x: 0, y: 0, rotation: -1 };
+    a.end = { ...a.start, rotation: 2 };
+    b.start = b.end = { x: 0, y: 6.10000001, rotation: 0 };
+    a.vx = b.vx = 0;
+    resolve();
+    a.shape = { radius: 1 };
+    a.start = a.end = { x: 0, y: 0, rotation: 0 };
+    b.start = b.end = { x: 2, y: 0, rotation: 0 };
+    b.vx = -1;
+    resolve();
+    expect(allowed).toEqual([true, true]);
+  });
+
   it("does not create another impact from overlap correction", () => {
     const a = body("a", 1000, 0);
     const b = body("b", 1001, -1);

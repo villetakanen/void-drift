@@ -191,6 +191,81 @@ function interpolate(
     rotation: a.rotation + (b.rotation - a.rotation) * t,
   };
 }
+
+function edgeProjection(x: number, y: number, a: Point, b: Point): number {
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  return Math.max(
+    0,
+    Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)),
+  );
+}
+
+/** Minimum distance between the material of two shapes. */
+export function surfaceClearance(
+  a: CollisionShape,
+  ap: CollisionPose,
+  b: CollisionShape,
+  bp: CollisionPose,
+): number {
+  const aa = parts(a, ap),
+    bb = parts(b, bp);
+  let minimum = Infinity;
+  const pointEdgeDistance = (p: Point, u: Point, v: Point) => {
+    const dx = v.x - u.x,
+      dy = v.y - u.y;
+    const t = edgeProjection(p.x, p.y, u, v);
+    return Math.hypot(p.x - u.x - t * dx, p.y - u.y - t * dy);
+  };
+  for (const pa of aa)
+    for (const pb of bb) {
+      if (!pa.points && !pb.points) {
+        minimum = Math.min(
+          minimum,
+          Math.max(
+            0,
+            Math.hypot(pa.center.x - pb.center.x, pa.center.y - pb.center.y) -
+              pa.radius -
+              pb.radius,
+          ),
+        );
+        continue;
+      }
+      if (separation(pa, pb).gap <= 0) return 0;
+      const verticesToEdges = (vertices: Point[], polygon: Point[]) => {
+        for (const p of vertices)
+          for (let i = 0; i < polygon.length; i++)
+            minimum = Math.min(
+              minimum,
+              pointEdgeDistance(
+                p,
+                polygon[i],
+                polygon[(i + 1) % polygon.length],
+              ),
+            );
+      };
+      if (pa.points && pb.points) {
+        verticesToEdges(pa.points, pb.points);
+        verticesToEdges(pb.points, pa.points);
+      } else {
+        const polygon = pa.points ?? pb.points;
+        if (!polygon) continue;
+        const circle = pa.points ? pb : pa;
+        let distance = Infinity;
+        for (let i = 0; i < polygon.length; i++)
+          distance = Math.min(
+            distance,
+            pointEdgeDistance(
+              circle.center,
+              polygon[i],
+              polygon[(i + 1) % polygon.length],
+            ),
+          );
+        minimum = Math.min(minimum, Math.max(0, distance - circle.radius));
+      }
+    }
+  return minimum;
+}
 /** Earliest contact of two translating and rotating shapes, with normal from A to B. */
 export function sweepContact(
   a: CollisionShape,
@@ -353,13 +428,7 @@ export function closestSurface(
       const cross = dx * (y - a.y) - dy * (x - a.x);
       positive ||= cross > EPS;
       negative ||= cross < -EPS;
-      const t = Math.max(
-        0,
-        Math.min(
-          1,
-          ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1),
-        ),
-      );
+      const t = edgeProjection(x, y, a, b);
       const px = a.x + dx * t,
         py = a.y + dy * t,
         distance = Math.hypot(x - px, y - py);

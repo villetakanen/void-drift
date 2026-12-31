@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-31T15:42:03Z"
+  at: "2026-12-31T16:29:53Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-31T15:43:04Z"
+    at: "2026-12-31T16:37:00Z"
 ---
 
 # Collisions
@@ -38,7 +38,7 @@ or body membership, recompute affected contacts for the rest of the step.
 At first contact, resolve gameplay consequences, including damage, destruction,
 breakup and collection. A pair still touching remains in one contact episode.
 A second impact requires separation and a new strike. Core sets collision
-damage. Each ship-to-ship impact deals 5 hull damage to each damageable ship.
+damage. A damaging ship-to-ship impact deals 5 hull damage to each damageable ship.
 [Practice](../../game/test-flight/spec.md#scenarios) protects the player from
 hull loss. Each mode governs its run endings.
 [Survival](../../game/survival/spec.md#constraints) owns ranked seasonal physics.
@@ -119,12 +119,16 @@ Feature: Collisions
     Then the lighter ship has the larger change in velocity
     And the impact adds no spin to either ship
 
-  Scenario: A scrape and a second impact
-    Given two damageable ships are separated
-    When their collision shapes first strike each other
-    Then each ship takes hull damage once
-    When they remain in contact
-    Then neither takes further hull damage from that contact
-    When their collision shapes separate and strike each other again
-    Then both take contact damage again
+  Rule: After each damaging impact between two dynamic bodies, their closest surfaces must reach at least 5 u apart before another strike between them can deal collision damage
+
+    Scenario: A scrape and a second damaging impact
+      Given two damageable ships approach each other for the first time
+      When their collision shapes strike
+      Then each ship takes hull damage once
+      When they remain in contact
+      Then neither takes further hull damage from the scrape
+      When their closest surfaces clear by only 4.9 u and they strike again
+      Then both ships deflect and neither takes further hull damage
+      When their closest surfaces reach exactly 5 u apart and they strike again
+      Then both ships take contact damage again
 ```

@@ -5,7 +5,7 @@ import { planPirate } from "./gauntlet";
 import { liveShipBody, SalvageSystem } from "./salvage";
 import { defaultLoadout } from "./schemas/loadout";
 import { SCOUT_PREDICTOR_STEP } from "./scout-predictor";
-import { gameSettings, Simulation, STEP } from "./simulation";
+import { gameSettings, Simulation, STEP, stockSettings } from "./simulation";
 
 const still = { leftThruster: false, rightThruster: false, fire: false };
 
@@ -17,6 +17,25 @@ function ionCombatLoadout() {
 }
 
 describe("Gauntlet flight and combat", () => {
+  it("does not repeatedly damage Scouts during a close contact", () => {
+    const sim = new Simulation({
+      ...stockSettings("scout"),
+      mode: "gauntlet",
+      arrival: true,
+      seed: 248901,
+      loadout: defaultLoadout("scout"),
+    });
+    sim.start();
+    for (let tick = 0; tick < 1998; tick++) sim.step(still);
+    const before = sim.opponents
+      .slice(1, 3)
+      .map((actor) => actor.resources.hull);
+    for (let tick = 1998; tick < 2020; tick++) sim.step(still);
+    expect(
+      sim.opponents.slice(1, 3).map((actor) => actor.resources.hull),
+    ).toEqual(before.map((hull) => hull - 5));
+  });
+
   it("opens with the Mk.1 and issues seven Scouts from 10 to 70 seconds", () => {
     const sim = new Simulation({
       ...gameSettings("fighter"),

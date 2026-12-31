@@ -123,6 +123,7 @@ export function salvageContacts(
     b: CollisionBody,
     time: number,
     point: { x: number; y: number },
+    damageAllowed = true,
   ) {
     const collision = physical.has(a) ? a : physical.has(b) ? b : undefined;
     if (!collision) return;
@@ -152,11 +153,12 @@ export function salvageContacts(
       if (body.kind === "cell")
         system.collectContact(body, ship.resources, ship.capacity, now);
       else {
-        ship.damage(
-          body.kind === "wreck"
-            ? SALVAGE.wreck.contact
-            : SALVAGE.fragment.contact,
-        );
+        if (damageAllowed)
+          ship.damage(
+            body.kind === "wreck"
+              ? SALVAGE.wreck.contact
+              : SALVAGE.fragment.contact,
+          );
         if (ship.resources.hull <= 0) ship.body.removed = true;
         if (body.kind === "wreck") system.emitContact(point.x, point.y, now);
         system.destroyContact(

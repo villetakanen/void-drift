@@ -1375,7 +1375,7 @@ export class Simulation {
             this.collisionWorld.resolve(
               bodies,
               SUBSTEP_DT,
-              (a, b, time, point) => {
+              (a, b, time, point, damageAllowed) => {
                 shipContactImpact(
                   ships,
                   a,
@@ -1403,8 +1403,9 @@ export class Simulation {
                       victim.resources.hull -= amount;
                     } else victim.damage(amount);
                   },
+                  damageAllowed,
                 );
-                salvage?.impact(a, b, time, point);
+                salvage?.impact(a, b, time, point, damageAllowed);
                 drones.impact(a, b, time, point);
               },
             );

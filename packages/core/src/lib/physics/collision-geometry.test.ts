@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { closestSurface, sweepContact } from "./collision-geometry";
+import {
+  closestSurface,
+  surfaceClearance,
+  sweepContact,
+} from "./collision-geometry";
 
 const pose = (x: number, y: number, rotation = 0) => ({ x, y, rotation });
 const circle = { radius: 1 };
@@ -16,6 +20,36 @@ const bar = {
 } as const;
 
 describe("collision geometry", () => {
+  it("measures actual clearance between rotated compound material", () => {
+    const compound = {
+      radius: 5,
+      pieces: [
+        bar.pieces[0],
+        bar.pieces[0].map(([x, y]) => [x + 3, y] as const),
+      ],
+    };
+    expect(
+      surfaceClearance(compound, pose(0, 0, Math.PI / 2), circle, pose(0, 9)),
+    ).toBeCloseTo(3);
+    expect(
+      surfaceClearance(circle, pose(0, 9), compound, pose(0, 0, Math.PI / 2)),
+    ).toBeCloseTo(3);
+    expect(
+      surfaceClearance(
+        bar,
+        pose(0, 0, Math.PI / 2),
+        bar,
+        pose(0, 9, Math.PI / 2),
+      ),
+    ).toBeCloseTo(5);
+    expect(surfaceClearance(circle, pose(0, 0), circle, pose(7, 0))).toBe(5);
+  });
+  it("returns zero for touching, overlap and containment", () => {
+    expect(surfaceClearance(bar, pose(0, 0), circle, pose(3, 0))).toBe(0);
+    expect(surfaceClearance(bar, pose(0, 0), circle, pose(0, 0))).toBe(0);
+    expect(surfaceClearance(bar, pose(0, 0), bar, pose(1, 0))).toBe(0);
+    expect(surfaceClearance(circle, pose(0, 0), circle, pose(1, 0))).toBe(0);
+  });
   it("finds contact between moving circles", () => {
     const hit = sweepContact(
       circle,

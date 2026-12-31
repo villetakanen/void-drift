@@ -27,12 +27,13 @@ export function shipContactImpact(
     other: ContactShip,
     amount: number,
   ) => void,
+  damageAllowed = true,
 ) {
   const first = ships.find((entry) => entry.body === a);
   const second = ships.find((entry) => entry.body === b);
   if (first && second) {
     for (const ship of [first, second]) {
-      if (ship.id !== practicePlayerId) {
+      if (damageAllowed && ship.id !== practicePlayerId) {
         const other = ship === first ? second : first;
         if (shipDamage) shipDamage(ship, other, SHIP_IMPACT_DAMAGE);
         else ship.damage(SHIP_IMPACT_DAMAGE);

@@ -1,10 +1,12 @@
 import {
   type CollisionPose,
   type CollisionShape,
+  surfaceClearance,
   sweepContact,
 } from "./collision-geometry";
 
 export const SHIP_IMPACT_DAMAGE = 5;
+const DAMAGE_REARM_CLEARANCE = 5;
 
 export type CollisionBody = {
   id: string;
@@ -59,6 +61,7 @@ const touching = (a: Path, b: Path, t: number) => {
 /** Resolves contact episodes across successive uninterrupted flight paths. */
 export class CollisionWorld {
   private active = new Set<string>();
+  private damageBlocked = new Set<string>();
 
   resolve(
     bodies: CollisionBody[],
@@ -68,6 +71,7 @@ export class CollisionWorld {
       b: CollisionBody,
       time: number,
       contact: { x: number; y: number },
+      damageAllowed: boolean,
     ) => void,
   ): void {
     // Kinematic surfaces have precedence over other bodies at equal times.
@@ -84,6 +88,10 @@ export class CollisionWorld {
     for (const pair of this.active) {
       const [a, b] = JSON.parse(pair) as [string, string];
       if (!ids.has(a) || !ids.has(b)) this.active.delete(pair);
+    }
+    for (const pair of this.damageBlocked) {
+      const [a, b] = JSON.parse(pair) as [string, string];
+      if (!ids.has(a) || !ids.has(b)) this.damageBlocked.delete(pair);
     }
     const maintained = new Set<string>();
     let elapsed = 0;
@@ -236,6 +244,7 @@ export class CollisionWorld {
       ) {
         const t =
           elapsed < 1 ? Math.max(0, (expiryTime - elapsed) / (1 - elapsed)) : 0;
+        this.rearm(paths, t);
         elapsed = expiryTime;
         for (const path of paths) {
           path.from = mix(path.from, path.to, t);
@@ -246,8 +255,12 @@ export class CollisionWorld {
         expiry.to = { ...expiry.from };
         continue;
       }
-      if (!best) break;
+      if (!best) {
+        this.rearm(paths, 1);
+        break;
+      }
       const t = Math.max(0, Math.min(1, best.t));
+      this.rearm(paths, t);
       elapsed += (1 - elapsed) * t;
       for (const path of paths) {
         path.from = mix(path.from, path.to, t);
@@ -275,8 +288,19 @@ export class CollisionWorld {
         this.closing(a.body, b.body, contact) < 0 ||
         a.body.kind === "transient" ||
         b.body.kind === "transient"
-      )
-        onImpact(a.body, b.body, elapsed, { x: contact.x, y: contact.y });
+      ) {
+        const pair = key(a.body, b.body);
+        const dynamic = a.body.kind === "dynamic" && b.body.kind === "dynamic";
+        const damageAllowed = !dynamic || !this.damageBlocked.has(pair);
+        if (dynamic && damageAllowed) this.damageBlocked.add(pair);
+        onImpact(
+          a.body,
+          b.body,
+          elapsed,
+          { x: contact.x, y: contact.y },
+          damageAllowed,
+        );
+      }
       if (!a.body.removed && !b.body.removed)
         this.respond(a.body, b.body, contact);
       const remaining = dt * (1 - elapsed);
@@ -326,6 +350,82 @@ export class CollisionWorld {
       paths.sort((left, right) => compare(left.body, right.body));
     }
     for (const path of paths) path.body.end = { ...path.to };
+    for (const pair of this.damageBlocked) {
+      const [a, b] = JSON.parse(pair) as [string, string];
+      if (
+        paths.some(
+          ({ body }) => body.removed && (body.id === a || body.id === b),
+        )
+      )
+        this.damageBlocked.delete(pair);
+    }
+  }
+
+  private rearm(paths: Path[], t: number): void {
+    if (!this.damageBlocked.size) return;
+    const byId = new Map(paths.map((path) => [path.body.id, path]));
+    for (const pair of this.damageBlocked) {
+      const [left, right] = JSON.parse(pair) as [string, string];
+      const a = byId.get(left);
+      const b = byId.get(right);
+      if (!a || !b || a.body.removed || b.body.removed) {
+        this.damageBlocked.delete(pair);
+        continue;
+      }
+      const distance = (at: number) =>
+        surfaceClearance(
+          a.body.shape,
+          mix(a.from, a.to, at),
+          b.body.shape,
+          mix(b.from, b.to, at),
+        );
+      const travel =
+        Math.hypot(
+          a.to.x - a.from.x - b.to.x + b.from.x,
+          a.to.y - a.from.y - b.to.y + b.from.y,
+        ) +
+        Math.abs(a.to.rotation - a.from.rotation) * a.body.shape.radius +
+        Math.abs(b.to.rotation - b.from.rotation) * b.body.shape.radius;
+      const intervals: {
+        lo: number;
+        hi: number;
+        dl: number;
+        dh: number;
+        upper: number;
+      }[] = [];
+      const add = (lo: number, hi: number, dl: number, dh: number) => {
+        const upper = (dl + dh + travel * (hi - lo)) / 2;
+        if (upper >= DAMAGE_REARM_CLEARANCE)
+          intervals.push({ lo, hi, dl, dh, upper });
+      };
+      const first = distance(0);
+      const last = distance(t);
+      let reached =
+        first >= DAMAGE_REARM_CLEARANCE || last >= DAMAGE_REARM_CLEARANCE;
+      if (!reached) add(0, t, first, last);
+      // Refine the most promising interval first, with a fixed per-pair budget.
+      for (
+        let evaluations = 0;
+        !reached && intervals.length && evaluations < 256;
+        evaluations++
+      ) {
+        let best = 0;
+        for (let i = 1; i < intervals.length; i++)
+          if (intervals[i].upper > intervals[best].upper) best = i;
+        const { lo, hi, dl, dh } = intervals[best];
+        intervals[best] = intervals[intervals.length - 1];
+        intervals.pop();
+        const mid = (lo + hi) / 2;
+        if (mid === lo || mid === hi) continue;
+        const dm = distance(mid);
+        reached = dm >= DAMAGE_REARM_CLEARANCE;
+        if (!reached) {
+          add(lo, mid, dl, dm);
+          add(mid, hi, dm, dh);
+        }
+      }
+      if (reached) this.damageBlocked.delete(pair);
+    }
   }
 
   private closing(a: CollisionBody, b: CollisionBody, c: Contact): number {
