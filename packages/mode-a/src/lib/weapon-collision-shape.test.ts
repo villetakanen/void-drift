@@ -55,7 +55,8 @@ describe("weapon ship material", () => {
     const shooter = { ...ship, pos: new Vec2(400, 400) };
     const turret = system.weapons.find(
       (weapon) => weapon.kind === "ion-point-defence",
-    )!;
+    );
+    if (!turret) throw new Error("Missing fitted point defence");
     const target = liveShipBody(
       2,
       { ...ship, pos: new Vec2(450, 400), collisionShape: shape },
