@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { createPirate } from "./gauntlet";
+import { isRankedRun } from "./ranked-run";
 import { gameSettings, Simulation } from "./simulation";
 
 const idle = { leftThruster: false, rightThruster: false, fire: false };
 
 function rankedSimulation() {
-  return new Simulation({
-    ...gameSettings("fighter"),
+  const settings = {
+    ...gameSettings("wasp"),
     mode: "survival",
     experimental: "Off",
     encounters: false,
     seed: 2026,
-  });
+  } as const;
+  expect(
+    isRankedRun(settings.mode, settings.loadout, settings.experimental),
+  ).toBe(true);
+  return new Simulation(settings);
 }
 
 describe("ranked Survival collision baseline", () => {
@@ -26,10 +31,10 @@ describe("ranked Survival collision baseline", () => {
     );
     sim.ship.vel.set(-100, 0);
     sim.step(idle);
-    expect(sim.ship.pos.x).toBeCloseTo(1174.273037546773, 8);
-    expect(sim.ship.pos.y).toBeCloseTo(1646.4674396762414, 8);
-    expect(sim.ship.vel.x).toBeCloseTo(76.19053185669213, 8);
-    expect(sim.ship.vel.y).toBeCloseTo(-0.006108425120964624, 8);
+    expect(sim.ship.pos.x).toBeCloseTo(1031.7575755276155, 8);
+    expect(sim.ship.pos.y).toBeCloseTo(753.1309932913823, 8);
+    expect(sim.ship.vel.x).toBeCloseTo(70.52416406118303, 8);
+    expect(sim.ship.vel.y).toBeCloseTo(-11.0655921535873, 8);
     expect(sim.state.resources.hull).toBe(93);
   });
 
@@ -56,11 +61,11 @@ describe("ranked Survival collision baseline", () => {
     pirate.ship.pos.set(1200 + sim.ship.radius + pirate.ship.radius - 1, 540);
     pirate.ship.vel.set(-100, 0);
     sim.step(idle);
-    expect(sim.ship.pos.x).toBeCloseTo(1199.3939166353741, 8);
-    expect(sim.ship.vel.x).toBeCloseTo(-6.365001877581676, 8);
-    expect(sim.state.resources.hull).toBeCloseTo(78.98389065567686, 8);
-    expect(pirate.ship.pos.x).toBeCloseTo(1252.1560343035396, 8);
-    expect(pirate.ship.vel.x).toBeCloseTo(43.634998122418324, 8);
+    expect(sim.ship.pos.x).toBeCloseTo(1198.833086175647, 8);
+    expect(sim.ship.vel.x).toBeCloseTo(-40.01482946119623, 8);
+    expect(sim.state.resources.hull).toBeCloseTo(95, 8);
+    expect(pirate.ship.pos.x).toBeCloseTo(1239.5222277516311, 8);
+    expect(pirate.ship.vel.x).toBeCloseTo(9.985170538803757, 8);
     expect(pirate.resources.hull).toBe(95);
   });
 });
