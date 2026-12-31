@@ -21,6 +21,7 @@ import {
   initializePlanets,
   massWellReach,
   StarWorldHudIdentitySchema,
+  sweepContact,
   updateHull,
   updatePlanetOrbit,
   updatePower,
@@ -434,6 +435,7 @@ export class Simulation {
   wraps = 0;
   private thrust = { left: false, right: false };
   private readonly hostileArrivals;
+  private readonly currentWorld: boolean;
   constructor(
     settings: unknown = stockSettings(),
     hostileArrivals: unknown = RANKED_HOSTILE_ARRIVALS,
@@ -445,6 +447,7 @@ export class Simulation {
       this.settings.loadout,
       this.settings.experimental,
     );
+    this.currentWorld = !seasonal;
     this.arenaRadius = seasonal ? ARENA_RADIUS : CURRENT_ARENA_RADIUS;
     this.droneFlight = new DroneFlight(this.arenaRadius);
     this.fissionFlight = new FissionFlight(this.arenaRadius, !seasonal);
@@ -471,12 +474,13 @@ export class Simulation {
     this.buildEmitters = this.settings.loadout
       ? buildPlumeEmitters(this.settings.loadout)
       : [];
-    if (this.settings.loadout) {
+    if (this.settings.loadout)
       this.ship.radius = buildCollisionRadius(this.settings.loadout);
-      if (!seasonal) {
-        this.ship.collisionShape = CONTACT_HULLS[this.settings.loadout.chassis];
-        this.ship.radius = this.ship.collisionShape.radius;
-      }
+    if (!seasonal) {
+      const loadout =
+        this.settings.loadout ?? defaultLoadout(this.settings.profile.id);
+      this.ship.collisionShape = CONTACT_HULLS[loadout.chassis];
+      this.ship.radius = this.ship.collisionShape.radius;
     }
     // Venus replaces the middle gas world only in Practice, before mass lookup.
     if (this.settings.mode === "practice") {
@@ -759,12 +763,24 @@ export class Simulation {
       }
     };
     let substeps = 0;
-    let playerStarLanding = false;
-    const currentWorld = !isRankedRun(
-      this.settings.mode,
-      this.settings.loadout,
-      this.settings.experimental,
-    );
+    const currentWorld = this.currentWorld;
+    const playerPose = {
+      x: this.ship.pos.x,
+      y: this.ship.pos.y,
+      rotation: this.ship.rotation,
+    };
+    const starPose = { x: this.star.pos.x, y: this.star.pos.y, rotation: 0 };
+    let playerStarLanding =
+      currentWorld &&
+      this.settings.mode !== "practice" &&
+      sweepContact(
+        this.ship.collisionShape ?? { radius: this.ship.radius },
+        playerPose,
+        playerPose,
+        { radius: this.star.radius },
+        starPose,
+        starPose,
+      ) !== undefined;
     const starLandedOpponents = new Set<number>();
     // Four substeps resolve stronger close passes without changing the replay tick rate.
     for (let substep = 0; substep < SUBSTEP_COUNT; substep++) {
@@ -794,7 +810,17 @@ export class Simulation {
       }));
       if (this.settings.mode === "practice" && !this.settings.loadout)
         this.state.resources.power = 100;
-      if (this.settings.loadout) {
+      if (
+        currentWorld &&
+        this.settings.mode !== "practice" &&
+        (this.state.resources.hull - playerCombatDamage <= 0 ||
+          playerStarLanding)
+      ) {
+        // Keep the world moving after a terminal contact removes the ship.
+        if (this.settings.mode !== "gauntlet")
+          for (const planet of this.planets)
+            updatePlanetOrbit(planet, SUBSTEP_DT);
+      } else if (this.settings.loadout) {
         const actorState = {
           ship: this.ship,
           loadout: this.settings.loadout,
@@ -860,7 +886,7 @@ export class Simulation {
           true,
           undefined,
           this.arenaRadius,
-          false,
+          currentWorld,
         );
       }
       substeps++;
@@ -873,7 +899,9 @@ export class Simulation {
           this.star.radius + this.ship.radius
       )
         playerStarLanding = true;
-      let playerAliveAtSubstep = playerHullAtSubstep > 0 && !playerStarLanding;
+      let playerAliveAtSubstep =
+        this.settings.mode === "practice" ||
+        (playerHullAtSubstep > 0 && !playerStarLanding);
       const opponentsAliveAtSubstep = this.opponents.map(
         (actor, index) =>
           isLiveGauntletActor(actor) &&
@@ -903,7 +931,13 @@ export class Simulation {
       if (this.opponents.length || this.droneFlight.active || currentWorld) {
         for (let index = 0; index < this.opponents.length; index++) {
           const pirate = this.opponents[index];
-          if (!isLiveGauntletActor(pirate)) continue;
+          if (
+            !isLiveGauntletActor(pirate) ||
+            (currentWorld &&
+              (pirate.resources.hull - pirateCombatDamage[index] <= 0 ||
+                starLandedOpponents.has(this.carrierId(pirate))))
+          )
+            continue;
           const centreDistance = Math.hypot(
             pirate.ship.pos.x - 960,
             pirate.ship.pos.y - 540,
@@ -962,7 +996,7 @@ export class Simulation {
             this.droneFlight.removeCarrierDrones(this.carrierId(pirate));
           piratesCanFire[index] = canPirateFire(pirate, index);
         }
-        if (this.settings.loadout) {
+        if (this.settings.loadout || currentWorld) {
           if (!currentWorld && this.settings.loadout)
             for (let index = 0; index < this.opponents.length; index++) {
               const pirate = this.opponents[index];
@@ -1126,44 +1160,43 @@ export class Simulation {
           // One set of physical adapters is shared for this combat substep.
           if (this.droneFlight.drones.length)
             droneBodies = this.droneFlight.bodies();
-          const roster =
-            needsRoster || currentWorld
-              ? [
-                  liveShipBody(
-                    PLAYER_BODY_ID,
-                    this.ship,
-                    this.state.resources.hull - playerCombatDamage,
-                    (amount) => {
-                      playerCombatDamage += amount;
-                    },
-                    currentWorld
-                      ? {
-                          x: previousX,
-                          y: previousY,
-                          rotation: previousRotation,
-                        }
-                      : { x: previousX, y: previousY },
-                  ),
-                  ...this.opponents.flatMap((target, targetIndex) =>
-                    !isLiveGauntletActor(target) ||
-                    target.resources.hull - pirateCombatDamage[targetIndex] <= 0
-                      ? []
-                      : [
-                          liveShipBody(
-                            this.carrierId(target),
-                            target.ship,
-                            target.resources.hull -
-                              pirateCombatDamage[targetIndex],
-                            (amount) => {
-                              pirateCombatDamage[targetIndex] += amount;
-                            },
-                            opponentPrevious[targetIndex],
-                          ),
-                        ],
-                  ),
-                  ...droneBodies,
-                ]
-              : [];
+          const roster = needsRoster
+            ? [
+                liveShipBody(
+                  PLAYER_BODY_ID,
+                  this.ship,
+                  this.state.resources.hull - playerCombatDamage,
+                  (amount) => {
+                    playerCombatDamage += amount;
+                  },
+                  currentWorld
+                    ? {
+                        x: previousX,
+                        y: previousY,
+                        rotation: previousRotation,
+                      }
+                    : { x: previousX, y: previousY },
+                ),
+                ...this.opponents.flatMap((target, targetIndex) =>
+                  !isLiveGauntletActor(target) ||
+                  target.resources.hull - pirateCombatDamage[targetIndex] <= 0
+                    ? []
+                    : [
+                        liveShipBody(
+                          this.carrierId(target),
+                          target.ship,
+                          target.resources.hull -
+                            pirateCombatDamage[targetIndex],
+                          (amount) => {
+                            pirateCombatDamage[targetIndex] += amount;
+                          },
+                          opponentPrevious[targetIndex],
+                        ),
+                      ],
+                ),
+                ...droneBodies,
+              ]
+            : [];
           physical = roster;
           if (!fleetPlayer && this.opponent)
             survivalTarget = roster.find(
@@ -1246,7 +1279,10 @@ export class Simulation {
                 { x: previousX, y: previousY, rotation: previousRotation },
                 {
                   ...this.state.resources,
-                  hull: this.state.resources.hull - playerCombatDamage,
+                  hull:
+                    this.settings.mode === "practice"
+                      ? 100
+                      : this.state.resources.hull - playerCombatDamage,
                 },
                 this.playerCapacity,
                 playerStats.mass,
@@ -1407,8 +1443,9 @@ export class Simulation {
               }
             }
             playerAliveAtSubstep =
-              this.state.resources.hull - playerCombatDamage > 0 &&
-              !playerStarLanding;
+              this.settings.mode === "practice" ||
+              (this.state.resources.hull - playerCombatDamage > 0 &&
+                !playerStarLanding);
             for (let index = 0; index < this.opponents.length; index++)
               piratesCanFire[index] =
                 canPirateFire(this.opponents[index], index) &&
@@ -1418,7 +1455,9 @@ export class Simulation {
               if (
                 (body.id === PLAYER_BODY_ID && !playerAliveAtSubstep) ||
                 ships.some(
-                  (entry) => entry.id === body.id && entry.body.removed,
+                  (entry) =>
+                    entry.id === body.id &&
+                    (entry.body.removed || entry.resources.hull <= 0),
                 )
               )
                 roster.splice(index, 1);
@@ -1609,7 +1648,8 @@ export class Simulation {
           this.planets,
           previousRotation,
           survivalTarget,
-          this.weaponsChoice === "auto",
+          this.weaponsChoice === "auto" &&
+            (!currentWorld || playerAliveAtSubstep),
           {
             extraBodies: droneBodies,
             shooterId: PLAYER_BODY_ID,
@@ -1839,17 +1879,15 @@ export class Simulation {
         this.thrust,
         this.settings.profile.powerDrainMultiplier,
       );
-    if (this.opponents.length) {
-      this.state.resources.hull = Math.max(
+    this.state.resources.hull = Math.max(
+      0,
+      this.state.resources.hull - playerCombatDamage,
+    );
+    for (const [index, pirate] of this.opponents.entries())
+      pirate.resources.hull = Math.max(
         0,
-        this.state.resources.hull - playerCombatDamage,
+        pirate.resources.hull - pirateCombatDamage[index],
       );
-      for (const [index, pirate] of this.opponents.entries())
-        pirate.resources.hull = Math.max(
-          0,
-          pirate.resources.hull - pirateCombatDamage[index],
-        );
-    }
     const hullBeforeSun = this.state.resources.hull;
     updateHull(this.state.resources, distance, this.star, STEP);
     if (this.opponents.length && this.settings.loadout) {
@@ -1910,7 +1948,7 @@ export class Simulation {
         if (playerDead)
           this.state.deathCause = playerEnvironmentDeath
             ? playerStarLanding ||
-              distance < this.star.radius + this.ship.radius
+              (!currentWorld && distance < this.star.radius + this.ship.radius)
               ? "STAR"
               : this.state.resources.power <= 0
                 ? "POWER"
@@ -1964,7 +2002,7 @@ export class Simulation {
     }
     this.state.elapsedTime = this.ticks * STEP;
     const cause = (
-      currentWorld && this.settings.loadout
+      currentWorld
         ? playerStarLanding
         : distance < this.star.radius + this.ship.radius
     )
