@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { closestSurface, sweepContact } from "./collision-geometry";
+
+const pose = (x: number, y: number, rotation = 0) => ({ x, y, rotation });
+const circle = { radius: 1 };
+const bar = {
+  radius: Math.sqrt(5),
+  pieces: [
+    [
+      [-2, -1],
+      [2, -1],
+      [2, 1],
+      [-2, 1],
+    ],
+  ],
+} as const;
+
+describe("collision geometry", () => {
+  it("finds contact between moving circles", () => {
+    const hit = sweepContact(
+      circle,
+      pose(-5, 0),
+      pose(5, 0),
+      circle,
+      pose(0, 0),
+      pose(0, 0),
+    );
+    expect(hit?.t).toBeCloseTo(0.3);
+    expect(hit?.nx).toBeCloseTo(1);
+    expect(hit?.x).toBeCloseTo(-1);
+  });
+  it("reports initial overlap and rejects a passing near miss", () => {
+    expect(
+      sweepContact(
+        circle,
+        pose(0, 0),
+        pose(0, 0),
+        circle,
+        pose(1, 0),
+        pose(1, 0),
+      )?.depth,
+    ).toBeCloseTo(1);
+    expect(
+      sweepContact(
+        circle,
+        pose(-5, 3),
+        pose(5, 3),
+        circle,
+        pose(0, 0),
+        pose(0, 0),
+      ),
+    ).toBeUndefined();
+  });
+  it("detects a rotating wing against a circle", () => {
+    expect(
+      sweepContact(
+        bar,
+        pose(0, 0),
+        pose(0, 0, Math.PI / 2),
+        circle,
+        pose(0, 2.8),
+        pose(0, 2.8),
+      )?.t,
+    ).toBeGreaterThan(0);
+  });
+  it("finds grazing and places the contact on a long face", () => {
+    const grazing = sweepContact(
+      circle,
+      pose(-5, 2),
+      pose(5, 2),
+      circle,
+      pose(0, 0),
+      pose(0, 0),
+    );
+    expect(grazing?.t).toBeCloseTo(0.5);
+    const hit = sweepContact(
+      circle,
+      pose(1.5, 4),
+      pose(1.5, 0),
+      bar,
+      pose(0, 0),
+      pose(0, 0),
+    );
+    expect(hit?.x).toBeCloseTo(1.5);
+    expect(hit?.y).toBeCloseTo(1);
+  });
+  it("returns the closest point or zero inside the material", () => {
+    expect(closestSurface(bar, pose(0, 0), 0, 0).distance).toBe(0);
+    expect(closestSurface(bar, pose(0, 0), 3, 0)).toEqual({
+      x: 2,
+      y: 0,
+      distance: 1,
+    });
+    expect(closestSurface(circle, pose(0, 0), 2, 0)).toEqual({
+      x: 1,
+      y: 0,
+      distance: 1,
+    });
+  });
+});

@@ -43,6 +43,8 @@ export * from "./lib/entities/Renderer";
 export * from "./lib/flight-suitability";
 export * from "./lib/physics/atmosphere";
 export * from "./lib/physics/Camera";
+export * from "./lib/physics/collision-geometry";
+export * from "./lib/physics/collisions";
 export * from "./lib/physics/Physics";
 export * from "./lib/physics/planets";
 export * from "./lib/schemas/common";
