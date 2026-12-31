@@ -52,7 +52,11 @@ function reset() {
 
 <div class="instrument-host">
   <InstrumentWorkbench>
-    <Instrument sheetTitle="Navigation" sheetLabel="Navigation settings">
+    <Instrument
+      sheetTitle="Navigation"
+      sheetLabel="Navigation settings"
+      settings={`Navigation  route=${route}  view=${view}  offset=${distance.toFixed(digits)}u`}
+    >
       {#snippet activity()}
         <div class="scene">
           <svg

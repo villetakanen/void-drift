@@ -18,9 +18,17 @@ import InstrumentCompositionExample from "../../components/InstrumentComposition
 
 Use `Instrument` to give a live tool or visualisation the available space. It places optional operating controls and a SideSheet over the activity. Opening or closing the sheet leaves the activity's dimensions and scale unchanged.
 
+## Primary side sheet
+
+Reserve the primary [side sheet](/lab/ds/tools-and-publications/side-sheet) for the parameters of the experiment. Put the parameters under investigation first. Group established settings in collapsed sections. Additional sheets can serve other purposes.
+
+Keep zoom, playback speed and timeline navigation available with the primary sheet closed. For example, the density of an impact spray belongs in the sheet. A command that pauses at the instant of impact belongs with playback.
+
+Show **every experiment parameter** in the [Info Pane](#share-settings), including those hidden in collapsed sections.
+
 ## Workbench
 
-Drag the lower-right corner to resize the workbench, then collapse Navigation. The activity adapts while the controls retain their size. The [Fields guide](/lab/ds/tools-and-publications/fields#live-example) explains the settings and their validation.
+Change the offset, collapse **Navigation** and choose **Copy settings**. The Info Pane still shows the trajectory, view and exact offset. Drag the lower-right corner to resize the workbench. The activity adapts while the controls retain their size. The [Fields guide](/lab/ds/tools-and-publications/fields#live-example) explains the settings and their validation.
 
 <ComponentFrame>
   <LabFields client:load />
@@ -60,12 +68,12 @@ The host advances `tick` only while `active` and `playing`. It applies `magnific
 
 ## Share settings
 
-Supply concise, selectable text with abbreviated labels, exact values and units. **Copy settings** copies the text shown at activation. If clipboard access is unavailable, the Info Pane keeps that instant’s text selectable while playback continues. Omit `settings` to leave the pane out.
+Use **Copy settings** to give an agent the complete experiment setup in one paste. Derive `settings` from the experiment state so closing a section or the whole sheet leaves the text intact. Include default values and preserve the values of disabled parameters alongside their on/off state.
 
-Try the instrument at the end of [Ion weapon impacts](/lab/studies/ion-weapon-impacts-2026-12-30/) or the [measurement example](/lab/ds/tools-and-publications/instrument-parts#compare-paths-and-measurements).
+Use short labels, exact values and units. Include the view and selected tick when they help identify what the designer saw. **Copy settings** captures the text on screen at activation. If clipboard access is unavailable, the Info Pane keeps that instant’s text selectable while playback continues.
 
 ```text
-DS/ACT  T=1.50s  TICK=30/100  Z=2×
+Navigation  route=orbit  view=Plan  offset=12.0000u
 ```
 
 ## Operate a scene

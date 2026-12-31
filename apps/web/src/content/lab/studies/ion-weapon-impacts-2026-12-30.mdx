@@ -5,7 +5,7 @@ question: |-
 
   This study revisits the ion impact with the ambition of establishing a new visual baseline for weapon effects in Void Drift.
 phase: exploration
-status: open
+status: blocked
 ---
 
 import "./_ray-study.css";
@@ -16,6 +16,9 @@ import FxInstrument from '../../../components/studies/twin-light-laser/FxInstrum
 <section class="ray-study">
 
 ## 01 / Develop the problem
+
+Paused at [Light on the armour](#027--light-on-the-armour) pending
+[Ship hitboxes and hit effects](/lab/studies/ship-hitboxes-and-hit-effects-2026-12-31).
 
 The current ion impact is a good piece of vector art. A bright circle
 expands from the point of contact, throwing sparks in every direction.
@@ -338,43 +341,80 @@ Every glimpse of the ray falls on the same straight line.
 
 <section class="ray-study">
 
-## 02.4 / From pulse to spray
+## 02.4 / The first impact instrument
 
-Can the eye follow the blue pulse all the way to the plate and still
-pick out the yellow flares that follow?
+In the [concept photograph](#light-in-the-dust), the ray lights the
+dust blue and the gas lights it yellow from within. In these two
+views of the same hit, only the light from the gas changes.
 
-The [split spray](#the-gap-in-the-spray) leaves a path to the white
-point. [Blue dust](#light-in-the-dust) closes over it. In motion, the
-two flares also have to compete with light from the preceding shot.
+<figure>
+  <div class="contact-frames">
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-4-dust-0.png" width="512" height="232" alt="A thin blue line runs through a fan of blue dust to a small gold point on the nose of the Wasp." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-4-dust-39.png" width="512" height="232" alt="A warm flare surrounds the same blue line just short of the Wasp. A strip of blue separates the flare from the gold point." />
+  </div>
+  <figcaption>Dust at 1.63 s, eight ticks after the middle hit. Yellow gas at 0% on the left and 39% on the right. Reconstructed from the settings in a photograph of the instrument.</figcaption>
+</figure>
 
-### What survives at flight scale?
+On the left, the eye follows the blue line to a fleck of gold on the
+Wasp’s nose. On the right, the eye stops short. A second, much larger
+light has appeared in the dust. A sliver of blue still separates it
+from the gold on the hull.
 
-Four ticks after contact, **Spray** resolves into two yellow flares
-on either side of a blue line at 1×. At 8×, dark chips cross the bright
-gas. The fine spray extends well beyond the flares.
+The last flash of the ray on LFX came six ticks earlier. The entire
+blue line in both pictures is an afterimage on FX.
 
-Each fan carries its grit and droplets on one prepared surface. As the
-fan expands, the outer droplets travel farther between exposures and
-leave longer wakes on FX. Two patches of gas turn and expand across
-those wakes. Gaps in each patch reveal earlier, fading impressions.
+### Secondary light on FX
 
-LFX draws the dark faces of the chips over the lit gas. In **Single**,
-the hot spot travels with the Wasp while FX holds the light in space.
+An early version built a cloud for each hit, blending textures on
+a separate surface every frame. The cloud on the right forms directly
+on the shared FX surface, where the light of the ray still lingers.
 
-Painting each position of the pulse head into FX left three bright
-knots along the shot. LFX now carries the moving head. Only the complete
-line leaves a trace on FX. Set **FX emission** to zero to see what the
-light history contributes between hits.
+Two ticks after contact, the browser begins stamping two prepared
+patches of luminous gas onto FX, one for each fan. The patches turn
+and grow as they move away from the plate. Earlier impressions shine
+through gaps in the fresh ones. Where the fans overlap, the light
+blooms into a single flare.
 
-The spray can still hide the last stretch of blue. How much force
-does the shot convey on its own?
+One stamp per fan is enough to give the grit a range of speeds.
+As the stamp stretches out from the hull,
+the grains at the far end cover more ground between impressions and
+leave longer streaks. On LFX, the dark faces of the chips cut across
+the glow.
+
+### The last stretch of blue
+
+In **Spray**, four ticks after contact, two yellow flares sit on
+either side of the blue line even at 1×. **Dust** fills that
+[gap between the fans](#the-gap-in-the-spray) with light. The flare
+can hide the last stretch of the shot.
+
+The challenge is to keep the warmth and volume of **Dust** while
+leaving the ray as clear as it is in **Spray**. The instrument below
+preserves all five treatments and the original cannon for comparison
+with later strikes.
+
+The ray itself still needs work. Stamping its advancing tip onto FX
+left three bright knots along the line. Moving the tip to LFX cleared
+the knots, but the line still grows out from the muzzle. In the
+[sketch](#022--timing-the-strike) the whole ray appears at once and
+its brightest part travels. The next experiment takes the impact
+away so the difference is easier to see.
 
 </section>
 
 <details class="ray-study" id="impact-comparison">
   <summary>Open the 02.4 impact instrument</summary>
 
-In **Spray**, the middle pulse reaches the Wasp at **1.50 s**. Step
+To reproduce the pair above, choose **Dust**, **Volley** and **Fit**
+at 120 units. Keep all layers visible. Set **Travel** to 3 ticks
+and **Plate angle** to 0°. Pause at **1.63 s** (tick 98).
+
+| Controls | Settings |
+| --- | --- |
+| Spray | Fan angle 15° from normal, width 5°, reach 48 units, grit 29%, droplets 0 |
+| Light | Blue dust 100%, violet curtain 10%, yellow gas 0% or 39%, flare delay 2 ticks, arc 24%, hull heat 48 ticks, FX emission 55% |
+
+In **Spray**, the middle shot reaches the Wasp at **1.50 s**. Step
 back two ticks to see it leave the muzzle. Step forward from contact
 to see the fan open. The first pockets of gas light up at **1.55 s**.
 
@@ -382,12 +422,12 @@ to see the fan open. The first pockets of gas light up at **1.55 s**.
 | --- | --- |
 | Spray and Dust | At 8×, narrow the angle between the fans until the blue trace disappears into the dust. |
 | Molten and Spray | Choose Single. Follow the hot patch as the Wasp drifts away from the droplets. |
-| Crown and Arc | Reduce the yellow gas. Does the violet rim still describe the plate? The arc needs two flares to bridge. |
-| Volley and Current | At 1× and normal speed, count the hits. How much of each survives until the next? |
+| Crown and Arc | Reduce the yellow gas to see the folded violet rim. The arc needs two flares to bridge. |
+| Volley and Current | At 1× and normal speed, watch the light left in space as the next shot arrives. |
 
 The fixture stages ion hits up to 300 units away and applies no damage.
 **Current** shows the game’s three shots against a stationary Wasp.
-The other responses stage one or three pulses. Plate angle turns the
+The other responses stage one or three shots. Plate angle turns the
 Wasp about its nose. Single adds a second of lateral motion after the hit.
 
 <FxInstrument client:visible />
@@ -397,44 +437,54 @@ Wasp about its nose. Single adds a second of lateral motion after the hit.
 
 ## 02.5 / The ray
 
-Can a flash feel instantaneous and still show which way the ions travel?
+The [original cannon](/lab/studies/light-ion-cannon-2026-11-08#lfx)
+lights the entire distance from muzzle to hull in a single instant.
+The line stays sharp for five ticks. That leaves a little time to
+give the flash a direction.
 
-In the [original cannon trial](/lab/studies/light-ion-cannon-2026-11-08#lfx),
-a line left in space looked disconnected as the ship turned. The live
-line on LFX follows the muzzle. Only dispersal stays behind on FX.
-
-**Current** repeats both ray marks for five ticks. Set **Contact
-profile** to **Off** to compare the rays alone. The older **Current**
-option in [02.4](#impact-comparison) includes the game’s collision
-rings and sparks.
-
-**Sweep** lights the whole ray at once. **FX sweep** sets how many ticks
-the brightest part takes to cross it. At one tick the whole ray flashes
-together. The shared FX layer carries the fading light behind the peak.
-
-**LFX flash** sets how long the sharp line stays visible. Its brightest
-part follows the sweep. If the flash outlasts the sweep, the peak stays
-at the far end until the flash ends. If the flash ends first, the softer
-blue light continues across the gap and leaves an afterglow.
-
-### The ray for the contact comparison
-
-At 4× and normal speed across 120 units, three ticks on each layer
-gave the ray a sense of direction while keeping the flash short.
-The peak reaches the armour on the third tick. Only the softer blue
-light remains on the fourth.
-
-<details>
-  <summary>Ray settings and replay</summary>
-
-`Sweep:3t/3t` gives the FX sweep and the LFX flash three ticks each.
-With all layers visible, the peak crosses the gap on ticks 90–92.
-The flash begins at 1.50 s. The peak arrives at 1.53 s.
+Watch the middle of the gap. The blue line is already there when
+the brightest part of the shot passes through it.
 
 <figure>
   <video controls playsinline loop preload="metadata" width="560" height="192" poster="/studies/ion-weapon-impacts-2026-12-30/02-5-ray.png" aria-label="The blue ray crosses 120 units to the Wasp with no contact flash" src="/studies/ion-weapon-impacts-2026-12-30/02-5-ray.mp4"></video>
-  <figcaption>One firing cycle at 4×, repeated at three shots per second.</figcaption>
+  <figcaption>Nine shots in three seconds at 4× zoom and normal speed. The Wasp is 120 units from the muzzle. Impact effects are off.</figcaption>
 </figure>
+
+The sharp flash and the softer light it leaves behind can each
+have their own timing. A single tick on LFX is enough to draw the
+whole line. The bright stretch can still travel along it on FX
+after the sharp flash has gone.
+
+In the replay, the sweep and the sharp flash each last **three ticks**.
+The brightest stretch starts near the muzzle, crosses the middle of
+the gap on the second tick and reaches the Wasp’s nose on the third.
+On the fourth, only the soft blue afterglow remains.
+
+At normal speed those three ticks read as one quick, decisive shot
+with a clear direction of travel. That gives the armour a precise
+cue for its first flash. The next comparison keeps this timing and
+brings the impact back on the third tick.
+
+<details>
+  <summary>Compare ray timings</summary>
+
+In [Light on the armour](#027--light-on-the-armour), choose the Wasp
+and switch off **Contact flash**. Choose **4×** zoom and **1×** playback speed
+to match the replay. Expand **Ray exposure** to compare timings.
+
+**Current** repeats the original ray on both layers for five ticks.
+The [first impact instrument](#impact-comparison) also shows the
+game’s collision rings and sparks with **Current**.
+
+**Sweep** lights the whole line at once. **FX sweep** sets how many
+ticks the brightest stretch takes to cross it. At one tick the whole
+line flashes together. **LFX flash** sets how long the sharp line
+stays visible. If it outlasts the sweep, the far end stays bright
+until the flash ends.
+
+The replay uses `Sweep:3t/3t` (FX sweep first, LFX flash second).
+In the instrument, step from tick 90 (1.50 s) to tick 92 (1.53 s)
+to follow the brightest stretch to the nose.
 </details>
 
 </section>
@@ -443,71 +493,99 @@ The flash begins at 1.50 s. The peak arrives at 1.53 s.
 
 ## 02.6 / First contact
 
-Can the eye follow the ray to a point on the nose, see the armour
-burst outwards and still catch a second flare inside the spray?
+[Frame 3 appears twice in the sketch](#022--timing-the-strike).
+At the end of the top row, the brightest part of the ray reaches
+the armour. At the start of the bottom row, metal is already flying
+back towards the cannon.
 
-In [frame 3 of the sketch](#022--timing-the-strike), the fan opens
-as the brightest part of the ray reaches the plate. The gas lights up
-in frame 4. In the
-[split spray](#the-gap-in-the-spray), the brightest point sits on the
-metal and the two yellow bursts sit clear of it. Can timing separate
-those lights at flight scale?
-
-### One hit at two timings
-
-At 120 units, **Open channel** pairs the three-tick sweep with a
-four-tick contact flash. The whole ray lights at tick 90. Its brightest
-stretch reaches the nose on tick 92, the last tick of live blue light.
-This is the cue for the staged response.
-The game resolves a hit at firing. The study applies no damage.
+For an instant the last of the incoming ions pass through the very
+material the first ones tore free. Imagine the sight of that dust
+caught in the blue light of the shot.
 
 <figure>
   <div class="contact-frames">
-    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-0-92.png" width="344" height="256" alt="Tick 92. The blue ray ends in a white point between orange streaks and red clouds." />
-    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-0-94.png" width="344" height="256" alt="Tick 94. Two fans widen around the fading line." />
-    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-0-96.png" width="344" height="256" alt="Tick 96. Only dim orange streaks and a blue glow remain." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-contact-92.png" width="360" height="256" alt="The blue ray ends in a white flash on the Wasp’s nose. A few grains stand out against the line." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-contact-94.png" width="360" height="256" alt="A narrow fan of blue-white dust spreads back along the fading ray." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-contact-96.png" width="360" height="256" alt="Bright grains streak out beyond the dust. The ray is faintly visible to the left." />
   </div>
-  <figcaption>Open channel at 8×, ticks 92, 94 and 96. Gas and spray start together.</figcaption>
+  <figcaption>First contact at 8×. From left to right, the strike at tick 92 and the same spray two and four ticks later. The cannon is 120 units away.</figcaption>
 </figure>
+
+In the [concept photograph](#light-in-the-dust), a chip high above
+the ray catches blue light on its underside. In this experiment the
+dust itself leaves blue light on FX. The two meet where the spray
+crosses the fading line. How much of the impression of light falling
+on metal can that overlap give us?
+
+The trial starts with a single white flash on LFX, right against the
+nose. The existing hull artwork shows through the edges of the flash.
+On the same tick, two prepared stamps begin to expand back towards
+the cannon. One carries the fine dust, the other the bright grains
+and their narrow wakes. Each leaves six successively fainter impressions
+on FX. The shared surface holds the light as it fades.
+
+The yellow flares in the [first instrument](#impact-comparison)
+belong to frame 4. Here the spray has the last of the ray’s light
+to itself.
+
+<details>
+  <summary>Settings for the three photographs</summary>
+
+The Wasp is stationary. The [ray](#025--the-ray) sweeps for three
+ticks and stays sharp for all three. The flash has a radius of 5 units.
+Dust density is 75%, expansion speed is 9 units per tick and FX
+emission is 65%.
+</details>
+
+</section>
+
+<section class="ray-study">
+
+## 02.7 / Light on the armour
+
+Even in the first photograph, grains of metal are already catching
+the eye. Take the spray away. A brilliant white point remains on
+the nose of the Wasp. How much of the ship can you see by its light?
+
+The [drone](#what-changed-since-then) lit the side of a ship facing
+the explosion. The fission engine kept the hull dark by directing
+the flash aft. Here the source of the light sits right on the metal.
 
 <figure>
   <div class="contact-frames">
-    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-2-92.png" width="344" height="256" alt="Tick 92. Sharp streaks open on either side of the ray." />
-    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-2-94.png" width="344" height="256" alt="Tick 94. Orange flares appear inside the fans." />
-    <img src="/studies/ion-weapon-impacts-2026-12-30/02-6-gas-2-96.png" width="344" height="256" alt="Tick 96. Two clouds of hot gas hang over the dim streaks." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-7-wasp.png" width="360" height="256" alt="The white core of the flash merges with the blunt, pale nose of the Wasp." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-7-fighter-mk2.png" width="360" height="256" alt="A round spot of white light touches the narrow tip of the Fighter Mk.2. The two cannons sit further back on either side." />
+    <img src="/studies/ion-weapon-impacts-2026-12-30/02-7-derelict.png" width="360" height="256" alt="The blue-white flash meets a broken edge of the derelict beside its yellow core." />
   </div>
-  <figcaption>Open channel at 8×, ticks 92, 94 and 96. The gas starts two ticks after the spray.</figcaption>
+  <figcaption>Wasp, equipped Fighter Mk.2 and derelict at 8×. The same flash at tick 92, 120 units from the muzzle. The spray is off.</figcaption>
 </figure>
 
-With **Gas delay** at zero, the streaks and gas fade together. At two
-ticks, the fine streaks have already spread apart when the gas lights
-up. At tick 96 the live streaks are gone and two orange clouds still
-shine. Does the delay give the hit a second beat, or make it look like
-two shots?
+On the Wasp the white centre runs straight into the pale nose.
+On the Fighter the same spot looks almost suspended in space.
+The point of the bow is so fine that most of the flash falls on
+empty sky. The two cannon barrels further aft are well outside it.
 
-### Compare the same shot
+The flash lasts one tick. A single prepared mark on LFX covers
+the last stretch of the ray and the first few units of armour.
+The browser blends it with the colours already there. The yellow
+light inside the derelict belongs to the wreck.
 
-Choose **Show contact** to pause at the peak. Focus the timeline and
-use the arrow keys to step one tick at a time. Compare at 8×, then
-replay at **1× zoom** and **1× playback speed**.
+Hold the shot with **Show contact**. Change **Target** and switch
+**Contact flash** off and on. Watch the edge of the metal as the
+white point disappears. The ray stays in place.
 
-| Contact profile | What to look for |
-| --- | --- |
-| Off | Follow the blue line alone. Where does it end? |
-| Blue flash | A fixed blue glow and a hot spot mark the nose without a fan. Is that enough to read a hit? |
-| Open channel | Narrow **Half angle** until the spray hides the end of the ray. |
-| Blue dust | The blue cloud catches the line in front of the hull. Where does the blow appear to land? |
-| Violet crown | A bright folded edge outlines the spray. Does it draw the eye away from the nose? |
+### Where the comparison stops
 
-**Contact light** isolates the live mark (**LFX**) or the accumulating
-trace (**FX**) while the ray keeps both layers. **Both** shows the
-composite. Open **Fan and flash** to adjust the three fan profiles.
-**Contact flash** sets the duration of each burst. **Gas delay** shifts the gas
-alone, leaving its duration and the fan’s motion unchanged.
+The two ships face the cannon. The shot ends at the painted tip
+of each bow. The derelict uses the game’s polygon hit test.
 
-The flash in [the glancing hit](#fire-along-the-hull) also picks out
-the edges of neighbouring plates. Whether light running along the hull
-can show its angle more clearly than the spray remains open.
+In flight, the cannon hits a ship’s collision circle. Turn the
+Fighter broadside and the circle stays put while the armour turns
+away from it. The flash could hang in empty space.
+
+[Ship hitboxes and hit effects](/lab/studies/ship-hitboxes-and-hit-effects-2026-12-31)
+takes up that gap. Return to the flash once there is a basis for
+placing it on a turning ship.
 
 </section>
 

@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "run_id": "6869578b-050d-447b-9d7b-7f33fa8fd7dc",
+  "recorded_at": "2026-12-31T07:23:37Z",
+  "loop": "Ion weapon impacts through 02.7 and the opening of Ship hitboxes and hit effects",
+  "worked": [
+    "Three captures separated the instant of contact from the expanding spray. Holding the same flash against three targets then made the shape of the bow easy to compare.",
+    "Moving the time controls beside playback kept them available with the sheet closed. The Info Pane retained the values behind the folded sections.",
+    "Tracing the muzzle ray to the production collision test established why a rotating ship and a derelict need separate comparisons."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I proposed grazing the Fighter’s wing before checking how the production cannon locates a hit. The designer pointed out the circular hitbox.",
+      "effect": "The staged nose contacts showed how the light blends with the hull but could not establish where a hit lands in flight. The ion study paused pending a separate investigation.",
+      "interpretation": "I treated use of the flight renderer as sufficient evidence that the scene represented combat. The contact query needed an independent check."
+    },
+    {
+      "area": "project",
+      "observation": "The guides described operating controls and settings separately but left their placement ambiguous. I put Show contact in the primary sheet and omitted some default values from the readout.",
+      "effect": "Closing the sheet hid a playback command, and copying the settings left gaps in the experiment setup.",
+      "interpretation": "A clearer distinction between experiment parameters and operating controls may help avoid the same mistake in later instruments."
+    }
+  ]
+}

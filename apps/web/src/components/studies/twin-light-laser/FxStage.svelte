@@ -12,14 +12,20 @@ import {
   PRACTICE_BACKGROUND,
 } from "../../../lib/game-field";
 import GameField from "../../GameField.svelte";
-import { type Experiment, practiceMaterials, stage } from "./scene";
+import {
+  type Experiment,
+  practiceMaterials,
+  stage,
+  type Target,
+} from "./scene";
 
 let {
   experiment,
   title,
   name,
   extra,
-  compact = false,
+  target,
+  transport,
   sheet: experimentControls,
   weaponControl,
   tick = $bindable(Math.round(1.5 / STEP)),
@@ -31,7 +37,8 @@ let {
   title: string;
   name: string;
   extra?: string;
-  compact?: boolean;
+  target?: Target;
+  transport?: Snippet;
   sheet: Snippet;
   weaponControl?: Snippet;
   tick?: number;
@@ -45,7 +52,7 @@ const duration = Math.round(3 / STEP);
 let canvases = $state<FlightLayerCanvases>({});
 let width = $state(0),
   height = $state(0);
-let magnification = $state<string>(untrack(() => (compact ? "8×" : "Fit")));
+let magnification = $state<string>(untrack(() => (target ? "8×" : "Fit")));
 let active = $state(false);
 let materials = $state.raw<Awaited<ReturnType<typeof practiceMaterials>>>();
 $effect(() => {
@@ -77,12 +84,6 @@ const names = {
 };
 const keys = Object.keys(names) as (keyof typeof names)[];
 const settingsText = $derived.by(() => {
-  if (compact) {
-    const settings = [name];
-    if (gap !== 120) settings.push(`d=${gap}u`);
-    for (const key of keys) if (!layers[key]) settings.push(`-${key}`);
-    return settings.join(" ");
-  }
   const visible = keys.filter((key) => layers[key]).join("+") || "none";
   const settings = [
     name,
@@ -108,6 +109,7 @@ const scene = $derived(
           : Number.parseInt(magnification, 10) / 2,
         gap,
         materials,
+        target,
       )
     : undefined,
 );
@@ -147,7 +149,7 @@ $effect(() => {
     >
       <GameField
         bind:canvases
-        label={`${experiment?.name} fires at a Wasp`}
+        label={`${experiment?.name} fires at ${target === "derelict" ? "a derelict" : target === "fighter-mk2" ? "an equipped Fighter Mk.2" : "a Wasp"}`}
         width={height ? (1080 * width) / height : 1920}
         cameraX={scene?.centre.x}
         cameraY={scene?.centre.y}
@@ -164,17 +166,20 @@ $effect(() => {
     <Zoom framing="Fit" bind:value={magnification} />
   {/snippet}
   {#snippet controls()}
-    <Playback
-      {tick}
-      {duration}
-      tickRate={1 / STEP}
-      {playing}
-      onseek={(value) => (tick = value)}
-      onplayingchange={(value) => {
-        if (value && tick === duration) tick = 0;
-        playing = value;
-      }}
-    />
+    <div class="transport">
+      {@render transport?.()}
+      <Playback
+        {tick}
+        {duration}
+        tickRate={1 / STEP}
+        {playing}
+        onseek={(value) => (tick = value)}
+        onplayingchange={(value) => {
+          if (value && tick === duration) tick = 0;
+          playing = value;
+        }}
+      />
+    </div>
   {/snippet}
   {#snippet sheet()}
     {@render experimentControls()}
@@ -183,7 +188,9 @@ $effect(() => {
         {weaponControl ? "Weapon, distance and layers" : "Distance and layers"}
       </summary>
       {@render weaponControl?.()}
-      <SideSheetSection title="Barrel and Wasp">
+      <SideSheetSection
+        title={target ? "Muzzle to surface" : "Barrel and Wasp"}
+      >
         <RingSlider
           label="Distance"
           min={10}
@@ -206,6 +213,11 @@ $effect(() => {
 </Instrument>
 
 <style>
+.transport {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
 .field,
 .field :global(.flight-layers) {
   width: 100%;

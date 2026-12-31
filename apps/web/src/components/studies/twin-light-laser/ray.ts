@@ -51,11 +51,12 @@ export function ray(
   settings?: Contact,
 ): Experiment {
   const contact = settings && prepareContact(settings);
-  const trace = settings?.layers === "LFX" ? undefined : contact;
-  const live = settings?.layers === "FX" ? undefined : contact;
   const arrival = arrivalTick(sweep, fxTicks) - shots[1];
   const duration = sweep ? fxTicks : flashTicks;
-  const lastEmission = Math.max(duration, trace ? arrival + trace.ticks : 0);
+  const lastEmission = Math.max(
+    duration,
+    contact ? arrival + contact.ticks : 0,
+  );
   const flash = sweep ? liveTicks : flashTicks;
   const moving = sweep && duration > 1;
   const fx = moving
@@ -73,7 +74,7 @@ export function ray(
     emit(ctx, pass, tick, gap, muzzle, y) {
       const age = shotAge(tick);
       if (age >= lastEmission) return;
-      trace?.draw(ctx, age - arrival, gap, pass, muzzle, y);
+      contact?.emit(ctx, pass, age - arrival, gap, muzzle, y);
       if (age >= duration) return;
       const length = Math.min(gap, ION_CANNON.range);
       if (
@@ -99,7 +100,7 @@ export function ray(
         else drawIonBeamMark(ctx, ION_CANNON.range, length);
       }
 
-      live?.draw(ctx, age - arrival, gap);
+      contact?.light(ctx, age - arrival, gap);
     },
   };
 }

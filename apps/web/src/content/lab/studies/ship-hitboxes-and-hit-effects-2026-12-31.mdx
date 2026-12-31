@@ -1,0 +1,54 @@
+---
+title: Ship hitboxes and hit effects
+question: |-
+  The game tests a shot against a circle. The pilot sees a hull, wings and fittings. When the two disagree, a cannon can deal damage and leave its impact flash hanging in open space.
+phase: problem
+status: open
+---
+
+<section>
+
+## 01 / Develop the problem
+
+Aim the cannon straight at the nose of a Fighter Mk.2. Hold the
+ray there and turn the Fighter a quarter turn about its pivot.
+
+The wingtip is much closer to the pivot than the nose was. The
+circle has exactly the same reach. Where the bow caught the shot
+a moment ago, there is now only sky.
+
+The [ion impact comparison](/lab/studies/ion-weapon-impacts-2026-12-30#027--light-on-the-armour)
+puts a white flash directly on the nose of each ship. It shows
+how light reads against the metal. Staging the contact there hides
+the distance between a hit in flight and the nearest visible plate.
+
+### What the cannon hits
+
+In flight each cannon traces its own ray from the muzzle. The first
+contact sets the length of the shot, the distance used to calculate
+damage and the origin of the impact effect. Damage is applied once.
+The [live beam](/lab/studies/light-ion-cannon-2026-11-08#lfx) can
+shorten as something moves into its path during the flash.
+
+A ship presents one circle. Fitting a weapon can enlarge that
+circle on the opposite side of the ship too. A derelict presents
+the polygons of its surviving pieces. A ray can pass through a gap
+between them.
+
+### The first comparison
+
+Use the game’s muzzle ray to find the hit and the flight renderer
+to show it. Keep the [three-tick sweep](/lab/studies/ion-weapon-impacts-2026-12-30#025--the-ray)
+and one-tick contact flash unchanged. Turn the Wasp and the
+equipped Fighter Mk.2 across the
+ray, then move them sideways until the shot just grazes the circle.
+Compare the same pass across a derelict.
+
+Follow the end of the ray at flight scale. Where a hit looks
+unconvincing, pause and inspect the contact up close. Can the ray
+miss the drawing altogether and still deal damage?
+
+Two decisions remain open. Which shots should count as hits?
+When a shot counts, where should the pilot see it land?
+
+</section>

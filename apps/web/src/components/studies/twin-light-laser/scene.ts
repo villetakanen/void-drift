@@ -7,14 +7,20 @@ import {
   Renderer,
 } from "@void-drift/core";
 import {
+  buildHullPoints,
+  castDerelict,
   defaultLoadout,
+  drawDerelict,
   FLIGHT_PASSES,
   type FlightFrame,
   FlightFx,
   type FlightLayerCanvases,
   type FlightPass,
+  getDerelictRadius,
+  LoadoutSchema,
   resizeFlightLayers,
   Simulation,
+  STEP,
   stockSettings,
   WASP,
 } from "@void-drift/mode-a";
@@ -40,7 +46,27 @@ export interface Experiment {
   light(ctx: Context, tick: number, gap: number): void;
 }
 
-const nose = WASP.length;
+export type Target = "wasp" | "fighter-mk2" | "derelict";
+const fighter = LoadoutSchema.parse({
+  ...defaultLoadout("fighter-mk2"),
+  hull: ["light-ion-cannon", "light-ion-cannon"],
+  aft: ["ion", "ion"],
+});
+const fighterNose = Math.max(...buildHullPoints("fighter-mk2").map(([x]) => x));
+const wreck = { kind: "wreck", x: 0, y: 0, rotation: 0 } as const;
+function wreckContact() {
+  const radius = getDerelictRadius(wreck);
+  const hit = castDerelict(
+    wreck,
+    { x: -radius, y: 0 },
+    { x: 1, y: 0 },
+    0,
+    2 * radius,
+  );
+  if (!hit) throw new Error("The reference ray misses the derelict");
+  return -hit.surfaceX;
+}
+
 const barrelLength = 11.75;
 
 // Keep the Practice painters across seeks and changes to the weapon.
@@ -82,6 +108,7 @@ export function stage(
   zoom: number | "Fit",
   gap: number,
   materials?: Awaited<ReturnType<typeof practiceMaterials>>,
+  target?: Target,
 ) {
   const world = canvases.world?.getContext("2d");
   const fx = canvases.fx?.getContext("2d");
@@ -96,13 +123,17 @@ export function stage(
   camera.setActiveArea(null, null, width / viewportWidth);
   camera.zoom = (scale * viewportWidth) / width;
 
+  const derelict = target === "derelict";
+  const nose = target === "fighter-mk2" ? fighterNose : WASP.length;
   function start() {
     const sim = new Simulation({
-      ...stockSettings("wasp"),
+      ...stockSettings(target === "fighter-mk2" ? target : "wasp"),
       mode: "practice",
-      loadout: defaultLoadout("wasp"),
+      loadout: target === "fighter-mk2" ? fighter : defaultLoadout("wasp"),
       seed: 71,
     });
+    // Register the nose at the same point in world space for either ship.
+    sim.ship.pos.x += nose - WASP.length;
     sim.ship.pos.y -= 120;
     sim.ship.rotation = Math.PI;
     sim.start();
@@ -112,7 +143,10 @@ export function stage(
   renderer.prepareStar(sim.star);
   const { x, y } = sim.ship.pos;
   const muzzle = x - nose - gap;
-  camera.pos.set(muzzle + centre, y);
+  const wreckX = derelict ? muzzle + gap + wreckContact() : 0;
+  // Hold the strike at the same screen position for every armour sample.
+  // Fit and the earlier whole-shot comparison still frame both fixtures.
+  camera.pos.set(muzzle + (target && zoom !== "Fit" ? gap : centre), y);
   const frame: FlightFrame = {
     layers,
     renderer,
@@ -121,14 +155,51 @@ export function stage(
     bodyAppearances: materials && planetAppearances(sim.planets, materials),
     fx: new FlightFx(),
     lightOverlay(ctx, pass) {
+      if (derelict && pass.visible(wreckX, y, 60))
+        drawDerelict(
+          ctx,
+          wreckX,
+          y,
+          wreck.rotation,
+          frame.sim.ticks * STEP,
+          "light",
+          pass,
+        );
       if (!pass.visible(muzzle + gap / 2, y, gap / 2 + 90, 90)) return;
       ctx.save();
       experiment.emit(ctx, pass, frame.sim.ticks, gap, muzzle, y);
       ctx.restore();
     },
   };
+  // Practice has no salvage encounter. Stage one intact wreck with the
+  // production painter in the same world, light and aperture passes.
+  function wreckPass(pass: FlightPass): FlightPass {
+    if (
+      pass.id !== "derelicts" &&
+      pass.id !== "derelict-apertures" &&
+      pass.id !== "aperture-cut"
+    )
+      return pass;
+    return {
+      ...pass,
+      draw({ sim }, ctx) {
+        if (pass.id === "aperture-cut")
+          ctx.globalCompositeOperation = "destination-out";
+        drawDerelict(
+          ctx,
+          wreckX,
+          y,
+          wreck.rotation,
+          sim.ticks * STEP,
+          pass.id === "derelicts" ? "body" : "aperture",
+        );
+      },
+    };
+  }
   const passes: FlightPass[] = [
-    ...FLIGHT_PASSES,
+    ...(derelict
+      ? FLIGHT_PASSES.filter((pass) => pass.id !== "ship").map(wreckPass)
+      : FLIGHT_PASSES),
     {
       id: "study-weapon",
       name: experiment.name,

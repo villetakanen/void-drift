@@ -6,7 +6,10 @@ import { flushSync, mount, unmount } from "svelte";
 import { assert, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { drawGameField, PRACTICE_BACKGROUND } from "../../lib/game-field";
-import { profiles } from "../studies/twin-light-laser/contact";
+import {
+  initialContact,
+  sprayTicks,
+} from "../studies/twin-light-laser/contact";
 import FxInstrument from "../studies/twin-light-laser/FxInstrument.svelte";
 import { impact, recipes } from "../studies/twin-light-laser/impact";
 import { ionCannon, ionFlash } from "../studies/twin-light-laser/ion";
@@ -253,113 +256,96 @@ test("the full ray lights immediately and its peak travels through accumulated F
   }
 });
 
-test("contact lights both layers on arrival and leaves only FX history", () => {
-  const ctx = document.createElement("canvas").getContext("2d");
-  assert(ctx);
-  const frames = new Set<string>();
-  for (const profile of profiles) {
-    const shot = ray(3, 1, true, {
-      profile,
-      radius: 10,
-      strength: 100,
-      ticks: 2,
-    });
-    const surface = new FxSurface();
-    for (const tick of [91, 92, 93, 94, 96, 100]) {
-      const active = profile !== "Off" && tick >= 92;
-      surface.draw(ctx, tick / 60, (target, pass) =>
-        shot.emit(target, pass, tick, 120, 0, 40),
-      );
-      // Sample clear of the blue line, including the first tick after extinction.
-      expect(ctx.getImageData(120, 42, 1, 1).data[2] > 0).toBe(active);
-      expect(shot.sampleFx?.(tick)).toBe(
-        tick <= 92 || (active && tick < (profile === "Blue flash" ? 96 : 94)),
-      );
-      ctx.clearRect(0, 0, 300, 150);
-      ctx.save();
-      ctx.translate(0, 40);
-      shot.light(ctx, tick, 120);
-      ctx.restore();
-      expect(ctx.getImageData(120, 40, 1, 1).data[3] > 0).toBe(
-        active && tick < (profile === "Blue flash" ? 100 : 94),
-      );
-      if (tick === 92) frames.add(ctx.canvas.toDataURL());
-    }
-    const draw = vi.spyOn(ctx, "drawImage");
-    shot.light(ctx, 92, 301);
-    const pass = new FxPass();
-    pass.begin(ctx);
-    shot.emit(ctx, pass, 93, 301, 0, 40);
-    pass.end(ctx);
-    expect(draw).not.toHaveBeenCalled();
-    draw.mockRestore();
-  }
-  expect(frames.size).toBe(5);
-});
-
-test("delaying the gas keeps the fan on contact and isolates each layer from the ray", () => {
+test("frame three adds a live point and independent FX spray to the unchanged ray", () => {
   const ctx = document.createElement("canvas").getContext("2d");
   assert(ctx);
   const pass = new FxPass();
-  const options = {
-    profile: "Open channel",
-    radius: 30,
-    strength: 100,
-    ticks: 2,
-  };
-  const delayed = ray(3, 3, true, { ...options, gasDelay: 3 });
-  const simultaneous = ray(3, 3, true, options);
-  const bare = ray(3, 3, true);
-  for (const fx of [false, true]) {
-    const isolated = ray(3, 3, true, {
-      ...options,
-      gasDelay: 3,
-      layers: fx ? "FX" : "LFX",
-    });
-    const hidden = ray(3, 3, true, {
-      ...options,
-      gasDelay: 3,
-      layers: fx ? "LFX" : "FX",
-    });
-    function sample(shot: ReturnType<typeof ray>, tick: number) {
-      assert(ctx);
-      ctx.clearRect(0, 0, 300, 150);
-      if (fx) {
-        pass.begin(ctx);
-        shot.emit(ctx, pass, tick, 120, 0, 75);
-        pass.end(ctx);
-      } else {
-        ctx.save();
-        ctx.translate(0, 75);
-        shot.light(ctx, tick, 120);
-        ctx.restore();
-      }
-      return ctx.canvas.toDataURL();
+  function sample(
+    shot: ReturnType<typeof ray>,
+    tick: number,
+    fx: boolean,
+    gap = 120,
+  ) {
+    assert(ctx);
+    ctx.clearRect(0, 0, 300, 150);
+    if (fx) {
+      pass.begin(ctx);
+      shot.emit(ctx, pass, tick, gap, 0, 75);
+      pass.end(ctx);
+    } else {
+      ctx.save();
+      ctx.translate(0, 75);
+      shot.light(ctx, tick, gap);
+      ctx.restore();
     }
-    for (const tick of [91, 92, 93, 94, 95, 96, 97]) {
-      const reference = sample(bare, tick);
-      const full = sample(delayed, tick);
-      expect(full !== reference).toBe([92, 93, 95, 96].includes(tick));
-      expect(sample(simultaneous, tick) !== reference).toBe(
-        tick === 92 || tick === 93,
-      );
-      if (tick === 92) expect(full === sample(simultaneous, tick)).toBe(false);
-      expect(sample(isolated, tick) === full).toBe(true);
-      expect(sample(hidden, tick) === reference).toBe(true);
+    return ctx.canvas.toDataURL();
+  }
+  for (const [sweep, ticks, arrival] of [
+    [true, 3, 92],
+    [true, 5, 94],
+    [false, 3, 90],
+  ] as const) {
+    const bare = ray(ticks, 3, sweep);
+    const flash = ray(ticks, 3, sweep, { ...initialContact, spray: false });
+    const spray = ray(ticks, 3, sweep, { ...initialContact, flash: false });
+    const both = ray(ticks, 3, sweep, initialContact);
+    for (const fx of [true, false]) {
+      for (let tick = 89; tick <= arrival + sprayTicks; tick++) {
+        const plain = sample(bare, tick, fx);
+        const combined = sample(both, tick, fx);
+        const active = fx
+          ? tick >= arrival && tick < arrival + sprayTicks
+          : tick === arrival;
+        expect(combined !== plain).toBe(active);
+        expect(sample(fx ? spray : flash, tick, fx) === combined).toBe(true);
+        expect(sample(fx ? flash : spray, tick, fx) === plain).toBe(true);
+      }
+      // A missed shot must have no contact, even within the canvas.
+      ctx.canvas.width = 480;
+      expect(
+        sample(both, arrival, fx, 301) === sample(bare, arrival, fx, 301),
+      ).toBe(true);
+      ctx.canvas.width = 300;
     }
   }
 });
 
-test("playback and seek give each ray the same exposure through the delayed flare", () => {
+test("spray density and speed change the marks while the shared FX surface owns their decay", () => {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  assert(ctx);
+  function paint(options: Partial<typeof initialContact>) {
+    assert(ctx);
+    const shot = ray(3, 3, true, { ...initialContact, ...options });
+    const surface = new FxSurface();
+    const images = [];
+    for (let tick = 89; tick <= 99; tick++) {
+      ctx.clearRect(0, 0, 300, 150);
+      surface.draw(ctx, tick / 60, (dest, pass) =>
+        shot.emit(dest, pass, tick, 120, 0, 75),
+      );
+      if (tick > 91) images.push(canvas.toDataURL());
+      expect(surface.pass.budget.decoration).toBeLessThanOrEqual(2);
+      if (tick >= 92 + sprayTicks)
+        expect(surface.pass.budget.decoration).toBe(0);
+    }
+    return images;
+  }
+  const bare = paint({ spray: false });
+  expect(paint({ emission: 0 })).toEqual(bare);
+  const full = paint({});
+  expect(full.at(-1) === bare.at(-1)).toBe(false);
+  expect(full.at(-1) === full.at(-2)).toBe(false);
+  const grit = paint({ density: 0 });
+  expect(grit[1] === bare[1]).toBe(false);
+  expect(grit[1] === full[1]).toBe(false);
+  expect(paint({ speed: 3 })[1] === full[1]).toBe(false);
+});
+
+test("playback and seek give each ray the same exposure through the expanding spray", () => {
   const canvas = () => document.createElement("canvas");
   const layers = { world: canvas(), fx: canvas(), lfx: canvas() };
-  const shot = ray(3, 3, true, {
-    profile: "Open channel",
-    radius: 30,
-    strength: 100,
-    ticks: 4,
-    gasDelay: 2,
-  });
+  const shot = ray(3, 3, true, initialContact);
   const scene = stage(layers, shot, 1280, 720, 4, 120);
   assert(scene);
   const exposures: number[] = [];
@@ -371,7 +357,7 @@ test("playback and seek give each ray the same exposure through the delayed flar
   scene.draw(7, false);
   scene.draw(18, true, 180);
   const playing = exposures.splice(0);
-  expect(playing).toHaveLength(8);
+  expect(playing).toHaveLength(2 + sprayTicks);
   scene.draw(18, false);
   expect(exposures).toHaveLength(0);
   scene.draw(7, false);
@@ -379,10 +365,31 @@ test("playback and seek give each ray the same exposure through the delayed flar
   expect(exposures).toEqual(playing);
   scene.draw(179, true, 180);
   scene.draw(18, true, 180);
-  expect(exposures).toHaveLength(10 * 8);
+  expect(exposures).toHaveLength(10 * (2 + sprayTicks));
 });
 
-test("contact opens above the folded ray settings and can be switched off", async ({
+test("the same ray and contact flash land on all three target surfaces", () => {
+  const shot = ray(3, 3, true, { ...initialContact, spray: false });
+  const worlds = new Set<string>();
+  const live = new Set<string>();
+  for (const target of ["wasp", "derelict", "fighter-mk2"] as const) {
+    const canvas = () => document.createElement("canvas");
+    const layers = { world: canvas(), fx: canvas(), lfx: canvas() };
+    const scene = stage(layers, shot, 1280, 720, 4, 120, undefined, target);
+    assert(scene);
+    scene.draw(92, false);
+    worlds.add(layers.world.toDataURL());
+    live.add(layers.lfx.toDataURL());
+    const held = layers.fx.toDataURL();
+    scene.draw(93, false);
+    scene.draw(92, false);
+    expect(layers.fx.toDataURL() === held).toBe(true);
+  }
+  expect(worlds.size).toBe(3);
+  expect(live.size).toBe(1);
+});
+
+test("the armour comparison keeps its tick, reports folded settings and operates with the sheet closed", async ({
   onTestFinished,
 }) => {
   const element = host();
@@ -393,77 +400,65 @@ test("contact opens above the folded ray settings and can be switched off", asyn
   });
   flushSync();
   const info = element.querySelector("code");
-  expect(info?.textContent).toBe(
-    "Open channel 38°/30u/100%/4t Sweep:3t/3t t=92",
-  );
-  expect(element.textContent).not.toMatch(
-    /Armour response|Droplets|Volley|Laser|Hull heat/,
-  );
+  const target = element.querySelector("select");
+  const flash = element.querySelector<HTMLInputElement>("input[type=checkbox]");
+  const timeline = element.querySelector<HTMLInputElement>('input[max="180"]');
+  const radius = element.querySelector<HTMLInputElement>('input[max="12"]');
   const show = [...element.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === "Show contact",
   );
-  assert(show);
-  show.click();
-  flushSync();
-  expect(element.querySelector('button[aria-label="Play"]')).toBeTruthy();
-  expect(
-    element.querySelector<HTMLInputElement>('input[max="180"]')?.value,
-  ).toBe("92");
-  const delay = element.querySelector<HTMLInputElement>(
-    'input[min="0"][max="5"]',
+  assert(info && target && flash && timeline && radius && show);
+  expect(info.textContent).toContain(
+    "wasp flash=on r=5u duration=1t spray=off",
   );
-  const contactFx =
-    element.querySelector<HTMLInputElement>('input[value="FX"]');
-  assert(delay && contactFx?.parentElement);
-  delay.value = "2";
-  delay.dispatchEvent(new Event("input", { bubbles: true }));
-  await userEvent.click(contactFx.parentElement);
-  expect(info?.textContent).toContain("gas=+2t contact=FX");
-  const folded = element.querySelector("details");
-  assert(folded && !folded.open);
-  const select = element.querySelector("select");
-  assert(select);
-  expect([...select.options].map((option) => option.value)).toEqual(profiles);
-  for (const profile of profiles) {
-    select.value = profile;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
+  expect(info.textContent).toContain(
+    "t=92 z=8× rate=0.1× paused d=120u layers=sky+world+fx+lfx",
+  );
+  expect(element.textContent).not.toMatch(/Armour spray|Dust density/);
+  function change(field: HTMLInputElement, value: string) {
+    field.value = value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
     flushSync();
-    expect(info?.textContent).toContain(profile);
-    expect(
-      element.querySelector<HTMLInputElement>('input[max="180"]')?.value,
-    ).toBe("92");
   }
-  select.value = "Off";
-  select.dispatchEvent(new Event("change", { bubbles: true }));
-  flushSync();
-  expect(info?.textContent).toBe("Off Sweep:3t/3t t=92");
-  folded.open = true;
-  const travel = folded.querySelector<HTMLInputElement>(
+  change(timeline, "93");
+  for (const id of ["fighter-mk2", "derelict", "wasp"]) {
+    await userEvent.selectOptions(target, id);
+    expect(info.textContent).toContain(id);
+    expect(timeline.value).toBe("93");
+  }
+  expect(radius.checkVisibility()).toBe(false);
+  flash.focus();
+  await userEvent.keyboard(" ");
+  expect(radius.disabled).toBe(true);
+  expect(info.textContent).toContain("flash=off r=5u");
+  const exposure = element.querySelector("details");
+  assert(exposure && !exposure.open);
+  exposure.open = true;
+  const travel = exposure.querySelector<HTMLInputElement>(
     'input[type=range][max="5"]',
   );
   assert(travel);
-  travel.value = "1";
-  travel.dispatchEvent(new Event("input", { bubbles: true }));
-  flushSync();
-  expect(info?.textContent).toBe("Off Sweep:1t/3t t=92");
-  const current = element.querySelector<HTMLInputElement>(
-    'input[value="Current"]',
+  change(travel, "2");
+  exposure.open = false;
+  const distance = element.querySelector<HTMLInputElement>('input[max="400"]');
+  assert(distance);
+  change(distance, "301");
+  expect(show.disabled).toBe(true);
+  change(distance, "200");
+  const collapse = element.querySelector<HTMLButtonElement>(
+    '[aria-label="Collapse Light on the armour"]',
   );
-  assert(current?.parentElement);
-  await userEvent.click(current.parentElement);
-  expect(info?.textContent).toBe("Off Current:5t/5t t=92");
-  const distance = element.querySelector<HTMLInputElement>(
-    'input[type=range][max="400"]',
-  );
-  const fx = element.querySelectorAll<HTMLInputElement>(
-    "input[type=checkbox]",
-  )[2];
-  assert(distance && fx);
-  distance.value = "200";
-  distance.dispatchEvent(new Event("input", { bubbles: true }));
-  fx.click();
-  flushSync();
-  expect(info?.textContent).toBe("Off Current:5t/5t t=92 d=200u -fx");
+  assert(collapse);
+  await userEvent.click(collapse);
+  expect(show.checkVisibility()).toBe(true);
+  expect(
+    element.querySelector('[aria-label="Playback speed"]')?.checkVisibility(),
+  ).toBe(true);
+  await userEvent.click(show);
+  expect(timeline.value).toBe("91");
+  expect(info.textContent).toContain("sweep=2t LFX=3t t=91");
+  expect(info.textContent).toContain("d=200u");
+  expect(element.querySelector('button[aria-label="Play"]')).toBeTruthy();
 });
 
 test("ion cannon opens on a flash and preserves the selected instant across weapons, zoom and seek", async ({
@@ -645,25 +640,4 @@ test("flight scene replays each burn at the selected timeline tick", async ({
   await vi.waitFor(() =>
     expect(Number(scene.dataset.tick)).toBeGreaterThan(Number(hiddenTick)),
   );
-});
-
-test("opening the channel clears light from the incoming ray", () => {
-  const ctx = document.createElement("canvas").getContext("2d");
-  function centre(opening: number) {
-    assert(ctx);
-    const shot = ray(3, 1, true, {
-      profile: "Open channel",
-      opening,
-      radius: 30,
-      strength: 100,
-      ticks: 4,
-    });
-    ctx.clearRect(0, 0, 300, 150);
-    ctx.save();
-    ctx.translate(0, 40);
-    shot.light(ctx, 92, 120);
-    ctx.restore();
-    return ctx.getImageData(108, 40, 1, 1).data[3];
-  }
-  expect(centre(0)).toBeGreaterThan(centre(55));
 });

@@ -48,7 +48,7 @@ function density(random: Random) {
 
 // A static source with holes and a hot lip. As it moves, the holes
 // expose earlier emissions on the shared surface.
-function cloud(random: Random, colour: string, edge: string) {
+export function cloud(random: Random, colour: string, edge: string) {
   const mask = density(random);
   const ctx = surface(size);
   const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
