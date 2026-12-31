@@ -22,6 +22,74 @@ function body(
 }
 
 describe("CollisionWorld", () => {
+  it.each([false, true])(
+    "resolves a fatal gentle contact before a competing hard impact (reverse=%s)",
+    (reverse) => {
+      const dt = 1 / 240;
+      const a = body("a", -2 - 6 * dt, 8);
+      const b = body("b", 0, 0);
+      const c = body("c", 2 + 0.5 * dt, -2);
+      for (const item of [a, b, c]) item.end.x = item.start.x + item.vx * dt;
+      const events: Array<[string, string, number]> = [];
+      new CollisionWorld().resolve(
+        reverse ? [c, b, a] : [a, b, c],
+        dt,
+        (left, right, t) => {
+          events.push([left.id, right.id, t]);
+          if (left.id === "b" || right.id === "b") b.removed = true;
+        },
+      );
+      expect(events).toHaveLength(1);
+      expect(events[0].slice(0, 2)).toEqual(["b", "c"]);
+      expect(events[0][2]).toBeCloseTo(0.25);
+      expect(b.removed).toBe(true);
+      expect(a.vx).toBe(8);
+      expect(a.end.x).toBeCloseTo(-2 + 2 * dt);
+    },
+  );
+
+  it.each([
+    [0.24, 0],
+    [0.25, 0],
+    [0.26, 1],
+  ])("orders expiry at %s against a gentle first touch", (expiry, count) => {
+    const dt = 1 / 240;
+    const a = body("a", 0, 0);
+    const b = body("b", 2 + 0.5 * dt, -2);
+    b.end.x = b.start.x + b.vx * dt;
+    b.expiresAt = expiry;
+    const events: number[] = [];
+    new CollisionWorld().resolve([a, b], dt, (_a, _b, t) => events.push(t));
+    expect(events).toHaveLength(count);
+    if (count) expect(events[0]).toBeCloseTo(0.25);
+    expect(b.removed).toBe(true);
+    if (!count) expect(a.vx).toBe(0);
+  });
+
+  it("limits penetration across a sustained pressure pile without repeated callbacks", () => {
+    const world = new CollisionWorld();
+    const bodies = Array.from({ length: 8 }, (_, i) =>
+      body(`${i}`, i * 2, 0, i === 0 ? "kinematic" : "dynamic"),
+    );
+    let impacts = 0;
+    world.resolve(bodies, 0, () => impacts++);
+    const initialImpacts = impacts;
+    for (let step = 0; step < 20; step++) {
+      for (const [i, item] of bodies.entries()) {
+        item.start = { ...item.end };
+        if (i > 0) item.vx -= 0.5;
+        item.end = { ...item.start, x: item.start.x + item.vx / 240 };
+      }
+      world.resolve(bodies, 1 / 240, () => impacts++);
+      for (let i = 1; i < bodies.length; i++) {
+        expect(bodies[i].end.x - bodies[i - 1].end.x).toBeGreaterThanOrEqual(
+          1 - 1e-6,
+        );
+      }
+    }
+    expect(impacts).toBe(initialImpacts);
+  });
+
   it("propagates a mid-step impact through a sustained wall contact", () => {
     const world = new CollisionWorld();
     const wall = body("wall", 0, 0, "kinematic");

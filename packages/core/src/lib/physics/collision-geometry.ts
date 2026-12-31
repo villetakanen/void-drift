@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { convexRecontact } from "./convex-recontact";
 
 const PointSchema = z
   .tuple([z.number().finite(), z.number().finite()])
@@ -576,6 +577,24 @@ export function sweepRecontact(
     (b.pieces?.length ?? 1) === 1
   )
     return;
+
+  if (
+    (a.pieces?.length ?? 1) === 1 &&
+    (b.pieces?.length ?? 1) === 1 &&
+    Math.abs(a1.rotation - a0.rotation) <= 0.25 &&
+    Math.abs(b1.rotation - b0.rotation) <= 0.25
+  )
+    return convexRecontact(
+      a,
+      a0,
+      a1,
+      b,
+      b0,
+      b1,
+      (t) =>
+        staticContact(a, interpolate(a0, a1, t), b, interpolate(b0, b1, t)),
+      EPS,
+    );
 
   const contactAt = (t: number, sufficientDepth: number) =>
     staticContactImpl(

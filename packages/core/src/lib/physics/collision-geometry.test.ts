@@ -34,6 +34,41 @@ describe("collision geometry", () => {
     expect(hit?.t).toBeGreaterThan(0);
     expect(hit?.t).toBeLessThan(1);
   });
+  it.each([
+    ["circle", circle, 3.0002],
+    ["polygon", bar, 4.0002],
+  ] as const)(
+    "finds brief clearance and recontact for a small-angle convex %s sweep",
+    (_name, other, x) => {
+      const start = pose(0, 0, -0.04);
+      const middle = pose(0, 0);
+      const end = pose(0, 0, 0.04);
+      const fixed = pose(x, 0);
+      expect(staticContact(bar, start, other, fixed)).toBeDefined();
+      expect(surfaceClearance(bar, middle, other, fixed)).toBeGreaterThan(0);
+      expect(staticContact(bar, end, other, fixed)).toBeDefined();
+      const hit = sweepRecontact(bar, start, end, other, fixed, fixed);
+      expect(hit?.t).toBeGreaterThan(0.5);
+      expect(hit?.t).toBeLessThan(1);
+    },
+  );
+  it("finds a gap between sample times for either polygon winding", () => {
+    // The faces are parallel at t = 0.502. The entire gap lasts under
+    // one thousandth of the step, between the old subdivision samples.
+    const fixed = pose(4.0001, 0);
+    for (const piece of [bar.pieces[0], [...bar.pieces[0]].reverse()]) {
+      const hit = sweepRecontact(
+        bar,
+        pose(0, 0, -0.1004),
+        pose(0, 0, 0.0996),
+        { radius: bar.radius, pieces: [piece] },
+        fixed,
+        fixed,
+      );
+      expect(hit?.t).toBeGreaterThan(0.502);
+      expect(hit?.t).toBeLessThan(0.5025);
+    }
+  });
   it("finds recontact after a rotating shape clears within one path", () => {
     const hit = sweepRecontact(
       bar,

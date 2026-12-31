@@ -30,6 +30,18 @@ export type CollisionBody = {
 
 type Contact = NonNullable<ReturnType<typeof sweepContact>>;
 type Path = { body: CollisionBody; from: CollisionPose; to: CollisionPose };
+type Constraint = {
+  a: CollisionBody;
+  b: CollisionBody;
+  c: Contact;
+  aim: number;
+  bim: number;
+  aii: number;
+  bii: number;
+  ac: number;
+  bc: number;
+  denom: number;
+};
 const key = (a: CollisionBody, b: CollisionBody) =>
   JSON.stringify([a.id, b.id]);
 const receives = (a: CollisionBody, b: CollisionBody) =>
@@ -119,28 +131,71 @@ export class CollisionWorld {
         (x, y) => compare(x.a.body, y.a.body) || compare(x.b.body, y.b.body),
       );
     };
-    const pressure = (contacts: Pair[], overlapOnly = false) => {
-      for (let pass = 0; pass < 4; pass++) {
-        let changed = false;
-        for (const { a, b } of contacts) {
-          if (a.body.removed || b.body.removed) continue;
-          const contact = staticContact(
+    const correctPositions = (contacts: Pair[], swept = false) => {
+      // After a sweep, only active contacts and bodies moved by correction
+      // can need another overlap check. Bound the work for trapped bodies.
+      let corrected = new Set<Path>();
+      for (let pass = 0; pass < 32; pass++) {
+        const nextCorrected = new Set<Path>();
+        for (let i = 0; i < contacts.length; i++) {
+          const { a, b, name } =
+            contacts[pass % 2 ? contacts.length - 1 - i : i];
+          if (
+            a.body.removed ||
+            b.body.removed ||
+            (!receives(a.body, b.body) && !receives(b.body, a.body)) ||
+            (swept &&
+              !this.active.has(name) &&
+              !corrected.has(a) &&
+              !corrected.has(b))
+          )
+            continue;
+          const c = staticContact(
             a.body.shape,
             a.body.end,
             b.body.shape,
             b.body.end,
           );
-          if (!contact || (overlapOnly && contact.depth <= 0)) continue;
-          if (!(receives(a.body, b.body) || receives(b.body, a.body))) continue;
-          if (
-            contact.depth > 1e-9 ||
-            this.closing(a.body, b.body, contact) < -1e-9
-          )
-            changed = true;
-          this.respond(a.body, b.body, contact, true);
+          // Leave shallow overlaps alone so resting pairs stay in contact.
+          if (!c || c.depth < 0.1) continue;
+          const q = this.constraint(a.body, b.body, c);
+          if (!q.aim && !q.bim) continue;
+          this.correct(q);
+          if (q.aim) nextCorrected.add(a);
+          if (q.bim) nextCorrected.add(b);
         }
-        if (!changed) break;
+        corrected = nextCorrected;
+        if (!corrected.size) break;
       }
+    };
+    const pressure = (contacts: Pair[]) => {
+      const constraints = contacts.flatMap(({ a, b }) => {
+        if (a.body.removed || b.body.removed) return [];
+        const c = staticContact(
+          a.body.shape,
+          a.body.end,
+          b.body.shape,
+          b.body.end,
+        );
+        if (!c) return [];
+        const q = this.constraint(a.body, b.body, c);
+        return q.denom > 0 ? [{ ...q, impulse: 0 }] : [];
+      });
+      for (let pass = 0; pass < 6; pass++) {
+        let largest = 0;
+        for (const q of constraints) {
+          const next = Math.max(
+            0,
+            q.impulse - this.closing(q.a, q.b, q.c) / q.denom,
+          );
+          const impulse = next - q.impulse;
+          q.impulse = next;
+          largest = Math.max(largest, Math.abs(impulse));
+          this.applyImpulse(q, impulse);
+        }
+        if (largest < 1e-8) break;
+      }
+      correctPositions(contacts);
     };
     let elapsed = 0;
     // Expiry at the start precedes sustained-contact pressure.
@@ -223,6 +278,8 @@ export class CollisionWorld {
       for (const pair of pairs) {
         if (
           pair.event &&
+          !pair.a.body.removed &&
+          !pair.b.body.removed &&
           (!best?.event || pair.event.time < best.event.time - 1e-9)
         )
           best = pair;
@@ -414,7 +471,7 @@ export class CollisionWorld {
           predict(pair, pair === best);
     }
     for (const path of paths) path.body.end = { ...path.to };
-    if (dt > 0) pressure(support, true);
+    if (dt > 0) correctPositions(pairs, true);
     for (const pair of this.damageBlocked) {
       const [a, b] = JSON.parse(pair) as [string, string];
       if (
@@ -455,62 +512,78 @@ export class CollisionWorld {
     );
   }
 
-  private respond(
+  private constraint(
     a: CollisionBody,
     b: CollisionBody,
     c: Contact,
-    sustained = false,
-  ): void {
-    const ar = receives(a, b);
-    const br = receives(b, a);
-    const aim = ar ? inverse(a.mass) : 0;
-    const bim = br ? inverse(b.mass) : 0;
-    const aii = ar ? inverse(a.inertia) : 0;
-    const bii = br ? inverse(b.inertia) : 0;
-    const ax = c.x - a.end.x,
-      ay = c.y - a.end.y;
-    const bx = c.x - b.end.x,
-      by = c.y - b.end.y;
-    const ac = ax * c.ny - ay * c.nx;
-    const bc = bx * c.ny - by * c.nx;
+  ): Constraint {
+    const aim = receives(a, b) ? inverse(a.mass) : 0;
+    const bim = receives(b, a) ? inverse(b.mass) : 0;
+    const aii = receives(a, b) ? inverse(a.inertia) : 0;
+    const bii = receives(b, a) ? inverse(b.inertia) : 0;
+    const ac = (c.x - a.end.x) * c.ny - (c.y - a.end.y) * c.nx;
+    const bc = (c.x - b.end.x) * c.ny - (c.y - b.end.y) * c.nx;
+    return {
+      a,
+      b,
+      c,
+      aim,
+      bim,
+      aii,
+      bii,
+      ac,
+      bc,
+      denom: aim + bim + ac * ac * aii + bc * bc * bii,
+    };
+  }
+
+  private applyImpulse(q: Constraint, impulse: number): void {
+    const { a, b, c, aim, bim, aii, bii, ac, bc } = q;
+    a.vx -= impulse * c.nx * aim;
+    a.vy -= impulse * c.ny * aim;
+    a.spin -= impulse * ac * aii;
+    b.vx += impulse * c.nx * bim;
+    b.vy += impulse * c.ny * bim;
+    b.spin += impulse * bc * bii;
+    if (a.maxSpin !== undefined)
+      a.spin = Math.max(-a.maxSpin, Math.min(a.maxSpin, a.spin));
+    if (b.maxSpin !== undefined)
+      b.spin = Math.max(-b.maxSpin, Math.min(b.maxSpin, b.spin));
+  }
+
+  private correct(q: Constraint): void {
+    const { a, b, c, aim, bim } = q;
+    if (c.depth <= 0 || aim + bim <= 0) return;
+    const correction = c.depth / (aim + bim);
+    a.end.x -= c.nx * correction * aim;
+    a.end.y -= c.ny * correction * aim;
+    b.end.x += c.nx * correction * bim;
+    b.end.y += c.ny * correction * bim;
+  }
+
+  private respond(a: CollisionBody, b: CollisionBody, c: Contact): void {
+    const q = this.constraint(a, b, c);
     const closing = this.closing(a, b, c);
-    const denom = aim + bim + ac * ac * aii + bc * bc * bii;
-    if (closing < 0 && denom > 0) {
+    if (closing < 0 && q.denom > 0) {
       // For a one-way contact the exerting body determines restitution.
       const restitution =
-        sustained || -closing < 5
+        -closing < 5
           ? 0
-          : ar && br
+          : receives(a, b) && receives(b, a)
             ? 0.25
-            : (ar ? b.kind : a.kind) === "kinematic"
+            : (receives(a, b) ? b.kind : a.kind) === "kinematic"
               ? 0.8
               : 0.25;
-      const impulse = (-(1 + restitution) * closing) / denom;
-      a.vx -= impulse * c.nx * aim;
-      a.vy -= impulse * c.ny * aim;
-      a.spin -= impulse * ac * aii;
-      b.vx += impulse * c.nx * bim;
-      b.vy += impulse * c.ny * bim;
-      b.spin += impulse * bc * bii;
-      if (a.maxSpin !== undefined)
-        a.spin = Math.max(-a.maxSpin, Math.min(a.maxSpin, a.spin));
-      if (b.maxSpin !== undefined)
-        b.spin = Math.max(-b.maxSpin, Math.min(b.maxSpin, b.spin));
+      this.applyImpulse(q, (-(1 + restitution) * closing) / q.denom);
       const deficit = -restitution * closing - this.closing(a, b, c);
-      if (deficit > 0 && aim + bim > 0) {
-        const extra = deficit / (aim + bim);
-        a.vx -= extra * c.nx * aim;
-        a.vy -= extra * c.ny * aim;
-        b.vx += extra * c.nx * bim;
-        b.vy += extra * c.ny * bim;
+      if (deficit > 0 && q.aim + q.bim > 0) {
+        const extra = deficit / (q.aim + q.bim);
+        a.vx -= extra * c.nx * q.aim;
+        a.vy -= extra * c.ny * q.aim;
+        b.vx += extra * c.nx * q.bim;
+        b.vy += extra * c.ny * q.bim;
       }
     }
-    if (c.depth > 0 && aim + bim > 0) {
-      const correction = c.depth / (aim + bim);
-      a.end.x -= c.nx * correction * aim;
-      a.end.y -= c.ny * correction * aim;
-      b.end.x += c.nx * correction * bim;
-      b.end.y += c.ny * correction * bim;
-    }
+    this.correct(q);
   }
 }
