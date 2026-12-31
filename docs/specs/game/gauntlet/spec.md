@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-18T13:32:24Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-31T15:42:03Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-18T14:14:07Z"
+    at: "2026-12-31T15:43:04Z"
 ---
 
 # Gauntlet
@@ -50,9 +50,7 @@ index determine each entry, with clearance from all live bodies.
 
 Ordinary weapon range, obstruction, energy and readiness rules apply,
 including during friendly fire. Actors cannot target themselves or take
-damage after destruction. Ship contact uses shared collision circles and
-[Gauntlet’s bounce and hull damage settings](../../../../packages/mode-a/src/lib/gauntlet.ts#L50)
-for both ships.
+damage after destruction. Ship contact follows the shared [collision rules](../../core/collisions/spec.md).
 
 The player and enemies can fire on approach from the first tick at `FIGHT`
 under the shared [combat and weapons command rules](../controls/spec.md#automatic-weapons-command).

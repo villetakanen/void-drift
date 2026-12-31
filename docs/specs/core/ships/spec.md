@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-15T07:18:38Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-31T14:59:10Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-15T07:42:42Z"
+    at: "2026-12-31T15:36:24Z"
 ---
 
 # Ships
@@ -19,19 +19,19 @@ Hull strength and energy capacity describe the assembled ship, and fitted storag
 
 ### Architecture
 
-The Core chassis defines the ship’s dimensions, mount layout, base contact radius, mass, base speed, and intrinsic handling, including turn response. For player and NPC ships alike, it sets the position and orientation of slot and engine mounts on the frame, including the side-engine angle, and declares its stabilizer pairs.
+The Core chassis defines the ship’s dimensions, mount layout, contact radius, mass, base speed, and intrinsic handling, including turn response. For player and NPC ships alike, it sets the position and orientation of slot and engine mounts on the frame, including the side-engine angle, and declares its stabilizer pairs.
 
 The chassis explicitly authors each stabilizer outlet’s position and direction relative to the ship-local origin. Wing, canopy, cockpit and slot edits do not implicitly move or reorient an outlet. Flight forces, visible slits and exhaust plumes use the same mount data.
 
 The fitting records which part occupies each slot. The [fitting rules](../../../../packages/mode-a/src/lib/schemas/loadout.ts) reject incompatible parts. Linked slots take the same part but remain separate physical mounts. Fitting linkage sets what is installed; command grouping sets which engines receive a command together. [Parts](../../game/parts/spec.md#constraints) defines fitting validity, including required propulsion. Mode A supplies the fitting and roster rules, flight simulation, and save schemas. The web shell persists the [active ship and per-chassis fittings](../../game/active-ship/spec.md) in the browser. Core supplies the physical definitions, not mode state or save formats.
 
-The assembled ship derives its performance from the chassis and fitted parts. Slot counts reflect physical slots; mass, energy and performance estimates count each installed part once per occupied mount, even when two mounts share a fitting choice or a command. Each part uses its mount’s position and orientation in both the Hangar and flight, including whether it draws over or beneath the hull. Performance estimates, drawing, exhaust and collision use the same fitted geometry. Built-in stabilizers are not fitting slots. Internal equipment occupies no slot and adds no mass. Ship views omit it from the drawing.
+The assembled ship derives its performance from the chassis and fitted parts. Slot counts reflect physical slots; mass, energy and performance estimates count each installed part once per occupied mount, even when two mounts share a fitting choice or a command. Each part uses its mount’s position and orientation in both the Hangar and flight, including whether it draws over or beneath the chassis. Performance estimates, drawing and exhaust use the same fitted geometry. Built-in stabilizers are not fitting slots. Internal equipment occupies no slot and adds no mass. Ship views omit it from the drawing.
 
 For the [Hangar schematic](../../game/hangar/spec.md#constraints) alone, production chassis authors record each linked pair in `slotLinkLines`. The secondary mount identifies the pair. Its entry gives the finite crossbar position along ship-local +x. Chassis without linked pairs supply an empty map.
 
 Core owns [production chassis definitions](../../../../packages/core/src/ships/) and [ship artwork](../../../../packages/core/assets/ships/) and chooses how to represent the artwork internally. Game rosters reference Core chassis definitions, and game packages consume artwork from Core. Artwork alone does not define a playable build. Production ships do not load study code or assets.
 
-In production Core and its game consumers, a playable ship’s drawing, mounts, contact geometry and turning response must describe the same physical chassis. Do not use one chassis’s drawing with another chassis’s physics. The chassis can supply its own contact and turning parameters independently of the drawing; physics need not read rendered pixels or drawing polygons at runtime. A collision bound can differ from the shape used to determine physical contact. Cosmetic-only edits leave contact geometry and handling unchanged.
+A playable ship’s drawing, mounts, contact geometry and turning response all describe the same chassis. Each chassis defines its collision shape relative to its flight pivot. The collision shape turns with the ship. Installing, removing or rotating equipment leaves the collision shape and bounds unchanged. The chassis defines its contact and turning parameters independently of the drawing, so cosmetic edits preserve contact geometry and handling.
 
 ### Constraints
 
@@ -54,7 +54,7 @@ A commanded non-Fission engine fires only when ready and powered. The [Fission e
 
 **Energy.** A ship starts at full capacity. The chassis’s base collection and installed collectors together determine which energy sources the ship can use and its collection rate from each. Additional collectors increase collection from their source, up to the ship’s storage capacity. Life support draws energy at a constant rate. While the pilot holds thrust, the engines can use incoming charge as it arrives, up to the energy available.
 
-**Turning inertia.** Turning inertia is the assembled mass times an intrinsic chassis factor that reflects the physical hull’s length and width in the plane of rotation. The chassis supplies the factor as physical data. Cosmetic edits and changes to authored mount geometry leave the chassis’s inertia factor and turn cap unchanged. Moving or reorienting a stabilizer mount changes its leverage, not turning inertia.
+**Turning inertia.** Turning inertia is the assembled mass times an intrinsic chassis factor that reflects the chassis’s length and width in the plane of rotation. The chassis supplies the factor as physical data. Cosmetic edits and changes to authored mount geometry leave the chassis’s inertia factor and turn cap unchanged. Moving or reorienting a stabilizer mount changes its leverage, not turning inertia.
 
 **Stabilizers.** A chassis can declare multiple optional pairs. One fitting value controls all its optional pairs: it defaults to on, loading a fitting restores its saved value, and off disables every optional pair together. Built-in stabilizers stay enabled.
 

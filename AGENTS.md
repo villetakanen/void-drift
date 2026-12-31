@@ -24,15 +24,17 @@ Voice-led space shooter inspired by Star Control 2: Super Melee and 1990s indie 
 
 **ASK**
 - Before adding a dependency or build tool.
-- Before implementing or delegating a product change with a missing, unverified or stale governing spec (a human waiver unblocks the task without verifying the spec).
+- When intended product behaviour remains unclear after consulting the request, governing specs and recorded decisions. Ask about the unresolved behaviour.
 - Before adopting a study proposal: settle whether it is wanted and what scope it applies to, then write the decision into a spec first.
 
 **ALWAYS**
 - Print the exact diff when an agent edits this file.
 - Apply the [seasonal ruleset freeze](docs/specs/game/survival/spec.md#constraints) only to ranked Survival (Playground Off). Other runs use current world rules; do not extend the freeze or reopen mode or Playground scope in studies or specs unless the work explicitly calls for an exception.
 - Use `agentScope: "project"` when invoking repository agents in `.pi/agents/`.
-- Flag spec changes made during implementation. Pending human re-verification blocks the commit, not ongoing work. A human may explicitly waive this gate for a commit and its push. A waiver does not verify the spec: leave `verified` unchanged and report which specs still need review. Automated checks still apply.
-- Commission new or substantive `docs/specs/` changes via `fab-run` [SpecFlow](workflows/spec-flow/README.md). Fix formatting/links directly and run `pnpm check:specs`.
+- Start or delegate product implementation only when human-verified specs cover the agreed behaviour. If a spec is missing, stale or incomplete, prepare and review the changes, present them for human verification and wait before implementing. Never solicit a waiver.
+- Use the local `spec-writer` agent for new or substantive `docs/specs/` changes and a separate `spec-reviewer` agent for independent review. Fix formatting and links directly. Run `pnpm check:specs`.
+- If an amendment becomes necessary during work that began under verified specs, flag it and continue within the agreed scope. Obtain human verification before committing. Include the spec changes in the same commit as the implementation. New scope requires verified coverage before implementation starts.
+- Explicitly requested experiments, proofs of concept, exploratory testing and studies may proceed without a governing spec. Keep experimental decisions within the experiment. Apply the normal product development rules before adoption.
 - Update Zod schemas before changing data shapes or validation rules; parse external inputs.
 - Use Svelte 5 Runes, native CSS, shared tokens, and the browser-composited render model in `docs/DESIGN.md` and `docs/specs/game/render/spec.md` (prepared surfaces, masks and Canvas compositing; authored raster for planet surfaces, or elsewhere only by explicit decision).
 - Retain keyboard and iPad landscape touch controls connected to the game loop.

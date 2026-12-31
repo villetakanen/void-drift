@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T13:57:35Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-31T15:16:20Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T14:10:05Z"
+    at: "2026-12-31T15:37:48Z"
 ---
 
 # Planets
@@ -17,6 +17,7 @@ without using the larger radii to increase reference masses or field thickness.
 
 ## Blueprint
 
+[Core Collisions](../../collisions/spec.md) governs physical contact and rebound.
 Core contains the shared planet body, movement, gravity, contact, atmosphere,
 appearances and HUD. [Mode A world](../../../game/world/spec.md) selects the
 world profile and fixed Practice preset; the [Web spec](../../../web/spec.md)
@@ -100,9 +101,9 @@ Feature: Planets
       And any eligible stellar and planetary pulls add as vectors
 
     Scenario: Contact at a planet surface
-      Given a ship touching a planet's body
+      Given a ship moving into a planet's surface
       When collision resolves
-      Then it bounces at the body surface with restitution 0.8
+      Then it rebounds from the moving surface under the shared collision rules
       And, where its flight rules allow hull loss, it takes the configured contact damage
 
     Scenario: Layout keeps bodies away from the star and spawn points

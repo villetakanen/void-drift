@@ -1,11 +1,11 @@
 ---
 
 generated:
-  by: "openai-codex/gpt-6"
-  at: "2026-11-26T13:25:12Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-31T15:15:22Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-26T13:27:13Z"
+    at: "2026-12-31T15:50:12Z"
 legacy:
   generator_model: "GPT-6 (Codex)"
   reviewer: "Ville Takanen"
@@ -36,7 +36,7 @@ Apply each weapon’s visibility rule from its specified origin. Skip blocked ca
 
 | Weapon | Reference selection |
 | --- | --- |
-| [Light Ion Cannon](../light-ion-cannon/spec.md) | Trigger on visible damageable material touching the closed forward rectangle. Test ship circles against the rectangle, wrecks and fragments against [remaining material](../../../../packages/core/src/lib/derelict/derelict-collision.ts). An offset muzzle may miss. |
+| [Light Ion Cannon](../light-ion-cannon/spec.md) | Trigger on visible damageable material touching the closed forward rectangle. Under current world rules, test the [chassis collision shape](../../core/collisions/spec.md) against the rectangle, wrecks and fragments against [remaining material](../../../../packages/core/src/lib/derelict/derelict-collision.ts). An offset muzzle may miss. |
 | [Ion Point Defence](../ion-point-defence/spec.md) | Nearest visible eligible material to the pivot, lower ID on ties. Keep an eligible target until a challenger is at least 10 units closer. |
 | Laser | Prioritise an incoming fragment on a collision course, then a wreck, then another eligible contact. Retain an eligible target in the winning class. Otherwise rank by threat time or distance as applicable, then stable ID. |
 | [Plasma rifle](../plasma-rifle/spec.md) | Retain a visible eligible ship or wreck centre inside the fixed muzzle sector. Otherwise choose by distance, then stable ID. |
@@ -62,10 +62,10 @@ Feature: Mounted weapon targeting
     And turrets at different pivots can select different bodies
 
   Scenario: Cannon reference geometry at the boundary
-    Given a ready cannon with one visible candidate
-    When a ship circle touches the rectangle tangentially or overlaps its rear edge
+    Given a ready cannon with one visible candidate under current world rules
+    When a chassis collision shape touches the rectangle boundary or overlaps its rear edge
     Then the reference triggers
-    But a circle just outside the far corner or a wreck with only empty space inside does not trigger
+    But a chassis that clears the rectangle or a wreck with only empty space inside does not trigger
 
   Scenario: An earlier discharge destroys the selected body
     Given several mounts captured a trigger or aim point before firing

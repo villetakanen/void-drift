@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-09T13:52:47Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-31T15:12:19Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T13:54:15Z"
+    at: "2026-12-31T15:51:33Z"
 ---
 
 # Drone Launcher
@@ -19,7 +19,7 @@ The drone is a small craft in its own right. Gravity and the same flight laws th
 
 ### Architecture
 
-The encounter owns each launched drone as a damageable body with its own identity and a link to its carrier. The drone uses [shared targeting](../targeting/spec.md) to select and switch enemies. Combat resolves blast contacts on simulation time and reports detonation and hull-hit events to the [renderer](../render/spec.md).
+The encounter owns each launched drone as a damageable body with its own identity and a link to its carrier. The drone uses [shared targeting](../targeting/spec.md) to select and switch enemies. Combat resolves blast contacts on simulation time and reports detonation and ship-hit events to the [renderer](../render/spec.md).
 
 ### Constraints
 
@@ -40,9 +40,9 @@ The drone’s single engine sits on the centreline, so the drone keeps full forw
 
 When an [A/H-K Mk.1](../enemy-ai/ahk-mk-1/spec.md) is destroyed or permanently leaves the system, all its airborne drones disappear without detonating. Blast waves already expanding from its drones continue normally.
 
-At detonation the drive cuts out. A white flash lights the full 180 u radius immediately, catching the sides of nearby hulls that face the blast. The flash is softer on the second simulation tick and then ends. Only radiation and contact with the expanding particle wave deal blast damage.
+At detonation the drive cuts out. A white flash lights the full 180 u radius immediately, catching the sides of nearby ships that face the blast. The flash is softer on the second simulation tick and then ends. Only radiation and contact with the expanding particle wave deal blast damage.
 
-The blast sends green forked tracks across FX history, with pale tips on LFX. When the wave reaches a hull, sparks fly back towards the blast. Both effects use the [selected spark treatment shown in the carrier view](../../../../apps/web/src/content/lab/studies/drone-launcher-2026-11-25.mdx#powered-intercept).
+The blast sends green forked tracks across FX history, with pale tips on LFX. When the wave reaches a chassis, sparks fly back towards the blast. Both effects use the [selected spark treatment shown in the carrier view](../../../../apps/web/src/content/lab/studies/drone-launcher-2026-11-25.mdx#powered-intercept).
 
 ## Scenarios
 
@@ -107,7 +107,7 @@ Feature: Drone Launcher
     Given the only enemy is beyond pursuit range and the surviving carrier is within pursuit range
     When the drone chooses whom to pursue
     Then it returns towards its carrier
-    When the returning drone touches any part of the carrier's hull
+    When the returning drone touches any part of the carrier’s collision shape
     Then the drone disappears and the carrier recovers 2 energy once
 
   Scenario: Both ships are outside pursuit range
@@ -125,17 +125,17 @@ Feature: Drone Launcher
 
   Scenario: Any enemy ship can trigger the armed fuse
     Given an armed drone is pursuing one enemy and its carrier is clear of the radiation radius
-    When another enemy ship’s hull comes within 25 u of the drone
+    When another enemy ship’s collision shape comes within 25 u of the drone
     Then the drone detonates
 
   Scenario: Terrain forces a detonation beside the carrier
-    Given an armed drone is within 25 u of an enemy ship’s hull and its carrier is within the 35 u radiation radius
-    When the drone closes on that hull
+    Given an armed drone is within 25 u of an enemy ship’s collision shape and its carrier is within the 35 u radiation radius
+    When the drone closes on that ship
     Then it holds fire and keeps pursuing
     When it strikes a planet's surface or enters a sun's danger zone
     Then it detonates and every damageable body within 35 u, including its carrier, takes 30 radiation damage immediately
 
-  Scenario: A moving hull crosses the expanding front
+  Scenario: A moving derelict crosses the expanding front
     Given a derelict is outside the radiation radius when the drone detonates
     And the particle wave starts at a radius of 14 u at detonation and expands linearly to 180 u over 44 simulation ticks at 60 Hz
     When its front reaches the moving derelict
@@ -153,7 +153,7 @@ Feature: Drone Launcher
     Given an airborne drone from the player’s carrier is pursuing an enemy
     When its carrier is destroyed
     Then the drone continues pursuit
-    When its armed fuse comes within 25 u of the target hull
+    When its armed fuse comes within 25 u of the target’s collision shape
     Then the drone detonates
     And a surviving target caught by both radiation and wave takes 33 damage in total
 

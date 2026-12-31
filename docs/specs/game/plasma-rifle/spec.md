@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-11-30T08:23:30Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-31T15:12:19Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-11-26T13:31:07Z"
+    at: "2026-12-31T15:53:20Z"
 legacy_reviewer: "Ville Takanen (undated)"
 ---
 
@@ -40,7 +40,7 @@ Loss or replacement of the charging target before release starts venting. Switch
 
 #### Kick at release
 
-Each funded shot gives the firing ship one instantaneous backward impulse at launch. Its magnitude is one plasma engine’s full thrust multiplied by 0.49 seconds, divided by the actual fitted mass to obtain the velocity change. The impulse acts opposite the barrel heading at release and translates the hull without torque. The stream inherits the ship’s drift immediately before that impulse. Rifles releasing simultaneously share the same pre-release drift and each contributes its own kick.
+Each funded shot gives the firing ship one instantaneous backward impulse at launch. Its magnitude is one plasma engine’s full thrust multiplied by 0.49 seconds, divided by the actual fitted mass to obtain the velocity change. The impulse acts opposite the barrel heading at release and translates the ship without torque. The stream inherits the ship’s drift immediately before that impulse. Rifles releasing simultaneously share the same pre-release drift and each contributes its own kick.
 
 A shot that erupts in empty space still kicks once. Holding charge without release power, losing a target and opening the vents produce no firing kick. After either trigger, the paired vents retain their common duration, force, emission and area damage for matching motion.
 
@@ -48,7 +48,7 @@ A shot that erupts in empty space still kicks once. Holding charge without relea
 
 Completing the firing phase or losing the charging target opens the fitted rifle’s two purge outlets. Both sprays leave their actual ports together, following the fixed outlet axes. Emitted fumes inherit the ship’s velocity at emission plus 300 u/s along each outlet. Each puff keeps its own world velocity from its instant of ejection. Its orange glow travels with it and fades in flight for 0.36 s. Later thrust, recoil and turning affect subsequent emissions. After the ports close, the last glowing puffs continue away from the ship. The two sprays and their travel are visible at flight scale. Pause freezes emission and drift. Reset clears them.
 
-For exactly the time spent draining, each venting rifle applies a common force opposite the hull’s current forward direction, through its centre of mass. Calibrate the force to 125 u/s² on a stock Wasp fitted with service ion side engines, a plasma rifle in the first hull socket and a light ion cannon in the second and divide by the actual fitted ship mass. Venting adds translation without torque. Each vent lasts 0.3 s and changes that reference Wasp’s backward velocity by 37.5 u/s. Both triggers use the same emission intensity over time and the same impulse for the same fitting and motion. Overlapping mounts contribute independently. Charge depletion, emission and thrust stop together even when a substep crosses into cooldown.
+For exactly the time spent draining, each venting rifle applies a common force opposite the ship’s current forward direction, through its centre of mass. Calibrate the force to 125 u/s² on a stock Wasp fitted with service ion side engines, a plasma rifle in the first chassis socket and a light ion cannon in the second and divide by the actual fitted ship mass. Venting adds translation without torque. Each vent lasts 0.3 s and changes that reference Wasp’s backward velocity by 37.5 u/s. Both triggers use the same emission intensity over time and the same impulse for the same fitting and motion. Overlapping mounts contribute independently. Charge depletion, emission and thrust stop together even when a substep crosses into cooldown.
 
 - A crossing target leaves at half charge. Both outlets spray while the bead drains, the ship acquires backward velocity over 0.3 s, and the existing fumes keep drifting into cooldown.
 - A target returns during venting. The paid discharge finishes once, and the rifle proceeds into its normal recovery.
@@ -69,7 +69,7 @@ Gameplay uses bounded moving spray envelopes and the combat clock. Collision wor
 
 A paid charge is visible on the fitted rifle at flight scale. A warm, elongated central bead brightens in place along the barrel channel as the stored fraction increases. The two side channels begin to light halfway through charging. A fully charged rifle waiting for release power keeps its full indication. Losing the target dims the channels with the actual remaining charge during venting. A funded release clears the stored-charge indication immediately. Idle and cooldown show the unlit fitting.
 
-The light follows each mount through ship motion and rotation. The Wasp hull masks its under-mounted fitting; the exposed Fighter mount shows the full channel pattern. Charge remains readable beside ion fire and with targeting traces off. Drawing reads the mount’s paid charge and cycle phase. Pause preserves the visible state, and reset clears it with the encounter.
+The light follows each mount through ship motion and rotation. The Wasp chassis masks its under-mounted fitting; the exposed Fighter mount shows the full channel pattern. Charge remains readable beside ion fire and with targeting traces off. Drawing reads the mount’s paid charge and cycle phase. Pause preserves the visible state, and reset clears it with the encounter.
 
 #### Presentation scenarios
 
@@ -97,7 +97,7 @@ At normal flight scale the hot narrow discharge on LFX and the amber emission on
 
 #### Release scenarios
 
-- A ship triggers a funded release while the barrel line is clear. The discharge opens at 130 u. A hull with material 20 u from that point takes 50 damage, including when another ship triggered the shot.
+- A ship triggers a funded release while the barrel line is clear. The discharge opens at 130 u. A ship whose nearest collision surface is 20 u from that point takes 50 damage, including when another ship triggered the shot.
 - An intervening fragment intercepts at 45 u. The discharge terminates there and the fragment takes a single 75-point hit. Nearby material is evaluated around that point. The shot is spent.
 - Two rifles erupt between rendered frames. Both paths and eruptions are eligible for presentation, and each resolves its own damage whether visible or offscreen.
 
@@ -166,6 +166,6 @@ Feature: Plasma rifle
 
 #### Acquisition examples
 
-- A ship enters one rifle’s sector while a second rifle on the same hull sees empty space. Only the first mount reports a target.
+- A ship enters one rifle’s sector while a second rifle on the same ship sees empty space. Only the first mount reports a target.
 - An eligible wreck remains inside the sector as a closer ship crosses it. The rifle retains the wreck until it leaves or becomes ineligible. A surviving candidate can be selected on that substep.
 - A fragment passes the muzzle in an otherwise empty sector. The rifle reports empty.

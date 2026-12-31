@@ -1,0 +1,130 @@
+---
+generated:
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-31T15:42:03Z"
+verified:
+  - by: "human:ville-takanen"
+    at: "2026-12-31T15:43:04Z"
+---
+
+# Collisions
+
+## Context
+
+The flight simulation resolves collisions between all physical bodies. Each
+body defines its collision geometry once. Physical contact and weapon queries
+use that geometry at the body's current position and orientation.
+
+## Blueprint
+
+Core uses one contact calculation and response for every pair of physical
+bodies. The shapes determine the intersection maths. A [ship](../ships/spec.md)
+supplies its chassis shape, a [derelict](../derelict/spec.md) its remaining
+material, and a [planet](../world/planets/spec.md) or [star](../world/star/spec.md)
+its surface.
+
+Within a flight step, find the earliest contact as bodies move and turn.
+A warp starts a new path at the arrival point. Resolve simultaneous contacts
+in a stable order independent of body enumeration, respecting event precedence
+where the governing rules define it. After a contact changes motion, geometry
+or body membership, recompute affected contacts for the rest of the step.
+
+| Body class | Physical bodies | Exerts collision force | Receives collision force |
+| --- | --- | --- | --- |
+| Kinematic | Stars and planets, indestructible and following prescribed paths | Yes | No |
+| Dynamic | Ships and wrecks, including partly shed wrecks | Yes | Yes |
+| Transient | Drones, detached fragments and energy cells | No | Yes |
+
+At first contact, resolve gameplay consequences, including damage, destruction,
+breakup and collection. A pair still touching remains in one contact episode.
+A second impact requires separation and a new strike. Core sets collision
+damage. Each ship-to-ship impact deals 5 hull damage to each damageable ship.
+[Practice](../../game/test-flight/spec.md#scenarios) protects the player from
+hull loss. Each mode governs its run endings.
+[Survival](../../game/survival/spec.md#constraints) owns ranked seasonal physics.
+
+Resolve the physical response only if both bodies survive. A body receives an
+impulse only if its class receives force, its partner exerts force and their
+surfaces are closing. Apply the impulse along the contact normal. Restitution
+sets the rebound speed as a fraction of the closing speed along that normal,
+using both surface velocities at the contact point. The body exerting force
+sets the coefficient to 0.8 if kinematic or 0.25 if dynamic.
+Mass, turning inertia and the offset from the flight pivot determine the
+change in velocity and spin.
+Two bodies that exert and receive force exchange equal and opposite impulses.
+A ship’s spin stays within its turn limit. Correct overlap only on a body that
+can receive force from its partner. Position correction alone causes no impact
+or damage.
+
+A weapon can query the same material with a ray at discharge, a projectile
+or wave moving through a step, or an area at eruption. Each weapon governs
+eligibility, timing, blockers and damage. See [mounted targeting](../../game/targeting/spec.md),
+[plasma](../../game/plasma-rifle/spec.md) and [drones](../../game/drone-launcher/spec.md).
+
+## Scenarios
+
+```gherkin
+Feature: Collisions
+
+  Scenario: Two fragments strike between flight steps
+    Given two drifting fragments on intersecting courses
+    When their material meets between flight steps and both survive
+    Then the simulation registers one contact episode
+    And each fragment continues on its course through the other
+
+  Scenario: A fragment strikes a passing wreck
+    Given a detached fragment is drifting towards a partly shed wreck
+    When it strikes the remaining wreck material and both survive
+    Then the fragment deflects from the wreck
+    And the contact leaves the wreck’s course and spin unchanged
+
+  Scenario: A ram destroys a wreck
+    Given a ship and a wreck on a collision course
+    When the ram destroys the wreck and the ship survives
+    Then the wreck breaks up and the ship takes the configured ram damage
+    And the destroyed wreck imparts no impulse to the ship
+
+  Scenario: A planet moves into a drifting wreck
+    Given a wreck lies in the path of an orbiting planet
+    When the planet's surface reaches the wreck
+    Then the wreck breaks up at that contact
+    And the planet continues on its orbit
+
+  Scenario: Simultaneous impacts in a replay
+    Given the same bodies, identities and motion with two impacts due at the same instant
+    When the simulation advances with the bodies listed in a different order
+    Then it resolves the impacts in the same order with the same resulting motion and surviving bodies
+
+  Scenario: Two ships pass with overlapping collision bounds
+    Given two ships have overlapping bounds as they fly past one another
+    When their collision shapes clear each other throughout the pass
+    Then neither receives an impulse or hull damage from the pass
+
+  Scenario: A wreck has an opening
+    Given a ship crosses a wreck’s bounds
+    When its chassis clears the remaining material
+    Then the pass causes no ram damage or breakup
+    When a wing strikes a remaining plate on a later pass
+    Then the wreck and ship resolve the ram at that plate
+
+  Scenario: A wing clips a ship between flight steps
+    Given a pilot is turning across the path of another ship
+    When the wing sweeps into the other ship between flight steps and both survive
+    Then both ships deflect and their contact surfaces separate
+    And an off-centre impulse changes spin within each ship's turn limit
+
+  Scenario: A head-on impact between ships of different mass
+    Given two ships of different fitted mass approach one another
+    When both survive a collision whose contact normal passes through both flight pivots
+    Then the lighter ship has the larger change in velocity
+    And the impact adds no spin to either ship
+
+  Scenario: A scrape and a second impact
+    Given two damageable ships are separated
+    When their collision shapes first strike each other
+    Then each ship takes hull damage once
+    When they remain in contact
+    Then neither takes further hull damage from that contact
+    When their collision shapes separate and strike each other again
+    Then both take contact damage again
+```
