@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "7e1f81e9-6edf-4179-bed8-c1826981be49",
+  "recorded_at": "2026-12-31T21:53:03Z",
+  "loop": "Void Drift collision persistence and glancing impact response",
+  "worked": [
+    "Replaying all 61 approaches with starter fittings and powered stabilizers showed how the Wasp recovered. The update preserved all first-contact times and changed the exit course on seven approaches.",
+    "Testing Mixed alongside wreck replays and redirected impacts caught regressions that focused geometry tests missed. All 1362 tests passed in the final run.",
+    "Isolating the experiment let us review and verify the gameplay rules before implementing the revised response."
+  ],
+  "issues": [
+    {
+      "area": "project",
+      "observation": "An intermediate solver repeatedly scheduled the same impact at the same instant in Mixed.",
+      "effect": "The benchmark stalled. I stopped its worker and added a diagnostic event limit in a temporary copy.",
+      "interpretation": "The trace and subsequent successful run support a mismatch between separation and contact tolerances as the cause."
+    },
+    {
+      "area": "project",
+      "observation": "The final rendered Mixed run took 7.2 ms at collision p95 versus 1.1 ms in the simplified experiment. Ten frames still exceeded 33.34 ms.",
+      "effect": "The experimental timing overstated the performance improvement delivered in production.",
+      "interpretation": "Additional checks and divergent trajectories may both contribute. The runs do not isolate their individual costs."
+    },
+    {
+      "area": "context",
+      "observation": "I initially concentrated on resolving tiny gaps before measuring pilot recovery after the first impact.",
+      "effect": "The severe spin from a shallow wingtip contact remained undiscovered through several rounds of optimization.",
+      "interpretation": "Measuring handling alongside geometry from the first experiment would likely have exposed the design question sooner."
+    }
+  ]
+}
