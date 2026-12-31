@@ -1,4 +1,10 @@
-import type { GameObject, Planet, Star } from "@void-drift/core";
+import {
+  closestSurface,
+  type GameObject,
+  type Planet,
+  type Star,
+  sweepContact,
+} from "@void-drift/core";
 import { weaponPose } from "./build-renderer";
 import {
   derelictClosestPoint,
@@ -328,7 +334,42 @@ export function acquireFleetTargets(
           clampedLateral * Math.cos(shooter.ship.rotation);
         const hit =
           body.kind === "ship"
-            ? visible(request, witnessX, witnessY)
+            ? (!body.collisionShape ||
+                !!sweepContact(
+                  body.collisionShape,
+                  { x: body.x, y: body.y, rotation: body.rotation },
+                  { x: body.x, y: body.y, rotation: body.rotation },
+                  {
+                    radius: Math.hypot(ION_CANNON.range / 2, width / 2),
+                    pieces: [
+                      [
+                        [-ION_CANNON.range / 2, -width / 2],
+                        [ION_CANNON.range / 2, -width / 2],
+                        [ION_CANNON.range / 2, width / 2],
+                        [-ION_CANNON.range / 2, width / 2],
+                      ],
+                    ],
+                  },
+                  {
+                    x:
+                      request.x +
+                      (Math.cos(shooter.ship.rotation) * ION_CANNON.range) / 2,
+                    y:
+                      request.y +
+                      (Math.sin(shooter.ship.rotation) * ION_CANNON.range) / 2,
+                    rotation: shooter.ship.rotation,
+                  },
+                  {
+                    x:
+                      request.x +
+                      (Math.cos(shooter.ship.rotation) * ION_CANNON.range) / 2,
+                    y:
+                      request.y +
+                      (Math.sin(shooter.ship.rotation) * ION_CANNON.range) / 2,
+                    rotation: shooter.ship.rotation,
+                  },
+                )) &&
+              visible(request, witnessX, witnessY)
             : derelictForwardContacts(
                 { ...body, kind: body.kind },
                 request.x,
@@ -448,11 +489,19 @@ export function acquireFleetTargets(
           )
             continue;
           const scale = centre > 0 ? distance / centre : 0;
-          closest = {
-            x: request.x + dx * scale,
-            y: request.y + dy * scale,
-            distance,
-          };
+          closest = body.collisionShape
+            ? closestSurface(
+                body.collisionShape,
+                { x: body.x, y: body.y, rotation: body.rotation },
+                request.x,
+                request.y,
+              )
+            : {
+                x: request.x + dx * scale,
+                y: request.y + dy * scale,
+                distance,
+              };
+          if (closest.distance > POINT_DEFENCE.trackingRange) continue;
         } else {
           const shape = {
             kind: body.kind,

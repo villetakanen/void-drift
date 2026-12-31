@@ -11,6 +11,8 @@ import {
   ARENA_RADIUS,
   assignPlanetSystemPositions,
   CONFIG,
+  CONTACT_HULLS,
+  CollisionWorld,
   CURRENT_ARENA_RADIUS,
   densestAirSample,
   ENGINE_CUTOFF,
@@ -34,8 +36,10 @@ import {
   buildPlumeEmitters,
 } from "./build-renderer";
 import { SHIP_PROFILE_BY_ID } from "./config";
+import { droneContacts } from "./drone-contacts";
 import { DroneFlight } from "./drone-flight";
 import { type FissionContact, FissionFlight } from "./fission-contact";
+import { type ContactShip, shipContactImpact } from "./flight-contacts";
 import { createStar } from "./game-loop";
 import {
   createAhk,
@@ -94,6 +98,7 @@ import {
   SalvageSystem,
   weaponsEnergyEmergency,
 } from "./salvage";
+import { salvageContacts } from "./salvage-contacts";
 import {
   type FlightSettings,
   FlightSettingsSchema,
@@ -274,6 +279,7 @@ export class Simulation {
   private survivalPiratesIssued = 0;
   private playerWeaponsChoice: "auto" | "off" = "auto";
   readonly droneFlight: DroneFlight;
+  private readonly collisionWorld = new CollisionWorld();
   private readonly carrierIds = new WeakMap<GauntletActor, number>();
   private nextCarrierId = PLAYER_BODY_ID;
   private carrierId(actor: GauntletActor) {
@@ -465,8 +471,13 @@ export class Simulation {
     this.buildEmitters = this.settings.loadout
       ? buildPlumeEmitters(this.settings.loadout)
       : [];
-    if (this.settings.loadout)
+    if (this.settings.loadout) {
       this.ship.radius = buildCollisionRadius(this.settings.loadout);
+      if (!seasonal) {
+        this.ship.collisionShape = CONTACT_HULLS[this.settings.loadout.chassis];
+        this.ship.radius = this.ship.collisionShape.radius;
+      }
+    }
     // Venus replaces the middle gas world only in Practice, before mass lookup.
     if (this.settings.mode === "practice") {
       const mercury = this.planets.find((planet) => planet.id === "moon");
@@ -651,6 +662,16 @@ export class Simulation {
       type === "ahk-mk1"
         ? createAhk(angle, seed, this.settings.ion, this.arenaRadius)
         : createPirate(angle, seed, this.settings.ion, id, this.arenaRadius);
+    if (
+      !isRankedRun(
+        this.settings.mode,
+        this.settings.loadout,
+        this.settings.experimental,
+      )
+    ) {
+      actor.ship.collisionShape = CONTACT_HULLS[actor.loadout.chassis];
+      actor.ship.radius = actor.ship.collisionShape.radius;
+    }
     this.opponents.push(actor);
     this.carrierId(actor);
   }
@@ -739,8 +760,19 @@ export class Simulation {
     };
     let substeps = 0;
     let playerStarLanding = false;
+    const currentWorld = !isRankedRun(
+      this.settings.mode,
+      this.settings.loadout,
+      this.settings.experimental,
+    );
+    const starLandedOpponents = new Set<number>();
     // Four substeps resolve stronger close passes without changing the replay tick rate.
     for (let substep = 0; substep < SUBSTEP_COUNT; substep++) {
+      const previousPlanets = this.planets.map((planet) => ({
+        x: planet.pos.x,
+        y: planet.pos.y,
+        rotation: 0,
+      }));
       if (this.settings.mode === "gauntlet")
         for (const planet of this.planets)
           updatePlanetOrbit(planet, SUBSTEP_DT);
@@ -796,6 +828,7 @@ export class Simulation {
           undefined,
           this.settings.experimental === "On",
           this.arenaRadius,
+          currentWorld,
         );
         this.engineOutput = actorState.engineOutput;
         if (collectPropulsion)
@@ -827,19 +860,20 @@ export class Simulation {
           true,
           undefined,
           this.arenaRadius,
+          false,
         );
       }
       substeps++;
       const playerHullAtSubstep =
         this.state.resources.hull - playerCombatDamage;
       if (
+        !currentWorld &&
         this.settings.mode === "gauntlet" &&
         Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) <
           this.star.radius + this.ship.radius
       )
         playerStarLanding = true;
-      const playerAliveAtSubstep =
-        playerHullAtSubstep > 0 && !playerStarLanding;
+      let playerAliveAtSubstep = playerHullAtSubstep > 0 && !playerStarLanding;
       const opponentsAliveAtSubstep = this.opponents.map(
         (actor, index) =>
           isLiveGauntletActor(actor) &&
@@ -866,7 +900,7 @@ export class Simulation {
       let droneBodies: SalvageBody[] = [];
       let acquisition: WeaponAcquisition | undefined;
       let preparedBodies: Set<SalvageBody> | undefined;
-      if (this.opponents.length || this.droneFlight.active) {
+      if (this.opponents.length || this.droneFlight.active || currentWorld) {
         for (let index = 0; index < this.opponents.length; index++) {
           const pirate = this.opponents[index];
           if (!isLiveGauntletActor(pirate)) continue;
@@ -922,158 +956,161 @@ export class Simulation {
                 }
               : undefined,
             this.arenaRadius,
+            currentWorld,
           );
           if (pirate.lifecycle === "departed")
             this.droneFlight.removeCarrierDrones(this.carrierId(pirate));
           piratesCanFire[index] = canPirateFire(pirate, index);
         }
         if (this.settings.loadout) {
-          for (let index = 0; index < this.opponents.length; index++) {
-            const pirate = this.opponents[index];
-            if (
-              !playerAliveAtSubstep ||
-              !opponentsAliveAtSubstep[index] ||
-              !isLiveGauntletActor(pirate)
-            )
-              continue;
-            const prior = opponentPrevious[index];
-            if (
-              (this.settings.mode === "gauntlet" ||
-                (this.settings.mode === "survival" &&
-                  this.settings.experimental === "On")) &&
-              (Math.hypot(
-                this.ship.pos.x - previousX,
-                this.ship.pos.y - previousY,
-              ) > this.arenaRadius ||
-                Math.hypot(
-                  pirate.ship.pos.x - prior.x,
-                  pirate.ship.pos.y - prior.y,
-                ) > this.arenaRadius)
-            )
-              continue;
-            const relX = previousX - prior.x,
-              relY = previousY - prior.y;
-            const relMoveX =
-              this.ship.pos.x - previousX - (pirate.ship.pos.x - prior.x);
-            const relMoveY =
-              this.ship.pos.y - previousY - (pirate.ship.pos.y - prior.y);
-            const contact = contactTime(
-              relX,
-              relY,
-              relMoveX,
-              relMoveY,
-              this.ship.radius + pirate.ship.radius,
-              1,
-            );
-            if (!Number.isFinite(contact)) continue;
-            const t = Math.max(0, Math.min(1, contact));
-            const px = previousX + (this.ship.pos.x - previousX) * t;
-            const py = previousY + (this.ship.pos.y - previousY) * t;
-            const ox = prior.x + (pirate.ship.pos.x - prior.x) * t;
-            const oy = prior.y + (pirate.ship.pos.y - prior.y) * t;
-            const distance = Math.hypot(px - ox, py - oy) || 1;
-            const nx = (px - ox) / distance,
-              ny = (py - oy) / distance;
-            const closing =
-              (this.ship.vel.x - pirate.ship.vel.x) * nx +
-              (this.ship.vel.y - pirate.ship.vel.y) * ny;
-            if (closing < 0) {
-              const pm = buildStats(this.settings.loadout).mass,
-                om = pirate.stats.mass;
-              const impulse =
-                -((1 + GAUNTLET_SHIP_CONTACT.restitution) * closing) /
-                (1 / pm + 1 / om);
-              this.ship.vel.x += (impulse * nx) / pm;
-              this.ship.vel.y += (impulse * ny) / pm;
-              pirate.ship.vel.x -= (impulse * nx) / om;
-              pirate.ship.vel.y -= (impulse * ny) / om;
-            }
-            const half = (this.ship.radius + pirate.ship.radius) / 2;
-            const mx = (px + ox) / 2,
-              my = (py + oy) / 2,
-              remaining = ((1 - t) * STEP) / SUBSTEP_COUNT;
-            this.ship.pos.set(
-              mx + nx * half + this.ship.vel.x * remaining,
-              my + ny * half + this.ship.vel.y * remaining,
-            );
-            pirate.ship.pos.set(
-              mx - nx * half + pirate.ship.vel.x * remaining,
-              my - ny * half + pirate.ship.vel.y * remaining,
-            );
-            playerCombatDamage += GAUNTLET_SHIP_CONTACT.damage;
-            playerDamagesPirate(index, GAUNTLET_SHIP_CONTACT.damage);
-          }
-          for (let first = 0; first < this.opponents.length; first++) {
-            const a = this.opponents[first];
-            if (!isLiveGauntletActor(a) || !opponentsAliveAtSubstep[first])
-              continue;
-            for (
-              let second = first + 1;
-              second < this.opponents.length;
-              second++
-            ) {
-              const b = this.opponents[second];
-              if (!isLiveGauntletActor(b) || !opponentsAliveAtSubstep[second])
+          if (!currentWorld && this.settings.loadout)
+            for (let index = 0; index < this.opponents.length; index++) {
+              const pirate = this.opponents[index];
+              if (
+                !playerAliveAtSubstep ||
+                !opponentsAliveAtSubstep[index] ||
+                !isLiveGauntletActor(pirate)
+              )
                 continue;
-              const pa = opponentPrevious[first],
-                pb = opponentPrevious[second];
+              const prior = opponentPrevious[index];
               if (
                 (this.settings.mode === "gauntlet" ||
                   (this.settings.mode === "survival" &&
                     this.settings.experimental === "On")) &&
-                (Math.hypot(a.ship.pos.x - pa.x, a.ship.pos.y - pa.y) >
-                  this.arenaRadius ||
-                  Math.hypot(b.ship.pos.x - pb.x, b.ship.pos.y - pb.y) >
-                    this.arenaRadius)
+                (Math.hypot(
+                  this.ship.pos.x - previousX,
+                  this.ship.pos.y - previousY,
+                ) > this.arenaRadius ||
+                  Math.hypot(
+                    pirate.ship.pos.x - prior.x,
+                    pirate.ship.pos.y - prior.y,
+                  ) > this.arenaRadius)
               )
                 continue;
+              const relX = previousX - prior.x,
+                relY = previousY - prior.y;
+              const relMoveX =
+                this.ship.pos.x - previousX - (pirate.ship.pos.x - prior.x);
+              const relMoveY =
+                this.ship.pos.y - previousY - (pirate.ship.pos.y - prior.y);
               const contact = contactTime(
-                pa.x - pb.x,
-                pa.y - pb.y,
-                a.ship.pos.x - pa.x - (b.ship.pos.x - pb.x),
-                a.ship.pos.y - pa.y - (b.ship.pos.y - pb.y),
-                a.ship.radius + b.ship.radius,
+                relX,
+                relY,
+                relMoveX,
+                relMoveY,
+                this.ship.radius + pirate.ship.radius,
                 1,
               );
               if (!Number.isFinite(contact)) continue;
               const t = Math.max(0, Math.min(1, contact));
-              const ax = pa.x + (a.ship.pos.x - pa.x) * t,
-                ay = pa.y + (a.ship.pos.y - pa.y) * t;
-              const bx = pb.x + (b.ship.pos.x - pb.x) * t,
-                by = pb.y + (b.ship.pos.y - pb.y) * t;
-              const length = Math.hypot(ax - bx, ay - by) || 1,
-                nx = (ax - bx) / length,
-                ny = (ay - by) / length;
+              const px = previousX + (this.ship.pos.x - previousX) * t;
+              const py = previousY + (this.ship.pos.y - previousY) * t;
+              const ox = prior.x + (pirate.ship.pos.x - prior.x) * t;
+              const oy = prior.y + (pirate.ship.pos.y - prior.y) * t;
+              const distance = Math.hypot(px - ox, py - oy) || 1;
+              const nx = (px - ox) / distance,
+                ny = (py - oy) / distance;
               const closing =
-                (a.ship.vel.x - b.ship.vel.x) * nx +
-                (a.ship.vel.y - b.ship.vel.y) * ny;
-              const am = a.stats.mass,
-                bm = b.stats.mass;
+                (this.ship.vel.x - pirate.ship.vel.x) * nx +
+                (this.ship.vel.y - pirate.ship.vel.y) * ny;
               if (closing < 0) {
+                const pm = buildStats(this.settings.loadout).mass,
+                  om = pirate.stats.mass;
                 const impulse =
                   -((1 + GAUNTLET_SHIP_CONTACT.restitution) * closing) /
-                  (1 / am + 1 / bm);
-                a.ship.vel.x += (impulse * nx) / am;
-                a.ship.vel.y += (impulse * ny) / am;
-                b.ship.vel.x -= (impulse * nx) / bm;
-                b.ship.vel.y -= (impulse * ny) / bm;
+                  (1 / pm + 1 / om);
+                this.ship.vel.x += (impulse * nx) / pm;
+                this.ship.vel.y += (impulse * ny) / pm;
+                pirate.ship.vel.x -= (impulse * nx) / om;
+                pirate.ship.vel.y -= (impulse * ny) / om;
               }
-              const half = (a.ship.radius + b.ship.radius) / 2,
-                mx = (ax + bx) / 2,
-                my = (ay + by) / 2,
+              const half = (this.ship.radius + pirate.ship.radius) / 2;
+              const mx = (px + ox) / 2,
+                my = (py + oy) / 2,
                 remaining = ((1 - t) * STEP) / SUBSTEP_COUNT;
-              a.ship.pos.set(
-                mx + nx * half + a.ship.vel.x * remaining,
-                my + ny * half + a.ship.vel.y * remaining,
+              this.ship.pos.set(
+                mx + nx * half + this.ship.vel.x * remaining,
+                my + ny * half + this.ship.vel.y * remaining,
               );
-              b.ship.pos.set(
-                mx - nx * half + b.ship.vel.x * remaining,
-                my - ny * half + b.ship.vel.y * remaining,
+              pirate.ship.pos.set(
+                mx - nx * half + pirate.ship.vel.x * remaining,
+                my - ny * half + pirate.ship.vel.y * remaining,
               );
-              pirateCombatDamage[first] += GAUNTLET_SHIP_CONTACT.damage;
-              pirateCombatDamage[second] += GAUNTLET_SHIP_CONTACT.damage;
+              playerCombatDamage += GAUNTLET_SHIP_CONTACT.damage;
+              playerDamagesPirate(index, GAUNTLET_SHIP_CONTACT.damage);
             }
-          }
+          if (!currentWorld)
+            for (let first = 0; first < this.opponents.length; first++) {
+              const a = this.opponents[first];
+              if (!isLiveGauntletActor(a) || !opponentsAliveAtSubstep[first])
+                continue;
+              for (
+                let second = first + 1;
+                second < this.opponents.length;
+                second++
+              ) {
+                const b = this.opponents[second];
+                if (!isLiveGauntletActor(b) || !opponentsAliveAtSubstep[second])
+                  continue;
+                const pa = opponentPrevious[first],
+                  pb = opponentPrevious[second];
+                if (
+                  (this.settings.mode === "gauntlet" ||
+                    (this.settings.mode === "survival" &&
+                      this.settings.experimental === "On")) &&
+                  (Math.hypot(a.ship.pos.x - pa.x, a.ship.pos.y - pa.y) >
+                    this.arenaRadius ||
+                    Math.hypot(b.ship.pos.x - pb.x, b.ship.pos.y - pb.y) >
+                      this.arenaRadius)
+                )
+                  continue;
+                const contact = contactTime(
+                  pa.x - pb.x,
+                  pa.y - pb.y,
+                  a.ship.pos.x - pa.x - (b.ship.pos.x - pb.x),
+                  a.ship.pos.y - pa.y - (b.ship.pos.y - pb.y),
+                  a.ship.radius + b.ship.radius,
+                  1,
+                );
+                if (!Number.isFinite(contact)) continue;
+                const t = Math.max(0, Math.min(1, contact));
+                const ax = pa.x + (a.ship.pos.x - pa.x) * t,
+                  ay = pa.y + (a.ship.pos.y - pa.y) * t;
+                const bx = pb.x + (b.ship.pos.x - pb.x) * t,
+                  by = pb.y + (b.ship.pos.y - pb.y) * t;
+                const length = Math.hypot(ax - bx, ay - by) || 1,
+                  nx = (ax - bx) / length,
+                  ny = (ay - by) / length;
+                const closing =
+                  (a.ship.vel.x - b.ship.vel.x) * nx +
+                  (a.ship.vel.y - b.ship.vel.y) * ny;
+                const am = a.stats.mass,
+                  bm = b.stats.mass;
+                if (closing < 0) {
+                  const impulse =
+                    -((1 + GAUNTLET_SHIP_CONTACT.restitution) * closing) /
+                    (1 / am + 1 / bm);
+                  a.ship.vel.x += (impulse * nx) / am;
+                  a.ship.vel.y += (impulse * ny) / am;
+                  b.ship.vel.x -= (impulse * nx) / bm;
+                  b.ship.vel.y -= (impulse * ny) / bm;
+                }
+                const half = (a.ship.radius + b.ship.radius) / 2,
+                  mx = (ax + bx) / 2,
+                  my = (ay + by) / 2,
+                  remaining = ((1 - t) * STEP) / SUBSTEP_COUNT;
+                a.ship.pos.set(
+                  mx + nx * half + a.ship.vel.x * remaining,
+                  my + ny * half + a.ship.vel.y * remaining,
+                );
+                b.ship.pos.set(
+                  mx - nx * half + b.ship.vel.x * remaining,
+                  my - ny * half + b.ship.vel.y * remaining,
+                );
+                pirateCombatDamage[first] += GAUNTLET_SHIP_CONTACT.damage;
+                pirateCombatDamage[second] += GAUNTLET_SHIP_CONTACT.damage;
+              }
+            }
           const fleetPlayer = this.settings.mode === "gauntlet";
           const needsRoster =
             this.droneFlight.active ||
@@ -1089,44 +1126,311 @@ export class Simulation {
           // One set of physical adapters is shared for this combat substep.
           if (this.droneFlight.drones.length)
             droneBodies = this.droneFlight.bodies();
-          const roster = needsRoster
-            ? [
-                liveShipBody(
-                  PLAYER_BODY_ID,
-                  this.ship,
-                  this.state.resources.hull - playerCombatDamage,
-                  (amount) => {
-                    playerCombatDamage += amount;
-                  },
-                  { x: previousX, y: previousY },
-                ),
-                ...this.opponents.flatMap((target, targetIndex) =>
-                  !isLiveGauntletActor(target) ||
-                  target.resources.hull - pirateCombatDamage[targetIndex] <= 0
-                    ? []
-                    : [
-                        liveShipBody(
-                          this.carrierId(target),
-                          target.ship,
-                          target.resources.hull -
-                            pirateCombatDamage[targetIndex],
-                          (amount) => {
-                            pirateCombatDamage[targetIndex] += amount;
-                          },
-                          opponentPrevious[targetIndex],
-                        ),
-                      ],
-                ),
-                ...droneBodies,
-              ]
-            : [];
+          const roster =
+            needsRoster || currentWorld
+              ? [
+                  liveShipBody(
+                    PLAYER_BODY_ID,
+                    this.ship,
+                    this.state.resources.hull - playerCombatDamage,
+                    (amount) => {
+                      playerCombatDamage += amount;
+                    },
+                    currentWorld
+                      ? {
+                          x: previousX,
+                          y: previousY,
+                          rotation: previousRotation,
+                        }
+                      : { x: previousX, y: previousY },
+                  ),
+                  ...this.opponents.flatMap((target, targetIndex) =>
+                    !isLiveGauntletActor(target) ||
+                    target.resources.hull - pirateCombatDamage[targetIndex] <= 0
+                      ? []
+                      : [
+                          liveShipBody(
+                            this.carrierId(target),
+                            target.ship,
+                            target.resources.hull -
+                              pirateCombatDamage[targetIndex],
+                            (amount) => {
+                              pirateCombatDamage[targetIndex] += amount;
+                            },
+                            opponentPrevious[targetIndex],
+                          ),
+                        ],
+                  ),
+                  ...droneBodies,
+                ]
+              : [];
           physical = roster;
           if (!fleetPlayer && this.opponent)
             survivalTarget = roster.find(
               (body) => body.id === this.carrierId(this.opponents[0]),
             );
+          if (currentWorld) {
+            if (!fleetPlayer && this.salvage)
+              preparedBodies = this.salvage.prepareEncounter(
+                SUBSTEP_DT,
+                this.star,
+                this.planets,
+                true,
+              );
+            if (droneBodies.length)
+              this.droneFlight.move(
+                SUBSTEP_DT,
+                roster,
+                this.star,
+                this.planets,
+              );
+            const ships: ContactShip[] = [];
+            const makeShip = (
+              id: number,
+              ship: GameObject,
+              previous: { x: number; y: number; rotation: number },
+              resources: typeof this.state.resources,
+              capacity: number,
+              mass: number,
+              spin: { velocity: number },
+              maxTurn: number,
+              damage: (amount: number) => void,
+            ) => {
+              const warped =
+                Math.hypot(ship.pos.x - previous.x, ship.pos.y - previous.y) >
+                this.arenaRadius;
+              const body = {
+                id: `ship:${id}`,
+                kind: "dynamic" as const,
+                shape: ship.collisionShape ?? { radius: ship.radius },
+                start: warped
+                  ? { x: ship.pos.x, y: ship.pos.y, rotation: ship.rotation }
+                  : previous,
+                end: { x: ship.pos.x, y: ship.pos.y, rotation: ship.rotation },
+                vx: ship.vel.x,
+                vy: ship.vel.y,
+                spin: spin.velocity,
+                mass,
+                inertia:
+                  mass *
+                  stabilizerGroup(
+                    (id === PLAYER_BODY_ID
+                      ? (this.settings.loadout ??
+                        defaultLoadout(this.settings.profile.id))
+                      : this.opponents.find((a) => this.carrierId(a) === id)
+                          ?.loadout
+                    )?.chassis ?? "fighter",
+                  ).inertiaPerMass,
+                maxSpin: (maxTurn * Math.PI) / 180,
+              };
+              const entry: ContactShip = {
+                body,
+                ship,
+                id,
+                resources: { ...resources },
+                capacity,
+                damage: (amount) => {
+                  damage(amount);
+                  entry.resources.hull -= amount;
+                },
+              };
+              ships.push(entry);
+            };
+            const playerStats = buildStats(
+              this.settings.loadout ?? defaultLoadout(this.settings.profile.id),
+            );
+            if (playerAliveAtSubstep)
+              makeShip(
+                PLAYER_BODY_ID,
+                this.ship,
+                { x: previousX, y: previousY, rotation: previousRotation },
+                {
+                  ...this.state.resources,
+                  hull: this.state.resources.hull - playerCombatDamage,
+                },
+                this.playerCapacity,
+                playerStats.mass,
+                this.angularMotion,
+                playerStats.maxTurn ?? this.settings.ion.maxTurn,
+                (amount) => {
+                  playerCombatDamage += amount;
+                },
+              );
+            this.opponents.forEach((actor, index) => {
+              if (
+                isLiveGauntletActor(actor) &&
+                !starLandedOpponents.has(this.carrierId(actor)) &&
+                actor.resources.hull - pirateCombatDamage[index] > 0
+              )
+                makeShip(
+                  this.carrierId(actor),
+                  actor.ship,
+                  opponentPrevious[index],
+                  {
+                    ...actor.resources,
+                    hull: actor.resources.hull - pirateCombatDamage[index],
+                  },
+                  actor.stats.capacity,
+                  actor.stats.mass,
+                  actor.angularMotion,
+                  actor.stats.maxTurn ?? this.settings.ion.maxTurn,
+                  (amount) => {
+                    pirateCombatDamage[index] += amount;
+                  },
+                );
+            });
+            const bodies = ships.map((s) => s.body);
+            const stationary = (
+              id: string,
+              x: number,
+              y: number,
+              radius: number,
+              start: { x: number; y: number; rotation: number },
+            ) => ({
+              id,
+              kind: "kinematic" as const,
+              shape: { radius },
+              start,
+              end: { x, y, rotation: 0 },
+              vx: (x - start.x) / SUBSTEP_DT,
+              vy: (y - start.y) / SUBSTEP_DT,
+              spin: 0,
+              mass: Infinity,
+              inertia: Infinity,
+            });
+            bodies.push(
+              stationary(
+                "world:star",
+                this.star.pos.x,
+                this.star.pos.y,
+                this.star.radius,
+                { x: this.star.pos.x, y: this.star.pos.y, rotation: 0 },
+              ),
+            );
+            this.planets.forEach((planet, index) => {
+              bodies.push(
+                stationary(
+                  `world:planet:${planet.id ?? index}`,
+                  planet.pos.x,
+                  planet.pos.y,
+                  planet.radius,
+                  previousPlanets[index],
+                ),
+              );
+            });
+            const salvage =
+              this.salvage && preparedBodies
+                ? salvageContacts(
+                    this.salvage,
+                    preparedBodies,
+                    SUBSTEP_DT,
+                    this.star,
+                    this.planets,
+                    ships,
+                    bodies,
+                  )
+                : undefined;
+            const drones = droneContacts(
+              this.droneFlight,
+              SUBSTEP_DT,
+              ships,
+              bodies,
+            );
+            this.collisionWorld.resolve(
+              bodies,
+              SUBSTEP_DT,
+              (a, b, time, point) => {
+                shipContactImpact(
+                  ships,
+                  a,
+                  b,
+                  this.settings.mode === "practice"
+                    ? PLAYER_BODY_ID
+                    : undefined,
+                  (ship) => {
+                    if (ship.id === PLAYER_BODY_ID) {
+                      if (this.settings.mode !== "practice") {
+                        playerStarLanding = true;
+                        ship.body.removed = true;
+                      }
+                    } else {
+                      starLandedOpponents.add(ship.id);
+                      ship.body.removed = true;
+                    }
+                  },
+                  (victim, other, amount) => {
+                    const index = this.opponents.findIndex(
+                      (actor) => this.carrierId(actor) === victim.id,
+                    );
+                    if (index >= 0 && other.id === PLAYER_BODY_ID) {
+                      playerDamagesPirate(index, amount);
+                      victim.resources.hull -= amount;
+                    } else victim.damage(amount);
+                  },
+                );
+                salvage?.impact(a, b, time, point);
+                drones.impact(a, b, time, point);
+              },
+            );
+            for (const entry of ships) {
+              entry.ship.pos.set(entry.body.end.x, entry.body.end.y);
+              if (entry.id === PLAYER_BODY_ID)
+                this.state.resources.power = entry.resources.power;
+              else {
+                const actor = this.opponents.find(
+                  (a) => this.carrierId(a) === entry.id,
+                );
+                if (actor) actor.resources.power = entry.resources.power;
+              }
+              entry.ship.rotation = entry.body.end.rotation;
+              entry.ship.vel.set(entry.body.vx, entry.body.vy);
+              const motion =
+                entry.id === PLAYER_BODY_ID
+                  ? this.angularMotion
+                  : this.opponents.find((a) => this.carrierId(a) === entry.id)
+                      ?.angularMotion;
+              if (motion) motion.velocity = entry.body.spin;
+            }
+            salvage?.finish();
+            drones.finish();
+            for (const entry of ships) {
+              const adapter = roster.find((body) => body.id === entry.id);
+              if (adapter) {
+                adapter.x = entry.ship.pos.x;
+                adapter.y = entry.ship.pos.y;
+                adapter.sweepEndX = entry.ship.pos.x;
+                adapter.sweepEndY = entry.ship.pos.y;
+                adapter.rotation = entry.ship.rotation;
+                adapter.vx = entry.ship.vel.x;
+                adapter.vy = entry.ship.vel.y;
+                adapter.hull = entry.resources.hull;
+              }
+            }
+            playerAliveAtSubstep =
+              this.state.resources.hull - playerCombatDamage > 0 &&
+              !playerStarLanding;
+            for (let index = 0; index < this.opponents.length; index++)
+              piratesCanFire[index] =
+                canPirateFire(this.opponents[index], index) &&
+                !starLandedOpponents.has(this.carrierId(this.opponents[index]));
+            for (let index = roster.length - 1; index >= 0; index--) {
+              const body = roster[index];
+              if (
+                (body.id === PLAYER_BODY_ID && !playerAliveAtSubstep) ||
+                ships.some(
+                  (entry) => entry.id === body.id && entry.body.removed,
+                )
+              )
+                roster.splice(index, 1);
+            }
+            if (survivalTarget && !roster.includes(survivalTarget))
+              survivalTarget = undefined;
+          }
           const requests = [];
-          if (this.salvage && (playerAliveAtSubstep || !fleetPlayer))
+          if (
+            this.salvage &&
+            (playerAliveAtSubstep || (!currentWorld && !fleetPlayer))
+          )
             requests.push({
               system: this.salvage,
               ship: this.ship,
@@ -1161,7 +1465,7 @@ export class Simulation {
             actor.combat.plasmaBurstEvents.length = 0;
             actor.combat.targetingMetrics = this.targetingMetrics;
           }
-          if (!fleetPlayer && this.salvage)
+          if (!currentWorld && !fleetPlayer && this.salvage)
             preparedBodies = this.salvage.prepareEncounter(
               SUBSTEP_DT,
               this.star,
@@ -1181,7 +1485,7 @@ export class Simulation {
           acquisition = this.salvage
             ? acquisitions.get(this.salvage)
             : undefined;
-          if (droneBodies.length)
+          if (!currentWorld && droneBodies.length)
             this.droneFlight.move(SUBSTEP_DT, roster, this.star, this.planets);
           if (fleetPlayer && this.salvage) {
             const playerTargets = this.opponents.flatMap((actor, index) => {
@@ -1311,6 +1615,7 @@ export class Simulation {
             shooterId: PLAYER_BODY_ID,
             acquisition,
             preparedBodies,
+            sharedContacts: currentWorld,
           },
         );
       }
@@ -1428,6 +1733,7 @@ export class Simulation {
         );
       }
       if (
+        !currentWorld &&
         this.settings.mode !== "practice" &&
         this.settings.mode !== "gauntlet" &&
         Math.hypot(this.ship.pos.x - 960, this.ship.pos.y - 540) <
@@ -1559,7 +1865,9 @@ export class Simulation {
         const hullBeforeWorld = pirate.resources.hull;
         updateHull(pirate.resources, pirateDistance, this.star, STEP);
         const environment =
-          pirateDistance < this.star.radius + pirate.ship.radius ||
+          (currentWorld
+            ? starLandedOpponents.has(this.carrierId(pirate))
+            : pirateDistance < this.star.radius + pirate.ship.radius) ||
           (hullBeforeWorld > 0 && pirate.resources.hull <= 0) ||
           (pirate.kind === "scout" && pirate.resources.power <= 0);
         const dead = environment || pirate.resources.hull <= 0;
@@ -1573,7 +1881,7 @@ export class Simulation {
       });
       const playerEnvironmentDeath =
         playerStarLanding ||
-        distance < this.star.radius + this.ship.radius ||
+        (!currentWorld && distance < this.star.radius + this.ship.radius) ||
         (hullBeforeSun > 0 && this.state.resources.hull <= 0) ||
         this.state.resources.power <= 0;
       const playerDead =
@@ -1655,14 +1963,17 @@ export class Simulation {
       }
     }
     this.state.elapsedTime = this.ticks * STEP;
-    const cause =
-      distance < this.star.radius + this.ship.radius
-        ? "STAR"
-        : this.state.resources.hull <= 0
-          ? "HULL"
-          : this.state.resources.power <= 0
-            ? "POWER"
-            : null;
+    const cause = (
+      currentWorld && this.settings.loadout
+        ? playerStarLanding
+        : distance < this.star.radius + this.ship.radius
+    )
+      ? "STAR"
+      : this.state.resources.hull <= 0
+        ? "HULL"
+        : this.state.resources.power <= 0
+          ? "POWER"
+          : null;
     if (
       cause &&
       this.settings.mode !== "practice" &&

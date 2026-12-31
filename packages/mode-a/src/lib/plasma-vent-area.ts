@@ -320,8 +320,19 @@ export class PlasmaVentArea {
             (t) => {
               const line = section(sw.span, sw.side, start + t),
                 p = poseAt(body, t);
-              if (kind === "ship")
-                return pointDistance(p, line.a, line.b) - radius - RADIUS;
+              if (kind === "ship") {
+                if (!body.collisionShape?.pieces)
+                  return pointDistance(p, line.a, line.b) - radius - RADIUS;
+                const c = Math.cos(p.rotation),
+                  s = Math.sin(p.rotation);
+                const polygons = body.collisionShape.pieces.map((piece) =>
+                  piece.map(([x, y]) => ({
+                    x: p.x + c * x - s * y,
+                    y: p.y + s * x + c * y,
+                  })),
+                );
+                return materialDistance(line, polygons) - RADIUS;
+              }
               return (
                 materialDistance(
                   line,

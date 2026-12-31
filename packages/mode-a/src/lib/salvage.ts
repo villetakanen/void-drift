@@ -1,5 +1,6 @@
 import {
   advanceDerelicts,
+  closestSurface,
   contactTime,
   type DerelictBody,
   DerelictRuntime,
@@ -10,8 +11,10 @@ import {
   prepareDerelicts,
   type Resources,
   resolveDerelictContacts,
+  SALVAGE,
   type Star,
   spinOf,
+  sweepContact,
   Vec2,
 } from "@void-drift/core";
 import {
@@ -91,7 +94,7 @@ export function liveShipBody(
   ship: GameObject,
   hull: number,
   onDamage: (amount: number) => void,
-  previous?: { x: number; y: number },
+  previous?: { x: number; y: number; rotation?: number },
 ): SalvageBody {
   const x = previous?.x ?? ship.pos.x;
   const y = previous?.y ?? ship.pos.y;
@@ -107,6 +110,8 @@ export function liveShipBody(
     vx: ship.vel.x,
     vy: ship.vel.y,
     radius: ship.radius,
+    collisionShape: ship.collisionShape,
+    previousRotation: previous?.rotation ?? ship.rotation,
     hull,
     rotation: ship.rotation,
     onDamage,
@@ -198,7 +203,9 @@ function plasmaBodyPose(
     y: motion.y + motion.vy * offset,
     rotation:
       body.kind === "ship"
-        ? body.rotation
+        ? (body.previousRotation ?? body.rotation) +
+          (body.rotation - (body.previousRotation ?? body.rotation)) *
+            (dt > 0 ? offset / dt : 1)
         : (integrated
             ? (body.previousRotation ?? body.rotation)
             : body.rotation) +
@@ -541,6 +548,29 @@ export class SalvageSystem {
     this.bodies.push(wreck);
   }
   cast(...args: Parameters<DerelictRuntime["cast"]>) {
+    const [body, x, y, vx, vy, radius, horizon, previous = false] = args;
+    if (
+      body.kind === "ship" &&
+      body.collisionShape &&
+      Number.isFinite(horizon)
+    ) {
+      const pose = {
+        x: previous ? body.previousX : body.x,
+        y: previous ? body.previousY : body.y,
+        rotation: previous
+          ? (body.previousRotation ?? body.rotation)
+          : body.rotation,
+      };
+      const hit = sweepContact(
+        { radius },
+        { x, y, rotation: 0 },
+        { x: x + vx * horizon, y: y + vy * horizon, rotation: 0 },
+        body.collisionShape,
+        pose,
+        pose,
+      );
+      return hit ? hit.t * horizon : Infinity;
+    }
     return this.physical.cast(...args);
   }
   private destroy(...args: Parameters<DerelictRuntime["destroy"]>) {
@@ -1652,14 +1682,37 @@ export class SalvageSystem {
           bodyVy = pose.vy;
         let time: number;
         if (body.kind === "ship") {
-          time = contactTime(
-            headX - bx,
-            headY - by,
-            head.vx - bodyVx,
-            head.vy - bodyVy,
-            body.radius,
-            remaining,
-          );
+          time = body.collisionShape
+            ? (sweepContact(
+                { radius: 0 },
+                { x: headX, y: headY, rotation: 0 },
+                {
+                  x: headX + head.vx * remaining,
+                  y: headY + head.vy * remaining,
+                  rotation: 0,
+                },
+                body.collisionShape,
+                { x: bx, y: by, rotation: pose.rotation },
+                {
+                  x: bx + bodyVx * remaining,
+                  y: by + bodyVy * remaining,
+                  rotation: plasmaBodyPose(
+                    body,
+                    dt,
+                    begin + remaining,
+                    integrated,
+                    this.encounter.radius,
+                  ).rotation,
+                },
+              )?.t ?? Infinity) * remaining
+            : contactTime(
+                headX - bx,
+                headY - by,
+                head.vx - bodyVx,
+                head.vy - bodyVy,
+                body.radius,
+                remaining,
+              );
         } else {
           const shape = {
             kind: body.kind,
@@ -1803,7 +1856,14 @@ export class SalvageSystem {
           const centre = Math.hypot(x - head.x, y - head.y);
           let distance: number;
           if (body.kind === "ship")
-            distance = Math.max(0, centre - body.radius);
+            distance = body.collisionShape
+              ? closestSurface(
+                  body.collisionShape,
+                  { x, y, rotation },
+                  head.x,
+                  head.y,
+                ).distance
+              : Math.max(0, centre - body.radius);
           else {
             const shape = {
               kind: body.kind,
@@ -2028,7 +2088,12 @@ export class SalvageSystem {
 
   /** Apply arrivals and immediate world losses before any ship acquires targets.
    * The returned cohort also determines which salvage bodies move this substep. */
-  prepareEncounter(dt: number, star: Star, planets: readonly Planet[]) {
+  prepareEncounter(
+    dt: number,
+    star: Star,
+    planets: readonly Planet[],
+    sharedContacts = false,
+  ) {
     const endTime = this.time + dt;
     this.plasmaContactEvents.length = 0;
     this.plasmaBurstEvents.length = 0;
@@ -2049,13 +2114,45 @@ export class SalvageSystem {
     prepareDerelicts(
       this.physical,
       existingBodies,
-      hazards,
+      sharedContacts ? [] : hazards,
       endTime,
       this.encounter.centerX,
       this.encounter.centerY,
       this.encounter.radius,
     );
     return existingBodies;
+  }
+
+  /** Shared collision adapter access to encounter lifetime and consequences. */
+  get contactEncounter() {
+    return this.encounter;
+  }
+  destroyContact(
+    body: SalvageBody,
+    cause: Parameters<DerelictRuntime["destroy"]>[1],
+    time: number,
+  ) {
+    this.physical.destroy(body, cause, time);
+  }
+  collectContact(
+    body: SalvageBody,
+    resources: Resources,
+    capacity: number,
+    time: number,
+  ) {
+    const amount = Math.max(
+      0,
+      Math.min(SALVAGE.cell.energy, capacity - resources.power),
+    );
+    resources.power += amount;
+    this.energyCollected += amount;
+    this.cellsCollected++;
+    this.lastCollection = { time, amount };
+    body.hull = 0;
+    this.emit("collect", body.x, body.y, body.x, body.y, time);
+  }
+  emitContact(x: number, y: number, time: number) {
+    this.emit("collision", x, y, x, y, time);
   }
 
   step(
@@ -2076,6 +2173,7 @@ export class SalvageSystem {
       shooterId: number;
       acquisition?: WeaponAcquisition;
       preparedBodies?: Set<SalvageBody>;
+      sharedContacts?: boolean;
     },
   ) {
     const existingBodies =
@@ -2127,15 +2225,16 @@ export class SalvageSystem {
     }
     const startX = wrapped ? ship.pos.x : previousX,
       startY = wrapped ? ship.pos.y : previousY;
-    advanceDerelicts(
-      existingBodies,
-      dt,
-      star,
-      planets,
-      this.encounter.centerX,
-      this.encounter.centerY,
-      this.encounter.radius,
-    );
+    if (!options?.sharedContacts)
+      advanceDerelicts(
+        existingBodies,
+        dt,
+        star,
+        planets,
+        this.encounter.centerX,
+        this.encounter.centerY,
+        this.encounter.radius,
+      );
     const { terminal, shipTime } = derelictTimes(
       this.physical,
       dt,
@@ -2246,27 +2345,28 @@ export class SalvageSystem {
       if (first !== Infinity) this.emit("collision", shot.x, shot.y);
       return first === Infinity && !outside(shot.x, shot.y, this.encounter);
     });
-    resolveDerelictContacts(
-      this.physical,
-      this.bodies,
-      existingBodies,
-      ship,
-      resources,
-      capacity,
-      startX,
-      startY,
-      dt,
-      this.time,
-      terminal,
-      {
-        collect: (time, amount) => {
-          this.energyCollected += amount;
-          this.cellsCollected++;
-          this.lastCollection = { time, amount };
+    if (!options?.sharedContacts)
+      resolveDerelictContacts(
+        this.physical,
+        this.bodies,
+        existingBodies,
+        ship,
+        resources,
+        capacity,
+        startX,
+        startY,
+        dt,
+        this.time,
+        terminal,
+        {
+          collect: (time, amount) => {
+            this.energyCollected += amount;
+            this.cellsCollected++;
+            this.lastCollection = { time, amount };
+          },
+          emit: (kind, x, y) => this.emit(kind, x, y),
         },
-        emit: (kind, x, y) => this.emit(kind, x, y),
-      },
-    );
+      );
     this.bodies = this.bodies.filter((body) => body.hull > 0);
   }
 }

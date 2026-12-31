@@ -1,3 +1,4 @@
+import type { CollisionShape } from "../physics/collision-geometry";
 import {
   antipodalWrap,
   type Planet,
@@ -33,6 +34,7 @@ export interface DerelictBody extends SalvagePhysicalState {
   vx: number;
   vy: number;
   radius: number;
+  collisionShape?: CollisionShape;
   hull: number;
   /** Seconds left; a shard has none and stays until destroyed. */
   life?: number;
@@ -62,7 +64,7 @@ export function contactTime(
 const WRECK_SPIN = 0.3;
 /** Signed radians per second: a wreck's own spin, a shard's fixed one. */
 export function spinOf(body: Pick<DerelictBody, "kind" | "spin">) {
-  return body.kind === "wreck" ? (body.spin ?? WRECK_SPIN) : 0.8;
+  return body.spin ?? (body.kind === "wreck" ? WRECK_SPIN : 0.8);
 }
 export interface DerelictAdapter {
   allocateId(): number;

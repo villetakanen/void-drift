@@ -180,6 +180,16 @@ function materialFor(shape: DerelictBodyShape): Material {
 export function getDerelictRadius(shape: DerelictBodyShape): number {
   return materialFor(shape).radius;
 }
+/** Local convex material used by the shared contact solver. */
+export function getDerelictCollisionShape(shape: DerelictBodyShape) {
+  const material = materialFor(shape);
+  return {
+    radius: material.radius,
+    pieces: material.polygons.map((poly) =>
+      poly.map((point) => [point.x, point.y] as [number, number]),
+    ),
+  };
+}
 export function getDerelictWorldPolygons(shape: DerelictBodyShape): Point[][] {
   const c = Math.cos(shape.rotation),
     s = Math.sin(shape.rotation);

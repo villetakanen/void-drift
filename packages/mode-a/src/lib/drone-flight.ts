@@ -1,12 +1,14 @@
 import {
   antipodalWrap,
   CURRENT_ARENA_RADIUS,
+  closestSurface,
   type GameObject,
   type Planet,
   planetPull,
   STANDARD_SUN,
   type Star,
   starPull,
+  sweepContact,
   Vec2,
 } from "@void-drift/core";
 import { z } from "zod";
@@ -85,6 +87,22 @@ function circleHit(
     b = positionAt(body, 1, arenaRadius);
   const dx = drone.x - drone.previousX,
     dy = drone.y - drone.previousY;
+  if (body.kind === "ship" && body.collisionShape) {
+    const rotation = body.previousRotation ?? body.rotation;
+    const hit = sweepContact(
+      { radius: reach - body.radius },
+      {
+        x: drone.previousX + dx * from,
+        y: drone.previousY + dy * from,
+        rotation: 0,
+      },
+      { x: drone.x, y: drone.y, rotation: 0 },
+      body.collisionShape,
+      { ...a, rotation: rotation + (body.rotation - rotation) * from },
+      { ...b, rotation: body.rotation },
+    );
+    return hit ? from + (1 - from) * hit.t : Infinity;
+  }
   const f = contactTime(
     drone.previousX + dx * from - a.x,
     drone.previousY + dy * from - a.y,
@@ -399,6 +417,20 @@ export class DroneFlight {
       const position = positionAt(carrier, t, this.arenaRadius);
       const x = drone.previousX + (drone.x - drone.previousX) * t;
       const y = drone.previousY + (drone.y - drone.previousY) * t;
+      if (carrier.collisionShape) {
+        const rotation = carrier.previousRotation ?? carrier.rotation;
+        return (
+          closestSurface(
+            carrier.collisionShape,
+            {
+              ...position,
+              rotation: rotation + (carrier.rotation - rotation) * t,
+            },
+            x,
+            y,
+          ).distance > RADIATION_RADIUS
+        );
+      }
       return (
         Math.hypot(x - position.x, y - position.y) >
         RADIATION_RADIUS + carrier.radius

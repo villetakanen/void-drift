@@ -348,11 +348,8 @@ describe("Gauntlet flight and combat", () => {
           const player = roster[0];
           if (!player) throw new Error("Missing player body");
           damage(player, 1, -1);
-          sim.ship.pos.set(
-            actor.ship.pos.x + actor.ship.radius + sim.ship.radius - 1,
-            actor.ship.pos.y,
-          );
-          sim.ship.vel.set(0, 0);
+          sim.ship.pos.set(actor.ship.pos.x + 60, actor.ship.pos.y);
+          sim.ship.vel.set(-5000, 0);
         },
       );
       sim.step(still);
@@ -389,7 +386,7 @@ describe("Gauntlet flight and combat", () => {
     vi.spyOn(sim.droneFlight, "resolve").mockImplementation(
       (_dt, _start, roster, _star, _planets, damage) => {
         if (++calls !== 3) return;
-        const body = roster[2];
+        const body = roster.find((item) => item.id === 900002);
         if (!body) throw new Error("Missing Scout body");
         damage(body, 3, -1);
       },

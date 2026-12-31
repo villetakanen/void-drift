@@ -40,7 +40,7 @@ function frontGap(
   const dx = centre.x - origin.x,
     dy = centre.y - origin.y,
     range = Math.hypot(dx, dy);
-  if (body.kind === "ship") {
+  if (body.kind === "ship" && !body.collisionShape?.pieces) {
     const near = Math.max(0, range - body.radius),
       far = range + body.radius;
     const witness = filled ? near : Math.max(near, Math.min(radius, far));
@@ -58,14 +58,32 @@ function frontGap(
     kind: body.kind,
     rotation: rotation + (body.rotation - rotation) * t,
   };
-  const bound = getDerelictRadius(shape);
+  const bound =
+    body.kind === "ship"
+      ? (body.collisionShape?.radius ?? body.radius)
+      : getDerelictRadius({ ...shape, kind: body.kind });
   const broad = Math.max(
     range - bound - radius,
     filled ? 0 : radius - range - bound,
   );
   if (broad > 1e-5) return { gap: broad, ...centre };
   let best = { gap: Infinity, ...centre };
-  for (const polygon of getDerelictWorldPolygons(shape)) {
+  const polygons =
+    body.kind === "ship"
+      ? (body.collisionShape?.pieces ?? []).map((piece) =>
+          piece.map(([x, y]) => ({
+            x:
+              centre.x +
+              x * Math.cos(shape.rotation) -
+              y * Math.sin(shape.rotation),
+            y:
+              centre.y +
+              x * Math.sin(shape.rotation) +
+              y * Math.cos(shape.rotation),
+          })),
+        )
+      : getDerelictWorldPolygons({ ...shape, kind: body.kind });
+  for (const polygon of polygons) {
     const closest = distanceToPolygon(origin, polygon);
     let farthest = polygon[0],
       far = 0;
@@ -125,7 +143,7 @@ export function sweptFront(
   const bound =
     body.kind === "wreck" || body.kind === "fragment"
       ? getDerelictRadius({ ...body, kind: body.kind })
-      : body.radius;
+      : (body.collisionShape?.radius ?? body.radius);
   const travel =
     Math.hypot(b.x - a.x, b.y - a.y) +
     Math.abs(body.rotation - (body.previousRotation ?? body.rotation)) *

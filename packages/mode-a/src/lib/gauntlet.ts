@@ -123,6 +123,7 @@ export function stepMountedActor(
   onDepleted?: () => void,
   playgroundOn = false,
   arenaRadius = CURRENT_ARENA_RADIUS,
+  sharedContacts = false,
 ): MountedStepResult {
   if (playgroundOn && actor.loadout.chassis === "fighter-mk2")
     stats = buildStats(actor.loadout, parts, true);
@@ -217,6 +218,7 @@ export function stepMountedActor(
     advancePlanets,
     onBoundary,
     arenaRadius,
+    sharedContacts,
   );
   return {
     solarCollected: solar * dt,
@@ -360,6 +362,7 @@ export function stepGauntletActor(
   ion: AssembledIonSettings = ASSEMBLED_ION_DEFAULTS,
   fission?: Omit<FissionTick, "readyAt">,
   arenaRadius = CURRENT_ARENA_RADIUS,
+  sharedContacts = false,
 ) {
   if (!isLiveGauntletActor(actor)) return;
   if (actor.kind === "ahk-mk1" && actor.resources.power <= 0)
@@ -389,6 +392,7 @@ export function stepGauntletActor(
     },
     false,
     arenaRadius,
+    sharedContacts,
   );
   if (actor.kind === "ahk-mk1" && actor.resources.power <= 0)
     actor.objective = "depart";

@@ -1,5 +1,6 @@
 import { solarCollectionRate, solarDamageRate } from "../solar";
 import { type Atmosphere, applyAtmosphericDrag } from "./atmosphere";
+import type { CollisionShape } from "./collision-geometry";
 export class Vec2 {
   constructor(
     public x: number,
@@ -53,6 +54,7 @@ export interface GameObject {
   acc: Vec2;
   rotation: number; // Radians
   radius: number;
+  collisionShape?: CollisionShape;
 }
 
 export interface Star {
@@ -519,6 +521,7 @@ export function updateShip(
   advancePlanetOrbits = true,
   onBoundary?: (ship: GameObject) => boolean,
   arenaRadius = ARENA_RADIUS,
+  sharedContacts = false,
 ) {
   // 1. Rotation & Variable Thrust (Differential)
   // Left Engine -> Rotate Right + 50% Thrust
@@ -591,11 +594,9 @@ export function updateShip(
     ship.acc.y += gravity.y;
 
     // Collision (Elastic Bounce)
-    const impactSpeed = bounceOffSurface(
-      ship,
-      planet.pos,
-      planet.radius + ship.radius,
-    );
+    const impactSpeed = sharedContacts
+      ? null
+      : bounceOffSurface(ship, planet.pos, planet.radius + ship.radius);
     if (impactSpeed !== null) {
       const impactMagnitude = Math.max(0.1, Math.min(1, impactSpeed / 550));
 
