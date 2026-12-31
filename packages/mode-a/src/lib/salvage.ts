@@ -2276,7 +2276,7 @@ export class SalvageSystem {
 
     const births = new Map<SalvageBody, number>();
     const bodyEnd = (body: SalvageBody) =>
-      existingBodies.has(body)
+      !options?.sharedContacts && existingBodies.has(body)
         ? Math.min(terminal(body).time, shipTime(body))
         : Infinity;
     this.sweepPlasmaStreams(
@@ -2351,7 +2351,8 @@ export class SalvageSystem {
         );
         if (
           time < first &&
-          (!existingBodies.has(body) ||
+          (options?.sharedContacts ||
+            !existingBodies.has(body) ||
             (time < terminal(body).time && time < shipTime(body)))
         ) {
           first = time;

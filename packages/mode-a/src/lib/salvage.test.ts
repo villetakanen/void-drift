@@ -83,6 +83,36 @@ function legacyEncounter(sim: Simulation) {
 }
 
 describe("Derelicts weapons and salvage", () => {
+  it("lets a rail hit a survivor of shared contacts without reapplying legacy expiry", () => {
+    const f = fixture();
+    const wreck = body("wreck", 550, 400);
+    // Shared contacts have already resolved this step; the life remaining at
+    // its end must not be interpreted as a second expiry within the step.
+    wreck.life = 0;
+    f.system.bodies = [wreck];
+    f.system.shots.push({ x: 550, y: 400, vx: 0, vy: 0, angle: 0 });
+    f.system.step(
+      0.1,
+      f.ship,
+      f.star,
+      f.resources,
+      100,
+      400,
+      400,
+      false,
+      [],
+      0,
+      undefined,
+      true,
+      {
+        extraBodies: [],
+        shooterId: 0,
+        preparedBodies: new Set([wreck]),
+        sharedContacts: true,
+      },
+    );
+    expect(f.system.playerKills).toBe(1);
+  });
   it("counts weapon and ram kills once with one cell each, and the environment none", () => {
     const f = fixture();
     f.system.bodies.push(body("wreck", 550, 400));
