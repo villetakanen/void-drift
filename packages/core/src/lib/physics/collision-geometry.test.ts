@@ -119,6 +119,31 @@ describe("collision geometry", () => {
     expect(hit?.x).toBeCloseTo(1.5);
     expect(hit?.y).toBeCloseTo(1);
   });
+  it("keeps the first piece when several pieces overlap at the start", () => {
+    const compound = {
+      radius: bar.radius,
+      pieces: [bar.pieces[0], bar.pieces[0]],
+    };
+    expect(
+      sweepContact(
+        compound,
+        pose(0, 0),
+        pose(0, 0),
+        circle,
+        pose(0, 1.5),
+        pose(0, 1.5),
+      ),
+    ).toEqual(
+      sweepContact(
+        bar,
+        pose(0, 0),
+        pose(0, 0),
+        circle,
+        pose(0, 1.5),
+        pose(0, 1.5),
+      ),
+    );
+  });
   it("returns the closest point or zero inside the material", () => {
     expect(closestSurface(bar, pose(0, 0), 0, 0).distance).toBe(0);
     expect(closestSurface(bar, pose(0, 0), 3, 0)).toEqual({

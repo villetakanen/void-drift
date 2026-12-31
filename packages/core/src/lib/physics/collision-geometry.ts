@@ -39,20 +39,22 @@ function bounds(shape: CollisionShape): PieceBound[] {
   }
   return result;
 }
-function boundPath(bound: PieceBound, from: CollisionPose, to: CollisionPose) {
-  const transform = (pose: CollisionPose) => ({
-    x:
-      pose.x +
-      bound.x * Math.cos(pose.rotation) -
-      bound.y * Math.sin(pose.rotation),
-    y:
-      pose.y +
-      bound.x * Math.sin(pose.rotation) +
-      bound.y * Math.cos(pose.rotation),
+function boundPath(
+  bound: PieceBound,
+  from: CollisionPose,
+  to: CollisionPose,
+  c0: number,
+  s0: number,
+  c1: number,
+  s1: number,
+) {
+  const transform = (pose: CollisionPose, c: number, s: number) => ({
+    x: pose.x + bound.x * c - bound.y * s,
+    y: pose.y + bound.x * s + bound.y * c,
   });
   return {
-    from: transform(from),
-    to: transform(to),
+    from: transform(from, c0, s0),
+    to: transform(to, c1, s1),
     radius:
       bound.radius +
       Math.min(2, Math.abs(to.rotation - from.rotation)) *
@@ -102,7 +104,8 @@ function projection(p: Part, nx: number, ny: number): [number, number] {
   }
   return [lo, hi];
 }
-function separation(a: Part, b: Part) {
+// A separating axis beyond all remaining travel rules out this piece pair.
+function separation(a: Part, b: Part, maxTravel = Infinity) {
   let gap = -Infinity,
     nx = 1,
     ny = 0;
@@ -130,10 +133,13 @@ function separation(a: Part, b: Part) {
       const u = p.points[i],
         v = p.points[(i + 1) % p.points.length];
       axis(v.y - u.y, u.x - v.x);
+      if (gap > maxTravel + EPS) return;
     }
   }
   edges(a);
+  if (gap > maxTravel + EPS) return { gap, nx, ny };
   edges(b);
+  if (gap > maxTravel + EPS) return { gap, nx, ny };
   if (!a.points && !b.points)
     axis(b.center.x - a.center.x, b.center.y - a.center.y);
   if (!a.points && b.points)
@@ -232,17 +238,43 @@ export function sweepContact(
   const angularSpeed =
     (a.pieces ? Math.abs(a1.rotation - a0.rotation) * a.radius : 0) +
     (b.pieces ? Math.abs(b1.rotation - b0.rotation) * b.radius : 0);
+  const maxSpeed = Math.hypot(dx, dy) + angularSpeed;
   const na = a.pieces?.length ?? 1,
     nb = b.pieces?.length ?? 1;
-  const apaths = bounds(a).map((bound) => boundPath(bound, a0, a1));
-  const bpaths = bounds(b).map((bound) => boundPath(bound, b0, b1));
+  const paths = (
+    shape: CollisionShape,
+    from: CollisionPose,
+    to: CollisionPose,
+  ) => {
+    const c0 = Math.cos(from.rotation),
+      s0 = Math.sin(from.rotation);
+    const c1 = Math.cos(to.rotation),
+      s1 = Math.sin(to.rotation);
+    return bounds(shape).map((bound) =>
+      boundPath(bound, from, to, c0, s0, c1, s1),
+    );
+  };
+  const apaths = paths(a, a0, a1);
+  const bpaths = paths(b, b0, b1);
+  // Each pair starts at the same poses; transform each piece only once there.
+  const initialA: Part[] = [];
+  const initialB: Part[] = [];
   let first: ReturnType<typeof sweepPair>;
   function sweepPair(i: number, j: number) {
     let t = 0;
     for (let k = 0; k < 512; k++) {
-      const pa = part(a, interpolate(a0, a1, t), i),
+      let pa: Part;
+      let pb: Part;
+      if (t === 0) {
+        initialA[i] ??= part(a, a0, i);
+        initialB[j] ??= part(b, b0, j);
+        pa = initialA[i];
+        pb = initialB[j];
+      } else {
+        pa = part(a, interpolate(a0, a1, t), i);
         pb = part(b, interpolate(b0, b1, t), j);
-      const { gap, nx, ny } = separation(pa, pb);
+      }
+      const { gap, nx, ny } = separation(pa, pb, maxSpeed * (1 - t));
       if (gap <= EPS) {
         const u = feature(pa, nx, ny, 1),
           v = feature(pb, nx, ny, -1);
@@ -275,13 +307,16 @@ export function sweepContact(
       const near = speed2
         ? Math.max(0, Math.min(1, -(x * vx + y * vy) / speed2))
         : 0;
-      if (
-        Math.hypot(x + vx * near, y + vy * near) >
-        aa.radius + bb.radius + EPS
-      )
-        continue;
+      const nearX = x + vx * near,
+        nearY = y + vy * near;
+      const limit = aa.radius + bb.radius + EPS;
+      if (nearX * nearX + nearY * nearY > limit * limit) continue;
       const hit = sweepPair(i, j);
-      if (hit && (!first || hit.t < first.t)) first = hit;
+      if (hit && (!first || hit.t < first.t)) {
+        // No later piece can precede time zero; retain the first tie.
+        if (hit.t === 0) return hit;
+        first = hit;
+      }
     }
   return first;
 }
