@@ -1,0 +1,419 @@
+---
+// Static response study. Velocities are east/north, the SVG's y axis points south.
+const path = "/studies/ship-hitboxes-and-hit-effects-2026-12-31";
+const bug = 64;
+const starter = 167;
+const loaded = 355.6;
+const bugMaxTurn = 180; // degrees/s, default flight settings
+const inertia = 7846.389052734376;
+const bugPivot = -1.599609375;
+const models = [
+  {
+    title: "Starter Pursuit",
+    mass: starter,
+    art: "corvette-mk1-min",
+    pivot: 2.06287,
+    spacing: 41,
+  },
+  {
+    title: "Equipped Pursuit",
+    mass: loaded,
+    art: "corvette-mk1-equipped",
+    pivot: -0.45021,
+    spacing: 52,
+  },
+];
+
+function strike(mass: number, lever = 0, restitution = 0.5) {
+  const impulse =
+    ((1 + restitution) * 200) / (1 / mass + 1 / bug + lever ** 2 / inertia);
+  const east = impulse / bug;
+  return {
+    impulse,
+    east,
+    pursuit: 200 - impulse / mass,
+    speed: Math.hypot(east, 100),
+    course: (Math.atan2(east, 100) * 180) / Math.PI,
+    spin: (((impulse * lever) / inertia) * 180) / Math.PI,
+  };
+}
+---
+
+<figure class="tracks">
+  <figcaption>
+    <span>Flight 2× · 1 px = 1 u</span>
+    <span class="before">Incoming path</span>
+    <span class="after">First second after impact</span>
+  </figcaption>
+  {models.map(({ title, mass, art, pivot, spacing }) => {
+    const hit = strike(mass);
+    const bx = 182;
+    const x = bx - spacing;
+    const y = 172;
+    const end = bx + hit.east;
+    return (
+      <div>
+        <h4>
+          {title} · mass {mass}
+        </h4>
+        <svg
+          width="512"
+          height="270"
+          role="img"
+          aria-label={`The Bug turns ${hit.course.toFixed(1)} degrees east of north and leaves at ${hit.speed.toFixed(1)} units per second. The Pursuit continues east at ${hit.pursuit.toFixed(1)}.`}
+        >
+          <path
+            class="incoming"
+            d={`M${x - 100} ${y}h100 M${bx} ${y + 50}v-50`}
+          />
+          <path
+            class="head"
+            d={`M${x - 56} ${y - 4}l7 4 -7 4 M${bx - 4} ${y + 34}l4 -7 4 7`}
+          />
+          <text x="60" y="156" text-anchor="middle">
+            200 →
+          </text>
+          <text x={bx} y="246" text-anchor="middle">
+            100 ↑
+          </text>
+          <path class="guide" d={`M${bx} ${y}v-100H${end}`} />
+          <path
+            class="out"
+            d={`M${x} ${y}h${hit.pursuit} M${bx} ${y}l${hit.east} -100`}
+          />
+          <path
+            class="out"
+            transform={`translate(${bx + hit.east * 0.62} ${y - 62}) rotate(${hit.course - 90})`}
+            d="M-8 -4L0 0 -8 4"
+          />
+          <path
+            class="out"
+            transform={`translate(${x + hit.pursuit - 39} ${y})`}
+            d="M-8 -4L0 0 -8 4"
+          />
+          <g opacity="0.62">
+            <image
+              href={`${path}/${art}.png`}
+              x="-56"
+              y="-56"
+              width="112"
+              height="112"
+              transform={`translate(${x + pivot} ${y}) rotate(90)`}
+            />
+            <image
+              href={`${path}/bug-starter.png`}
+              x={bx - 56}
+              y={y + bugPivot - 56}
+              width="112"
+              height="112"
+            />
+          </g>
+          <circle cx={x} cy={y} r="2.5" />
+          <circle cx={bx} cy={y} r="2.5" />
+          <path
+            class="arc"
+            d={`M${bx} ${y - 49}a49 49 0 0 1 ${(49 * hit.east) / hit.speed} ${49 * (1 - 100 / hit.speed)}`}
+          />
+          <text x={bx + 20} y="107">
+            {hit.course.toFixed(1)}°
+          </text>
+          <image
+            href={`${path}/${art}.png`}
+            x="-56"
+            y="-56"
+            width="112"
+            height="112"
+            transform={`translate(${x + hit.pursuit + pivot} ${y}) rotate(90)`}
+          />
+          <image
+            href={`${path}/bug-starter.png`}
+            x={end - 56}
+            y={y - 100 + bugPivot - 56}
+            width="112"
+            height="112"
+          />
+          <text class="result" x={end} y="36" text-anchor="middle">
+            Bug · {hit.speed.toFixed(1)}
+          </text>
+          <text
+            class="result"
+            x={x + hit.pursuit + 6}
+            y="208"
+            text-anchor="middle"
+          >
+            Pursuit · {hit.pursuit.toFixed(1)}
+          </text>
+        </svg>
+      </div>
+    );
+  })}
+</figure>
+
+<p>
+  The Bug keeps moving north at 100 u/s. The starter Pursuit adds 216.9 u/s
+  eastward. The equipped Pursuit adds 254.2 u/s. The heavier loadout changes the
+  Bug’s course by an extra <strong>3.3°</strong> and sends it
+  <strong>37.4 units</strong>
+  farther east in one second. Its bow still points north.
+</p>
+
+<details>
+  <summary>Equipment, impulse and elasticity</summary>
+  <table>
+    <thead>
+      <tr>
+        <th>Mass</th>
+        <th>Starter Pursuit</th>
+        <th>Equipped Pursuit</th>
+        <th>Bug</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>Chassis</th>
+        <td>127</td>
+        <td>127</td>
+        <td>54</td>
+      </tr>
+      <tr>
+        <th>Engines</th>
+        <td>4 light ion · 40</td>
+        <td>6 plasma · 144</td>
+        <td>1 light ion · 10</td>
+      </tr>
+      <tr>
+        <th>Weapons</th>
+        <td>—</td>
+        <td>2 plasma rifles · 48.6</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <th>Storage</th>
+        <td>—</td>
+        <td>2 batteries · 36</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <th>Total</th>
+        <td>{starter}</td>
+        <td>{loaded}</td>
+        <td>{bug}</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    For Pursuit mass <code>M</code> and restitution <code>e</code>, a central
+    hit gives an impulse of
+  </p>
+  <p><code>J = (1 + e) × 200 / (1/M + 1/64)</code>.</p>
+  <p>
+    The Bug gains <code>J/64</code> eastward and the Pursuit loses
+    <code>J/M</code>. At 0.5 the two impulses are
+    {strike(starter).impulse.toFixed(1)}
+    and
+    {strike(loaded).impulse.toFixed(1)}
+    in mass units × u/s.
+  </p>
+  <p>
+    Keep the equipped Pursuit and change only restitution. The speeds below are
+    in u/s. At 1 the ships retain all their combined kinetic energy.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Restitution</th>
+        <th>Pursuit speed</th>
+        <th>Bug east</th>
+        <th>Bug speed</th>
+        <th>Course change</th>
+      </tr>
+    </thead>
+    <tbody>
+      {[0.25, 0.5, 0.75, 1].map((e) => {
+        const hit = strike(loaded, 0, e);
+        return (
+          <tr>
+            <th>{e}</th>
+            <td>{hit.pursuit.toFixed(1)}</td>
+            <td>{hit.east.toFixed(1)}</td>
+            <td>{hit.speed.toFixed(1)}</td>
+            <td>{hit.course.toFixed(1)}°</td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</details>
+
+<h3>Moving the strike along the Bug</h3>
+<p>
+  Keep the equipped Pursuit’s push horizontal and through its own centre of
+  mass. Move the line of impact along the Bug. The white cross marks the Bug’s
+  centre of mass. The second view shows where its bow points after a tenth of a
+  second without steering or stabilisation.
+</p>
+
+<figure class="turns">
+  <figcaption>
+    <span>Flight 8× · centred on the Bug</span>
+    <span class="after">Impulse on the Bug</span>
+  </figcaption>
+  {[5, 0, -5].map((lever) => {
+    const hit = strike(loaded, lever);
+    const turn = Math.max(-bugMaxTurn, Math.min(bugMaxTurn, hit.spin)) * 0.1;
+    const line = 23 - lever;
+    return (
+      <div>
+        <h4>
+          {lever === 0
+            ? "Through the centre"
+            : lever > 0
+              ? "5 u forward"
+              : "5 u aft"}
+        </h4>
+        <svg
+          width="332"
+          height="194"
+          role="img"
+          aria-label={`Bug turns ${Math.abs(turn).toFixed(1)} degrees ${lever > 0 ? "clockwise" : lever < 0 ? "counterclockwise" : ""} in 0.1 s.`}
+        >
+          <g transform="scale(4)">
+            <path class="guide" d={`M3 ${line}H35 M61 4V42`} />
+            {[22, 61].map((cx, i) => (
+              <g transform={`translate(${cx} 23) rotate(${i ? turn : 0})`}>
+                <image
+                  href={`${path}/bug-starter.png`}
+                  x="-56"
+                  y={bugPivot - 56}
+                  width="112"
+                  height="112"
+                />
+                <path class="cross" d="M-1 0h2M0 -1v2" />
+              </g>
+            ))}
+            <path
+              class="out"
+              d={`M${15.5 - hit.east / 20} ${line}H15.5m-2 -1.25 2 1.25 -2 1.25`}
+              stroke-width="0.5"
+            />
+          </g>
+          <text x="88" y="182" text-anchor="middle">
+            Impact
+          </text>
+          <text x="244" y="182" text-anchor="middle">
+            {Math.abs(turn).toFixed(1)}° in 0.1 s
+          </text>
+        </svg>
+        <p>
+          {hit.speed.toFixed(1)} u/s · {hit.course.toFixed(1)}° east of north
+        </p>
+      </div>
+    );
+  })}
+</figure>
+
+<style>
+figure {
+  display: grid;
+  gap: 1px;
+  margin-block: var(--spacing-md);
+  background: var(--color-border-subtle);
+  border-block: 1px solid var(--color-border);
+}
+.tracks {
+  grid-template-columns: repeat(2, 1fr);
+}
+.turns {
+  grid-template-columns: repeat(3, 1fr);
+}
+figcaption,
+figure p,
+text {
+  font: var(--font-size-label) / var(--line-height-ui) var(--font-family-ui);
+}
+figcaption {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  background: var(--color-elev-1);
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+.after {
+  color: var(--color-android-green);
+}
+.before::before,
+.after::before {
+  content: "";
+  display: inline-block;
+  margin-right: var(--spacing-sm);
+  vertical-align: middle;
+  width: 24px;
+  border-top: 2px solid currentColor;
+}
+.before::before {
+  border-top-style: dashed;
+}
+figure div {
+  background: var(--color-void);
+  padding-block: var(--spacing-md);
+  text-align: center;
+}
+h4 {
+  font-size: var(--font-size-body);
+}
+svg {
+  display: block;
+  margin: auto;
+  fill: none;
+}
+text,
+circle {
+  fill: var(--color-text);
+}
+.result {
+  fill: var(--color-android-green);
+}
+.guide,
+.arc {
+  stroke: var(--color-text-muted);
+}
+.guide {
+  stroke-dasharray: 2 4;
+}
+.turns .guide {
+  stroke-width: 0.25;
+  stroke-dasharray: 0.5 1;
+}
+.incoming,
+.head,
+.cross {
+  stroke: var(--color-text);
+}
+.incoming {
+  stroke-dasharray: 5 4;
+}
+.cross {
+  stroke-width: 0.4;
+}
+.out {
+  stroke: var(--color-android-green);
+}
+.tracks .out {
+  stroke-width: 1.7;
+}
+details p {
+  max-width: 70ch;
+  margin-block: var(--spacing-sm);
+}
+table {
+  width: 100%;
+  text-align: left;
+  margin-block: var(--spacing-md);
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: var(--spacing-sm);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+</style>

@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T14:03:45Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2026-12-31T17:00:18Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T14:10:05Z"
+    at: "2026-12-31T17:04:50Z"
 ---
 
 # Planet Inspector
@@ -48,7 +48,8 @@ belong to the [Flight instrument](../flight-scene-instrument/spec.md).
   identity `moon`; `venus` maps to `venus`; `cradle` maps to `cradle`. `earth`
   stages Practice's `cradle` body, air, clouds and turns unchanged, named Earth,
   with the Earth ground map (`PLANET_MAPS.earthGround`) in place of The
-  Cradle's. It exists only in the Inspector. Radius, mass, orbit, spin period,
+  Cradle's. Earth appears only in the Inspector and [Physics Bench](../physics-bench/spec.md).
+  Radius, mass, orbit, spin period,
   materials and atmosphere remain production-owned. They are read from the
   game's definitions and factories, without a copied Lab preset.
 - The `mercurial` family selection stages the generated `moon` body beside a

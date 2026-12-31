@@ -1,0 +1,355 @@
+---
+// The strips freeze the World and LFX passes at 2 backing pixels per CSS pixel.
+// Each column is 256 CSS pixels wide. The top exposure is 2× and the lower one 8×.
+const path = "/studies/ship-hitboxes-and-hit-effects-2026-12-31";
+const depths = [0, 1, 2, 3];
+const shots = [
+  {
+    id: "tail",
+    name: "Fighter Mk.2 · between the tail spikes",
+    arms: ["ion", "laser"],
+    note: "The spikes extend 2.97 u past the centre of the stern. The shot passes between them. All four endpoints lie on the centre plate.",
+  },
+  {
+    id: "wasp",
+    name: "Wasp · grazing the wing",
+    arms: ["laser", "ion"],
+    note: "The ray crosses 2.38 u of metal. At 3 u the centre of the light has passed through the wing and out the other side.",
+  },
+  {
+    id: "spike",
+    name: "Fighter Mk.2 · across a tail spike",
+    arms: ["ion", "laser"],
+    note: "Two units from the tip, the spike is 0.43 u thick. Even a 1 u advance puts the flash in the gap between the spikes.",
+  },
+  {
+    id: "fiddler",
+    name: "Fiddler · down the channel between the pincers",
+    arms: ["laser", "ion"],
+    note: "The central plate starts 25.83 u behind the fingertips. A hitbox spanning the opening would stop the beam in space, even with 3 u of extra travel.",
+  },
+];
+const weapon = (arm: string) =>
+  arm === "laser" ? "Twin Light Laser" : "Light Ion Cannon";
+const hullDistance = 15.6771401;
+const heading = -16.60698058;
+// The Fighter centres stay fixed. Only radii and the Bug's offsets vary.
+const fits = [
+  { id: "A", offset: 5, bug: 5.5, fighter: [8.5, 9, 12] },
+  { id: "B", offset: 6.5, bug: 7, fighter: [9.5, 8, 10.5] },
+];
+const approaches = [
+  { name: "Wing to side", front: false },
+  { name: "Nose to nose", front: true },
+];
+function firstContact(fit: (typeof fits)[number], front: boolean) {
+  const angle = ((front ? -90 : heading) * Math.PI) / 180;
+  let hit = { distance: 0, x: 0, y: 0, normal: 0 };
+  for (const offset of [-fit.offset, fit.offset]) {
+    const bugX = front ? -offset : 0;
+    const y = front ? 0 : offset;
+    for (const [i, centre] of [-22, -5, 6].entries()) {
+      const radius = fit.bug + fit.fighter[i];
+      const dy = centre * Math.cos(angle) - y;
+      if (Math.abs(dy) > radius) continue;
+      const dx = Math.sqrt(radius * radius - dy * dy);
+      const distance = dx + bugX + centre * Math.sin(angle);
+      if (distance > hit.distance) {
+        hit = {
+          distance,
+          x: bugX - distance + (dx * fit.bug) / radius,
+          y: y + (dy * fit.bug) / radius,
+          normal: Math.atan2(dy, dx),
+        };
+      }
+    }
+  }
+  return hit;
+}
+---
+
+{shots.map(({ id, name, arms, note }) => (
+  <div class="case">
+    <h4>{name}</h4>
+    {arms.map((arm, i) => {
+      const Wrapper = i ? "details" : "div";
+      const top = id === "fiddler" ? 104 : 86;
+      const height = top + (id === "fiddler" ? 176 : 168);
+      return (
+        <Wrapper>
+          {i === 1 && <summary>Same shot with the {weapon(arm)}</summary>}
+          <figure>
+            <figcaption>{weapon(arm)} · travel past the first edge</figcaption>
+            <div class="columns">
+              {depths.map((depth) => (
+                <span>{depth ? `+${depth} u` : "Edge"}</span>
+              ))}
+            </div>
+            <div class="sheet">
+              <div class="scales">
+                <span style={`height:${top}px`}>2×</span>
+                <span>8×</span>
+              </div>
+              <img
+                src={`${path}/depth-${id}-${arm}.png`}
+                width="1024"
+                height={height}
+                alt={`${weapon(arm)} against the ${name}. Edge, then 1, 2 and 3 units along the ray. ${note}`}
+              />
+              <div class="rule" style={`top:${top}px`}></div>
+            </div>
+          </figure>
+        </Wrapper>
+      );
+    })}
+    <p>{note}</p>
+  </div>
+))}
+
+<h3>Overlap at first contact</h3>
+<p>
+  Slide the Bug towards the Fighter as in 02.4. Allow the same depth on both
+  ships, measured perpendicular to their flat sides. The Bug passes in front of
+  the Fighter.
+</p>
+
+<figure>
+  <figcaption>Depth per ship</figcaption>
+  <div class="columns">
+    {depths.map((depth) => <span>{depth ? `${depth} u` : "Edge"}</span>)}
+  </div>
+  {[1, 4].map((scale) => (
+    <div class="sheet">
+      <div class="scales">
+        <span>{scale * 2}×</span>
+      </div>
+      {depths.map((depth) => (
+        <svg
+          width="256"
+          height={scale === 1 ? 86 : 216}
+          role="img"
+          aria-label={`Bug and Fighter at ${scale * 2}× with ${depth * 2} units of overlap.`}
+        >
+          <g
+            transform={`translate(${128 + 7 * scale} ${scale === 1 ? 50 : 138}) scale(${scale})`}
+          >
+            <image
+              href={`${path}/fighter-mk2-bare.png`}
+              x="-33"
+              y="-33"
+              width="66"
+              height="66"
+              transform={`rotate(${heading})`}
+            />
+            <image
+              href={`${path}/bug-bare.png`}
+              x={-hullDistance + 2 * depth - 18}
+              y="-18"
+              width="36"
+              height="36"
+            />
+          </g>
+        </svg>
+      ))}
+    </div>
+  ))}
+  <div class="columns">
+    {depths.map((depth) => (
+      <span>{depth ? `${2 * depth} u overlap` : "Just touching"}</span>
+    ))}
+  </div>
+</figure>
+
+<h3>Two circles against three</h3>
+<p>
+  Which pair looks as if it has just touched? A and B use the same five circles
+  in different sizes and positions. Compare the 2× views first, then look at the
+  same instant at 8×.
+</p>
+{[false, true].map((show) => {
+  const Wrapper = show ? "details" : "div";
+  return (
+    <Wrapper>
+      {show && (
+        <summary>Show the circles and the direction of the push</summary>
+      )}
+      <figure class="pair">
+        {approaches.map(({ name, front }) =>
+          fits.map((fit) => {
+            const { distance, x, y, normal } = firstContact(fit, front);
+            return (
+              <div>
+                <h4>
+                  {fit.id} · {name}
+                </h4>
+                {(show ? [4] : [1, 4]).map((scale) => (
+                  <svg
+                    width="400"
+                    height={scale === 1 ? 80 : 244}
+                    role="img"
+                    aria-label={`Fit ${fit.id} at ${scale * 2}×, ${name}. ${show ? "Circles and impulse direction on the Bug." : "Bare hulls at first contact."}`}
+                  >
+                    <g
+                      transform={`translate(${200 + (front ? 22 : 6) * scale} ${scale === 1 ? 46 : front ? 122 : 148}) scale(${scale})`}
+                    >
+                      <g transform={`rotate(${front ? -90 : heading})`}>
+                        <image
+                          href={`${path}/fighter-mk2-bare.png`}
+                          x="-33"
+                          y="-33"
+                          width="66"
+                          height="66"
+                        />
+                        {show &&
+                          fit.fighter.map((r, i) => (
+                            <circle cy={[-22, -5, 6][i]} r={r} />
+                          ))}
+                      </g>
+                      <g
+                        transform={`translate(${-distance} 0) rotate(${front ? 90 : 0})`}
+                      >
+                        <image
+                          href={`${path}/bug-bare.png`}
+                          x="-18"
+                          y="-18"
+                          width="36"
+                          height="36"
+                        />
+                        {show &&
+                          [-fit.offset, fit.offset].map((cy) => (
+                            <circle cy={cy} r={fit.bug} />
+                          ))}
+                      </g>
+                      {show && (
+                        <g
+                          transform={`translate(${x} ${y}) rotate(${(normal * 180) / Math.PI})`}
+                        >
+                          <path
+                            d="M0 0H-13 M-10 -1.5L-13 0 -10 1.5"
+                            stroke="var(--color-void)"
+                            stroke-width="1"
+                            fill="none"
+                          />
+                          <path
+                            d="M0 0H-13 M-10 -1.5L-13 0 -10 1.5"
+                            stroke="var(--color-text)"
+                            stroke-width="0.4"
+                            fill="none"
+                          />
+                          <circle class="point" r="0.8" />
+                        </g>
+                      )}
+                    </g>
+                  </svg>
+                ))}
+              </div>
+            );
+          }),
+        )}
+        <figcaption>
+          {show
+            ? "Flight 8× · The arrow shows the push on the Bug, independent of strength."
+            : "Flight 2× above each 8× view · Bare hulls, no contact effects"}
+        </figcaption>
+      </figure>
+    </Wrapper>
+  );
+})}
+
+<style>
+.case,
+figure {
+  margin-block: var(--spacing-md);
+}
+.case + .case {
+  margin-top: var(--spacing-lg);
+}
+.case p {
+  margin-top: var(--spacing-sm);
+}
+h4 {
+  font-size: var(--font-size-body);
+}
+figure {
+  background: var(--color-void);
+  border-block: 1px solid var(--color-border);
+}
+figcaption,
+.columns,
+.scales {
+  font: var(--font-size-label) / var(--line-height-ui) var(--font-family-ui);
+  text-align: center;
+}
+figcaption {
+  padding: var(--spacing-sm);
+  background: var(--color-elev-1);
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(4, 256px);
+  margin-left: 32px;
+  padding-block: var(--spacing-sm);
+}
+.sheet {
+  position: relative;
+  display: flex;
+}
+.sheet + .sheet,
+.rule {
+  border-top: 1px solid var(--color-border-subtle);
+}
+.sheet::after,
+.rule {
+  position: absolute;
+  inset: 0 0 0 32px;
+  pointer-events: none;
+}
+.sheet::after {
+  content: "";
+  background: repeating-linear-gradient(
+    to right,
+    var(--color-border) 0 1px,
+    transparent 1px 256px
+  );
+}
+.scales {
+  display: flex;
+  flex-direction: column;
+  width: 32px;
+  color: var(--color-android-green);
+}
+.scales span {
+  display: grid;
+  place-items: center;
+}
+.scales span:last-child {
+  flex: 1;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  gap: 1px;
+  background: var(--color-border-subtle);
+}
+.pair > div {
+  background: var(--color-void);
+  padding-top: var(--spacing-md);
+}
+.pair svg {
+  display: block;
+  margin: auto;
+}
+.pair figcaption {
+  grid-column: 1 / -1;
+}
+circle {
+  fill: none;
+  stroke: var(--color-android-green);
+  stroke-width: 0.3;
+}
+.point {
+  fill: var(--color-text);
+  stroke: var(--color-void);
+}
+</style>

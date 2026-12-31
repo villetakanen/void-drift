@@ -19,6 +19,7 @@ systems during development. It provides tools for working with the game outside
 normal play.
 [Movement comparison](movement-comparison/spec.md) compares how ships, drones and derelicts move.
 [Mount Planner](mount-planner/spec.md) drafts ship mount layouts for handoff to a coding agent.
+[Ship Sound Bench](ship-sound-bench/spec.md) compares machinery and hull mixes in flight.
 [Propulsion Sound Bench](propulsion-sound-bench/spec.md) auditions and tunes propulsion sounds.
 
 The Lab hosts game features; those features remain owned by the game.

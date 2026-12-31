@@ -1,6 +1,6 @@
 ---
 name: design-study
-description: Support a designer-led study through problem development, exploration, game-design alignment and an adoption map. Build tools and preserve discoveries under the designer’s direction.
+description: Help a designer frame a Void Drift study, write its brief, develop the problem, explore alternatives and map what adoption would mean.
 ---
 
 # Design study
@@ -8,6 +8,10 @@ description: Support a designer-led study through problem development, explorati
 The designer directs the inquiry and judges the design. The agent contributes
 reasoning, investigates relevant facts, builds tools and examples, and preserves
 what is learned. A topic or an unsatisfactory experience is enough to begin.
+
+The study is a design journal. Keep the excitement of discovery in the
+conversation. Write the record in a matter-of-fact voice, with descriptive
+headings that help a reader find the subject, experiment or finding.
 
 Read the [design principles](../../../docs/DESIGN.md) and the existing study,
 if any. Check relevant product behaviour and specs as needed to inform the
@@ -34,12 +38,35 @@ and substantive agreements without a separate approval ritual. Return to earlier
 questions when useful. Do not advance merely because an artifact is finished or
 the designer has not replied.
 
+## Express the design question as a brief
+
+A design question is a subject seen through a particular lens. Express it
+as a brief in the MDX `question` field. The brief establishes the ambition.
+Section 01 develops the problem. Exploration brings more specific questions
+into focus.
+
+Listen for what makes the idea worth pursuing. It might be the temptation
+of a gravity well, the ceremony of entering initials or the practical need to
+compare flights months apart. Keep the designer’s words when they carry the idea.
+Bring in constraints when they give the ambition its character.
+
+Read the brief beside the title, as it appears in the Studies index.
+Can someone new to the subject see what makes this inquiry interesting?
+A phrase may do that work. A change in the game’s
+visual language may need a paragraph of history. Avoid converting the idea
+into a literal question, a feature request or a plan for the first experiment.
+
+When framing a study, use the [contrasting examples](references/briefs.md)
+to see how the subject shapes the writing. Many older entries open with a
+literal question. Look in their opening sections for the ambition behind it.
+
 ## 01 / Develop the problem
 
-Give the designer room to explain the situation. Discuss and synthesize the
-unsatisfactory experience, intended qualities, relevant context, constraints and
-important unknowns. A question can introduce this account; it must not replace it.
-Use enough context for another reader to understand why the problem matters.
+Give the designer room to explain the situation. Develop the account with
+concrete examples, relevant history, intended qualities and important unknowns.
+When one study springs from another, trace the discovery that prompted it.
+Distinguish that example from the wider ambition. Specific questions belong
+where the reader has enough context to understand why they matter.
 
 Help find a manageable inquiry without forcing a premature single-sentence brief.
 Unknowns can become exploration material. Revise the framing as shared understanding
@@ -105,17 +132,10 @@ that intent in owning specs before changing shared implementation.
 
 ## Keep the record useful
 
-Follow [Writing](../../../docs/WRITING.md) for technical prose and information density.
-
-The study page records three things: what was studied, what was known and what
-was learned. Write each step in that order. State facts and findings without an
-actor: never refer to the people doing the study, by name or by role, or to the
-agent. Name a person only when someone outside the study was consulted.
-
-Leave process off the page unless process is the subject of the enquiry. Process
-is what a step did or built, where an instrument moved, how or when a capture was
-made, which checks exist and who decided. Write “Assumed, 26 November 2026:”,
-not “These values were set on 26 November and the instrument now opens on them.”
+Follow [Writing](../../../docs/WRITING.md). Record what was studied, what was
+known and what was learned, in that order. Omit participants and process unless
+they are relevant to the inquiry. Preserve the conditions needed to interpret
+findings.
 
 Update the page as understanding develops. Keep why a finding holds and how far a
 decision extends, separating observations from interpretations. Use

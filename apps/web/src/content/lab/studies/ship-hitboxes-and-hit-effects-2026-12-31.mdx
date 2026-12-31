@@ -1,54 +1,1495 @@
 ---
-title: Ship hitboxes and hit effects
+title: Ship hitboxes in flight
 question: |-
-  The game tests a shot against a circle. The pilot sees a hull, wings and fittings. When the two disagree, a cannon can deal damage and leave its impact flash hanging in open space.
-phase: problem
+  Physically convincing encounters between ships of vastly different shapes and sizes, preserving the fluidity and responsiveness of arcade flight within the performance budget of a browser game.
+phase: scope
 status: open
 ---
+
+import ShipHitboxFleet from "../../../components/studies/ShipHitboxFleet.astro";
+import BugFighterContact from "../../../components/studies/BugFighterContact.astro";
+import ShipCollisionShapes from "../../../components/studies/ShipCollisionShapes.astro";
+import BugPivotBoundary from "../../../components/studies/BugPivotBoundary.astro";
+import FighterSurfaceContacts from "../../../components/studies/FighterSurfaceContacts.astro";
+import ShipContactDepth from "../../../components/studies/ShipContactDepth.astro";
+import PursuitMomentum from "../../../components/studies/PursuitMomentum.astro";
 
 <section>
 
 ## 01 / Develop the problem
 
-Aim the cannon straight at the nose of a Fighter Mk.2. Hold the
-ray there and turn the Fighter a quarter turn about its pivot.
+The entire Wasp fits inside the Fighter Mk.2’s collision circle.
 
-The wingtip is much closer to the pivot than the nose was. The
-circle has exactly the same reach. Where the bow caught the shot
-a moment ago, there is now only sky.
+Imagine overtaking the Fighter in a Wasp. There’s room to clear
+its wing, but if the Fighter turns its nose into your path, it
+could catch you. Timing the pass should matter. A circle presents
+the same obstacle whichever way the Fighter points.
+
+### How the circle came to define a ship
+
+In December 2025 the [first ship](https://github.com/villetakanen/void-drift/blob/13503f8f/src/lib/engine/Renderer.ts#L22-L42)
+was four neon lines on a dark background. A single
+[radius of 16](https://github.com/villetakanen/void-drift/blob/13503f8f/src/lib/config.ts#L8-L10)
+was a simple way to describe its size. When the [first rocky planet](https://github.com/villetakanen/void-drift/blob/eb2990f4/packages/engine/src/lib/engine/Physics.ts#L158-L184)
+arrived three days later, the game could decide when to bounce the
+ship by adding the two radii.
+
+By October 2026 the Fighter had a long, narrow bow. The
+[ship builder notes](https://github.com/villetakanen/void-drift/blob/d1484e84/docs/specs/ship-builder.md#L205-L210)
+already recorded the compromise. A circle large enough to reach
+the nose made the ship too wide. In November the [first Gauntlet
+encounter](https://github.com/villetakanen/void-drift/blob/335da098/packages/mode-a/src/lib/simulation.ts#L400-L462)
+used the sum of the two ships’ radii to decide when they met.
+
+A closer fit around the wings could give the Wasp room to pass.
+Following every last detail of the hull could make the outcome
+depend on a spike too small to see at flight speed.
+
+### One pass, two headings
+
+This is an imagined encounter. The [current opponents](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/hostile-encounter.ts#L49-L80)
+are Scouts and A/H-K Mk.1s.
+
+The Wasp overtakes a drifting Fighter on a parallel course. Their
+flight paths are 40 units apart. Both ships coast with weapons off.
+The Fighter holds a different heading for each pass.
+
+| Fighter heading | Clearance between the bare hulls |
+| --- | --- |
+| Facing the same way as the Wasp | The wings leave at least 15.3 units clear. |
+| Facing the Wasp’s flight path | The nose reaches 3.1 units into the path of the Wasp’s wing. |
+
+With the [starter fittings](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/fleet-world-units.test.ts#L12-L29),
+the [current collision rules](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L956-L1005)
+would register contact when the ships’ centres are still 50.5 units
+apart. In both passes the Wasp would bounce before drawing level
+with the Fighter.
+
+<details>
+  <summary>How much room does the circle take up?</summary>
+
+The Wasp’s hull is 23.4 units wide and the Fighter’s is 26.
+Their wings reach 11.7 and 13 units from their respective centre
+lines. The Fighter’s nose reaches 31.4 units forward. Its hitbox
+has that same radius. The Wasp’s hitbox has a radius of 19.1 units.
+
+Put two of those Fighters side by side with their centres 80 units
+apart. Their wings leave a gap of 54 units, wide enough for two
+Wasp hulls. Their hitboxes leave only 17.2 units, too little for
+even one Wasp.
+
+</details>
+
+### Timing the turn
+
+Start both ships facing the same way. As the Wasp draws alongside,
+the Fighter swings its bow towards the Wasp’s path. Time the turn
+just right and the bow could catch the Wasp’s wing. Delay it a
+moment and the bow could sweep through empty space behind the Wasp.
+
+Can the Wasp pilot read the turn in time to burn past the bow?
+Can the Fighter pilot learn when to start the turn and use the
+long nose to land a deliberate hit?
+
+### What counts as part of the ship?
+
+The Fighter has [two fine spikes behind its wings](/lab/studies/advance-fighter-mk2-2026-12-07).
+The Wasp can carry a turret whose barrel turns independently of
+the hull. Today a fitting can widen the circle even on the opposite
+side of the ship. If the pilot can judge a pass by the wings, should a
+turn of that barrel be enough to spoil it? How much should the
+choice of ship and the parts fitted in the Hangar change the gaps
+a pilot can fly through?
+
+### A glancing blow
+
+Suppose the bow just clips the Wasp’s wing. Even if the hulls
+touch exactly where the pilot expects, the bounce could still
+come as a surprise.
+
+Today the bounce depends on the ships’ masses and how fast their
+pivots close along the line between them. The impact gives neither
+ship any spin. A glancing blow costs each ship the same five points
+of hull as a square hit.
+
+The bow can sweep into the wing even as the pivots begin to move
+apart. Which way should the Wasp go then? How much of its forward
+speed should it carry through the blow, and how easily should the
+pilot be able to steer out of it?
+
+### What earns the extra precision?
+
+A circle can cheaply rule out ships too far apart to touch.
+When the circles meet, how much more does the physics engine
+need to know about the ships to decide the collision?
+
+| Constraint | Question for the same pass |
+| --- | --- |
+| Flight fidelity | At normal speed and flight scale, can the pilot see which parts will meet? Can a fast crossing or a turning wing slip through between physics updates? |
+| Gameplay satisfaction | Can the pilot learn the clearance, repeat a narrow escape and turn it into a deliberate hit? Does the ship still answer the controls as it comes out of contact? |
+| Physics performance | What does each gain cost against the current circles, with four physics steps per tick? How much time goes to finding and resolving contacts in a crowded fight, including the slowest frames? |
+
+### Where else the shape matters
 
 The [ion impact comparison](/lab/studies/ion-weapon-impacts-2026-12-30#027--light-on-the-armour)
-puts a white flash directly on the nose of each ship. It shows
-how light reads against the metal. Staging the contact there hides
-the distance between a hit in flight and the nearest visible plate.
+placed a white flash on the painted nose of each ship. It left the
+wings, machinery and recesses between engines largely in the dark.
+Imagine turning the target to light the edge of a wing. In flight
+a ray can stop at the circle without crossing any metal at all.
+Where would the flash go, and what would supply the spray of armour?
 
-### What the cannon hits
+Other encounters ask different things of the same ship.
 
-In flight each cannon traces its own ray from the muzzle. The first
-contact sets the length of the shot, the distance used to calculate
-damage and the origin of the impact effect. Damage is applied once.
-The [live beam](/lab/studies/light-ion-cannon-2026-11-08#lfx) can
-shorten as something moves into its path during the flash.
+| Encounter | What a change to the hitbox could affect |
+| --- | --- |
+| Fly through a derelict | Which surviving plate catches the ship, whether a gap is wide enough and when the ship clears the fragments it breaks loose. |
+| Skim an atmosphere | When drag begins, where the heat band paints a fading trail on FX and where the live glow sits on LFX. |
+| Strike a planet | How close the hull gets to the surface before the ship bounces and which way it leaves. |
+| Take a cannon hit | Which ship intercepts the ray, which damage band applies and where the [live beam](/lab/studies/light-ion-cannon-2026-11-08#lfx) ends. As the ship turns away, what light follows it and what stays behind? |
 
-A ship presents one circle. Fitting a weapon can enlarge that
-circle on the opposite side of the ship too. A derelict presents
-the polygons of its surviving pieces. A ray can pass through a gap
-between them.
+The Wasp and Fighter pass is the test of the hitbox and the flight
+it allows. The other encounters can reveal where that choice needs
+to carry over and where a different approximation might work.
+Damage to individual parts, weapon tuning and new impact artwork
+remain separate questions.
 
-### The first comparison
+</section>
 
-Use the game’s muzzle ray to find the hit and the flight renderer
-to show it. Keep the [three-tick sweep](/lab/studies/ion-weapon-impacts-2026-12-30#025--the-ray)
-and one-tick contact flash unchanged. Turn the Wasp and the
-equipped Fighter Mk.2 across the
-ray, then move them sideways until the shot just grazes the circle.
-Compare the same pass across a derelict.
+<section>
 
-Follow the end of the ray at flight scale. Where a hit looks
-unconvincing, pause and inspect the contact up close. Can the ray
-miss the drawing altogether and still deal damage?
+## 02.1 / The current collision model
 
-Two decisions remain open. Which shots should count as hits?
-When a shot counts, where should the pilot see it land?
+[At launch](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L464-L471),
+the game gives each ship one circle centred on its pivot.
+
+Each pair shows the smallest and largest circles you can get by
+changing fittings. At [2× flight zoom](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/game/camera/speed-camera/spec.md#L122-L126),
+one CSS pixel represents one world unit.
+
+<ShipHitboxFleet />
+
+The [flight drawings](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/flight-frame.ts#L339-L397)
+cover both [fleet rosters](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/schemas/loadout.ts#L713-L780)
+and include Playground fittings. Both Fighters keep the same radius
+with every fitting. The hostile A/H-K has one fixed loadout.
+
+### How the game sets the radius
+
+The [initial calculation](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/build-renderer.ts#L1010-L1085)
+depends on the ship.
+
+| Starting radius | Ships |
+| --- | --- |
+| A value supplied by the chassis | Bug, both Fighters, Pursuit Corvette Mk.1 |
+| The larger of the hull’s outermost radius and the mount allowances | Wasp, Fiddler, A/H-K, Escort Frigate, Scout |
+
+The Scout also checks its cockpit rim. The Escort Frigate uses a
+different allowance for its mounts. A [shared calculation](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/build-renderer.ts#L1087-L1145)
+then checks engine vertices, weapon tips and weapon bounds on every
+ship. It can only increase the radius. On the Wasp, the starter
+cannon gets **19.13 units** of room even though its muzzle reaches
+only **14.22 units** from the pivot.
+
+### Clearance in flight
+
+Even a consistent radius calculation would give the ship the same
+reach in every direction. The Scout’s extremes differ by **0.36 pixels**
+at 2×. On the Pursuit Corvette, fitting a plasma rifle to the left
+of the bow extends the circle by **13.97 pixels** in every
+direction, including astern.
+
+[Radius calculations, collision response and timing measurements](#fitted-radius)
+
+</section>
+
+<section>
+
+## 02.2 / Maximum gap at first contact
+
+At this angle the LHI Bug and Fighter Mk.2 hitboxes touch with
+**31.71 units** of clear space between the hulls. The Bug is
+28.93 units long.
+
+<BugFighterContact />
+
+The white dot marks where the circles touch. The Bug faces up.
+The Fighter points **16.61°** to the left of vertical, bringing
+its left wing edge parallel to the Bug’s right side.
+
+Both drawings omit fittings to isolate hull shape. The Bug
+[requires an engine](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/ships/lhi-bug.ts#L152-L168)
+in flight. Its 16-unit chassis radius also applies with the service
+ion engine fitted.
+
+<details>
+  <summary>How the gap was measured</summary>
+
+Set the pivots **47.3864 units** apart, the sum of the two radii.
+Vary both headings independently through a full turn. At each pair
+of headings, measure the shortest distance between the edges of the
+[Bug](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/ships/lhi-bug.ts#L13-L141)
+and [Fighter Mk.2](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/ships/fighter-mk2.ts#L177-L207)
+hull facets. The drawing shows one heading pair that maximises
+that distance.
+
+Along the line through the pivots, the Bug reaches 6.50 units
+towards the Fighter and the Fighter reaches 9.1771 units towards
+the Bug.
+
+`gap = (16 + 31.3864) − 6.50 − 9.1771 = 31.7093 u`
+
+</details>
+
+</section>
+
+<section>
+
+## 02.3 / Collision detection in period games
+
+### How much of the drawing counted?
+
+[Spacewar! 3.1](https://www.masswerk.at/spacewar/sources/spacewar3.1_complete.txt)
+and [Asteroids](https://www.6502disassembly.com/va-asteroids/Asteroids.html#SymCheckObjHit)
+both checked the horizontal and vertical distances between objects.
+Then they added the distances to cut the corners off the square.
+
+For example, set the limit to 20 units on each axis and 30 for
+the sum. Two objects 16 units apart horizontally and 16 vertically
+pass both axis checks. Their sum is 32, so they miss. The resulting
+eight-sided boundary stays fixed as the ship turns.
+
+[The Ur-Quan Masters](https://github.com/davidben/uqm), derived from
+the 3DO version of Star Control II, uses the selected sprite frames.
+As the ships move, it [checks their rectangles](https://github.com/davidben/uqm/blob/HEAD/src/libs/graphics/intersec.c#L165-L237)
+and tests the images only where the rectangles overlap. A narrow bow
+can enter a gap between wings. A [separate calculation](https://github.com/davidben/uqm/blob/HEAD/src/uqm/collide.c#L34-L115)
+uses positions, velocities and masses to decide the bounce.
+
+### How did they reduce the work?
+
+| Example | Work saved |
+| --- | --- |
+| [Amiga blitter](https://bastya.net/AmigaDevDocs/hard_6.html) | Hardware combined two silhouettes with a logical AND. The CPU could read one flag to learn whether they shared any pixels. |
+| [Doom](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/p_map.c#L238-L254) | A block map limited the search to nearby objects. Two distance comparisons tested their square footprints. Walls had a separate line test. |
+| [Quake](https://github.com/id-Software/Quake/blob/master/WinQuake/world.c#L118-L160) | For two boxes, the engine enlarged the obstacle by the mover’s dimensions. It could then trace a single point through the expanded box. |
+
+</section>
+
+<section>
+
+## 02.4 / Collision shapes and first contact
+
+Hold the Fighter still. Slide the Bug to the right until each
+test reports a hit. Both ships keep the headings from 02.2.
+
+**Early** is how much farther the Bug could travel before the hulls
+touch. **Late** is how far the Bug has already entered the wing.
+
+<ShipCollisionShapes />
+
+### Same test, different shapes
+
+The box and the convex outline both use the **separating axis test**.
+Can you draw a straight line between the two shapes without touching
+either one? For these shapes the game only needs to try lines
+parallel to their edges.
+
+The Bug’s box fills the space beside its narrow bow. Its front
+corner stops the Bug **8.70 units early**. The convex outline
+follows the taper. It meets the Fighter along the Bug’s flat side,
+just as the hull does.
+
+That match depends on the angle. A convex outline spans the gap
+between the Fighter’s tail spikes. A mask can preserve the gap, but
+a thin spike can fall between cells.
+
+<details>
+  <summary>Dimensions and measurements</summary>
+
+The bare hulls touch when the pivots are **15.6771 units** apart.
+Subtract that distance from the pivot separation at each reported hit.
+
+| Shape | Construction | Pivot separation |
+| --- | --- | ---: |
+| Circle | Current chassis radii of 16 and 31.3864. | 47.3864 |
+| Box | Full length and beam, aligned with each ship. | 24.3792 |
+| Capsule | Round each end of the box into a semicircle, keeping the length and beam. | 22.7236 |
+| Three circles | Place one circle near each end and one around the middle. | 17.2180 |
+| Convex outline | Join the outermost hull vertices. | 15.6771 |
+| Mask | Sample both hulls at their exact headings on a one-unit grid. Move one cell per test. | 15.0000 |
+
+For the three-circle example, each pair below gives distance forward
+from the pivot and radius in world units. Negative distances are aft.
+
+- Bug — `(10, 4.5)`, `(0, 6.5)`, `(−10, 4.5)`
+- Fighter — `(22, 9.5)`, `(5, 10)`, `(−6, 13)`
+
+These circles and the capsules leave some hull corners exposed.
+The mask counts a cell if its centre lies on or inside a painted
+facet. Both pivots sit at cell centres. Moving the grid changes the
+rounding error.
+
+</details>
+
+### From a single pose to flight
+
+A circle that encloses the whole ship can rule out distant pairs.
+Only nearby pairs need a more detailed test. In 02.2 the circles
+would trigger that second check **31.71 units** before hull contact.
+
+The drawings isolate one instant. In flight, a turning wing can
+sweep through another ship between checks. Finding **when** it hits
+and deciding **how the ships bounce** are separate calculations.
+
+</section>
+
+<section>
+
+## 02.5 / Computational cost in flight
+
+With the headings from 02.4, the game could trace **one moving
+point** to find when the two hulls touch.
+
+<BugPivotBoundary />
+
+### Reusing the hull drawings
+
+The [flight renderer](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/build-renderer.ts#L467-L498)
+already supplies the vertices for both hulls. Hold the Fighter
+still and slide the Bug around its outside, keeping the ships in
+contact. The Bug’s pivot traces the green boundary on the right.
+
+This is the [expanded obstacle](https://msl.cs.uiuc.edu/~lavalle/planning/ch4.pdf#page=18)
+from Quake’s box test, applied to the two convex outlines. For a
+straight pass at fixed headings, the first place the pivot crosses
+the boundary gives the **time of contact**. The crossed edge gives
+the **normal**, the direction perpendicular to the touching surfaces.
+
+The game could reuse the boundary while both ships drift at fixed
+headings. A turn changes it. The [wreck collision code](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/lib/derelict/derelict-collision.ts#L363-L425)
+already follows a point in a rotating object's coordinates and
+returns the surface position in world units. Its moving ship is
+still a circle. Two turning hulls would also need to track the
+change in their relative heading.
+
+<details>
+  <summary>How the 14 edges were calculated</summary>
+
+Place the Fighter’s pivot at the origin. Subtract each of the Bug’s
+eight vertices from each of the Fighter’s seven, using their current
+orientations. Take the convex outline of those 56 points. Two parallel
+contact edges combine into one, leaving **14 edges** in this pose.
+
+The [Minkowski sum](https://doc.cgal.org/latest/Minkowski_sum_2/index.html)
+of the Fighter and the reflected Bug gives the same boundary. Both
+outlines already list their edges in order. Merging them takes
+`O(n + m)` work and produces at most `n + m` edges. Clipping a
+straight path against those edges also takes `O(n + m)` work.
+
+Keep the source edge and opposing vertex with each boundary edge.
+They identify which parts meet. For parallel sides, find the shared
+length of the two edges at contact. A corner of the combined boundary
+can have two candidate normals.
+
+For the bare Bug and Fighter, the combined boundary and the direct
+separating axis test agreed on all **21,660** overlap checks.
+The comparison used 360 relative headings one degree apart plus
+the heading from 02.4. At each heading, the Bug’s pivot followed
+60 sample positions around the Fighter, starting 15 units to the
+right and advancing 6° and 0.6 units outwards per sample. Each
+sample checked a single pose.
+
+</details>
+
+### How many pairs?
+
+The [current simulation](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L930-L1076)
+checks each eligible pair once per [physics substep](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation-timing.ts#L1-L3).
+With all [nine Gauntlet ships](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/hostile-encounter.ts#L49-L56)
+alive, that gives **36 pairs** in each of four substeps, up to
+**144 checks per tick**.
+
+For `N` ships, `N × (N − 1) / 2` pairs gives **O(N²)** growth.
+A first pass with enclosing circles still visits each pair. It saves
+the detailed calculation for ships that could touch during the substep.
+
+### Work for one pair at one instant
+
+The counts assume the shapes, mass and moment of inertia are ready at
+launch. **O(1)** means a fixed upper limit on the work per test. A capsule
+still takes more steps than a circle. The other tests grow with
+the number of pieces, vertices or grid cells they examine.
+
+| Shape from 02.4 | Work before giving a yes or no | Worst-case growth |
+| --- | --- | --- |
+| [Circle](https://box2d.org/documentation/md_collision.html) | Compare squared distance with the squared sum of the radii. | `O(1)` |
+| Rotating box | Check for a gap in up to four directions. | `O(1)` |
+| [Capsule](https://box2d.org/documentation/md_collision.html) | Find the closest points on two line segments, then apply the circle test there. | `O(1)` |
+| Several circles | Test up to `n × m` pairs of circles. Three on each ship give nine tests. | `O(n × m)` |
+| [Convex outline](https://dyn4j.org/2010/01/sat/) | For each edge, check the spans on the axis perpendicular to it. Stop at the first gap. | `O((n + m)²)` direct, `O(n × m)` with own spans stored |
+| [Pixel mask](https://www.pygame.org/docs/ref/mask.html#pygame.mask.Mask.overlap) | Compare overlapping rows in groups of bits. Stop at the first shared bit. | `O(h × ⌈w / b⌉)` |
+
+Here `n` and `m` count circles or vertices on the two ships.
+The masks share a rectangle `w` cells wide and `h` rows high.
+Each comparison handles `b` bits.
+
+### Reusing measurements as ships turn
+
+For each edge of the Bug, measure how far both ships extend along
+the perpendicular axis. The Bug’s own span stays fixed relative to
+that edge. Only the Fighter’s span needs recalculating as it turns.
+
+| Separating axis test | On the Bug’s 8 axes | On the Fighter’s 7 axes | Total projections |
+| --- | ---: | ---: | ---: |
+| Measure both ships in flight | 8 × 15 | 7 × 15 | 225 |
+| Store each ship’s own spans at launch | 8 × 7 | 7 × 8 | 112 |
+
+In the [31.71-unit gap](#022--maximum-gap-at-first-contact) the Bug’s
+right side already separates the ships. Check that axis first and
+**seven projections** of the Fighter suffice. At hull contact there
+is no gap, so the test runs through every axis unless it skips duplicates.
+
+The previous substep also supplies a useful starting point. Try
+the last separating edge first. A gap on that axis rules out contact
+at this instant. If the gap closes, check the remaining axes.
+
+<details>
+  <summary>Looking up the outermost vertex by angle</summary>
+
+Each corner of a convex hull stays furthest out over a range of
+directions. The two neighbouring edges supply the limits of that
+range. Store the ranges in angular order with the corner indices.
+
+For the Bug’s right edge, look up which corner of the Fighter
+reaches furthest left. Use the actual heading to project that
+corner. At the exact heading in 02.4 two corners tie, identifying
+the flat side of the wing. Binary search takes `O(log m)` comparisons
+for an outline with `m` vertices. A small angle table can also give
+a starting corner, provided the game checks its neighbours and
+continues until it finds the true extreme.
+
+This keeps the full precision of the vertices between stored angles.
+If a turret turns relative to the hull, its reach must be tested
+separately or included in the prepared bounds.
+
+</details>
+
+<details>
+  <summary>How many projections in one tick?</summary>
+
+Assume one full test at the Bug and Fighter’s level of detail for
+each pair that passes the circle check.
+
+| Pairs passing per substep | Circle checks per tick | Direct projections per tick | With stored spans |
+| ---: | ---: | ---: | ---: |
+| 0 of 36 | 144 | 0 | 0 |
+| 1 of 36 | 144 | 900 | 448 |
+| 36 of 36 | 144 | 32,400 | 16,128 |
+
+These are hypothetical counts for one pose per pair. A projection
+is a dot product, `x × axisX + y × axisY`. Both versions still
+have to account for relative position and heading and compare
+the spans. An independently turning turret needs its own transform
+if its current angle counts towards contact.
+
+The counts measure vertex projections only. They do not predict
+the time saved on a particular device.
+
+</details>
+
+### Finding the time of contact
+
+The [current circle sweep](#swept-circle-test) solves one quadratic
+for two straight paths, even when the ships cross between updates.
+Its cost stays **O(1)** per pair.
+
+A turning Fighter can hit a nearby Bug while both pivots stand still.
+One [way to follow the turn](#rotation-and-collision-response) is
+to measure the gap, advance by a safe interval and measure again.
+If the search needs `s` distance checks, the pair pays for the
+distance calculation **s times**. A close miss can cost more than
+a direct hit.
+
+### From contact to impulse
+
+The [current bounce](#impulse-and-separation) pushes along the line
+between pivots. A bounce off the Fighter’s wing needs the direction
+perpendicular to the wing, called the **normal**. For a turning ship
+it also matters where the blow lands.
+
+| Result of the test | Work still needed for a surface hit |
+| --- | --- |
+| Two circles or capsules touch | Use the line between their centres or closest centre-line points to find the normal and contact point. |
+| Two convex outlines touch | Keep the contact axis and find where the edges meet. A flat contact can supply [two points](https://box2d.org/documentation/md_collision.html). |
+| Two masks share a bit | Locate the touching boundary and estimate its normal. The first shared bit depends on scan order. |
+| A [prepared map](#prepared-maps-and-memory) reports overlap | A single lookup takes `O(1)`. The map must also store contact geometry or the game must find it in flight. |
+
+In 02.4 the Bug’s flat side meets the Fighter over **7.8 units**.
+Taking the pivot as the centre of mass, a horizontal impulse through
+it gives no spin. Applying the same impulse at the forward or aft
+end of that edge turns the Bug in opposite directions.
+
+Once the point and normal are known, one frictionless impulse takes
+**O(1)** work. Resolving `c` contact points over `i` passes takes
+**O(c × i)**. Finding the points and revisiting close pairs can
+therefore matter more than the vector arithmetic of one bounce.
+
+<details>
+  <summary>Velocity, impulse and spin at one contact point</summary>
+
+For a possible [rigid-body response](https://www.chrishecker.com/images/e/e7/Gdmphys3.pdf#page=4),
+let `r` run from each ship’s centre of mass to the contact point.
+Use the unit normal `n` pointing from B towards A. For each ship,
+`v` is linear velocity, `ω` angular velocity, `m` mass and `I`
+moment of inertia. In two dimensions `r × n = rₓnᵧ − rᵧnₓ`.
+
+| Quantity | Calculation |
+| --- | --- |
+| Velocity at the point on each ship | `vₚ = v + ω(−rᵧ, rₓ)` |
+| Relative speed along the normal | `u = (vₚA − vₚB) · n` |
+| Impulse magnitude for approaching ships, with restitution `e` | `J = −(1 + e)u / (1/mA + 1/mB + (rA × n)²/IA + (rB × n)²/IB)` |
+| Impulse vectors | `PA = Jn`, `PB = −Jn` |
+| Changes for each ship | `Δv = P/m`, `Δω = (r × P)/I` |
+
+For `u ≥ 0` the points are already stationary along the normal or
+moving apart. No closing impulse is needed. Correcting an existing
+overlap is a separate calculation.
+
+</details>
+
+[Distance queries and prepared maps](#other-ways-to-find-the-distance)
+· [Current flight counts](#work-per-tick)
+
+</section>
+
+<section>
+
+## 02.6 / Multiple simultaneous contacts
+
+In one tick, eleven laser beams and two ion shots strike a turning
+Fighter Mk.2. Six drone waves reach its armour and a wing clips a
+planet. **All twenty contacts land.** How much can the game calculate
+once for the Fighter and reuse across the hits?
+
+<FighterSurfaceContacts />
+
+### What each contact needs
+
+| Contact | Where and when | What the player should see or feel |
+| --- | --- | --- |
+| 11 [laser beams](/lab/studies/twin-light-laser-2026-12-28#01--develop-the-problem) | First surface along each live beam, updated as the target turns. | If a fragment cuts the beam, the bright spot moves to the fragment while the old plume fades. |
+| 2 [ion shots](/lab/studies/ion-weapon-impacts-2026-12-30#027--light-on-the-armour) | First surface along each ray at the instant of firing. | The flash sits on metal. The incoming direction and the slope of the armour orient the spray. |
+| 6 [drone waves](/lab/studies/drone-launcher-2026-11-25#outgoing-sparks) | First point each expanding front reaches on the hull. | Sparks fly back towards the charge. Each wave damages the ship once, even if it crosses both wings. |
+| 1 planet | First point of contact, surface normal and closing speed there. | The wing clears the surface after the bounce. How much should an off-centre strike turn the ship? |
+
+The [drone study](/lab/studies/drone-launcher-2026-11-25#game-fit)
+distinguishes the **15-unit fuse**, **30-unit instant radiation**
+and **180-unit reach of the wave**. The six contacts here come from
+six distinct waves. Fuse and radiation checks are additional work
+if a drone also detonates during this tick.
+
+### What the twenty contacts can share
+
+At one instant, the game could rotate the Fighter’s seven vertices
+into world coordinates **once for all twenty contacts**. That takes
+seven vertex transforms instead of 140 if each contact rotates the
+hull afresh. Each edge can carry its outward normal and, where it
+follows the artwork, the identity of the plate or fitting it belongs to.
+
+**Thirteen rays** need the first crossing along a line. Each crossing
+gives a distance from the muzzle and a point on an edge. A convex
+outline can bridge empty space between the tail spikes. A ray through
+that gap needs a second check against the actual metal before placing
+the flash.
+
+**Six waves and one planet** can use the same distance test.
+Find the nearest point on the hull to each centre and subtract the
+radius. At first contact the gap reaches zero. For a wave the radius
+grows with time. For a planet the ship closes the gap by moving or
+turning. Only the planet in this example requires a bounce.
+
+<details>
+  <summary id="how-much-work-falls-in-one-tick">How much work falls in one tick?</summary>
+
+Even with the vertices shared, each hit still needs its own test.
+A full scan at one pose visits **91 edges** for thirteen
+rays and **49 edges** for seven distance checks. That gives **140
+edge visits**. The two kinds of visit do different arithmetic.
+
+If each laser needs `L` samples, each wave needs `W` distance checks
+and the planet needs `P`, the same full scans cost
+
+`7 × (11L + 2 + 6W + P)` edge visits.
+
+| Illustrative sampling | Laser | Ion | Wave | Planet | Total edge visits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| One check apiece | 77 | 14 | 42 | 7 | 140 |
+| Four checks per beam, wave and planet, one per ion shot | 308 | 14 | 168 | 28 | 518 |
+
+These counts exclude obstructions, finer hull tests, the search
+between samples and the [impulse calculation](#from-contact-to-impulse).
+Four samples give no guarantee of catching a fast crossing.
+
+</details>
+
+### What changes after the bounce?
+
+Suppose the first ion shot lands before the planet strike and the
+second fires afterwards. The first flash belongs to the original
+hit. The second ray must meet the Fighter on its new path. A laser
+that stayed on the wing until the bounce might now pass clear.
+
+The ship keeps its local outline and edge normals. A later shot
+needs the pose at discharge. If a collision search predicts contacts
+ahead of time, a bounce can invalidate those predictions.
+
+</section>
+
+<section>
+
+## 02.7 / Collision tolerance and hull depth
+
+How little geometry does a convincing hit need? At flight scale, a
+beam can appear to strike the face of a plate. A wing can appear to
+pass over another ship before the heavier parts meet. Where does
+that impression break?
+
+### Weapon strikes
+
+Read each row from left to right. The first shot stops at the painted
+edge. The next three continue **1, 2 and 3 units** along the same ray.
+At 2× each step moves the light one pixel. At 8× it moves four.
+
+<details>
+  <summary>Artwork and shot placement</summary>
+
+The bare hulls use the flight drawings. The ray starts 120 units
+from the first painted facet it crosses. Only the endpoint moves.
+The [ion flash](/lab/studies/ion-weapon-impacts-2026-12-30#027--light-on-the-armour)
+uses tick 92 and the [laser](/lab/studies/twin-light-laser-2026-12-28#022--fx-instrument)
+uses tick 90. Both use the studies’ live light on LFX over the hull,
+with accumulated FX, spray and the background field omitted.
+
+The stern and pincer shots follow the centre line. The Wasp shot
+travels forward 10.82 units off centre. The shot across the Fighter
+passes 2 units forward of the spike tips. The 8× views crop the scene
+around the strike.
+
+</details>
+
+<ShipContactDepth />
+
+At 2×, A leaves a quarter of a pixel clear at the wing but lets the
+two bows overlap by almost five pixels. B brings both approaches
+within one pixel of visible contact. Both use at most six circle
+tests. The difference comes from how the circles fit the ships.
+
+<details>
+  <summary>How the circle contacts were calculated</summary>
+
+The Bug has one circle forward of its pivot and one the same distance
+aft. The Fighter keeps the three centres from 02.4. B extends the
+Bug’s reach at both ends and narrows the Fighter’s middle and rear circles.
+
+| Fit | Bug offset | Bug radius | Fighter radii from bow to stern |
+| --- | ---: | ---: | --- |
+| A | 5 u | 5.5 u | 8.5, 9, 12 u |
+| B | 6.5 u | 7 u | 9.5, 8, 10.5 u |
+
+At fixed headings the Bug slides horizontally towards the Fighter.
+For each pair whose vertical separation `dy` is at most the sum of
+the radii `R`, the horizontal separation at contact is
+`√(R² − dy²)`. Account for the offsets of the two circle centres
+from their pivots and take the first contact along the path.
+
+| Approach | Pivots at hull contact | A | B |
+| --- | ---: | ---: | ---: |
+| Wing to side | 15.6771 u | 15.9275 u | 16.3314 u |
+| Nose to nose | 45.8489 u | 41.0000 u | 45.0000 u |
+
+These are straight passes. During a turn each off-centre circle
+travels in an arc. The six pairs describe the work at one instant.
+
+</details>
+
+### Where the calculation can be simpler
+
+Moving a flash after finding the exact edge saves no collision work.
+The saving would come from leaving small features out of the test.
+The Fighter’s spikes could sit above or below a passing beam. The
+Fiddler’s central opening still needs to admit a shot.
+
+For bumps, the stills show when the ships meet. They leave open
+whether a pilot sliding along the wing would feel a jolt as the
+contact moves from one circle to the next.
+
+</section>
+
+<section>
+
+## 02.8 / Momentum and collision response
+
+A Pursuit Corvette Mk.1 travelling east at **200 u/s** strikes
+the side of a Bug flying north at **100 u/s**. With six plasma
+engines, two plasma rifles and two batteries, the Pursuit weighs
+**355.6** against the Bug’s **64**. At **5.56 times** the Bug’s
+mass, how far does it knock the Bug off course?
+
+### The same crossing with two loadouts
+
+The push acts east along a line through both centres of mass.
+Neither ship spins. The trial assumes no friction and **0.5 restitution**.
+The ships close at 200 u/s along that line and separate at 100 u/s.
+
+The dim ships mark the instant of impact. The bright ships show
+where each coasts one second later. Speeds are in units per second.
+
+<PursuitMomentum />
+
+Both off-centre hits send the Bug **65.2° east of north**.
+The proposed response applies the ship’s turn limit immediately.
+At the Bug’s default **180°/s**, its bow turns **18° in 0.1 s**
+towards that course or away from it. Without the limit the same
+blow would turn the Bug 50.7° in that time.
+
+Add each hit’s signed change to the current spin, then clamp the
+total in either direction. A ship already turning at 150°/s that
+receives another 100°/s reaches 180°/s. A subsequent hit of −200°/s
+leaves it turning at −20°/s. The ship stores no excess spin.
+
+<details>
+  <summary>Mass distribution and spin</summary>
+
+The [fitted masses](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/schemas/loadout.ts#L789-L817)
+include installed equipment. The trial places each bare chassis’s
+centre of mass at its drawing pivot. Each part
+adds a point mass at its mount. This places the starter Pursuit’s
+centre of mass 2.06 units aft of its pivot and the equipped one
+0.45 units forward. Both loadouts are symmetric across the centre line.
+
+The [Bug’s light ion engine](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/ships/lhi-bug.ts#L143-L185)
+weighs 10 and sits 10.2375 units aft of the pivot. The bare chassis
+weighs 54. The Bug’s centre of mass shifts aft by
+`10 × 10.2375 / 64 = 1.5996 u`. Using the chassis
+turn coefficient as an estimate gives a moment of inertia about the
+new centre of
+
+`I = 54 × 128.9275 + 10 × 10.2375² − 64 × 1.5996² ≈ 7,846.4`.
+
+For a strike `h` units from the Bug’s centre, the
+[single-contact impulse](#from-contact-to-impulse) becomes
+
+`J = (1 + e) × 200 / (1/M + 1/64 + h²/I)`.
+
+At 5 units the impulse falls from 16,271.5 to 13,873.9.
+The Bug gains 216.8 u/s eastward
+and the Pursuit continues east at 161.0 u/s. The raw change in
+spin is `5 × 13,873.9 / I ≈ 8.84 rad/s`, or 506.5°/s.
+
+Use the [flight limit](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/build-flight.ts#L288-L297)
+for each ship, taking its chassis override or the
+[configured default](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/schemas/ion.ts#L9-L16).
+The [angular update](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/angular-motion.ts#L15-L26)
+already limits powered turns. Extending it to hits gives
+`ω′ = clamp(ω + Δω, −ωmax, ωmax)`.
+
+The trial keeps the linear impulse. Limiting spin reduces the
+separation speed at the contact from 100 to
+`216.8 − 161.0 + 5π ≈ 71.5 u/s`. The nominal restitution of 0.5
+makes the transfer easy to compare. [Gauntlet](#impulse-and-separation)
+currently uses 0.25 for ship bumps.
+
+These are prescribed lines of impact. The comparison isolates
+response from the question of which barrel, plate or circle touches
+first. There is no initial spin, thrust, gravity or damping.
+
+</details>
+
+### Skimming a planet
+
+The planet keeps its motion. In the surface frame a ship skims
+along at **300 u/s** and closes on the ground at **40 u/s**.
+With the same restitution and a push through its centre of mass,
+the ship leaves at **20 u/s outwards** and still carries **300 u/s**
+along the surface. Its speed falls from 302.7 to 300.7 u/s.
+
+The same ship striking squarely at 300 u/s would rebound at 150 u/s.
+How much of the difference between a skim and a square hit should
+the pilot feel through speed loss, and how much through a turn?
+
+</section>
+
+<section class="collision-results">
+
+<style>{`
+  :is(.collision-results, .collision-scope) table {
+    border-collapse: collapse;
+    margin-block: var(--spacing-md) var(--spacing-lg);
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.collision-results, .collision-scope) :is(th, td) {
+    padding: var(--spacing-sm) var(--spacing-lg) var(--spacing-sm) 0;
+    border-bottom: 1px solid var(--color-border-subtle);
+    vertical-align: top;
+  }
+  :is(.collision-results, .collision-scope) th:not([align]) { text-align: left; }
+  .collision-results details p { max-width: 72ch; margin-block: var(--spacing-md); }
+`}</style>
+
+## 02.9 / Proposed collision model
+
+Use an enclosing circle to rule out distant pairs. For close
+encounters, prepare two views of the same hull at fitting time.
+
+| Encounter | Proposal | What matters in flight |
+| --- | --- | --- |
+| Ship or planet bump | Start with a few convex pieces. Try a capsule on long flanks. | A narrow pass stays open. Sliding along a side gives a predictable push. |
+| Ion, laser or drone wave | Keep the exposed edges of the plates that count as targets. | A shot crosses an opening. Light and spray start on the surface it reaches. |
+
+Both views turn with the ship. The chassis and installed equipment
+set its mass, centre of mass and inertia. Each blow changes its
+velocity and can set it spinning. **The ship’s turn limit applies
+to every hit.** After limiting spin, check whether the surfaces
+are still closing. A planet keeps its motion.
+
+### Can the Wasp beat the turn?
+
+The Wasp overtakes at 100 u/s on a parallel course 40 units away.
+The Fighter turns towards it at 180°/s, then holds at 90°. Starting
+the turn with the Wasp **17 units behind** lets it escape. Starting
+one unit earlier just catches the wing.
+
+| Wasp trails by | Compound circles | One outline each | Wasp in two pieces, swept | Painted hulls |
+| --- | ---: | ---: | ---: | ---: |
+| 15 u | 331.5 ms | Clear | Clear | Clear |
+| 17 u | 326.2 ms | Clear | Clear | Clear |
+| 18 u | 326.8 ms | 357.8 ms | 357.7 ms | 357.8 ms |
+| 25 u | 344.5 ms | 383.5 ms | 386.5 ms | 386.5 ms |
+| 40 u | 408.6 ms | 443.4 ms | 451.9 ms | 452.0 ms |
+| 55 u | 488.5 ms | 527.5 ms | 549.7 ms | 549.8 ms |
+
+Across 61 starting positions both polygon models agreed with the
+painted hulls on all 43 hits and 18 misses. The circles added three
+hits. One outline around the Wasp bridges the recess behind its
+bow and calls contact up to **22.4 ms early**. Splitting off the
+bow and following the turn kept the error **below 0.2 ms**.
+
+The 18-unit graze lasted about **0.11 ms**. Checking only at
+4.17 ms intervals missed it. The sweep caught it, but the ships
+travel less than 0.03 units relative to one another during contact.
+Whether such a graze should interrupt flight remains open.
+
+<details>
+  <summary>Turn timing, shapes and calculation cost</summary>
+
+[First touch for all 61 passes (CSV)](/studies/ship-hitboxes-and-hit-effects-2026-12-31/turning-pass.csv)
+gives milliseconds from turn start. Blank cells mean a clear pass.
+In the Fighter’s translating frame the Wasp’s pivot is
+`(100t − lead, 40)`, with lead from 0 to 60 in one-unit steps.
+Both start facing along positive x. The Fighter’s heading is
+`min(180t, 90)` degrees. The turn starts at full rate to isolate
+geometry. Neither ship accelerates or reacts during the measurement.
+
+For the circles, single outlines and painted reference, intersect
+the horizontal travel line at each pose with the
+[expanded obstacle](#reusing-the-hull-drawings) for each pair of
+outlines or painted facets. Compare 240 checks/s with a reference
+of 24,000 checks/s over one second. The table shows the finer
+sample alongside the two-piece sweep. A separate edge crossing check
+every microsecond around the 18-unit graze found overlap from
+357.785 to 357.898 ms. Even adding the two speeds gives an upper
+bound of `(100 + π × 31.39) × 0.000114 ≈ 0.023 u` of relative travel.
+
+The bare hulls use the [eight and seven corners](#fixed-heading-clearance-and-first-contact)
+from the fixed passes. The Fighter’s three circles use fit B from
+[02.7](#027--collision-tolerance-and-hull-depth). The Wasp trial
+uses two circles at forward offsets −4.225 and 10.25 with radii
+11.7 and 6. Fit B leaves the Fighter’s wingtip
+`√(13² + (11.478 − 6)²) − 10.5 ≈ 3.61 u` outside its nearest circle.
+
+For the sweep, split the Wasp at 6.5 units forward of the pivot.
+The wings and stern form an eight-corner outline and the bow a
+four-corner one. For each piece, find the largest separating gap
+on the edge normals of both hulls. Use the smaller of the two gaps
+to advance by `gap / (100 + π × 31.39)` seconds while turning and
+`gap / 100` afterwards. Restart at each substep. Count contact
+within 0.01 u. All cases resolved within the trial budget of
+eight poses per substep. The 17-unit miss needed at most three,
+the 18-unit graze four and the whole sample at most six.
+
+Per pose, compare six circle tests with 112 vertex projections
+for one outline each or `2 × (8 + 4) × 7 = 168` for the split
+Wasp with [stored spans](#reusing-measurements-as-ships-turn).
+Six poses would take 1,008 projections for this one close pair.
+These counts exclude locating the contact and resolving the blow.
+More pieces multiply the number of pairs. Neither the observed
+maximum nor the eight-pose budget guarantees a result on other turns.
+
+</details>
+
+### Does the Bug leave on a predictable course?
+
+Give both ships the same northward drift so the Pursuit crosses
+the Bug’s side squarely. Move its bow one unit along the Bug, from half
+a unit aft of the drawing pivot to half a unit forward. With two
+circles the first contact switches ends. The Bug goes from full
+left turn to full right turn. The turn limit leaves the **55.6°
+jump in flight direction** intact.
+
+| Bug shape | Direction of push from east | Exit speed (u/s) | Course east of north | Spin (°/s clockwise) |
+| --- | ---: | ---: | ---: | ---: |
+| Two circles | −34.6° → +34.6° | 142 → 221 | 89.2° → 33.6° | −180 → +180 |
+| Capsule | 0° → 0° | 271 → 266 | 68.4° → 67.9° | +130 → +180 |
+| Convex outline | 0° → 0° | 271 → 266 | 68.4° → 67.9° | +130 → +180 |
+
+The capsule and outline agree across the flat middle. Towards
+the ends the outline changes direction at its corners. Across
+the full sweep the largest one-unit course change was **16.9°**
+for the outline and **7.3°** for the capsule. The capsule is a
+candidate for the Bug. The [full-width Fighter capsule](#024--collision-shapes-and-first-contact)
+hit 7.05 units early in the wing test.
+
+<details>
+  <summary>Impact positions, velocities and spin</summary>
+
+[All 54 strikes (CSV)](/studies/ship-hitboxes-and-hit-effects-2026-12-31/bug-response.csv)
+use the [fitted masses and turn limits](#028--momentum-and-collision-response).
+Both ships drift north at 100 u/s so the relative approach stays
+horizontal. The Pursuit also travels east at 200 u/s. The Bug
+faces north. Neither starts with spin.
+
+Slide the Pursuit’s 13-corner bare hull outline east at 18 offsets
+from −8.5 to +8.5 units along the Bug in one-unit steps. Compare
+fit B’s two circles, the capsule joining them and the Bug’s
+eight-corner outline. Fittings contribute mass only. At first
+touch take the common normal pointing into the Bug. Positive
+angles point north of east.
+
+Apply the [single-contact impulse](#from-contact-to-impulse) at
+0.5 restitution using both lever arms. The fitted Pursuit’s
+estimated inertia is 140,209.5 in mass units × u². Clamp both
+ships’ resulting spin immediately. At 0.5 the contact points
+separated in all 54 trials.
+
+The last CSV column repeats the separation check at Gauntlet’s
+0.25 restitution. After limiting spin, **five contacts still
+closed**, three with circles and two with the capsule. The fastest
+closed at 2.55 u/s.
+
+One arcade correction is to cancel only the residual closing
+speed. For signed separation speed `s`, apply an extra impulse
+`max(0, −s) / (1/mA + 1/mB)` at each centre of mass, parallel
+to the normal and in opposite directions. This left all five pairs
+at zero closing speed without adding spin or increasing total
+kinetic energy. It does not resolve existing overlap or guarantee
+that a second contact stays clear.
+
+</details>
+
+### Where does the ion flash land?
+
+A shot down the Fiddler’s centre passes between the claws for
+**25.83 units** before it meets the central plate. Three convex
+pieces preserve that shot. Turn the ship and the same pieces can
+bridge other gaps.
+
+For each bare ship, fire 113 parallel rays at each of 360 headings.
+Compare the first hit with every painted facet. A false hit stops
+a ray that should pass through. The last column counts shots that
+hit in both tests but disagree on distance by more than two units.
+
+| Target and shape | False hits | Missed hits | Distance error over 2 u |
+| --- | ---: | ---: | ---: |
+| Fighter · three circles | 864 | 1,016 | 7,297 |
+| Fighter · one outline | 0 | 0 | 2,297 |
+| Fighter · 32 exposed edges | 0 | 0 | 0 |
+| Fiddler · one outline | 0 | 0 | 11,393 |
+| Fiddler · body and two claws | 0 | 0 | 6,991 |
+| Fiddler · 56 exposed edges | 0 | 0 | 0 |
+
+The exposed edges matched the painted hulls on **81,360 rays**.
+That gives [Light on the armour](/lab/studies/ion-weapon-impacts-2026-12-30#027--light-on-the-armour)
+a basis for testing a turning bare ship. Cast the ray
+in ship coordinates. Keep the first distance for damage and the
+outward normal for spray. At a shared tip, try the bisector of
+the two exposed faces.
+
+A fixed two-unit inset carried the flash through the first strip of
+metal on **2,452 Fighter shots**. Moving the light by at most
+**half the thickness along the ray**, capped at two units, kept
+its centre on that strip in every sampled hit. Only the light moves.
+
+<details>
+  <summary id="ray-sampling">Ray sampling, edge preparation and the cost of twenty contacts</summary>
+
+Use the bare [Fighter](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/ships/fighter-mk2.ts)
+and [Fiddler](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/fiddler.ts)
+at headings 0° through 359°. Fire along positive x at whole-unit
+offsets −56 through +56 from the pivot. Count an edge’s lower
+endpoint and omit the upper one. Ignore zero-length touches.
+Merge overlapping intervals of painted material. The first interval
+gives entry and exit. The Fighter took 13,794 hits and the Fiddler
+23,044. These rays extend through the entire ship. A ray can hit
+the right target at the wrong distance. A range limit or another
+target in the gap could change which ship takes damage.
+
+Use fit B for the Fighter circles. Enclose all vertices for the
+single outlines. For the Fiddler’s three pieces, enclose each side
+of the first 16 facets separately and the remaining facets together.
+For the exposed edges, split the facet edges at intersections,
+discard sections with material on both sides and remove duplicates.
+This reduced 120 edges to 32 on the Fighter and 147 to 56 on the
+Fiddler. First distances agreed within 0.000001 units on all hits.
+The trial rotated the edges for each heading as in 02.6. In flight
+the inverse rotation of each ray gives the same intersections while
+leaving the stored edges in ship coordinates.
+
+A full scan for the [twenty contacts](#026--multiple-simultaneous-contacts)
+on the Fighter would visit `19 × 32 + 7 = 615` edges at one pose
+for thirteen rays, six waves and one planet against the convex
+outline. Using seven edges throughout took 140 visits. A ray can
+keep the nearest entry and following exit in one scan for an
+outside muzzle and ordinary crossings. Each wave needs a distance
+test and a record of targets already struck.
+
+These counts exclude other targets, exact vertex handling, moving
+contacts, obstruction checks and repeat queries. Only the planet
+needs a bounce in this example. The [existing measurements](#measured-time)
+cover sparse encounters with circles. The cost of the new model
+in a crowded fight remains open.
+
+</details>
+
+### Independent reviews
+
+Three independent readings of the study were completed on
+31 December 2026. They assessed the written evidence and calculations.
+None assessed how the ships feel to fly.
+
+| Review | Finding | Outcome |
+| --- | --- | --- |
+| Gemini Neon High · initial | The two fixed passes left the turning Wasp encounter unanswered. The Fighter’s wingtip extended 3.61 u beyond fit B. | Compared the turning pass, the Bug’s exit course and the placement of ion hits. |
+| Gemini Neon High · revised | The first ray sample omitted the outer hull at some headings. Limiting spin could leave the surfaces closing. | Extended the rays to ±56 u, checked separation at 0.25 restitution and swept the two-piece Wasp through the turn. |
+| Claude Opus 5.5 High · revised | The exposed edges support another ion experiment. The turn and the bounce have only been tested separately. The search budget has no fallback for a prolonged graze. | Carry the ion result into 03. Keep steering recovery, simultaneous blows and sustained contact open. |
+
+</section>
+
+<section id="game-fit">
+
+## 03 / Fit with the game
+
+The Wasp pilot should be able to judge a pass by the Fighter’s
+wing and commit to it. The Fighter pilot should be able to spoil
+the pass by turning the bow into it. Both choices depend on seeing
+which part of the ship is about to meet the other.
+
+### Clearance and control
+
+At 100 u/s, the difference between the [17 and 18 unit passes](#can-the-wasp-beat-the-turn)
+is **10 ms**. The calculation distinguishes them. We have no
+evidence that a pilot can. A useful test of the turn is whether
+starting it earlier gives a progressively stronger shove as more
+of the bow crosses the Wasp’s path. A barely visible touch that
+costs a ship its steering would make the pass hard to learn.
+
+After a bump, **course** determines which obstacle comes next.
+**Heading** determines whether the next burn helps. The [equipped Pursuit](#028--momentum-and-collision-response)
+should carry more momentum into the Bug. A glancing blow should
+leave room to steer out of trouble.
+
+Keep the ship’s own turn limit absolute, even when it is already
+turning. In the 200 u/s trial the Bug reached that limit in **12 of
+18** strikes with the convex outline, **15 of 18** with the capsule
+and **all 18** with two circles. A smoother exit course alone
+cannot tell us how readily the pilot regains control.
+
+The missing encounter starts with the Fighter already turning.
+Follow the [18 and 40 unit approaches](#can-the-wasp-beat-the-turn)
+past the first touch. Does the wing clear on the next step? Can a
+corrective burn save the pass? Compare a ship with powered
+stabilisers to one without assistance. On a planet skim, look for
+the same ability to slide clear while the planet holds its course.
+
+### Fittings and weapon hits
+
+The pilot can trade weight for firepower in the Hangar. Whether a
+protruding weapon can also catch a wing or intercept a shot is a
+separate choice. If a turning turret can close a gap, the pilot
+has to judge its sweep while steering. If it can take a shot, the
+target surface must follow the barrel. The bare-hull comparisons
+leave that choice open.
+
+The [ion impact study](/lab/studies/ion-weapon-impacts-2026-12-30#027--light-on-the-armour)
+can resume on turning bare hulls. Show the flash on the Fighter’s
+near wing, then fire through the Fiddler’s open claws. The first
+plate struck sets the damage distance. Only the light moves into
+the plate. A fleck that has left the plate should continue through
+space as the ship turns away.
+
+The [81,360 ray checks](#where-does-the-ion-flash-land) establish
+that the prepared edges reproduce the drawing’s intersections.
+They include **36,838 hits**. The next visual question is whether
+the flash still looks attached when the struck surface is thinner
+than the light itself.
+
+</section>
+
+<section id="adoption-map" class="collision-scope">
+
+## 04 / Map the implications
+
+The ion experiment can use the exposed edges independently of
+ship bounce. Adopting either proposal in flight requires a choice
+of which hull and fitting surfaces count for that encounter.
+
+### Flight and combat
+
+| Owner | Current behaviour and decision for adoption |
+| --- | --- |
+| [Core ships](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/core/ships/spec.md) and [Parts](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/game/parts/spec.md) | The chassis owns contact geometry. Fitted mass includes every occupied mount. Decide which parts affect clearance and which can take a shot. Preserve contact shapes across cosmetic edits. |
+| [Flight handling](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/build-flight.ts#L288-L298) | Flight uses the drawing pivot and fitted mass times the chassis inertia factor. Compare that with 02.8’s shifted centre and mount-based inertia before changing handling. Apply the same turn limit to steering and blows. |
+| [Gauntlet](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/game/gauntlet/spec.md#combat) and [Simulation](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L930-L1076) | The [current separation rule](#impulse-and-separation) restores circle spacing and can charge damage each substep. Define the response when several surfaces meet together, the distinction between a scrape and a new damaging hit, and what happens if a sweep runs out of steps. |
+| [Planets](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/core/world/planets/spec.md) and [derelicts](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/core/derelict/spec.md) | A wing strike could change the planet rebound. A ram still needs the wreck’s remaining material. Decide separately whether the new ship shape affects air entry, star contact or debris clearance. |
+| [Targeting](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/game/targeting/spec.md) and [Light Ion Cannon](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/game/light-ion-cannon/spec.md) | The [forward trigger](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/salvage.ts#L629-L652) uses ship circles. Align visible target material with the muzzle query while preserving paid offset misses, blocker priority and damage bands. The visible ray can shorten during its 80 ms lifetime without applying damage again. |
+| [Ion Point Defence](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/game/ion-point-defence/spec.md), [Drone Launcher](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/game/drone-launcher/spec.md) and [Plasma Rifle](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/game/plasma-rifle/spec.md) | Check the turret’s nearest visible point, each wave’s first crossing and the moving plasma head separately. An instant ray cannot establish a crossing between poses. |
+| [Render](https://github.com/villetakanen/void-drift/blob/2a139641/docs/specs/game/render/spec.md) | Combat supplies the hit distance, surface point and normal. Decide how long LFX follows the plate and where the released spray enters FX history. Rendering cannot change the hit. |
+
+### Shared examples and instruments
+
+The design system’s [Parts](/lab/ds/game-art/parts) and
+[Weapons](/lab/ds/game-art/weapons) pages show artwork and mounted
+poses. They can illustrate a fitting decision. The physical shape
+belongs to the chassis and combat rules.
+
+The [Targeting bench](/lab/targeting) separates acquisition from
+weapon contact under sustained fire. Its ships follow scripted
+paths. The [Gauntlet bench](/lab/gauntlet) uses production flight.
+Neither establishes the cost of nine ships held in a scrape.
+That case needs counts of close pairs, poses checked per pair and
+searches that exhaust their budget. A single seven-edge outline’s
+[140 visits](#how-much-work-falls-in-one-tick) and the proposed
+[615 visits](#ray-sampling) describe one target
+at one pose.
+
+The current evidence supports continuing the experiments. The
+choice of surfaces, response to sustained contact and cost of the
+most crowded turns remain open for adoption.
+
+</section>
+
+<section>
+
+## Research notes
+
+<details>
+  <summary id="fixed-heading-clearance-and-first-contact">Fixed-heading clearance and first contact</summary>
+
+The Wasp overtakes the Fighter on parallel courses 40 units apart.
+The Wasp faces forward. The Fighter faces either 45° or 90° towards
+the Wasp’s course. Both ships hold their headings throughout the pass.
+
+| Shape | 45° · Lateral clearance | 90° · Distance the Wasp trails at first touch |
+| --- | --- | --- |
+| Current circles with starter fittings | 10.51 units of overlap | 30.85 units |
+| Tight boxes that turn with the ships | 3.09 units of overlap | 29.25 units |
+| One convex outline per ship | 6.11 units clear | 2.26 units |
+| Painted facets including spikes | 6.11 units clear | 0.02 units |
+
+Only the circles include fittings. The other shapes follow the bare
+[Wasp](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/ships/wasp.ts)
+and [Fighter Mk.2](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/ships/fighter-mk2.ts).
+For a complete pass, add how far each shape reaches towards the
+other course. The boxes first span 40 units at 33.91°, the hulls
+at 64.38°. For first touch, slide the Wasp forward until the edges
+meet and measure how far its pivot trails the Fighter’s along the
+course.
+
+At 45° the box predicts a hit. It puts a corner 13 units to either
+side of the Fighter’s nose. Each corner reaches 33.97 units from
+the pivot, outside the current 31.39-unit circle.
+
+A convex outline around the eight outer corners of the Wasp and
+another around the seven on the Fighter preserve the angle at which
+contact becomes possible. The Wasp’s outline bridges the recess
+between the wing and the bow. At 90° the Fighter’s tip meets that
+edge 2.24 units of travel before it would meet the painted wing.
+
+The fixed headings isolate the effect of shape. They leave open how
+much the timing of a turn changes the outcome and whether a pilot
+can perceive the difference in first contact at flight scale.
+
+</details>
+
+<details id="current-model-calculations">
+  <summary>Current model calculations and performance</summary>
+
+The model sweeps two circles along straight paths. It resolves
+contact along the line between their pivots. Heading, spin and the
+shape of the hull have no further effect once the radii are set.
+
+### Fitted radius
+
+[At launch](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L464-L471),
+`r = max(chassis radius, fitting allowances)`. All distances are in
+world units from the pivot. The [starter builds](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/schemas/loadout.ts#L620-L637)
+use different bounds.
+
+| Ship | Radius calculation | Result |
+| --- | --- | ---: |
+| [Fighter Mk.2](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/ships/fighter-mk2.ts#L87-L100) | Nose reach · `31.2 + (47.82282 − 47.45)/2`. All fittings lie inside. | 31.3864 |
+| [Wasp](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/build-renderer.ts#L1014-L1043) | `max(16.367 hull, 19.100 engine, 19.127 cannon, …)` | 19.1270 |
+| Wasp with [plasma rifle](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/build-renderer.ts#L1087-L1108) in the cannon slot | Largest distance to a corner of the mounted rifle’s bounding rectangle | 24.2967 |
+
+The Wasp’s cannon allowance is the sum of two lengths.
+
+`r = √(0.975² + 7.8²) + √(10.88² + 2.925²) ≈ 7.861 + 11.266 = 19.127`
+
+The pivot-to-mount distance and the fitting diagonal add as if
+they lined up. The [muzzle](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/fleet-world-units.test.ts#L137-L142)
+is only 14.22 units from the pivot. Replacing the right cannon with
+a plasma rifle increases the required clearance by 5.17 on both sides.
+Fitting the rifle on the left instead gives the 24.32-unit
+maximum shown in the fleet comparison.
+
+### Swept circle test
+
+[60 ticks/s × 4 substeps/tick](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation-timing.ts#L1-L3)
+gives a substep duration `h = 1/240 s`. Within one substep the
+[simulation](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L930-L968)
+treats each pivot’s path as a straight segment. A and B denote the
+ships. The example column uses the [parallel pass](#one-pass-two-headings)
+in the Fighter’s drift frame. The Wasp gains 100 units/s along +x
+with no relative acceleration. It starts 31 units behind and 40 to
+one side. Values below use [full precision radii](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/fleet-world-units.test.ts#L12-L19)
+with rounding for display.
+
+| Input | Definition | Wasp A relative to Fighter B |
+| --- | --- | ---: |
+| Start offset | `p = startA − startB` | (−31, 40) |
+| Relative displacement | `d = (endA − startA) − (endB − startB)` | (0.41667, 0) |
+| Combined radius | `R = rA + rB` | 50.51344 |
+
+For initially separate circles, [Core](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/lib/derelict/runtime.ts#L43-L60)
+solves `‖p + t d‖² = R²` for the earliest fraction `t` of the substep.
+This gives the quadratic `a t² + b t + c = 0`, where `p · d = pₓdₓ + pᵧdᵧ`.
+
+| Calculation | Parallel pass |
+| --- | ---: |
+| `a = d · d` | 0.17361 |
+| `b = 2(p · d)` | −25.83333 |
+| `c = p · p − R²` | 9.39285 |
+| `D = b² − 4ac` | 660.83830 |
+| `t = (−b − √D) / (2a)` | 0.36449 |
+| Time to contact · `t × h` | **1.519 ms** |
+| Offset at contact · `p + t d` | **(−30.848, 40)** |
+
+- `c ≤ 0` means the circles already touch or overlap. Return `t = 0`.
+- Otherwise reject negligible motion (`a < 10⁻¹²`), motion away or
+  across (`b ≥ 0`), or a line that misses (`D < 0`).
+- Accept a root in `[0, 1]` with a tolerance of `10⁻⁹` at the upper end.
+  A fast crossing counts even if both endpoints are clear.
+
+### Impulse and separation
+
+The [response](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L969-L1005)
+uses the unit vector `n` from B to A at contact.
+The [masses](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/schemas/loadout.ts#L789-L817)
+are 89 and 153. [Restitution](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/gauntlet.ts#L53)
+`e = 0.25` retains a quarter of the closing speed as separation speed.
+
+Incoming velocities are `vA = (100, 0)` and `vB = (0, 0)` in units/s.
+
+| Quantity | Calculation | Parallel pass |
+| --- | --- | ---: |
+| Normal | `q = p + t d`, `n = q / length(q)` | (−0.611, 0.792) |
+| Relative normal velocity | `u = (vA − vB) · n` | −61.07 units/s |
+| Impulse if approaching | `J = −(1 + e)u / (1/mA + 1/mB)` | 4,295.34 |
+| Wasp velocity | `vA′ = vA + (J/mA)n` | (70.53, 38.22) |
+| Fighter velocity | `vB′ = vB − (J/mB)n` | (17.14, −22.23) |
+| Remaining time | `Δ = (1 − t)h` | 2.648 ms |
+| Wasp course change | `atan2(38.22, 70.53)` | 28.45° |
+| Change in spin | No angular impulse | 0 rad/s |
+
+The simulation splits overlap equally about the midpoint `M` of
+the pivots at contact, then advances each ship for the remaining time.
+
+- `endA′ = M + (R/2)n + Δ × vA′`
+- `endB′ = M − (R/2)n + Δ × vB′`
+
+If `u ≥ 0`, the impulse is zero. Position correction and **five
+hull points of damage per ship** still apply, including on successive
+substeps that register contact. Coincident pivots give a zero normal,
+so neither impulse nor position correction can separate them.
+
+### Work per tick
+
+The [pair loops](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L930-L1076)
+check player–opponent pairs first, then opponent–opponent pairs.
+The sweep costs constant work per pair. Given `p`, `d` and `R`,
+forming `a`, `b`, `c` and `D` takes 11 multiplications and five
+additions or subtractions. Only a potential crossing needs the
+square root and division.
+
+Four Gauntlet runs at [2a139641](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L219-L231)
+used the starter Aegis XF-1 with arrival enabled and weapons on Auto.
+Each seed ran from launch to defeat, once coasting and once with both
+thrusters held.
+
+| Seed · input | Ticks | Circle tests | Peak per tick | Square roots | Contacts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 73 · coast | 1,652 | 20,418 | 24 | 991 | 1 |
+| 2026 · coast | 4,043 | 86,201 | 40 | 2,634 | 3 |
+| 73 · thrust | 1,424 | 14,967 | 24 | 478 | 0 |
+| 2026 · thrust | 1,424 | 14,963 | 24 | 16 | 0 |
+| **Combined** | **8,543** | **136,549** | **40** | **4,119** | **4** |
+
+The arena wrap check made 273,208 calls to `Math.hypot` and excluded
+90 pairs before the circle test. Of the remaining pairs, 43,943 had
+`b ≥ 0` and a further 88,487 had `D < 0`. Only **3.02%** reached
+the square root in the quadratic. Of those, 4,115 would touch after
+the substep ended if their paths continued.
+
+### Measured time
+
+Apple M4 Pro · Node.js 26.12.1 · headless simulation · **µs per tick**.
+The ship-pair time sums the four substeps and includes eligibility,
+wrap checks, the circle test, response and damage bookkeeping.
+
+| Scope | Mean | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Ship-pair loops | 1.28 | 0.92 | 3.04 | 3.96 |
+| Whole simulation tick including those loops | 42.33 | 32.75 | 82.79 | 166.67 |
+
+Three warm-up repetitions of the four runs preceded ten measured
+repetitions (85,430 ticks). Four empty timing intervals took 0.08 µs
+at the median. Timings include that overhead. The loops accounted
+for **3.0% of total measured simulation time**.
+
+In isolation, 144 calls to `contactTime` took 0.29 µs for mixed misses
+and 0.33 µs for hits at the median. These are batch averages over
+1,024 sets of prepared inputs, with 48 warm-up batches and 201 measured
+batches per case. They exclude wrap checks and response.
+
+### Implications for the study
+
+- **Timing.** The current sweep catches fast crossings. A replacement
+  also needs to follow the bow through a turn. At [180°/s](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/schemas/ion.ts#L13-L20)
+  the Fighter’s tip travels `31.39 × π / 240 ≈ 0.41` units per
+  substep even with a stationary pivot.
+- **Response.** Changing the test alone leaves the `R/2` correction
+  in place. It would push a wing contact back to circle spacing.
+  A turning bow can also close on a wing while `u ≥ 0`, when the
+  current impulse is zero.
+- **Cost.** The four runs peaked at 40 of 144 possible tests and
+  produced only four hits. They establish the cost of mostly empty
+  space. The cost of prolonged grazes, simultaneous contacts and
+  full browser frames remains unmeasured.
+
+</details>
+
+<details>
+  <summary>Where else the radius matters</summary>
+
+| Encounter | Calculation |
+| --- | --- |
+| [Wrecks and fragments](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/lib/derelict/runtime.ts#L451-L540) | The ship circle sweeps against [turning polygons](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/lib/derelict/derelict-collision.ts#L362-L425). A ram supplies a point on the wreck. Fragments released by the ram ignore the ship until it clears the whole group. |
+| [Planet](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/lib/physics/Physics.ts#L437-L464) | Before movement, overlap pushes the ship out. Reflection retains 80% of its speed. |
+| [Atmosphere](https://github.com/villetakanen/void-drift/blob/2a139641/packages/core/src/lib/physics/atmosphere.ts#L60-L116) | Clearance between circles determines air density. Drag slows the ship relative to the moving air. |
+| [Gauntlet star](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L833-L842) | Gauntlet records whether the player overlaps the star after any substep’s movement. [Overlap is fatal](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/simulation.ts#L1555-L1580). |
+| [Ion cannon](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/salvage.ts#L590-L628) | A [forward rectangle](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/salvage.ts#L629-L652) checks for a target. Each muzzle casts its own ray against ship circles and other obstacles. [Distance from the muzzle](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/salvage.ts#L675-L711) sets the beam endpoint and damage band. |
+| [Plasma stream](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/salvage.ts#L1634-L1662) | The moving head sweeps against the moving ship circle to find the time of impact. |
+
+</details>
+
+<details>
+  <summary>Distance queries, weapon rays and prepared maps</summary>
+
+### Other ways to find the distance
+
+[Gilbert–Johnson–Keerthi (GJK)](https://box2d.org/files/ErinCatto_GJK_GDC2010.pdf)
+can use the same convex outlines as SAT. It asks which points reach
+furthest in a chosen direction, then uses those points to refine the
+shortest distance between the shapes. Scanning every vertex on each
+of `k` iterations costs `O(k × (n + m))`. Repeating this query
+`s` times to find first contact costs `O(s × k × (n + m))` if
+each query takes at most `k` iterations.
+
+A [signed distance field](https://mmacklin.com/sdfcontact.pdf) stores
+the distance to the nearest surface at each grid point, negative
+inside. For a circle against the field, one `O(1)` lookup compares
+the distance at its centre with its radius. For a polygon, checking vertices alone can
+miss an edge that crosses the surface between two outside vertices.
+The field needs a search along the edges as well.
+
+### Vector outlines and weapon rays
+
+A vector outline stores vertices and the edges joining them. A cannon
+ray can use the same outline at every heading. Subtract the target’s
+position from the muzzle position, then rotate the muzzle and ray
+direction by the inverse of the target’s heading. The ray now travels
+through the ship’s own coordinates. For a shot from outside, the first
+edge it crosses gives both a hit position and an edge direction.
+The surface normal can turn back
+with the ship into world coordinates.
+
+### Prepared maps and memory
+
+A ship mask stores which cells belong to one hull. For example,
+a 64 × 64 mask takes 512 bytes per ship at one bit per cell.
+Preparing 64 headings takes 32 KiB. The headings are 5.625° apart.
+Rounding to the nearest heading can shift the Fighter’s nose by 1.54 units
+before rounding its position to a cell.
+
+A [configuration space map](https://lavalle.pl/planning/book.pdf#page=87)
+stores the answer for a pair. Hold the Wasp fixed. For each Fighter
+heading relative to the Wasp, [mark every position of the Fighter’s
+pivot that makes the ships overlap](https://www.pygame.org/docs/ref/mask.html#pygame.mask.Mask.convolve).
+One lookup gives a yes or no. Locating the blow takes more information.
+
+At 128 × 128 pivot positions and 64 relative headings, one bit per
+answer takes 128 KiB per pair of fitted ships. Including 64 independent
+angles for the Wasp’s barrel raises that to 8 MiB. Treating the barrel
+as a separate capsule lets it turn freely at the cost of extra tests.
+
+</details>
+
+<details>
+  <summary id="rotation-and-collision-response">Rotation and collision response</summary>
+
+A ship moving freely in a plane has three degrees of freedom. Its pivot
+can move along two axes and the hull can turn. A turret adds another
+angle relative to the hull. A circle centred on the pivot gives the
+same answer at every heading. Even a single circle mounted off centre
+sweeps an arc as the ship turns.
+
+At 180° per second, the [default turn limit](https://github.com/villetakanen/void-drift/blob/2a139641/packages/mode-a/src/lib/schemas/ion.ts#L13-L20),
+the Fighter Mk.2’s nose travels about 99 units per second around its
+pivot. That adds about 0.41 units of travel in one 1/240-second
+substep. Two stationary pivots can still produce a moving impact.
+
+One way to search for contact is [conservative advancement](https://box2d.org/files/ErinCatto_ContinuousCollision_GDC2013.pdf#page=15).
+Measure the shortest gap. Divide it by an upper bound on how fast
+the gap can close. Advance by that much time and measure again.
+For two rigid ships moving at constant velocities, a safe bound adds
+the relative speed of the pivots and each ship’s angular speed in
+radians per second times its maximum reach. An independently turning
+barrel needs its own allowance. A near miss can take many small steps.
+[Box2D documents](https://box2d.org/documentation/md_collision.html) how its
+own time-of-impact calculation can miss a glancing contact under rotation.
+
+At contact, the **normal** is a direction perpendicular to the touching
+surface. Two circles supply it along the line of centres. For a nose
+against a flat wing, the wing supplies it. Two flat edges can meet along
+a segment, so there may be more than one useful contact point.
+
+A [frictionless impulse](https://chrishecker.com/images/e/e7/Gdmphys3.pdf#page=4)
+changes momentum along the normal. Its size depends on how fast the
+two contact points approach along that direction, including their
+motion around the pivots. A ship can keep most of its forward speed
+in a graze. An impulse whose line misses the centre of mass also changes
+angular momentum. The distance from that line to the centre and the
+ship’s moment of inertia determine how much spin a given impulse adds.
+
+</details>
 
 </section>

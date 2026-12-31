@@ -1,0 +1,130 @@
+---
+// The same hulls and headings as 02.4, in the Fighter's translating frame.
+const art = "/studies/ship-hitboxes-and-hit-effects-2026-12-31";
+const first = -15.6771401;
+const start = -47.3864114;
+const fighter =
+  "-13,11.47845 -7.02703,-8.54857 0,-31.38641 7.02703,-8.54857 13,11.47845 8.90090,16.43641 -8.90090,16.43641";
+const bug =
+  "-6.5,-2.1125 -1.95,-14.4625 1.95,-14.4625 6.5,-2.1125 6.5,5.6875 2.4375,14.4625 -2.4375,14.4625 -6.5,5.6875";
+// Convex hull of the 7 × 8 vertex differences, after rotating the Fighter.
+const boundary = `
+  -15.67714,-11.87113 -15.47040,-35.76471 -11.40790,-44.53971
+  -6.53290,-44.53971 6.72819,-24.66285 18.17584,-7.17831
+  22.23834,1.59669 22.23834,9.39669 17.68834,21.74669
+  15.17723,27.66939 -1.88201,32.75723 -5.78201,32.75723
+  -11.12714,29.17763 -15.67714,16.82763
+`;
+---
+
+<figure class="boundary">
+  {[false, true].map((combined) => (
+    <div>
+      <h4>
+        {combined ? "One point against 14 edges" : "Two hulls at first contact"}
+      </h4>
+      <svg
+        width="384"
+        height="340"
+        viewBox="-61 -48 96 85"
+        role="img"
+        aria-label={
+          combined
+            ? "The Bug’s pivot reaches the left edge of the expanded Fighter. The green region contains every pivot position where the hulls overlap or touch."
+            : "The Bug slides right until its flat side meets the Fighter’s wing. White marks the path of the Bug’s pivot."
+        }
+      >
+        <g transform="rotate(-16.60698058)">
+          <image
+            href={`${art}/fighter-mk2-bare.png`}
+            x="-33"
+            y="-33"
+            width="66"
+            height="66"
+          />
+          {!combined && <polygon points={fighter} />}
+        </g>
+        {combined ? (
+          <polygon class="area" points={boundary} />
+        ) : (
+          <g transform={`translate(${first} 0)`}>
+            <image
+              href={`${art}/bug-bare.png`}
+              x="-18"
+              y="-18"
+              width="36"
+              height="36"
+            />
+            <polygon points={bug} />
+            <path
+              d="M6.5 -2.1125v7.8"
+              stroke="var(--color-text)"
+              stroke-width="0.8"
+            />
+          </g>
+        )}
+        <g class="track">
+          <circle cx={start} cy="0" r="0.85" />
+          <path d={`M${start + 1} 0H${first}`} stroke-dasharray="1 1" />
+          <path d="M-34 -1.25 -32 0 -34 1.25" />
+          <circle class="end" cx={first} cy="0" r="1" />
+        </g>
+        <text x={(start + first) / 2} y="-3" text-anchor="middle">
+          31.71 u
+        </text>
+      </svg>
+    </div>
+  ))}
+  <figcaption>
+    Flight 8× · The white line follows the Bug’s pivot from circle contact to
+    hull contact.
+  </figcaption>
+</figure>
+
+<style>
+.boundary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  margin-block: var(--spacing-md);
+  background: var(--color-border-subtle);
+  border-block: 1px solid var(--color-border);
+  text-align: center;
+}
+div {
+  background: var(--color-void);
+  padding-block: var(--spacing-md);
+}
+h4 {
+  font-size: var(--font-size-body);
+}
+svg {
+  display: block;
+  margin: auto;
+  stroke: var(--color-android-green);
+  stroke-width: 0.3;
+  fill: none;
+}
+.area {
+  fill: var(--color-android-green);
+  fill-opacity: 0.08;
+}
+.track {
+  stroke: var(--color-text);
+}
+.end,
+text {
+  fill: var(--color-text);
+  stroke: var(--color-void);
+}
+text {
+  font: 3.75px var(--font-family-ui);
+  stroke: none;
+}
+figcaption {
+  grid-column: 1 / -1;
+  padding: var(--spacing-sm);
+  background: var(--color-elev-1);
+  font: var(--font-size-label) / var(--line-height-ui) var(--font-family-ui);
+}
+</style>

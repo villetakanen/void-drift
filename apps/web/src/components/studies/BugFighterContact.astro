@@ -1,0 +1,136 @@
+---
+// Flight hulls at 2a139641. Both PNGs are bow-up and centred on the pivot.
+const path = "/studies/ship-hitboxes-and-hit-effects-2026-12-31";
+const bug = 16;
+const fighter = 31.386411411411412;
+const separation = bug + fighter;
+const wingAngle = -16.606980578617;
+const side = 6.5;
+const wing = separation - 9.177140104616;
+const views = [
+  { scale: 1, title: "Flight 2×", width: 240 },
+  { scale: 4, title: "Flight 8×", width: 460 },
+];
+---
+
+<figure class="contact">
+  <figcaption>
+    <span>LHI Bug · r 16.00 u</span>
+    <span>Fighter Mk.2 · r 31.39 u</span>
+  </figcaption>
+  <div class="views">
+    {views.map(({ scale, title, width }) => (
+      <div class="view">
+        <h4>
+          {title} · {scale} px = 1 u
+        </h4>
+        <svg
+          width={width}
+          height="284"
+          role="img"
+          aria-label="The Bug on the left and the Fighter Mk.2 on the right. Their collision circles touch while their hulls are 31.71 units apart."
+        >
+          <g transform={`translate(${width / 2 - fighter * scale} 142)`}>
+            {[
+              { id: "bug", x: 0, radius: bug, angle: 0, size: 36 },
+              {
+                id: "fighter-mk2",
+                x: separation,
+                radius: fighter,
+                angle: wingAngle,
+                size: 66,
+              },
+            ].map(({ id, x, radius, angle, size }) => (
+              <g transform={`translate(${x * scale} 0)`}>
+                <image
+                  href={`${path}/${id}-bare.png`}
+                  transform={`rotate(${angle})`}
+                  x={(-size * scale) / 2}
+                  y={(-size * scale) / 2}
+                  width={size * scale}
+                  height={size * scale}
+                />
+                <circle r={radius * scale} />
+                <path class="outline" d="M-3 0h6M0 -3v6" />
+                <path class="pivot" d="M-3 0h6M0 -3v6" />
+              </g>
+            ))}
+            <circle
+              class="touch"
+              cx={bug * scale}
+              cy="0"
+              r={scale === 1 ? 1.5 : 3}
+            />
+            {scale === 4 && (
+              <g class="measure" transform="translate(0 16)">
+                <path d={`M${side * scale} -4v8m0 -4H${wing * scale}m0 -4v8`} />
+                <text
+                  x={((side + wing) * scale) / 2}
+                  y="24"
+                  text-anchor="middle"
+                >
+                  {(wing - side).toFixed(2)} u
+                </text>
+              </g>
+            )}
+          </g>
+        </svg>
+      </div>
+    ))}
+  </div>
+</figure>
+
+<style>
+.contact {
+  margin-block: var(--spacing-md);
+  border-block: 1px solid var(--color-border);
+  background: var(--color-void);
+}
+figcaption,
+.views {
+  display: flex;
+  justify-content: center;
+}
+figcaption {
+  gap: var(--spacing-xl);
+  padding: var(--spacing-sm);
+  background: var(--color-elev-1);
+  font: var(--font-size-label) / var(--line-height-ui) var(--font-family-ui);
+}
+.view {
+  text-align: center;
+  padding-top: var(--spacing-md);
+  flex: 1;
+}
+.view + .view {
+  flex: 2;
+  border-left: 1px solid var(--color-border-subtle);
+}
+h4 {
+  font-size: var(--font-size-body);
+}
+svg {
+  display: block;
+  margin: auto;
+  fill: none;
+  stroke: var(--color-android-green);
+}
+.outline {
+  stroke: var(--color-void);
+  stroke-width: 3;
+}
+.pivot,
+.measure {
+  stroke: var(--color-text);
+}
+.touch,
+text {
+  fill: var(--color-text);
+  stroke: var(--color-void);
+  paint-order: stroke fill;
+}
+text {
+  stroke-width: 5;
+  font: var(--font-size-label) var(--font-family-ui);
+}
+</style>

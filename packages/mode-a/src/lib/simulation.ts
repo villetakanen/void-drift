@@ -1098,49 +1098,7 @@ export class Simulation {
                       this.arenaRadius)
                 )
                   continue;
-                const contact = contactTime(
-                  pa.x - pb.x,
-                  pa.y - pb.y,
-                  a.ship.pos.x - pa.x - (b.ship.pos.x - pb.x),
-                  a.ship.pos.y - pa.y - (b.ship.pos.y - pb.y),
-                  a.ship.radius + b.ship.radius,
-                  1,
-                );
-                if (!Number.isFinite(contact)) continue;
-                const t = Math.max(0, Math.min(1, contact));
-                const ax = pa.x + (a.ship.pos.x - pa.x) * t,
-                  ay = pa.y + (a.ship.pos.y - pa.y) * t;
-                const bx = pb.x + (b.ship.pos.x - pb.x) * t,
-                  by = pb.y + (b.ship.pos.y - pb.y) * t;
-                const length = Math.hypot(ax - bx, ay - by) || 1,
-                  nx = (ax - bx) / length,
-                  ny = (ay - by) / length;
-                const closing =
-                  (a.ship.vel.x - b.ship.vel.x) * nx +
-                  (a.ship.vel.y - b.ship.vel.y) * ny;
-                const am = a.stats.mass,
-                  bm = b.stats.mass;
-                if (closing < 0) {
-                  const impulse =
-                    -((1 + GAUNTLET_SHIP_CONTACT.restitution) * closing) /
-                    (1 / am + 1 / bm);
-                  a.ship.vel.x += (impulse * nx) / am;
-                  a.ship.vel.y += (impulse * ny) / am;
-                  b.ship.vel.x -= (impulse * nx) / bm;
-                  b.ship.vel.y -= (impulse * ny) / bm;
-                }
-                const half = (a.ship.radius + b.ship.radius) / 2,
-                  mx = (ax + bx) / 2,
-                  my = (ay + by) / 2,
-                  remaining = ((1 - t) * STEP) / SUBSTEP_COUNT;
-                a.ship.pos.set(
-                  mx + nx * half + a.ship.vel.x * remaining,
-                  my + ny * half + a.ship.vel.y * remaining,
-                );
-                b.ship.pos.set(
-                  mx - nx * half + b.ship.vel.x * remaining,
-                  my - ny * half + b.ship.vel.y * remaining,
-                );
+                if (!resolveLegacyPair(a, b, pa, pb, SUBSTEP_DT)) continue;
                 pirateCombatDamage[first] += GAUNTLET_SHIP_CONTACT.damage;
                 pirateCombatDamage[second] += GAUNTLET_SHIP_CONTACT.damage;
               }
@@ -2074,4 +2032,56 @@ export class Simulation {
     for (const input of inputs)
       for (let tick = 0; tick < input.ticks; tick++) this.step(input);
   }
+}
+
+/** Swept circle response shared with the Lab's legacy comparison. */
+export function resolveLegacyPair(
+  a: GauntletActor,
+  b: GauntletActor,
+  pa: { x: number; y: number },
+  pb: { x: number; y: number },
+  dt: number,
+) {
+  const contact = contactTime(
+    pa.x - pb.x,
+    pa.y - pb.y,
+    a.ship.pos.x - pa.x - (b.ship.pos.x - pb.x),
+    a.ship.pos.y - pa.y - (b.ship.pos.y - pb.y),
+    a.ship.radius + b.ship.radius,
+    1,
+  );
+  if (!Number.isFinite(contact)) return false;
+  const t = Math.max(0, Math.min(1, contact));
+  const ax = pa.x + (a.ship.pos.x - pa.x) * t,
+    ay = pa.y + (a.ship.pos.y - pa.y) * t;
+  const bx = pb.x + (b.ship.pos.x - pb.x) * t,
+    by = pb.y + (b.ship.pos.y - pb.y) * t;
+  const length = Math.hypot(ax - bx, ay - by) || 1,
+    nx = (ax - bx) / length,
+    ny = (ay - by) / length;
+  const closing =
+    (a.ship.vel.x - b.ship.vel.x) * nx + (a.ship.vel.y - b.ship.vel.y) * ny;
+  const am = a.stats.mass,
+    bm = b.stats.mass;
+  if (closing < 0) {
+    const impulse =
+      -((1 + GAUNTLET_SHIP_CONTACT.restitution) * closing) / (1 / am + 1 / bm);
+    a.ship.vel.x += (impulse * nx) / am;
+    a.ship.vel.y += (impulse * ny) / am;
+    b.ship.vel.x -= (impulse * nx) / bm;
+    b.ship.vel.y -= (impulse * ny) / bm;
+  }
+  const half = (a.ship.radius + b.ship.radius) / 2,
+    mx = (ax + bx) / 2,
+    my = (ay + by) / 2,
+    remaining = (1 - t) * dt;
+  a.ship.pos.set(
+    mx + nx * half + a.ship.vel.x * remaining,
+    my + ny * half + a.ship.vel.y * remaining,
+  );
+  b.ship.pos.set(
+    mx - nx * half + b.ship.vel.x * remaining,
+    my - ny * half + b.ship.vel.y * remaining,
+  );
+  return true;
 }

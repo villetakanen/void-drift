@@ -124,6 +124,15 @@ export const labPages = z.array(labPageSchema).parse([
     source: "production",
   },
   {
+    href: "/lab/physics",
+    title: "Physics Bench",
+    purpose:
+      "Compare collision models as 18 Bugs or a mixed fleet fly and fire around Earth.",
+    group: "tools",
+    source: "production",
+    spec: "docs/specs/lab/physics-bench/spec.md#scenarios",
+  },
+  {
     href: "/lab/targeting",
     title: "Targeting bench",
     purpose:

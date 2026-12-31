@@ -40,7 +40,10 @@
     "./activity-visibility": "./src/activity-visibility.ts",
     "./Instrument.svelte": "./src/Instrument.svelte",
     "./SelectField.svelte": "./src/SelectField.svelte",
-    "./NumberField.svelte": "./src/NumberField.svelte"
+    "./NumberField.svelte": "./src/NumberField.svelte",
+    "./Workbench.svelte": "./src/Workbench.svelte",
+    "./WorkbenchSplit.svelte": "./src/WorkbenchSplit.svelte",
+    "./WorkbenchPane.svelte": "./src/WorkbenchPane.svelte"
   },
   "peerDependencies": {
     "svelte": "^5.0.0"

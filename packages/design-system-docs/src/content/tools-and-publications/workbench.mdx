@@ -1,0 +1,60 @@
+---
+title: "Workbench"
+purpose: "Arrange peer activities, previews and diagnostics in a bounded workspace."
+source: production
+order: 14
+defines:
+  - "packages/design-system/src/Workbench.svelte"
+  - "packages/design-system/src/WorkbenchSplit.svelte"
+  - "packages/design-system/src/WorkbenchPane.svelte"
+specs:
+  - "docs/specs/design-system/workbench/spec.md#blueprint"
+---
+
+import ComponentFrame from "../../components/ComponentFrame.svelte";
+import WorkbenchExamples from "../../components/WorkbenchExamples.svelte";
+
+# Workbench
+
+Use Workbench when several activities need space together. Use [Instrument](/lab/ds/tools-and-publications/instrument) for one activity with overlay controls and settings that leave its dimensions unchanged.
+
+## Peer activities
+
+Change **Gain** and watch the signal. Reset restores the value without replacing either pane. The toolbar sits above the split.
+
+<ComponentFrame><WorkbenchExamples client:load example="peer" /></ComponentFrame>
+
+## Preview and results
+
+Choose **Detail**, collapse **View**, and restore it. The preview gains the sheet's width and keeps its selection. Add observations and scroll the results. The title, action and footer stay in place.
+
+<ComponentFrame><WorkbenchExamples client:load example="results" /></ComponentFrame>
+
+## Nested diagnostics
+
+Select a track and edit its confidence threshold. A track is acquired when its confidence meets or exceeds its threshold. A horizontal split places the track list beside a vertical split of targeting and diagnostics.
+
+<ComponentFrame><WorkbenchExamples client:load example="diagnostics" /></ComponentFrame>
+
+## Compose
+
+Give the host a definite height. Supply `WorkbenchSplit` with a direction and CSS grid track sizes. Use `minmax(0, 1fr)` for flexible tracks. Nest splits to compose the working area. The host owns pane sizes, state and arrangement. Workbench does not provide draggable dividers or saved layouts.
+
+```svelte
+<Workbench>
+  {#snippet toolbar()}<ToolControls />{/snippet}
+  <WorkbenchSplit sizes="240px minmax(0, 1fr)">
+    <WorkbenchPane title="Results" scroll>
+      {#snippet actions()}<ResultActions />{/snippet}
+      <Results />
+      {#snippet footer()}<ResultSummary />{/snippet}
+    </WorkbenchPane>
+    <WorkbenchPane label="Preview">
+      <Preview />
+      {#snippet sheet()}<SideSheet title="View" label="Preview settings" placement="docked">…</SideSheet>{/snippet}
+    </WorkbenchPane>
+  </WorkbenchSplit>
+</Workbench>
+```
+
+A pane fills its track. Set `scroll` for long content to scroll its body while its optional title, actions and footer remain visible. Omit those snippets for a bare fill pane. Place a docked [Side sheet](/lab/ds/tools-and-publications/side-sheet) in a pane's `sheet` snippet to reserve space only in that pane, or in Workbench's `sheet` snippet to place it beside the whole workspace. Omitted toolbar and sheet snippets reserve no space.

@@ -1,0 +1,215 @@
+---
+// Frozen alongside the flight drawings at 2a139641. Each image has
+// 3 backing pixels per world unit and its pivot at (56, 56) in CSS pixels.
+const path = "/studies/ship-hitboxes-and-hit-effects-2026-12-31";
+const fleet = [
+  {
+    id: "bug",
+    name: "LHI Bug",
+    examples: [
+      { radius: 16.0, label: "Service ion" },
+      { radius: 18.5294, label: "Heavy ion" },
+    ],
+  },
+  {
+    id: "wasp",
+    name: "LHI Wasp",
+    examples: [
+      { radius: 17.17204, label: "Service ion, no cannon" },
+      { radius: 24.32185, label: "Plasma rifle · left wing" },
+    ],
+  },
+  {
+    id: "scout",
+    name: "Daehan Scout No.7",
+    examples: [
+      { radius: 20.72878, label: "Hull · light ion aft" },
+      { radius: 21.09309, label: "Heavy ion aft" },
+    ],
+  },
+  {
+    id: "corvette-mk1",
+    name: "Advance X-D Pursuit Corvette Mk.1",
+    examples: [
+      { radius: 32.6625, label: "Chassis" },
+      { radius: 46.6345, label: "Plasma rifle · slot 05" },
+    ],
+  },
+  {
+    id: "corvette",
+    name: "Mark II Escort Frigate",
+    examples: [
+      { radius: 35.8265, label: "Bow mount · battery" },
+      { radius: 49.05523, label: "Plasma rifle · bow" },
+    ],
+  },
+  {
+    id: "fiddler",
+    name: "LHI Fiddler Heavy Assault Corvette",
+    examples: [
+      { radius: 42.05311, label: "Hull" },
+      { radius: 55.28172, label: "Plasma rifle · left pincer" },
+    ],
+  },
+  {
+    id: "fighter",
+    name: "Aegis XF-1 Interceptor",
+    examples: [{ radius: 31.2, label: "Nose · all fittings" }],
+  },
+  {
+    id: "fighter-mk2",
+    name: "Advance X-F Interceptor Mk.2",
+    examples: [{ radius: 31.38641, label: "Nose · all fittings" }],
+  },
+  {
+    id: "ahk-mk1",
+    name: "A/H-K Mk.1",
+    examples: [{ radius: 20.55744, label: "Heavy ion pair · fixed loadout" }],
+  },
+];
+---
+
+<figure class="fleet">
+  <figcaption>
+    <span>Flight 2× · 1 px = 1 u</span>
+    <span class="key"
+      ><svg width="20" height="20" aria-hidden="true">
+        <circle cx="10" cy="10" r="8" />
+        <path d="M7 10h6M10 7v6" />
+      </svg
+      >Collision circle and pivot</span
+    >
+    <span class="scale">20 u</span>
+  </figcaption>
+  <div class="ships">
+    {fleet.map(({ id, name, examples }) => (
+      <div class="ship">
+        <h4>{name}</h4>
+        <div class="views">
+          {examples.map(({ radius, label }, i) => (
+            <div class="view">
+              <div class="drawing">
+                <img
+                  src={`${path}/${id}-${i ? "max" : "min"}.png`}
+                  alt={`${name}, bow up, ${label}`}
+                  width="112"
+                  height="112"
+                />
+                <svg
+                  width="128"
+                  height="128"
+                  viewBox="-64 -64 128 128"
+                  aria-hidden="true"
+                >
+                  <circle r={radius} />
+                  <path
+                    d={`M${-radius - 4} 0h4 M${radius} 0h4 M0 ${-radius - 4}v4 M0 ${radius}v4`}
+                  />
+                  <path class="outline" d="M-3 0h6M0 -3v6" />
+                  <path class="pivot" d="M-3 0h6M0 -3v6" />
+                </svg>
+              </div>
+              <p>
+                <span>
+                  {examples.length === 1 ? "Fixed" : i ? "Max" : "Min"}
+                </span>{" "}
+                {radius.toFixed(2)} u
+              </p>
+              <small>{label}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+</figure>
+
+<style>
+.fleet {
+  background: var(--color-void);
+  margin-block: var(--spacing-md);
+  border-block: 1px solid var(--color-border);
+}
+figcaption,
+.view p {
+  font: var(--font-size-label) / var(--line-height-ui) var(--font-family-ui);
+}
+figcaption,
+.key,
+.views,
+.scale {
+  display: flex;
+  align-items: center;
+}
+figcaption {
+  justify-content: space-between;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-elev-1);
+}
+.key,
+.scale {
+  gap: var(--spacing-sm);
+}
+.scale::before {
+  content: "";
+  box-sizing: border-box;
+  width: 20px;
+  height: 7px;
+  border: 1px solid currentColor;
+  border-top: 0;
+}
+.ships {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--color-border-subtle);
+}
+.ship {
+  padding: var(--spacing-md) var(--spacing-xs);
+  text-align: center;
+  background: var(--color-void);
+}
+h4 {
+  font-size: var(--font-size-body);
+}
+.views {
+  justify-content: center;
+  align-items: flex-start;
+}
+.view {
+  flex: 1;
+}
+.drawing {
+  display: grid;
+  place-items: center;
+  height: 128px;
+}
+.drawing > * {
+  grid-area: 1 / 1;
+  max-width: none;
+}
+svg {
+  fill: none;
+  stroke: var(--color-android-green);
+  stroke-width: 1;
+}
+.outline {
+  stroke: var(--color-void);
+  stroke-width: 3;
+}
+.pivot {
+  stroke: var(--color-text);
+}
+.view span,
+small {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+.view span {
+  text-transform: uppercase;
+}
+small {
+  display: block;
+  margin-top: var(--spacing-xs);
+}
+</style>

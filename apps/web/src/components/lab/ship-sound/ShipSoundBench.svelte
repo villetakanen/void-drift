@@ -1,6 +1,11 @@
 <script lang="ts">
 import RingSlider from "@void-drift/design-system/RingSlider.svelte";
+import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
+import SelectField from "@void-drift/design-system/SelectField.svelte";
 import Tabs from "@void-drift/design-system/Tabs.svelte";
+import Workbench from "@void-drift/design-system/Workbench.svelte";
+import WorkbenchPane from "@void-drift/design-system/WorkbenchPane.svelte";
+import WorkbenchSplit from "@void-drift/design-system/WorkbenchSplit.svelte";
 import { onMount } from "svelte";
 import { type BurnId, TOTAL_TICKS } from "../../../lib/instrument/burns";
 import {
@@ -231,460 +236,448 @@ onMount(() => {
 
 <svelte:window onkeydown={keydown} onkeyup={keyup} />
 <div class="bench">
-  <div class="intro">
-    <div>
-      <h1>Ship Sound Bench</h1>
-      <p>Experimental machinery and hull audio · replenished Practice power.</p>
-    </div>
-    <label
-      >Fitting
-      <select
-        value={fitting}
-        onchange={(event) => {
-          stop();
-          fitting = event.currentTarget.value;
-          devices = [];
-          solo = "all";
-          soloLayer = null;
-        }}
-      >
-        {#each FITTINGS as item}
-          <option value={item.id}>{item.label}</option>
-        {/each}
-      </select>
-    </label>
-  </div>
-  <div class="workspace">
-    <section class="flight" aria-label="Flight audition">
-      <div class="stage">
-        <BenchFlight
-          {fitting}
-          {burn}
-          {playing}
-          {loop}
-          {restart}
-          {held}
-          onTick={(next, at) => {
-            audio.tick(next);
-            if (at % 6 === 0) {
-              devices = next;
-              meters = audio.meters;
-              if (playing) tick = Math.min(at + 1, TOTAL_TICKS);
-            }
-          }}
-          onLoop={() => {
-            audio.reset();
-            tick = 0;
-            meters = { rumble: 0, ring: 0 };
-          }}
-          onDone={() => {
-            playing = false;
-            tick = TOTAL_TICKS;
-            audio.reset();
-            meters = { rumble: 0, ring: 0 };
-          }}
-        />
-      </div>
-      <BurnRow
-        bind:burn={
-          () => burn,
-          (value) => {
+  <Workbench>
+    <WorkbenchSplit>
+      <WorkbenchPane title="Flight audition">
+        <div class="flight">
+          <div class="flight-controls">
+            <SelectField
+              label="Fitting"
+              options={FITTINGS.map((item) => ({
+                value: item.id,
+                label: item.label,
+              }))}
+              bind:value={
+                () => fitting,
+                (value) => {
+  stop();
+  fitting = value;
+  devices = [];
+  solo = "all";
+  soloLayer = null;
+}
+              }
+            />
+            <p>
+              Experimental machinery and hull audio · replenished Practice
+              power.
+            </p>
+          </div>
+          <div class="stage">
+            <BenchFlight
+              {fitting}
+              {burn}
+              {playing}
+              {loop}
+              {restart}
+              {held}
+              onTick={(next, at) => {
+                audio.tick(next);
+                if (at % 6 === 0) {
+                  devices = next;
+                  meters = audio.meters;
+                  if (playing) tick = Math.min(at + 1, TOTAL_TICKS);
+                }
+              }}
+              onLoop={() => {
+                audio.reset();
+                tick = 0;
+                meters = { rumble: 0, ring: 0 };
+              }}
+              onDone={() => {
+                playing = false;
+                tick = TOTAL_TICKS;
+                audio.reset();
+                meters = { rumble: 0, ring: 0 };
+              }}
+            />
+          </div>
+          <BurnRow
+            bind:burn={
+              () => burn,
+              (value) => {
   stop();
   burn = value;
 }
-        }
-        {tick}
-      />
-      <div class="transport">
-        <button class="btn btn-filled play-button" type="button" onclick={play}>
-          {playing ? "Pause" : "Play"}
-        </button>
-        <button
-          class="btn btn-normal"
-          type="button"
-          onclick={() => {
-            stop();
-            void play();
-          }}
-        >
-          Restart
-        </button>
-        <button
-          class="btn btn-normal"
-          type="button"
-          aria-pressed={loop}
-          class:btn-filled={loop}
-          onclick={() => (loop = !loop)}
-        >
-          Loop {loop ? "on" : "off"}
-        </button>
-        <button class="btn btn-normal" type="button" onclick={stop}>
-          Stop
-        </button>
-        <button
-          class="btn btn-normal"
-          type="button"
-          onpointerdown={(event) => {
-            event.preventDefault();
-            event.currentTarget.setPointerCapture(event.pointerId);
-            void manual();
-            pointer = event.pointerId;
-          }}
-          onpointerup={releasePointer}
-          onpointercancel={releasePointer}
-          onlostpointercapture={releasePointer}
-        >
-          Hold thrust · Space
-        </button>
-      </div>
-      {#if editor === "Machinery"}
-        <div class="detail-heading">
-          Editing {selectedLayer.label} · shape · {slot}
+            }
+            {tick}
+          />
+          <div class="transport">
+            <button
+              class="btn btn-filled play-button"
+              type="button"
+              onclick={play}
+            >
+              {playing ? "Pause" : "Play"}
+            </button>
+            <button
+              class="btn btn-normal"
+              type="button"
+              onclick={() => {
+                stop();
+                void play();
+              }}
+            >
+              Restart
+            </button>
+            <button
+              class="btn btn-normal"
+              type="button"
+              aria-pressed={loop}
+              class:btn-filled={loop}
+              onclick={() => (loop = !loop)}
+            >
+              Loop {loop ? "on" : "off"}
+            </button>
+            <button class="btn btn-normal" type="button" onclick={stop}>
+              Stop
+            </button>
+            <button
+              class="btn btn-normal"
+              type="button"
+              onpointerdown={(event) => {
+                event.preventDefault();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                void manual();
+                pointer = event.pointerId;
+              }}
+              onpointerup={releasePointer}
+              onpointercancel={releasePointer}
+              onlostpointercapture={releasePointer}
+            >
+              Hold thrust · Space
+            </button>
+          </div>
+          {#if error}
+            <p role="alert">{error}</p>
+          {/if}
         </div>
-        <div class="sliders details" class:electrical={layer === "electrical"}>
-          {#each selectedLayer.controls as control (control.key)}
-            <RingSlider
-              label={control.label}
-              unit={control.unit}
-              min={control.min}
-              max={control.max}
-              step={control.step}
-              digits={control.step < 1 ? 2 : 0}
+      </WorkbenchPane>
+      <WorkbenchPane title="Sound editor" scroll>
+        <div class="editor">
+          <div class="compare">
+            <div class="slots">
+              <span>Live comparison · editing {slot}</span>
+              <div class="slot-actions">
+                <SegmentedControl
+                  label="Live comparison"
+                  options={["A", "B"]}
+                  bind:value={
+                    () => slot,
+                    (value) => (slot = value as "A" | "B")
+                  }
+                />
+                <button
+                  type="button"
+                  class="btn btn-normal"
+                  onclick={() => {
+                    hulls.B = { ...hulls.A };
+                    mixes.B = structuredClone($state.snapshot(mixes.A));
+                  }}
+                >
+                  Copy A → B
+                </button>
+              </div>
+            </div>
+            <SelectField
+              label="Listen to"
+              options={[
+                { value: "all", label: "Whole ship" },
+                { value: "machinery", label: "Machinery" },
+                { value: "hull", label: "Hull" },
+                ...devices.map((device) => ({
+                  value: `device:${device.id}`,
+                  label: `${device.part} · ${device.id}`,
+                })),
+              ]}
               bind:value={
-                () => mixes[slot][layer].controls[control.key],
-                (value) => (mixes[slot][layer].controls[control.key] = value)
+                () => solo,
+                (value) => {
+  solo = value;
+  soloLayer = null;
+}
               }
             />
-          {/each}
-        </div>
-      {/if}
-      {#if error}
-        <p role="alert">{error}</p>
-      {/if}
-    </section>
-    <section class="editor" aria-label="Sound editor">
-      <div class="compare">
-        <fieldset class="slots">
-          <legend>Live comparison · editing {slot}</legend>
-          {#each ["A", "B"] as option}
-            <button
-              type="button"
-              class="btn"
-              class:btn-filled={slot === option}
-              class:btn-normal={slot !== option}
-              aria-pressed={slot === option}
-              onclick={() => (slot = option as "A" | "B")}
-            >
-              {option}
-            </button>
-          {/each}
-          <button
-            type="button"
-            class="btn btn-normal"
-            onclick={() => {
-              hulls.B = { ...hulls.A };
-              mixes.B = structuredClone($state.snapshot(mixes.A));
-            }}
-          >
-            Copy A → B
-          </button>
-        </fieldset>
-        <label
-          >Listen to
-          <select bind:value={solo} onchange={() => (soloLayer = null)}>
-            <option value="all">Whole ship</option>
-            <option value="machinery">Machinery</option>
-            <option value="hull">Hull</option>
-            {#each devices as device (device.id)}
-              <option value={`device:${device.id}`}>
-                {device.part}
-                · {device.id}
-              </option>
-            {/each}
-          </select>
-        </label>
-      </div>
-      <Tabs
-        tabs={[
-          { id: "Machinery", label: "Machinery" },
-          { id: "Hull", label: "Hull" },
-        ]}
-        label="Sound editor"
-        bind:value={
-          () => editor,
-          (value) => {
+          </div>
+          <Tabs
+            tabs={[
+              { id: "Machinery", label: "Machinery" },
+              { id: "Hull", label: "Hull" },
+            ]}
+            label="Sound editor"
+            bind:value={
+              () => editor,
+              (value) => {
   editor = value;
   soloLayer = null;
 }
-        }
-      >
-        {#snippet panel()}
-          <div class="panel-content">
-            {#if editor === "Machinery"}
-              <div class="editor-heading">
-                <label
-                  >Ion family mix preset
-                  <select
-                    value={mixPreset}
-                    onchange={(event) => {
-                      if (event.currentTarget.value)
-                        mixes[slot] = presetMix(event.currentTarget.value);
-                    }}
-                  >
-                    <option value="" disabled>Custom</option>
-                    {#each MIX_PRESETS as preset}
-                      <option value={preset.name}>{preset.name}</option>
-                    {/each}
-                  </select>
-                </label>
-                <p>
-                  Shared across Ion sizes and fittings. For corrections, play B3
-                  and select stabilizer:0.
-                </p>
-              </div>
-              <div class="layers">
-                {#each LAYERS as item (item.key)}
-                  <div class="layer-row">
-                    <button
-                      type="button"
-                      class="btn layer-select"
-                      class:btn-filled={layer === item.key}
-                      class:btn-normal={layer !== item.key}
-                      aria-pressed={layer === item.key}
-                      onclick={() => {
-                        layer = item.key;
-                        soloLayer = null;
-                      }}
-                    >
-                      {item.label}
-                    </button>
-                    <RingSlider
-                      label={`${item.label} level`}
-                      unit="%"
-                      min={0}
-                      max={100}
-                      step={1}
-                      compact
+            }
+          >
+            {#snippet panel()}
+              <div class="panel-content">
+                {#if editor === "Machinery"}
+                  <div class="editor-heading">
+                    <SelectField
+                      label="Ion family mix preset"
+                      options={[
+                        { value: "", label: "Custom", disabled: true },
+                        ...MIX_PRESETS.map((preset) => ({
+                          value: preset.name,
+                          label: preset.name,
+                        })),
+                      ]}
                       bind:value={
-                        () => mixes[slot][item.key].level,
-                        (value) => (mixes[slot][item.key].level = value)
+                        () => mixPreset,
+                        (value) => {
+  if (value) mixes[slot] = presetMix(value);
+}
                       }
                     />
-                    <span class="level-value"
-                      >{mixes[slot][item.key].level}%</span
-                    >
-                    <button
-                      type="button"
-                      class="btn"
-                      class:btn-filled={mixes[slot][item.key].muted}
-                      class:btn-normal={!mixes[slot][item.key].muted}
-                      aria-label={`Mute ${item.label}`}
-                      aria-pressed={mixes[slot][item.key].muted}
-                      onclick={() =>
-                        (mixes[slot][item.key].muted =
-                          !mixes[slot][item.key].muted)}
-                    >
-                      M
-                    </button>
-                    <button
-                      type="button"
-                      class="btn"
-                      class:btn-filled={soloLayer === item.key}
-                      class:btn-normal={soloLayer !== item.key}
-                      aria-label={`Solo ${item.label}`}
-                      aria-pressed={soloLayer === item.key}
-                      disabled={!ionDevices.length}
-                      onclick={() => {
-                        layer = item.key;
-                        soloLayer = soloLayer === item.key ? null : item.key;
-                      }}
-                    >
-                      S
-                    </button>
+                    <p>
+                      Shared across Ion sizes and fittings. For corrections,
+                      play B3 and select stabilizer:0.
+                    </p>
                   </div>
-                {/each}
-              </div>
-              <p>
-                {soloLayer
-                  ? `Solo: ${selectedLayer.label} · overrides mute and level; click S again to return to Listen to.`
-                  : "M mutes · S solos the selected or first outlet. Play to populate outlets. Solo Electrical for snaps; Exhaust is continuous."}
-              </p>
-            {:else}
-              <label
-                >Hull preset
-                <select
-                  value={hullPreset}
-                  onchange={(event) => {
-                    const preset = HULL_PRESETS.find(
-                      (item) => item.name === event.currentTarget.value,
-                    );
-                    if (preset) hulls[slot] = { ...preset.hull };
-                  }}
-                >
-                  <option value="" disabled>Custom</option>
-                  {#each HULL_PRESETS as preset}
-                    <option value={preset.name}>{preset.name}</option>
-                  {/each}
-                </select>
-              </label>
-              <div class="sliders">
-                {#each HULL_CONTROLS as control (control.key)}
-                  <RingSlider
-                    label={control.label}
-                    unit={control.unit}
-                    min={control.min}
-                    max={control.max}
-                    step={control.step}
-                    digits={control.step < 1 ? 2 : 0}
+                  <div class="layers">
+                    {#each LAYERS as item (item.key)}
+                      <div class="layer-row">
+                        <button
+                          type="button"
+                          class="btn layer-select"
+                          class:btn-filled={layer === item.key}
+                          class:btn-normal={layer !== item.key}
+                          aria-pressed={layer === item.key}
+                          onclick={() => {
+                            layer = item.key;
+                            soloLayer = null;
+                          }}
+                        >
+                          {item.label}
+                        </button>
+                        <RingSlider
+                          label={`${item.label} level`}
+                          unit="%"
+                          min={0}
+                          max={100}
+                          step={1}
+                          compact
+                          bind:value={
+                            () => mixes[slot][item.key].level,
+                            (value) => (mixes[slot][item.key].level = value)
+                          }
+                        />
+                        <span class="level-value"
+                          >{mixes[slot][item.key].level}%</span
+                        >
+                        <button
+                          type="button"
+                          class="btn"
+                          class:btn-filled={mixes[slot][item.key].muted}
+                          class:btn-normal={!mixes[slot][item.key].muted}
+                          aria-label={`Mute ${item.label}`}
+                          aria-pressed={mixes[slot][item.key].muted}
+                          onclick={() =>
+                            (mixes[slot][item.key].muted =
+                              !mixes[slot][item.key].muted)}
+                        >
+                          M
+                        </button>
+                        <button
+                          type="button"
+                          class="btn"
+                          class:btn-filled={soloLayer === item.key}
+                          class:btn-normal={soloLayer !== item.key}
+                          aria-label={`Solo ${item.label}`}
+                          aria-pressed={soloLayer === item.key}
+                          disabled={!ionDevices.length}
+                          onclick={() => {
+                            layer = item.key;
+                            soloLayer =
+                              soloLayer === item.key ? null : item.key;
+                          }}
+                        >
+                          S
+                        </button>
+                      </div>
+                    {/each}
+                  </div>
+                  {#if editor === "Machinery"}
+                    <div class="detail-heading">
+                      Editing {selectedLayer.label} · shape · {slot}
+                    </div>
+                    <div
+                      class="sliders details"
+                      class:electrical={layer === "electrical"}
+                    >
+                      {#each selectedLayer.controls as control (control.key)}
+                        <RingSlider
+                          label={control.label}
+                          unit={control.unit}
+                          min={control.min}
+                          max={control.max}
+                          step={control.step}
+                          digits={control.step < 1 ? 2 : 0}
+                          bind:value={
+                            () => mixes[slot][layer].controls[control.key],
+                            (value) => (mixes[slot][layer].controls[control.key] = value)
+                          }
+                        />
+                      {/each}
+                    </div>
+                  {/if}
+                  <p>
+                    {soloLayer
+                      ? `Solo: ${selectedLayer.label} · overrides mute and level; click S again to return to Listen to.`
+                      : "M mutes · S solos the selected or first outlet. Play to populate outlets. Solo Electrical for snaps; Exhaust is continuous."}
+                  </p>
+                {:else}
+                  <SelectField
+                    label="Hull preset"
+                    options={[
+                      { value: "", label: "Custom", disabled: true },
+                      ...HULL_PRESETS.map((preset) => ({
+                        value: preset.name,
+                        label: preset.name,
+                      })),
+                    ]}
                     bind:value={
-                      () => hulls[slot][control.key],
-                      (value) => (hulls[slot][control.key] = value)
+                      () => hullPreset,
+                      (value) => {
+  const preset = HULL_PRESETS.find((item) => item.name === value);
+  if (preset) hulls[slot] = { ...preset.hull };
+}
                     }
                   />
-                {/each}
+                  <div class="sliders">
+                    {#each HULL_CONTROLS as control (control.key)}
+                      <RingSlider
+                        label={control.label}
+                        unit={control.unit}
+                        min={control.min}
+                        max={control.max}
+                        step={control.step}
+                        digits={control.step < 1 ? 2 : 0}
+                        bind:value={
+                          () => hulls[slot][control.key],
+                          (value) => (hulls[slot][control.key] = value)
+                        }
+                      />
+                    {/each}
+                  </div>
+                {/if}
               </div>
-            {/if}
+            {/snippet}
+          </Tabs>
+          <div class="meters">
+            <div>
+              <span id="vibration-label">Vibration</span
+              ><meter
+                aria-labelledby="vibration-label"
+                min="0"
+                max="1"
+                value={meters.rumble}
+              ></meter>
+            </div>
+            <div>
+              <span id="ring-label">Ring</span
+              ><meter
+                aria-labelledby="ring-label"
+                min="0"
+                max="1"
+                value={meters.ring}
+              ></meter>
+            </div>
           </div>
-        {/snippet}
-      </Tabs>
-      <div class="meters">
-        <div>
-          <span id="vibration-label">Vibration</span
-          ><meter
-            aria-labelledby="vibration-label"
-            min="0"
-            max="1"
-            value={meters.rumble}
-          ></meter>
+          <p>
+            A/B switches mix and hull live. Copy to pin a sound, then edit the
+            other side.
+          </p>
         </div>
-        <div>
-          <span id="ring-label">Ring</span
-          ><meter
-            aria-labelledby="ring-label"
-            min="0"
-            max="1"
-            value={meters.ring}
-          ></meter>
-        </div>
-      </div>
-      <p>
-        A/B switches mix and hull live. Copy to pin a sound, then edit the other
-        side.
-      </p>
-    </section>
-  </div>
+      </WorkbenchPane>
+    </WorkbenchSplit>
+  </Workbench>
 </div>
 
 <style>
 .bench {
-  padding: var(--spacing-md);
-  display: grid;
-  gap: var(--spacing-sm);
+  flex: 1 1 0;
+  min-height: 0;
 }
-.intro {
+.flight,
+.editor {
   display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: var(--spacing-md);
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm);
+  min-width: 0;
 }
-h1 {
-  margin: 0;
-  font-size: var(--font-size-heading);
+.flight {
+  height: 100%;
+  box-sizing: border-box;
 }
 p {
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
 }
-label {
-  display: grid;
-  gap: var(--spacing-xs);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-}
-select {
-  color: var(--color-text);
-  background: var(--color-elev-1);
-  border: 1px solid var(--color-border-subtle);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  font: inherit;
-  min-width: 180px;
-}
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.9fr);
-  gap: var(--spacing-md);
-}
-.flight,
-.editor {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-}
-.stage {
-  height: clamp(210px, 30vh, 300px);
-}
-.transport,
+.flight-controls,
 .compare,
-.slots,
-.meters {
+.editor-heading {
   display: flex;
   align-items: end;
+  gap: var(--spacing-sm);
+}
+.flight-controls > :first-child,
+.compare > :last-child,
+.editor-heading > :first-child {
+  min-width: 0;
+  flex: 1;
+}
+.flight-controls p,
+.editor-heading p {
+  flex: 1;
+}
+.stage {
+  flex: 1 1 0;
+  min-height: 80px;
+}
+.transport,
+.slot-actions,
+.meters {
+  display: flex;
+  align-items: center;
   gap: var(--spacing-xs);
   flex-wrap: wrap;
 }
-.compare {
-  justify-content: space-between;
-}
 .slots {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
+  display: grid;
+  gap: var(--spacing-xs);
 }
-.slots .btn {
-  min-width: 44px;
-  padding-inline: var(--spacing-sm);
-}
-.compare select {
-  min-width: 140px;
-}
-.slots legend {
+.slots > span,
+.detail-heading,
+.meters div {
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
 }
 .sliders {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--spacing-sm) var(--spacing-md);
 }
 .details.electrical {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.meters {
-  gap: var(--spacing-md);
-}
-.panel-content {
-  display: grid;
-  gap: var(--spacing-sm);
-  padding-top: var(--spacing-sm);
-}
-.editor-heading {
-  display: flex;
-  align-items: end;
-  gap: var(--spacing-md);
-}
-.editor-heading p {
-  max-width: 20rem;
-}
+.panel-content,
 .layers {
   display: grid;
-  gap: var(--spacing-xs);
+  gap: var(--spacing-sm);
+}
+.panel-content {
+  padding-top: var(--spacing-sm);
 }
 .layer-row {
   display: grid;
-  grid-template-columns: 7rem minmax(100px, 1fr) 3rem auto auto;
+  grid-template-columns: 7rem minmax(60px, 1fr) 3rem auto auto;
   align-items: center;
   gap: var(--spacing-xs);
 }
@@ -692,19 +685,13 @@ select {
   text-align: right;
   font-size: var(--font-size-caption);
 }
-.detail-heading {
-  color: var(--color-text);
-  font-size: var(--font-size-caption);
-}
-.play-button {
-  min-width: 5.5rem;
+.meters {
+  gap: var(--spacing-md);
 }
 .meters div {
   flex: 1;
   display: grid;
   gap: var(--spacing-xs);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
 }
 meter {
   width: 100%;

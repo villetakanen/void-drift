@@ -57,6 +57,7 @@ Docs do not depend on `apps/web`: the shell passes owner examples to the [docs i
 
 | Child spec | Scope |
 | --- | --- |
+| [Workbench](workbench/spec.md) | Bounded multi-pane tool layouts |
 | [Instrument](instrument/spec.md) | Live activity in a document or bounded workbench |
 | [Zoom](zoom/spec.md) | Magnification and framing recovery |
 | [Playback](playback/spec.md) | Timeline, elapsed time and optional Play/Pause |

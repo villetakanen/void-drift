@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "run_id": "4682ae42-c25a-45ec-a85d-43ef071affc6",
+  "recorded_at": "2026-12-31T08:19:11Z",
+  "loop": "Ship hitboxes in flight and the design-study brief, including the migration of all 74 study entries",
+  "worked": [
+    "Reading the opening sections of older studies revealed several ways to express a design ambition, from a physical quality to a practical need. Seven contrasting examples now accompany the skill.",
+    "After the user authorized a local writer and reviewer, the reviewer checked the Studies spec and confirmed the clarification about standalone pages. Scoped spec lint passed. The previous human verification remains unchanged.",
+    "I checked the skill and reference links, Astro diagnostics and reviewer configuration tests. I compared the published text with the source for all 74 index entries and four Lab highlights."
+  ],
+  "issues": [
+    {
+      "area": "harness",
+      "observation": "I treated the opening of the collision study as a literal question. Seventy of 74 study metadata entries ended with a question mark, and the previous reviewer instructions referenced a deleted question test.",
+      "effect": "Several exchanges were spent establishing the distinction between the ambition, the developing problem and the specific questions that emerge in exploration.",
+      "interpretation": "I suspect the old field name and the frequency of interrogative examples encouraged that reading. The effect of the revised guidance on future studies remains unknown."
+    },
+    {
+      "area": "harness",
+      "observation": "SpecFlow run 1798704646916657000-92579 paused at draft with runner permission denied. Its supported retry produced the same result and no candidate.",
+      "effect": "The factory supplied no review or lint evidence. The run remains paused. The user authorized a local spec writer and independent reviewer for the Studies wording.",
+      "interpretation": null
+    },
+    {
+      "area": "project",
+      "observation": "Astro diagnostics passed after the rename, but the running preview returned fallback text in the study lead and empty summaries on the index.",
+      "effect": "Restarting the shared preview restored the study text. I checked the responses again after the restart.",
+      "interpretation": "The running server appeared to retain the old collection data. I did not isolate the cache responsible."
+    },
+    {
+      "area": "project",
+      "observation": "The repository-wide spec check reported 18 findings in five untouched specs.",
+      "effect": "Only the scoped Studies spec check passed.",
+      "interpretation": null
+    }
+  ]
+}

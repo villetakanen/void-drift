@@ -1,0 +1,105 @@
+---
+// The flat wing edge from 02.4 passes through the origin in all three views.
+const pivot = 9.1771401;
+const examples = [
+  {
+    title: "13 rays",
+    label: "An oblique ray ends at the first piece of armour.",
+  },
+  {
+    title: "6 drone waves",
+    label:
+      "An expanding front reaches the wing. The cross marks the detonation.",
+  },
+  {
+    title: "1 planet",
+    label:
+      "The wing meets the surface. The arrow shows the outward normal of the planet.",
+  },
+];
+---
+
+<figure class="contacts">
+  {examples.map(({ title, label }, index) => (
+    <div>
+      <h4>{title}</h4>
+      <svg
+        width="320"
+        height="208"
+        viewBox="-48 -33 80 52"
+        role="img"
+        aria-label={label}
+      >
+        <image
+          href="/studies/ship-hitboxes-and-hit-effects-2026-12-31/fighter-mk2-bare.png"
+          x="-33"
+          y="-33"
+          width="66"
+          height="66"
+          transform={`translate(${pivot} 0) rotate(-16.60698058)`}
+        />
+        {index === 0 && <path d="M-44 -22L0 0 M-23 -13L-20 -10 -24.2 -9.8" />}
+        {index === 1 && (
+          <g>
+            <path d="M-35 0h4m-2 -2v4 M-30 0H0" stroke-dasharray="1 1" />
+            <circle cx="-33" cy="0" r="33" />
+          </g>
+        )}
+        {index === 2 && (
+          <g>
+            <circle class="planet" cx="-84" cy="0" r="84" />
+            <path class="normal" d="M-23 0H0 M-14 -1.5L-11 0 -14 1.5" />
+          </g>
+        )}
+        <circle class="point" r="1" />
+      </svg>
+    </div>
+  ))}
+  <figcaption>
+    Flight 8× · Three separate examples at the same point on the Fighter’s wing.
+  </figcaption>
+</figure>
+
+<style>
+.contacts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin-block: var(--spacing-md);
+  background: var(--color-border-subtle);
+  text-align: center;
+}
+div {
+  background: var(--color-void);
+  padding-block: var(--spacing-md);
+}
+h4 {
+  font-size: var(--font-size-body);
+  margin-bottom: var(--spacing-sm);
+}
+svg {
+  display: block;
+  margin: auto;
+  overflow: hidden;
+  fill: none;
+  stroke: var(--color-android-green);
+  stroke-width: 0.35;
+}
+.planet {
+  fill: var(--color-android-green);
+  fill-opacity: 0.12;
+}
+.normal {
+  stroke: var(--color-text);
+}
+.point {
+  fill: var(--color-text);
+  stroke: var(--color-void);
+}
+figcaption {
+  grid-column: 1 / -1;
+  padding: var(--spacing-sm);
+  background: var(--color-elev-1);
+  font: var(--font-size-label) / var(--line-height-ui) var(--font-family-ui);
+}
+</style>
