@@ -22,18 +22,174 @@ function body(
 }
 
 describe("CollisionWorld", () => {
+  it("propagates a mid-step impact through a sustained wall contact", () => {
+    const world = new CollisionWorld();
+    const wall = body("wall", 0, 0, "kinematic");
+    const supported = body("supported", 2, 0);
+    world.resolve([wall, supported], 0, () => {});
+    const incoming = body("incoming", 8, -8);
+    const impacts: string[] = [];
+    world.resolve([incoming, supported, wall], 1, (a, b) =>
+      impacts.push(`${a.id}:${b.id}`),
+    );
+    expect(impacts).toEqual(["incoming:supported"]);
+    expect(supported.end.x).toBeGreaterThanOrEqual(2 - 1e-6);
+    expect(supported.vx).toBeGreaterThanOrEqual(-0.02);
+  });
+
+  it("does not apply wall pressure after the support clears", () => {
+    const world = new CollisionWorld();
+    const wall = body("wall", 0, 0, "kinematic");
+    const supported = body("supported", 2, 0);
+    world.resolve([wall, supported], 0, () => {});
+    supported.start.x = supported.end.x = 3;
+    const incoming = body("incoming", 8, -8);
+    const impacts: string[] = [];
+    world.resolve([wall, supported, incoming], 1, (a, b) =>
+      impacts.push(`${a.id}:${b.id}`),
+    );
+    expect(impacts).toContain("incoming:supported");
+    expect(impacts).toContain("wall:supported");
+  });
+
   it("resolves a swept head-on impact and exposes contact poses", () => {
-    const a = body("a", -3, 2);
-    const b = body("b", 3, -2);
+    const a = body("a", -3, 3);
+    const b = body("b", 3, -3);
     const impacts: number[] = [];
     new CollisionWorld().resolve([b, a], 1, (left, right, t) => {
       impacts.push(t);
       expect(right.end.x - left.end.x).toBeCloseTo(2);
     });
     expect(impacts).toHaveLength(1);
-    expect(impacts[0]).toBeCloseTo(1);
-    expect(a.vx).toBeCloseTo(-0.5);
-    expect(b.vx).toBeCloseTo(0.5);
+    expect(impacts[0]).toBeCloseTo(2 / 3);
+    expect(a.vx).toBeCloseTo(-0.75);
+    expect(b.vx).toBeCloseTo(0.75);
+  });
+
+  it.each([
+    [4.99, 0],
+    [5, 1.25],
+  ])("uses the rebound threshold at closing speed %s", (closing, outgoing) => {
+    const a = body("a", 0, 0);
+    const b = body("b", 2, -closing);
+    b.end.x = b.start.x;
+    const damage: boolean[] = [];
+    new CollisionWorld().resolve([a, b], 0, (_a, _b, _t, _contact, allowed) =>
+      damage.push(allowed),
+    );
+    expect(b.vx - a.vx).toBeCloseTo(outgoing);
+    expect(damage).toEqual([true]);
+  });
+
+  it.each(["dynamic", "transient"] as const)(
+    "starts a fresh %s contact after 0.03 units of clearance",
+    (kind) => {
+      const world = new CollisionWorld();
+      const a = body("a", 0, 0);
+      const b = body("b", 2, -8, kind);
+      const damage: boolean[] = [];
+      const resolve = () =>
+        world.resolve([a, b], 0, (_a, _b, _t, _contact, allowed) =>
+          damage.push(allowed),
+        );
+      const place = (x: number, vx: number) => {
+        b.start.x = b.end.x = x;
+        b.vx = vx;
+        a.start.x = a.end.x = 0;
+        a.vx = 0;
+      };
+      place(2, -8);
+      resolve();
+      place(2.03, 0);
+      resolve();
+      place(2, -8);
+      resolve();
+      expect(damage).toHaveLength(2);
+      expect(b.vx - a.vx).toBeGreaterThan(0);
+      if (kind === "dynamic") expect(damage).toEqual([true, false]);
+    },
+  );
+
+  it("expires an already touching body before a time-zero impulse", () => {
+    const world = new CollisionWorld();
+    const a = body("a", 0, 0);
+    const b = body("b", 2, -1);
+    b.end.x = 2;
+    world.resolve([a, b], 0, () => {});
+    a.start.x = a.end.x = 0;
+    a.vx = 1;
+    b.start.x = b.end.x = 2;
+    b.vx = -1;
+    b.expiresAt = 0;
+    world.resolve([a, b], 0, () => {});
+    expect(b.removed).toBe(true);
+    expect(a.vx).toBeCloseTo(1);
+  });
+
+  it("holds equal accelerating bodies in contact and lets them slide and release", () => {
+    const world = new CollisionWorld();
+    const a = body("a", 0, 1);
+    const b = body("b", 2, -1);
+    let impacts = 0;
+    const step = (dt: number) => {
+      for (const body of [a, b]) {
+        body.start = { ...body.end };
+        body.end = {
+          x: body.start.x + body.vx * dt,
+          y: body.start.y + body.vy * dt,
+          rotation: 0,
+        };
+      }
+      world.resolve([a, b], dt, () => impacts++);
+    };
+    a.end.x = 0;
+    b.end.x = 2;
+    for (let i = 0; i < 10; i++) {
+      a.vx += 0.2;
+      b.vx -= 0.2;
+      step(0.1);
+      expect(b.end.x - a.end.x).toBeGreaterThan(1.98);
+      expect(Math.abs(b.vx - a.vx)).toBeLessThan(0.01);
+    }
+    expect(impacts).toBe(1);
+    b.vy = 1;
+    step(0.1);
+    expect(b.end.y).toBeGreaterThan(0.09);
+    a.vx = -2;
+    b.vx = 2;
+    step(0.5);
+    expect(b.end.x - a.end.x).toBeGreaterThan(3.9);
+    expect(a.vx).toBeCloseTo(-2);
+    expect(b.vx).toBeCloseTo(2);
+  });
+
+  it("recomputes a chain impact after the first collision redirects a body", () => {
+    const a = body("a", 0, 8);
+    const b = body("b", 4, 0);
+    const c = body("c", 8, 0);
+    const events: string[] = [];
+    new CollisionWorld().resolve([a, b, c], 1, (x, y) =>
+      events.push(`${x.id}:${y.id}`),
+    );
+    expect(events).toContain("a:b");
+    expect(events).toContain("b:c");
+    expect(c.vx).toBeGreaterThan(1);
+    expect(b.end.x - a.end.x).toBeGreaterThan(1.95);
+    expect(c.end.x - b.end.x).toBeGreaterThan(1.95);
+  });
+
+  it("handles repeated bounces between walls within one step", () => {
+    const left = body("a", -3, 0, "kinematic");
+    const moving = body("b", 0, 8);
+    const right = body("c", 3, 0, "kinematic");
+    const events: string[] = [];
+    new CollisionWorld().resolve([left, moving, right], 1, (a, b) =>
+      events.push([a.id, b.id].sort().join(":")),
+    );
+    expect(events.slice(0, 3)).toEqual(["b:c", "a:b", "b:c"]);
+    expect(moving.end.x).toBeGreaterThanOrEqual(-1.01);
+    expect(moving.end.x).toBeLessThanOrEqual(1.01);
+    expect(moving.vx).toBeLessThan(0);
   });
 
   it("does not apply force between transients", () => {
@@ -78,7 +234,8 @@ describe("CollisionWorld", () => {
   it("rearms damage per pair only after five units of clearance", () => {
     const world = new CollisionWorld();
     const a = body("a", 0, 0);
-    const b = body("b", 2, -1);
+    const b = body("b", 2, -8);
+    b.end.x = b.start.x;
     const c = body("c", 20, 0);
     const allowed: string[] = [];
     const resolve = (bodies: CollisionBody[]) =>
@@ -92,23 +249,23 @@ describe("CollisionWorld", () => {
     resolve([a, b, c]);
     place(b, 6.9, 0);
     resolve([a, b, c]);
-    place(b, 2, -1);
+    place(b, 2, -8);
     a.vx = 0;
     resolve([a, b, c]);
-    expect(b.vx).toBeCloseTo(-0.375);
-    place(c, 2, -1);
+    expect(b.vx).toBeCloseTo(-3);
+    place(c, 2, -8);
     place(b, 6.9, 0);
     a.vx = 0;
     resolve([a, b, c]);
     place(c, 20, 0);
     place(b, 7, 0);
     resolve([a, b, c]);
-    place(b, 2, -1);
+    place(b, 2, -8);
     a.vx = 0;
     resolve([a, b, c]);
     place(b, 7, 0);
     resolve([a, b, c]);
-    place(b, 2, -1);
+    place(b, 2, -8);
     a.vx = 0;
     resolve([a, b, c]);
     expect(allowed).toEqual([
@@ -182,6 +339,38 @@ describe("CollisionWorld", () => {
     b.end = { ...b.start, x: b.start.x - 0.1 };
     world.resolve([a, b], 0.1, () => impacts++);
     expect(impacts).toBe(1);
+  });
+
+  it("reports a fresh compound contact tied with a velocity-changing impact", () => {
+    const incoming = body("a", 2, 0, "kinematic");
+    incoming.start.y = 8;
+    incoming.end.y = 0;
+    incoming.vy = -8;
+    const target = body("b", 2, 0);
+    const compound = body("c", 0, 8, "kinematic");
+    compound.shape = {
+      radius: Math.hypot(7, 1),
+      pieces: [
+        [
+          [3, -1],
+          [5, -1],
+          [5, 1],
+          [3, 1],
+        ],
+        [
+          [-7, -1],
+          [-5, -1],
+          [-5, 1],
+          [-7, 1],
+        ],
+      ],
+    };
+    const events: string[] = [];
+    new CollisionWorld().resolve([compound, target, incoming], 1, (a, b) => {
+      if (a.id === "b" || b.id === "b")
+        events.push([a.id, b.id].sort().join(":"));
+    });
+    expect(events.slice(0, 3)).toEqual(["b:c", "a:b", "b:c"]);
   });
 
   it("orders simultaneous contacts independently of input order", () => {

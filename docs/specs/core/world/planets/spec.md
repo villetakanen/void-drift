@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-31T15:16:20Z"
+  at: "2026-12-31T18:45:55Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-31T15:37:48Z"
+    at: "2026-12-31T18:48:59Z"
 ---
 
 # Planets
@@ -103,7 +103,7 @@ Feature: Planets
     Scenario: Contact at a planet surface
       Given a ship moving into a planet's surface
       When collision resolves
-      Then it rebounds from the moving surface under the shared collision rules
+      Then the shared collision rules determine its motion relative to the moving surface
       And, where its flight rules allow hull loss, it takes the configured contact damage
 
     Scenario: Layout keeps bodies away from the star and spawn points

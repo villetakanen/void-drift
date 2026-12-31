@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-31T16:29:53Z"
+  at: "2026-12-31T18:46:46Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-31T16:37:00Z"
+    at: "2026-12-31T18:48:59Z"
 ---
 
 # Collisions
@@ -17,8 +17,9 @@ use that geometry at the body's current position and orientation.
 
 ## Blueprint
 
-Core uses one contact calculation and response for every pair of physical
-bodies. The shapes determine the intersection maths. A [ship](../ships/spec.md)
+Core uses one deterministic solver for every pair of physical bodies. Its two
+phases resolve new impacts in time order and sustained contacts together.
+The shapes determine the intersection maths. A [ship](../ships/spec.md)
 supplies its chassis shape, a [derelict](../derelict/spec.md) its remaining
 material, and a [planet](../world/planets/spec.md) or [star](../world/star/spec.md)
 its surface.
@@ -26,7 +27,8 @@ its surface.
 Within a flight step, find the earliest contact as bodies move and turn.
 A warp starts a new path at the arrival point. Resolve simultaneous contacts
 in a stable order independent of body enumeration, respecting event precedence
-where the governing rules define it. After a contact changes motion, geometry
+where the governing rules define it. Expiry precedes an impulse due at the same
+instant. After an event changes motion, geometry
 or body membership, recompute affected contacts for the rest of the step.
 
 | Body class | Physical bodies | Exerts collision force | Receives collision force |
@@ -35,19 +37,22 @@ or body membership, recompute affected contacts for the rest of the step.
 | Dynamic | Ships and wrecks, including partly shed wrecks | Yes | Yes |
 | Transient | Drones, detached fragments and energy cells | No | Yes |
 
-At first contact, resolve gameplay consequences, including damage, destruction,
-breakup and collection. A pair still touching remains in one contact episode.
-A second impact requires separation and a new strike. Core sets collision
-damage. A damaging ship-to-ship impact deals 5 hull damage to each damageable ship.
+At each fresh contact, resolve eligible gameplay consequences, including
+damage, destruction, breakup and collection. Gameplay triggers retain their own
+separation rules,
+including [collective separation after a ram](../derelict/spec.md#scenarios).
+Core sets collision damage. A damaging ship-to-ship
+impact deals 5 hull damage to each damageable ship.
 [Practice](../../game/test-flight/spec.md#scenarios) protects the player from
 hull loss. Each mode governs its run endings.
 [Survival](../../game/survival/spec.md#constraints) owns ranked seasonal physics.
 
 Resolve the physical response only if both bodies survive. A body receives an
 impulse only if its class receives force, its partner exerts force and their
-surfaces are closing. Apply the impulse along the contact normal. Restitution
-sets the rebound speed as a fraction of the closing speed along that normal,
-using both surface velocities at the contact point. The body exerting force
+surfaces are closing. Apply the impulse along the contact normal. Measure relative
+normal closing speed at the contact point, including the rotation of both
+surfaces. When an impact rebounds, restitution
+sets the rebound speed as a fraction of that closing speed. The body exerting force
 sets the coefficient to 0.8 if kinematic or 0.25 if dynamic.
 Mass, turning inertia and the offset from the flight pivot determine the
 change in velocity and spin.
@@ -58,7 +63,8 @@ or damage.
 
 A weapon can query the same material with a ray at discharge, a projectile
 or wave moving through a step, or an area at eruption. Each weapon governs
-eligibility, timing, blockers and damage. See [mounted targeting](../../game/targeting/spec.md),
+eligibility, timing, blockers and damage. See
+[mounted targeting](../../game/targeting/spec.md),
 [plasma](../../game/plasma-rifle/spec.md) and [drones](../../game/drone-launcher/spec.md).
 
 ## Scenarios
@@ -74,7 +80,7 @@ Feature: Collisions
 
   Scenario: A fragment strikes a passing wreck
     Given a detached fragment is drifting towards a partly shed wreck
-    When it strikes the remaining wreck material and both survive
+    When it strikes the remaining wreck material at a normal closing speed of 8 u/s and both survive
     Then the fragment deflects from the wreck
     And the contact leaves the wreck’s course and spin unchanged
 
@@ -109,7 +115,7 @@ Feature: Collisions
 
   Scenario: A wing clips a ship between flight steps
     Given a pilot is turning across the path of another ship
-    When the wing sweeps into the other ship between flight steps and both survive
+    When the wing strikes the other ship between flight steps at a normal closing speed of 8 u/s and both survive
     Then both ships deflect and their contact surfaces separate
     And an off-centre impulse changes spin within each ship's turn limit
 
@@ -119,10 +125,40 @@ Feature: Collisions
     Then the lighter ship has the larger change in velocity
     And the impact adds no spin to either ship
 
+  Rule: During sustained contact, a body that can receive force from its partner resists penetration while remaining free to slide, rotate and separate
+
+    Scenario: Equal ships thrust against each other
+      Given two identical ships meet nose to nose with equal and opposite thrust
+      And their surfaces first meet at a normal closing speed of 2 u/s
+      When both keep thrusting along the line through their flight pivots
+      Then they settle against each other without penetrating or repeatedly rebounding
+
+  Rule: For fresh strikes eligible for an impulse, closing speed determines rebound. Below 5 u/s the impulse cancels inward normal motion. At 5 u/s or faster, restitution applies. This threshold affects rebound only.
+
+    Scenario Outline: First contact between damageable ships
+      Given two ships approach nose to nose along the line through their flight pivots
+      When their surfaces first meet at a relative normal closing speed of <closing> and both survive
+      Then their relative normal separation speed is <outgoing>
+      And both take the configured collision damage
+
+      Examples:
+        | closing  | outgoing |
+        | 4.99 u/s | 0 u/s    |
+        | 5 u/s    | 1.25 u/s |
+        | 8 u/s    | 2 u/s    |
+
+  Rule: Any gap between the surfaces ends physical contact. Their next touch is a fresh strike.
+
+    Scenario: A redirected ship strikes again within the same step
+      Given two ships rebound and their closest surfaces clear by only 0.01 u
+      When another collision redirects one into the other at a normal closing speed of 8 u/s within the same flight step
+      Then the ships rebound from the new strike
+      And their earlier damaging impact and small clearance prevent further hull damage between them
+
   Rule: After each damaging impact between two dynamic bodies, their closest surfaces must reach at least 5 u apart before another strike between them can deal collision damage
 
     Scenario: A scrape and a second damaging impact
-      Given two damageable ships approach each other for the first time
+      Given two damageable ships approach each other for the first time and each strike closes at 8 u/s along the normal
       When their collision shapes strike
       Then each ship takes hull damage once
       When they remain in contact

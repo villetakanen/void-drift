@@ -67,14 +67,13 @@ function part(shape: CollisionShape, pose: CollisionPose, index: number): Part {
   if (!shape.pieces) return { center, radius: shape.radius };
   const c = Math.cos(pose.rotation),
     s = Math.sin(pose.rotation);
-  return {
-    center,
-    radius: 0,
-    points: shape.pieces[index].map(([x, y]) => ({
-      x: pose.x + x * c - y * s,
-      y: pose.y + x * s + y * c,
-    })),
-  };
+  const piece = shape.pieces[index];
+  const points: Point[] = new Array(piece.length);
+  for (let i = 0; i < piece.length; i++) {
+    const [x, y] = piece[i];
+    points[i] = { x: pose.x + x * c - y * s, y: pose.y + x * s + y * c };
+  }
+  return { center, radius: 0, points };
 }
 function parts(shape: CollisionShape, pose: CollisionPose): Part[] {
   const center = { x: pose.x, y: pose.y };
@@ -110,12 +109,37 @@ function separation(a: Part, b: Part, maxTravel = Infinity) {
     nx = 1,
     ny = 0;
   function axis(x: number, y: number) {
-    const len = Math.hypot(x, y);
+    const len = Math.sqrt(x * x + y * y);
     if (len < 1e-12) return;
     x /= len;
     y /= len;
-    const [amin, amax] = projection(a, x, y),
-      [bmin, bmax] = projection(b, x, y);
+    let amin: number, amax: number, bmin: number, bmax: number;
+    if (a.points) {
+      amin = Infinity;
+      amax = -Infinity;
+      for (const p of a.points) {
+        const d = p.x * x + p.y * y;
+        if (d < amin) amin = d;
+        if (d > amax) amax = d;
+      }
+    } else {
+      const d = a.center.x * x + a.center.y * y;
+      amin = d - a.radius;
+      amax = d + a.radius;
+    }
+    if (b.points) {
+      bmin = Infinity;
+      bmax = -Infinity;
+      for (const p of b.points) {
+        const d = p.x * x + p.y * y;
+        if (d < bmin) bmin = d;
+        if (d > bmax) bmax = d;
+      }
+    } else {
+      const d = b.center.x * x + b.center.y * y;
+      bmin = d - b.radius;
+      bmax = d + b.radius;
+    }
     if (bmin - amax > gap) {
       gap = bmin - amax;
       nx = x;
@@ -180,7 +204,7 @@ function feature(p: Part, nx: number, ny: number, sign: number) {
   }
   return { plane: sign * best, lo, hi };
 }
-function interpolate(
+export function interpolate(
   a: CollisionPose,
   b: CollisionPose,
   t: number,
@@ -266,6 +290,106 @@ export function surfaceClearance(
     }
   return minimum;
 }
+type Contact = {
+  t: number;
+  nx: number;
+  ny: number;
+  x: number;
+  y: number;
+  depth: number;
+};
+
+function partContact(
+  a: Part,
+  b: Part,
+  gap: number,
+  nx: number,
+  ny: number,
+  t: number,
+): Contact {
+  const u = feature(a, nx, ny, 1),
+    v = feature(b, nx, ny, -1);
+  const plane = (u.plane + v.plane) / 2;
+  const tangent = (Math.max(u.lo, v.lo) + Math.min(u.hi, v.hi)) / 2;
+  return {
+    t,
+    nx,
+    ny,
+    x: nx * plane - ny * tangent,
+    y: ny * plane + nx * tangent,
+    depth: t === 0 ? Math.max(0, -gap) : 0,
+  };
+}
+
+/** Deepest current contact, with normal from A to B and first piece winning ties. */
+export function staticContact(
+  a: CollisionShape,
+  ap: CollisionPose,
+  b: CollisionShape,
+  bp: CollisionPose,
+  sufficientDepth = Infinity,
+): Contact | undefined {
+  return staticContactImpl(a, ap, b, bp, sufficientDepth, false);
+}
+
+function staticContactImpl(
+  a: CollisionShape,
+  ap: CollisionPose,
+  b: CollisionShape,
+  bp: CollisionPose,
+  sufficientDepth: number,
+  depthOnly: boolean,
+): Contact | undefined {
+  const dx = bp.x - ap.x,
+    dy = bp.y - ap.y;
+  const limit = a.radius + b.radius + EPS;
+  if (dx * dx + dy * dy > limit * limit) return;
+  if (!a.pieces && !b.pieces) {
+    const distance = Math.hypot(dx, dy);
+    if (distance > a.radius + b.radius) return;
+    const nx = distance ? dx / distance : 1,
+      ny = distance ? dy / distance : 0;
+    return {
+      t: 0,
+      nx,
+      ny,
+      x: (ap.x + nx * a.radius + bp.x - nx * b.radius) / 2,
+      y: (ap.y + ny * a.radius + bp.y - ny * b.radius) / 2,
+      depth: Math.max(0, a.radius + b.radius - distance),
+    };
+  }
+  const ab = bounds(a),
+    bb = bounds(b);
+  const ac = Math.cos(ap.rotation),
+    as = Math.sin(ap.rotation);
+  const bc = Math.cos(bp.rotation),
+    bs = Math.sin(bp.rotation);
+  const aa: Part[] = [],
+    ba: Part[] = [];
+  let best: Contact | undefined;
+  for (let i = 0; i < ab.length; i++)
+    for (let j = 0; j < bb.length; j++) {
+      const x =
+        ap.x + ab[i].x * ac - ab[i].y * as - bp.x - bb[j].x * bc + bb[j].y * bs;
+      const y =
+        ap.y + ab[i].x * as + ab[i].y * ac - bp.y - bb[j].x * bs - bb[j].y * bc;
+      const radius = ab[i].radius + bb[j].radius + EPS;
+      if (x * x + y * y > radius * radius) continue;
+      aa[i] ??= part(a, ap, i);
+      ba[j] ??= part(b, bp, j);
+      const pa = aa[i],
+        pb = ba[j];
+      const { gap, nx, ny } = separation(pa, pb, 0);
+      if (gap <= EPS && (!best || -gap > best.depth)) {
+        best = depthOnly
+          ? { t: 0, nx, ny, x: 0, y: 0, depth: Math.max(0, -gap) }
+          : partContact(pa, pb, gap, nx, ny, 0);
+        if (best.depth > sufficientDepth) return best;
+      }
+    }
+  return best;
+}
+
 /** Earliest contact of two translating and rotating shapes, with normal from A to B. */
 export function sweepContact(
   a: CollisionShape,
@@ -334,6 +458,31 @@ export function sweepContact(
   // Each pair starts at the same poses; transform each piece only once there.
   const initialA: Part[] = [];
   const initialB: Part[] = [];
+  // Bound each vertex's support movement over the remaining horizon, including
+  // its distance behind the current supporting plane and rotational curvature.
+  function supportSlope(
+    p: Part,
+    nx: number,
+    ny: number,
+    angle: number,
+    horizon: number,
+  ) {
+    if (!p.points || !angle) return 0;
+    const [, plane] = projection(p, nx, ny);
+    let slope = -Infinity;
+    for (const v of p.points) {
+      const x = v.x - p.center.x,
+        y = v.y - p.center.y;
+      const slack = plane - (v.x * nx + v.y * ny);
+      slope = Math.max(
+        slope,
+        angle * (-y * nx + x * ny) +
+          0.5 * angle * angle * Math.hypot(x, y) * horizon -
+          slack / horizon,
+      );
+    }
+    return slope;
+  }
   let first: ReturnType<typeof sweepPair>;
   function sweepPair(i: number, j: number) {
     let t = 0;
@@ -351,20 +500,20 @@ export function sweepContact(
       }
       const { gap, nx, ny } = separation(pa, pb, maxSpeed * (1 - t));
       if (gap <= EPS) {
-        const u = feature(pa, nx, ny, 1),
-          v = feature(pb, nx, ny, -1);
-        const plane = (u.plane + v.plane) / 2;
-        const tangent = (Math.max(u.lo, v.lo) + Math.min(u.hi, v.hi)) / 2;
-        return {
-          t,
-          nx,
-          ny,
-          x: nx * plane - ny * tangent,
-          y: ny * plane + nx * tangent,
-          depth: t === 0 ? Math.max(0, -gap) : 0,
-        };
+        return partContact(pa, pb, gap, nx, ny, t);
       }
-      const speed = dx * nx + dy * ny + angularSpeed;
+      const horizon = 1 - t;
+      if (horizon <= 0) return;
+      const linearSpeed = dx * nx + dy * ny;
+      const speedBound = linearSpeed + angularSpeed;
+      if (speedBound <= 0 || gap > speedBound * horizon + EPS) return;
+      const speed =
+        linearSpeed +
+        Math.min(
+          angularSpeed,
+          supportSlope(pa, nx, ny, a1.rotation - a0.rotation, horizon) +
+            supportSlope(pb, -nx, -ny, b1.rotation - b0.rotation, horizon),
+        );
       if (speed <= 0 || gap > speed * (1 - t) + EPS) return;
       t += gap / speed;
       if (t > 1) return;
@@ -378,13 +527,20 @@ export function sweepContact(
         y = aa.from.y - bb.from.y;
       const vx = aa.to.x - aa.from.x - (bb.to.x - bb.from.x);
       const vy = aa.to.y - aa.from.y - (bb.to.y - bb.from.y);
+      const limit = aa.radius + bb.radius + EPS;
+      if (
+        Math.min(x, x + vx) > limit ||
+        Math.max(x, x + vx) < -limit ||
+        Math.min(y, y + vy) > limit ||
+        Math.max(y, y + vy) < -limit
+      )
+        continue;
       const speed2 = vx * vx + vy * vy;
       const near = speed2
         ? Math.max(0, Math.min(1, -(x * vx + y * vy) / speed2))
         : 0;
       const nearX = x + vx * near,
         nearY = y + vy * near;
-      const limit = aa.radius + bb.radius + EPS;
       if (nearX * nearX + nearY * nearY > limit * limit) continue;
       const hit = sweepPair(i, j);
       if (hit && (!first || hit.t < first.t)) {
@@ -394,6 +550,83 @@ export function sweepContact(
       }
     }
   return first;
+}
+
+/** Find the next contact after the initially touching material has cleared. */
+export function sweepRecontact(
+  a: CollisionShape,
+  a0: CollisionPose,
+  a1: CollisionPose,
+  b: CollisionShape,
+  b0: CollisionPose,
+  b1: CollisionPose,
+): Contact | undefined {
+  const dx = a1.x - a0.x - (b1.x - b0.x);
+  const dy = a1.y - a0.y - (b1.y - b0.y);
+  const angular =
+    (a.pieces ? Math.abs(a1.rotation - a0.rotation) * a.radius : 0) +
+    (b.pieces ? Math.abs(b1.rotation - b0.rotation) * b.radius : 0);
+  const speed = Math.hypot(dx, dy) + angular;
+  if (!speed) return;
+  // The intersection times of two convex shapes under linear translation form
+  // one interval, so they cannot touch again after leaving that interval.
+  if (
+    !angular &&
+    (a.pieces?.length ?? 1) === 1 &&
+    (b.pieces?.length ?? 1) === 1
+  )
+    return;
+
+  const contactAt = (t: number, sufficientDepth: number) =>
+    staticContactImpl(
+      a,
+      interpolate(a0, a1, t),
+      b,
+      interpolate(b0, b1, t),
+      sufficientDepth,
+      true,
+    );
+  // A contact with penetration d persists for at least d / speed. Subdivide
+  // only intervals that cannot be certified as continuously overlapping.
+  // Limit resolution in world units as well as by total travel: near-tangent
+  // contacts can otherwise require thousands of checks without clearing.
+  const resolution = Math.max(0.001, speed / 128);
+  const sweepFrom = (t: number) => {
+    const hit = sweepContact(
+      a,
+      interpolate(a0, a1, t),
+      a1,
+      b,
+      interpolate(b0, b1, t),
+      b1,
+    );
+    return hit && { ...hit, t: t + (1 - t) * hit.t };
+  };
+  let firstWidth = 1;
+  while (speed * firstWidth > resolution) firstWidth /= 2;
+  const firstMid = firstWidth / 2;
+  if (!contactAt(firstMid, (speed * firstWidth) / 2))
+    return sweepFrom(firstMid);
+  const stack: [number, number][] = [[0, 1]];
+  while (stack.length) {
+    const [lo, hi] = stack[stack.length - 1];
+    stack.pop();
+    const mid = (lo + hi) / 2;
+    const contact = contactAt(mid, (speed * (hi - lo)) / 2);
+    if (!contact) {
+      if (speed * (hi - lo) > resolution) {
+        stack.push([mid, mid], [lo, mid]);
+        continue;
+      }
+      return sweepFrom(mid);
+    }
+    if (
+      contact.depth > (speed * (hi - lo)) / 2 ||
+      speed * (hi - lo) <= resolution
+    )
+      continue;
+    stack.push([mid, hi], [lo, mid]);
+  }
 }
 /** Closest material point; distance is zero for points within the material. */
 export function closestSurface(

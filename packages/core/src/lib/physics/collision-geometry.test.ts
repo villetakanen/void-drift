@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   closestSurface,
+  staticContact,
   surfaceClearance,
   sweepContact,
+  sweepRecontact,
 } from "./collision-geometry";
 
 const pose = (x: number, y: number, rotation = 0) => ({ x, y, rotation });
@@ -20,6 +22,92 @@ const bar = {
 } as const;
 
 describe("collision geometry", () => {
+  it("keeps intermediate rotational strikes when both endpoints are clear", () => {
+    const hit = sweepContact(
+      bar,
+      pose(0, 0),
+      pose(0, 0, Math.PI),
+      circle,
+      pose(0, 2.9),
+      pose(0, 2.9),
+    );
+    expect(hit?.t).toBeGreaterThan(0);
+    expect(hit?.t).toBeLessThan(1);
+  });
+  it("finds recontact after a rotating shape clears within one path", () => {
+    const hit = sweepRecontact(
+      bar,
+      pose(0, 0),
+      pose(0, 0, Math.PI),
+      circle,
+      pose(2.9, 0),
+      pose(2.9, 0),
+    );
+    expect(hit?.t).toBeGreaterThan(0.5);
+    expect(hit?.t).toBeLessThan(1);
+    const fast = sweepRecontact(
+      bar,
+      pose(0, 0),
+      pose(0, 0, 4 * Math.PI),
+      circle,
+      pose(2.9, 0),
+      pose(2.9, 0),
+    );
+    expect(fast?.t).toBeGreaterThan(0);
+    expect(fast?.t).toBeLessThan(0.25);
+  });
+  it("finds recontact between separate pieces under translation", () => {
+    const compound = {
+      radius: 5,
+      pieces: [
+        bar.pieces[0],
+        bar.pieces[0].map(([x, y]) => [x + 4.1, y] as const),
+      ],
+    };
+    const hit = sweepRecontact(
+      compound,
+      pose(0, 0),
+      pose(-5, 0),
+      circle,
+      pose(0, 0),
+      pose(0, 0),
+    );
+    // The circle is wider than the gap, so contact never ends.
+    expect(hit).toBeUndefined();
+    const small = { radius: 0.01 };
+    expect(
+      sweepRecontact(
+        compound,
+        pose(0, 0),
+        pose(-5, 0),
+        small,
+        pose(0, 0),
+        pose(0, 0),
+      )?.t,
+    ).toBeCloseTo(0.418, 3);
+  });
+  it("skips stationary and single convex translating contacts", () => {
+    expect(
+      sweepRecontact(
+        bar,
+        pose(0, 0),
+        pose(0, 0),
+        circle,
+        pose(3, 0),
+        pose(3, 0),
+      ),
+    ).toBeUndefined();
+    expect(
+      sweepRecontact(
+        bar,
+        pose(0, 0),
+        pose(-5, 0),
+        circle,
+        pose(3, 0),
+        pose(3, 0),
+      ),
+    ).toBeUndefined();
+  });
   it("measures actual clearance between rotated compound material", () => {
     const compound = {
       radius: 5,
@@ -96,6 +184,19 @@ describe("collision geometry", () => {
         pose(0, 2.8),
       )?.t,
     ).toBeGreaterThan(0);
+  });
+  it("preserves near-tangent rotational contacts and misses in either order", () => {
+    const start = pose(0, 0);
+    const end = pose(0, 0, 0.04);
+    const touching = pose(1.5, 2.0001);
+    const clear = pose(1.5, 2.1);
+    const hit = sweepContact(bar, start, end, circle, touching, touching);
+    const reversed = sweepContact(circle, touching, touching, bar, start, end);
+    expect(hit?.t).toBeGreaterThan(0);
+    expect(hit?.t).toBeLessThan(1);
+    if (!hit) throw new Error("Missing rotational contact");
+    expect(reversed?.t).toBeCloseTo(hit.t);
+    expect(sweepContact(bar, start, end, circle, clear, clear)).toBeUndefined();
   });
   it("detects an offset piece sweeping through a circle during rotation", () => {
     const offset = {
@@ -176,6 +277,48 @@ describe("collision geometry", () => {
         pose(0, 1.5),
         pose(0, 1.5),
       ),
+    );
+  });
+  it("finds static overlap and touch while rejecting separated material", () => {
+    expect(staticContact(circle, pose(0, 0), circle, pose(1, 0))).toMatchObject(
+      { t: 0, nx: 1, ny: 0, depth: 1 },
+    );
+    expect(staticContact(circle, pose(0, 0), circle, pose(2, 0))?.depth).toBe(
+      0,
+    );
+    expect(
+      staticContact(circle, pose(0, 0), circle, pose(2.01, 0)),
+    ).toBeUndefined();
+    expect(
+      staticContact(bar, pose(0, 0, Math.PI / 2), circle, pose(1.5, 0))?.depth,
+    ).toBeCloseTo(0.5);
+    expect(staticContact(bar, pose(0, 0), circle, pose(3, 0))?.depth).toBe(0);
+    expect(
+      staticContact(bar, pose(0, 0), circle, pose(3.01, 0)),
+    ).toBeUndefined();
+  });
+  it("chooses the deepest compound contact while the sweep keeps its first tie", () => {
+    const compound = {
+      radius: 5,
+      pieces: [
+        bar.pieces[0].map(([x, y]) => [x, y - 1] as const),
+        bar.pieces[0],
+      ],
+    };
+    const p = pose(0, 0),
+      c = pose(0, 1.5);
+    expect(staticContact(compound, p, circle, c)?.depth).toBeCloseTo(0.5);
+    const touching = pose(0, 1);
+    expect(staticContact(compound, p, circle, touching)?.depth).toBeCloseTo(1);
+    expect(
+      sweepContact(compound, p, p, circle, touching, touching)?.depth,
+    ).toBeCloseTo(0);
+    const duplicate = {
+      radius: bar.radius,
+      pieces: [bar.pieces[0], bar.pieces[0]],
+    };
+    expect(staticContact(duplicate, p, circle, c)).toEqual(
+      staticContact(bar, p, circle, c),
     );
   });
   it("returns the closest point or zero inside the material", () => {
