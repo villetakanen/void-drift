@@ -21,6 +21,44 @@ export type CollisionPose = z.infer<typeof CollisionPoseSchema>;
 type Point = { x: number; y: number };
 type Part = { points?: Point[]; center: Point; radius: number };
 const EPS = 1e-6;
+type PieceBound = { x: number; y: number; radius: number };
+const pieceBounds = new WeakMap<CollisionShape, PieceBound[]>();
+function bounds(shape: CollisionShape): PieceBound[] {
+  let result = pieceBounds.get(shape);
+  if (!result) {
+    result = shape.pieces?.map((piece) => {
+      const x = piece.reduce((sum, p) => sum + p[0], 0) / piece.length;
+      const y = piece.reduce((sum, p) => sum + p[1], 0) / piece.length;
+      return {
+        x,
+        y,
+        radius: Math.max(...piece.map((p) => Math.hypot(p[0] - x, p[1] - y))),
+      };
+    }) ?? [{ x: 0, y: 0, radius: shape.radius }];
+    pieceBounds.set(shape, result);
+  }
+  return result;
+}
+function boundPath(bound: PieceBound, from: CollisionPose, to: CollisionPose) {
+  const transform = (pose: CollisionPose) => ({
+    x:
+      pose.x +
+      bound.x * Math.cos(pose.rotation) -
+      bound.y * Math.sin(pose.rotation),
+    y:
+      pose.y +
+      bound.x * Math.sin(pose.rotation) +
+      bound.y * Math.cos(pose.rotation),
+  });
+  return {
+    from: transform(from),
+    to: transform(to),
+    radius:
+      bound.radius +
+      Math.min(2, Math.abs(to.rotation - from.rotation)) *
+        Math.hypot(bound.x, bound.y),
+  };
+}
 
 function part(shape: CollisionShape, pose: CollisionPose, index: number): Part {
   const center = { x: pose.x, y: pose.y };
@@ -196,6 +234,8 @@ export function sweepContact(
     (b.pieces ? Math.abs(b1.rotation - b0.rotation) * b.radius : 0);
   const na = a.pieces?.length ?? 1,
     nb = b.pieces?.length ?? 1;
+  const apaths = bounds(a).map((bound) => boundPath(bound, a0, a1));
+  const bpaths = bounds(b).map((bound) => boundPath(bound, b0, b1));
   let first: ReturnType<typeof sweepPair>;
   function sweepPair(i: number, j: number) {
     let t = 0;
@@ -225,6 +265,21 @@ export function sweepContact(
   }
   for (let i = 0; i < na; i++)
     for (let j = 0; j < nb; j++) {
+      const aa = apaths[i],
+        bb = bpaths[j];
+      const x = aa.from.x - bb.from.x,
+        y = aa.from.y - bb.from.y;
+      const vx = aa.to.x - aa.from.x - (bb.to.x - bb.from.x);
+      const vy = aa.to.y - aa.from.y - (bb.to.y - bb.from.y);
+      const speed2 = vx * vx + vy * vy;
+      const near = speed2
+        ? Math.max(0, Math.min(1, -(x * vx + y * vy) / speed2))
+        : 0;
+      if (
+        Math.hypot(x + vx * near, y + vy * near) >
+        aa.radius + bb.radius + EPS
+      )
+        continue;
       const hit = sweepPair(i, j);
       if (hit && (!first || hit.t < first.t)) first = hit;
     }

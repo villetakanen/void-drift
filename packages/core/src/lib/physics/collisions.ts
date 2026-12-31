@@ -40,12 +40,13 @@ const compare = (a: CollisionBody, b: CollisionBody) =>
   (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const mayMeet = (a: Path, b: Path) => {
   const radius = a.body.shape.radius + b.body.shape.radius;
-  return (
-    Math.min(a.from.x, a.to.x) - radius <= Math.max(b.from.x, b.to.x) &&
-    Math.max(a.from.x, a.to.x) + radius >= Math.min(b.from.x, b.to.x) &&
-    Math.min(a.from.y, a.to.y) - radius <= Math.max(b.from.y, b.to.y) &&
-    Math.max(a.from.y, a.to.y) + radius >= Math.min(b.from.y, b.to.y)
-  );
+  const x = a.from.x - b.from.x;
+  const y = a.from.y - b.from.y;
+  const dx = a.to.x - a.from.x - (b.to.x - b.from.x);
+  const dy = a.to.y - a.from.y - (b.to.y - b.from.y);
+  const speed2 = dx * dx + dy * dy;
+  const t = speed2 ? Math.max(0, Math.min(1, -(x * dx + y * dy) / speed2)) : 0;
+  return Math.hypot(x + dx * t, y + dy * t) <= radius + 1e-6;
 };
 const touching = (a: Path, b: Path, t: number) => {
   const ap = mix(a.from, a.to, t);
@@ -263,6 +264,8 @@ export class CollisionWorld {
         vy: body.vy,
         spin: body.spin,
         shape: body.shape,
+        x: body.end.x,
+        y: body.end.y,
       }));
       if (best.persistent) maintained.add(key(a.body, b.body));
       else if (
@@ -293,7 +296,8 @@ export class CollisionWorld {
         }
         paths[i].from = { ...body.end };
       }
-      const changed = new Set([a.body.id, b.body.id]);
+      cache.delete(key(a.body, b.body));
+      const changed = new Set<string>();
       for (let i = 0; i < previous.length; i++) {
         const body = paths[i].body;
         if (
@@ -301,6 +305,8 @@ export class CollisionWorld {
           body.vy !== previous[i].vy ||
           body.spin !== previous[i].spin ||
           body.shape !== previous[i].shape ||
+          body.end.x !== previous[i].x ||
+          body.end.y !== previous[i].y ||
           body.removed
         )
           changed.add(body.id);

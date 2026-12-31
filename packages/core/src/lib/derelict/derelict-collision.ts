@@ -139,7 +139,11 @@ export const DERELICT_COLLISION_PIECES: readonly (readonly (readonly Point[])[])
       .map((t) => clip(t, shard.points))
       .filter((p) => p.length >= 3 && Math.abs(area(p)) > EPS),
   );
-type Material = { polygons: Point[][]; radius: number };
+type Material = {
+  polygons: Point[][];
+  radius: number;
+  collisionShape?: { radius: number; pieces: [number, number][][] };
+};
 function makeMaterial(indices: number[], fragment: boolean): Material {
   const polygons = indices.flatMap((i) =>
     DERELICT_COLLISION_PIECES[i].map((poly) =>
@@ -183,12 +187,13 @@ export function getDerelictRadius(shape: DerelictBodyShape): number {
 /** Local convex material used by the shared contact solver. */
 export function getDerelictCollisionShape(shape: DerelictBodyShape) {
   const material = materialFor(shape);
-  return {
+  material.collisionShape ??= {
     radius: material.radius,
     pieces: material.polygons.map((poly) =>
       poly.map((point) => [point.x, point.y] as [number, number]),
     ),
   };
+  return material.collisionShape;
 }
 export function getDerelictWorldPolygons(shape: DerelictBodyShape): Point[][] {
   const c = Math.cos(shape.rotation),

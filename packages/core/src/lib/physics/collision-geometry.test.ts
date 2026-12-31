@@ -63,6 +63,41 @@ describe("collision geometry", () => {
       )?.t,
     ).toBeGreaterThan(0);
   });
+  it("detects an offset piece sweeping through a circle during rotation", () => {
+    const offset = {
+      radius: 5,
+      pieces: [
+        [
+          [3, -0.5],
+          [4, -0.5],
+          [4, 0.5],
+          [3, 0.5],
+        ],
+      ],
+    } as const;
+    expect(
+      sweepContact(
+        offset,
+        pose(0, 0),
+        pose(0, 0, Math.PI),
+        circle,
+        pose(0, 3.5),
+        pose(0, 3.5),
+      )?.t,
+    ).toBeGreaterThan(0);
+  });
+  it("retains contact during a close parallel pass", () => {
+    expect(
+      sweepContact(
+        bar,
+        pose(-10, 0),
+        pose(10, 0),
+        circle,
+        pose(-10, 1.99),
+        pose(10, 1.99),
+      ),
+    ).toBeDefined();
+  });
   it("finds grazing and places the contact on a long face", () => {
     const grazing = sweepContact(
       circle,
