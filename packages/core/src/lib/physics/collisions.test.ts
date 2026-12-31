@@ -75,6 +75,36 @@ describe("CollisionWorld", () => {
     expect(impacts).toBe(2);
   });
 
+  it("does not create another impact from overlap correction", () => {
+    const a = body("a", 1000, 0);
+    const b = body("b", 1001, -1);
+    const square = {
+      radius: Math.SQRT2,
+      pieces: [
+        [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ] as const,
+      ],
+    };
+    a.shape = square;
+    b.shape = square;
+    b.end.x = b.start.x;
+    let impacts = 0;
+    const world = new CollisionWorld();
+    world.resolve([a, b], 0, () => impacts++);
+    a.start = { ...a.end };
+    b.start = { ...b.end };
+    a.vx = 0;
+    b.vx = -1;
+    a.end = { ...a.start };
+    b.end = { ...b.start, x: b.start.x - 0.1 };
+    world.resolve([a, b], 0.1, () => impacts++);
+    expect(impacts).toBe(1);
+  });
+
   it("orders simultaneous contacts independently of input order", () => {
     function run(reverse: boolean) {
       const a = body("a", -3, 2);

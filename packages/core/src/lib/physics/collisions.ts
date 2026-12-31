@@ -379,7 +379,7 @@ export class CollisionWorld {
       }
     }
     if (c.depth > 0 && aim + bim > 0) {
-      const correction = (c.depth + 1e-6) / (aim + bim);
+      const correction = c.depth / (aim + bim);
       a.end.x -= c.nx * correction * aim;
       a.end.y -= c.ny * correction * aim;
       b.end.x += c.nx * correction * bim;
