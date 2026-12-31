@@ -1,10 +1,10 @@
 ---
 generated:
   by: "openai-codex/gpt-6.2-astra"
-  at: "2026-12-31T18:46:46Z"
+  at: "2026-12-31T19:52:24Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-31T18:48:59Z"
+    at: "2026-12-31T19:54:11Z"
 ---
 
 # Collisions
@@ -17,14 +17,20 @@ use that geometry at the body's current position and orientation.
 
 ## Blueprint
 
-Core uses one deterministic solver for every pair of physical bodies. Its two
-phases resolve new impacts in time order and sustained contacts together.
+Core uses one deterministic solver for every pair of physical bodies. It
+resolves sustained contacts together.
 The shapes determine the intersection maths. A [ship](../ships/spec.md)
 supplies its chassis shape, a [derelict](../derelict/spec.md) its remaining
 material, and a [planet](../world/planets/spec.md) or [star](../world/star/spec.md)
 its surface.
 
-Within a flight step, find the earliest contact as bodies move and turn.
+As bodies move and turn, resolve fresh contacts at first touch in time order.
+If both bodies survive and their normal closing speed at first touch is below
+the rebound threshold, the solver may delay only the cancellation of inward
+normal motion until the end of the same 240 Hz physics substep. This requires
+that no event competes with the contact and the delay preserves every gameplay outcome.
+Use continuous detection wherever a substep boundary could miss a strike
+or event order could change the outcome.
 A warp starts a new path at the arrival point. Resolve simultaneous contacts
 in a stable order independent of body enumeration, respecting event precedence
 where the governing rules define it. Expiry precedes an impulse due at the same
@@ -58,7 +64,9 @@ Mass, turning inertia and the offset from the flight pivot determine the
 change in velocity and spin.
 Two bodies that exert and receive force exchange equal and opposite impulses.
 A ship’s spin stays within its turn limit. Correct overlap only on a body that
-can receive force from its partner. Position correction alone causes no impact
+can receive force from its partner. At the end of each physics substep, surface
+penetration is at most 1 u per surviving pair in which either body can receive
+force from the other. Position correction alone causes no impact
 or damage.
 
 A weapon can query the same material with a ray at discharge, a projectile
@@ -101,6 +109,13 @@ Feature: Collisions
     When the simulation advances with the bodies listed in a different order
     Then it resolves the impacts in the same order with the same resulting motion and surviving bodies
 
+  Scenario: A gentle strike destroys a ship before a harder strike
+    Given ship B has 5 hull and its first contact with ship C can deal damage
+    And ship A is on course to strike B at 8 u/s normal closing speed three quarters through the substep
+    When B first touches C at 2 u/s normal closing speed one quarter through the substep
+    Then the collision with C destroys B at first touch
+    And A receives no damage or impulse from B
+
   Scenario: Two ships pass with overlapping collision bounds
     Given two ships have overlapping bounds as they fly past one another
     When their collision shapes clear each other throughout the pass
@@ -131,15 +146,16 @@ Feature: Collisions
       Given two identical ships meet nose to nose with equal and opposite thrust
       And their surfaces first meet at a normal closing speed of 2 u/s
       When both keep thrusting along the line through their flight pivots
-      Then they settle against each other without penetrating or repeatedly rebounding
+      Then they settle against each other without repeatedly rebounding
+      And their surfaces overlap by at most 1 u at the end of each physics substep
 
   Rule: For fresh strikes eligible for an impulse, closing speed determines rebound. Below 5 u/s the impulse cancels inward normal motion. At 5 u/s or faster, restitution applies. This threshold affects rebound only.
 
     Scenario Outline: First contact between damageable ships
       Given two ships approach nose to nose along the line through their flight pivots
       When their surfaces first meet at a relative normal closing speed of <closing> and both survive
-      Then their relative normal separation speed is <outgoing>
-      And both take the configured collision damage
+      Then both ships take the configured collision damage at first touch
+      And their relative normal separation speed is <outgoing> after the impulse
 
       Examples:
         | closing  | outgoing |
