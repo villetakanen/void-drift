@@ -121,6 +121,55 @@ describe("collision geometry", () => {
       )?.t,
     ).toBeCloseTo(0.418, 3);
   });
+  it("keeps a compound handoff continuous in either body order", () => {
+    const compound = {
+      radius: 7,
+      pieces: [
+        bar.pieces[0],
+        bar.pieces[0].map(([x, y]) => [x + 3.9, y] as const),
+      ],
+    };
+    const start = pose(0, 0),
+      end = pose(-5, 0),
+      fixed = pose(0, 0);
+    expect(
+      sweepRecontact(compound, start, end, circle, fixed, fixed),
+    ).toBeUndefined();
+    expect(
+      sweepRecontact(circle, fixed, fixed, compound, start, end),
+    ).toBeUndefined();
+  });
+  it("finds a tiny rotational gap against the second opposing piece in either order", () => {
+    const moving = {
+      radius: 12,
+      pieces: [
+        bar.pieces[0],
+        bar.pieces[0].map(([x, y]) => [x, y + 10] as const),
+      ],
+    };
+    const opposing = {
+      radius: 12,
+      pieces: [
+        bar.pieces[0].map(([x, y]) => [x, y - 10] as const),
+        bar.pieces[0],
+      ],
+    };
+    const start = pose(0, 0, -0.0473),
+      end = pose(0, 0, 0.04),
+      fixed = pose(4.000002, 0);
+    expect(staticContact(moving, start, opposing, fixed)).toBeDefined();
+    expect(
+      surfaceClearance(moving, pose(0, 0), opposing, fixed),
+    ).toBeGreaterThan(0);
+    expect(staticContact(moving, end, opposing, fixed)).toBeDefined();
+    for (const hit of [
+      sweepRecontact(moving, start, end, opposing, fixed, fixed),
+      sweepRecontact(opposing, fixed, fixed, moving, start, end),
+    ]) {
+      expect(hit?.t).toBeGreaterThan(0.5);
+      expect(hit?.t).toBeLessThan(1);
+    }
+  });
   it("skips stationary and single convex translating contacts", () => {
     expect(
       sweepRecontact(

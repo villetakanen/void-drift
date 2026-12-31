@@ -7,7 +7,7 @@ import type {
 const TIME_EPS = 1e-10;
 type Vertex = readonly [number, number];
 
-/** Find a new contact after a convex pair has first separated. */
+/** Find a new contact after all candidate convex pairs have separated. */
 export function convexRecontact(
   a: CollisionShape,
   a0: CollisionPose,
@@ -17,6 +17,7 @@ export function convexRecontact(
   b1: CollisionPose,
   contactAt: (t: number) => ReturnType<typeof staticContact>,
   EPS: number,
+  sweepFrom: (t: number) => ReturnType<typeof staticContact>,
 ): ReturnType<typeof staticContact> {
   const roots = [0, 1];
   // The interpolation error of a chord is at most M * width² / 8.
@@ -181,22 +182,29 @@ export function convexRecontact(
         }, bound);
       }
   }
-  edges(a, a0, a1, b, b0, b1);
-  edges(b, b0, b1, a, a0, a1);
+  for (const pieceA of a.pieces ?? [undefined])
+    for (const pieceB of b.pieces ?? [undefined]) {
+      const pa = pieceA ? { ...a, pieces: [pieceA] } : a;
+      const pb = pieceB ? { ...b, pieces: [pieceB] } : b;
+      edges(pa, a0, a1, pb, b0, b1);
+      edges(pb, b0, b1, pa, a0, a1);
+    }
   roots.sort((x, y) => x - y);
   let gap = false;
+  let gapTime = 0;
   for (let i = 0; i < roots.length - 1; i++) {
     const lo = roots[i],
       hi = roots[i + 1];
     if (gap) {
       const hit = contactAt(lo);
-      if (hit) return { ...hit, t: lo, depth: 0 };
+      if (hit) return sweepFrom(gapTime) ?? { ...hit, t: lo, depth: 0 };
     }
     if (hi - lo < TIME_EPS) continue;
     const mid = (lo + hi) / 2;
     const contact = contactAt(mid);
     if (!contact) {
       gap = true;
+      gapTime = mid;
     } else if (gap) {
       let left = lo,
         right = mid;
@@ -207,11 +215,11 @@ export function convexRecontact(
         else left = t;
       }
       const hit = contactAt(right) ?? contact;
-      return { ...hit, t: right, depth: 0 };
+      return sweepFrom(gapTime) ?? { ...hit, t: right, depth: 0 };
     }
   }
   if (gap) {
     const hit = contactAt(1);
-    if (hit) return { ...hit, t: 1, depth: 0 };
+    if (hit) return sweepFrom(gapTime) ?? { ...hit, t: 1, depth: 0 };
   }
 }

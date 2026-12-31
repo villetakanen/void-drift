@@ -578,12 +578,32 @@ export function sweepRecontact(
   )
     return;
 
+  const sweepFrom = (t: number) => {
+    const hit = sweepContact(
+      a,
+      interpolate(a0, a1, t),
+      a1,
+      b,
+      interpolate(b0, b1, t),
+      b1,
+    );
+    return hit && { ...hit, t: t + (1 - t) * hit.t };
+  };
   if (
-    (a.pieces?.length ?? 1) === 1 &&
-    (b.pieces?.length ?? 1) === 1 &&
+    (a.pieces?.length ?? 1) * (b.pieces?.length ?? 1) <= 4 &&
     Math.abs(a1.rotation - a0.rotation) <= 0.25 &&
     Math.abs(b1.rotation - b0.rotation) <= 0.25
-  )
+  ) {
+    // A deeply overlapping piece pair certifies continuous compound contact.
+    const middle = staticContactImpl(
+      a,
+      interpolate(a0, a1, 0.5),
+      b,
+      interpolate(b0, b1, 0.5),
+      speed / 2,
+      true,
+    );
+    if (middle && middle.depth > speed / 2) return;
     return convexRecontact(
       a,
       a0,
@@ -594,7 +614,9 @@ export function sweepRecontact(
       (t) =>
         staticContact(a, interpolate(a0, a1, t), b, interpolate(b0, b1, t)),
       EPS,
+      sweepFrom,
     );
+  }
 
   const contactAt = (t: number, sufficientDepth: number) =>
     staticContactImpl(
@@ -610,17 +632,6 @@ export function sweepRecontact(
   // Limit resolution in world units as well as by total travel: near-tangent
   // contacts can otherwise require thousands of checks without clearing.
   const resolution = Math.max(0.001, speed / 128);
-  const sweepFrom = (t: number) => {
-    const hit = sweepContact(
-      a,
-      interpolate(a0, a1, t),
-      a1,
-      b,
-      interpolate(b0, b1, t),
-      b1,
-    );
-    return hit && { ...hit, t: t + (1 - t) * hit.t };
-  };
   let firstWidth = 1;
   while (speed * firstWidth > resolution) firstWidth /= 2;
   const firstMid = firstWidth / 2;
