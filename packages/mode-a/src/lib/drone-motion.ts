@@ -1,6 +1,9 @@
 import type { GameObject } from "@void-drift/core";
-import { advanceAngularMotion, angularBurn } from "./angular-motion";
-import { engineImpulse } from "./build-flight";
+import {
+  advanceAngularMotion,
+  angularBurn,
+  engineImpulse,
+} from "@void-drift/core";
 import { DRONE_BODY } from "./schemas/drone-body";
 import { STABILIZER_STRENGTH } from "./schemas/ion";
 import { PARTS } from "./schemas/loadout";

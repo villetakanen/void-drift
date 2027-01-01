@@ -1,5 +1,5 @@
-import { Vec2 } from "@void-drift/core";
-import { CHASSIS, engineImpulse } from "@void-drift/mode-a";
+import { engineImpulse, Vec2 } from "@void-drift/core";
+import { CHASSIS } from "@void-drift/mode-a";
 import { z } from "zod";
 
 export const BenchSettings = z.object({

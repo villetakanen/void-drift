@@ -109,6 +109,7 @@ export function stage(
   gap: number,
   materials?: Awaited<ReturnType<typeof practiceMaterials>>,
   target?: Target,
+  focus: "strike" | "pivot" = "strike",
 ) {
   const world = canvases.world?.getContext("2d");
   const fx = canvases.fx?.getContext("2d");
@@ -146,7 +147,13 @@ export function stage(
   const wreckX = derelict ? muzzle + gap + wreckContact() : 0;
   // Hold the strike at the same screen position for every armour sample.
   // Fit and the earlier whole-shot comparison still frame both fixtures.
-  camera.pos.set(muzzle + (target && zoom !== "Fit" ? gap : centre), y);
+  const origin = focus === "pivot" ? (derelict ? wreckX : x) : muzzle;
+  camera.pos.set(
+    focus === "pivot"
+      ? origin
+      : muzzle + (target && zoom !== "Fit" ? gap : centre),
+    y,
+  );
   const frame: FlightFrame = {
     layers,
     renderer,
@@ -220,7 +227,7 @@ export function stage(
       source: "twin-light-laser/scene.ts",
       draws: "Live beam and contact",
       draw({ sim }, ctx) {
-        ctx.translate(muzzle, y);
+        ctx.translate(origin, y);
         experiment.light(ctx, sim.ticks, gap);
       },
     },

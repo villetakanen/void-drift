@@ -5,20 +5,18 @@ question: |-
 
   This study revisits the ion impact with the ambition of establishing a new visual baseline for weapon effects in Void Drift.
 phase: exploration
-status: blocked
+status: open
 ---
 
 import "./_ray-study.css";
 
+import HardLight from "../../../components/studies/twin-light-laser/HardLight.svelte";
 import RayInstrument from '../../../components/studies/twin-light-laser/RayInstrument.svelte';
 import FxInstrument from '../../../components/studies/twin-light-laser/FxInstrument.svelte';
 
 <section class="ray-study">
 
 ## 01 / Develop the problem
-
-Paused at [Light on the armour](#027--light-on-the-armour) pending
-[Ship hitboxes in flight](/lab/studies/ship-hitboxes-and-hit-effects-2026-12-31).
 
 The current ion impact is a good piece of vector art. A bright circle
 expands from the point of contact, throwing sparks in every direction.
@@ -579,14 +577,143 @@ white point disappears. The ray stays in place.
 The two ships face the cannon. The shot ends at the painted tip
 of each bow. The derelict uses the game’s polygon hit test.
 
-In flight, the cannon hits a ship’s collision circle. Turn the
-Fighter broadside and the circle stays put while the armour turns
-away from it. The flash could hang in empty space.
+At the time of this comparison, the cannon used a collision circle
+for each ship in flight. As the Fighter turned broadside, its bow
+swung away from the point where the ray met the circle. The flash
+could hang in empty space.
 
 [Ship hitboxes in flight](/lab/studies/ship-hitboxes-and-hit-effects-2026-12-31)
-takes up that gap. Return to the flash once there is a basis for
-placing it on a turning ship.
+took up that gap. The cannon can now strike the individual pieces of
+a ship’s collision shape. The instrument below still uses the two
+fixed bow shots.
 
 </section>
 
 <RayInstrument client:only="svelte" />
+
+<section class="ray-study">
+
+## 02.8 / The light already in the metal
+
+In [the three exposures at tick 92](#027--light-on-the-armour),
+the Wasp seems to take the flash into its nose. On the Fighter Mk.2
+the flash seems to hang just ahead of the bow. The stamp is identical.
+The difference comes from the few units of painted metal beneath it.
+
+The [concept photographs](#023--five-views-of-an-ion-strike) led us
+to follow the material leaving the hull. Each detail suggested
+something else to draw, from the grains of armour to the light
+scattered by the dust. The comparison at the bow suggests a second
+way to convey the energy of the strike. Much of the detail we need
+is already in the ship.
+
+### The arcade flash
+
+An arcade sprite can register a hit in a single frame. For an instant
+the entire figure turns white. Its outline tells us who took the hit,
+even as every detail inside that outline disappears.
+
+The Wasp gives us a range of possibilities between its ordinary
+appearance and that white silhouette. A few flat colours describe
+the slope of the armour on either side of a ridge. A flash could
+drive the ridge and the upper plate together into white, leaving
+the shaded face a deep blue. For those few frames the hull would
+appear to have a different cross-section.
+
+### Drawing with darkness
+
+The browser blends LFX with the scene beneath it in hard light.
+Each colour channel has a neutral point at half intensity. Below
+that point the stamp darkens the corresponding channel in the scene.
+Above it the stamp brightens the channel.
+
+Consider a stamp with very little red or green and blue just below
+half intensity. On pale armour it suppresses red and green while
+preserving nearly all the blue. On black it leaves no trace. Raise
+the blue past halfway and the same mark becomes visible in space.
+
+That threshold gives us control over how much of a pattern the
+stamp supplies and how much the scene reveals. A brilliant line
+can run uninterrupted across a broken hull. A dark line beside it
+can disappear into every gap between the plates.
+
+</section>
+
+<section class="ray-study">
+
+## 02.9 / One stamp in hard light
+
+The experiment holds the scene still and draws a single prepared
+bitmap on LFX. The stamp has no information about the target.
+It crosses armour, fittings and open sky in one pass.
+
+Each of the five stamps gives light and shadow a different
+relationship. The ray, spray and damage are absent throughout.
+The strike leaves no trace on FX.
+
+| Stamp | Composition |
+| --- | --- |
+| Overexposure | A white centre fades through pale blue towards neutral grey. |
+| Solarisation | A dark blue ring separates the white centre from the surrounding scene. |
+| Compression | A narrow white crescent travels with a band of shadow along its inner edge. |
+| Interference | Concentric bands alternate between light and dark as they expand. |
+| Caustics | Bright threads outline a field of irregular blue cells. |
+
+### Where the net shows
+
+At full intensity, **Caustics** lays a continuous net across the
+Fighter Mk.2 and the sky above its wing. The bright threads make
+the shape of the stamp easy to read.
+
+**Cap RGB at 127** limits each channel in the source image to just
+below the neutral point of hard light. The geometry and opacity
+stay the same. With the cap in place the threads almost disappear
+above the wing, yet the net remains distinct across the armour.
+What looks like a bright thread here is a strip of the original
+wing between two darkened patches.
+
+The derelict makes the distinction particularly clear. The pattern
+crosses the broken rim and turns part of the yellow core green.
+Even the faint cloud behind the wreck picks up a trace of the net.
+The effect follows the distribution of light in the picture,
+including light from sources that have nothing to do with the hull.
+
+### Let the light spill
+
+The spill is part of the appeal. A Wasp taking a hit as it crosses
+the limb of a planet could carry the flash into a thin arc of the
+planet’s surface. The two would appear to share a moment of light
+through the coincidence of their positions on screen.
+
+This is where *hi-fi low-fi* becomes an artistic choice. We can
+compose the colour, shape and timing of the exposure precisely
+and leave its reach across the scenery to chance. At 8× the loss
+of a ridge on the Wasp’s nose is easy to see. At flight scale
+the instant the whole bow goes white may be what gives the hit
+its force.
+
+<details>
+  <summary>Reproduce the comparison and play the strike</summary>
+
+The panes show the source over neutral grey, the original scene
+and the composite from left to right.
+
+1. Choose **Caustics** and **Fighter Mk.2** at **8×**. Select
+   **Reset exposure** to hold the peak at tick 6 with a radius of
+   32 units, X at −8, Y at 0, rotation at 0° and opacity at 100%.
+2. Switch **Cap RGB at 127** on. Compare the threads above the
+   wing with those on the armour. Change **Target** to **Derelict**
+   and follow the same threads across the core.
+3. Use **X** and **Y** to move the stamp across an edge. Change
+   stamps at the same tick, then select **1×** zoom and **1×**
+   playback speed to judge the strike in motion.
+
+**Hit** plays one exposure. The stamp appears at **Peak**, doubles
+in radius and fades out over 18 ticks. The crescent in **Compression**
+also travels one initial radius in the direction set by **Rotation**.
+
+</details>
+
+</section>
+
+<HardLight client:only="svelte" />

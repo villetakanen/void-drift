@@ -1,7 +1,11 @@
-import { AHK_MK1_STABILIZERS, type GameObject, Vec2 } from "@void-drift/core";
+import {
+  AHK_MK1_STABILIZERS,
+  engineImpulse,
+  type GameObject,
+  Vec2,
+} from "@void-drift/core";
 import {
   ASSEMBLED_ION_DEFAULTS,
-  engineImpulse,
   ION_REFERENCE_MASS,
   PARTS,
   partIon,

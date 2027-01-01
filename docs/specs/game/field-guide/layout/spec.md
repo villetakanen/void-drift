@@ -1,48 +1,40 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-02T19:20:07Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2027-01-01T08:55:46Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-09T14:11:23Z"
+    at: "2027-01-01T09:19:11Z"
 ---
 
 # Field Guide layout
 
 ## Context
 
-Readers move between the index and articles in the [Field Guide](../spec.md).
-The guide supplies its own identity, destinations and reading content within
-an established documentation shell pattern.
+The [Field Guide](../spec.md) index and articles follow the Design system’s
+[Documentation layout](../../../design-system/documentation-layout/spec.md) shell model.
 
 ## Blueprint
 
-The index and articles follow the Design system’s
-[Documentation layout](../../../design-system/documentation-layout/spec.md)
-shell pattern: a full-width [Page header](../../../design-system/page-header/spec.md)
-above the [Tray](../../../design-system/tray/spec.md) and main content. The guide
-follows the same shell presentation and responsive policy, including the
-[rail sizing and scrolling pattern](../../../design-system/tray/spec.md#scenarios).
+### Architecture
 
-The header uses Field Guide as the site identity. The index supplies no page
-name. An article supplies its title as the page name and `/field-guide` as the
-site link. The shared mark returns to the game's title screen.
-
-The shell labels the Tray “Field Guide navigation” and supplies “Field Guide”
-(`/field-guide`) and “Title screen” (`/`), in that order, then an “Articles”
-group linking each published article by title. The shell sets the current
-destination from the page path, ignoring a trailing slash.
-
-The index and article body use shared [reading typography](../../../design-system/typography/spec.md#rules).
-The shared prose measure limits the reading column, not the shell. In the
-reading column, [article provenance](../spec.md#article-provenance) appears in
-a footer below the body and outside the prose treatment. Return links beneath
-the article use the shared ordinary-link defaults.
+| File | Responsibility |
+| --- | --- |
+| [index.astro](../../../../../apps/web/src/pages/field-guide/index.astro) | Astro generates the Field Guide index from the [`fieldGuide` content collection](../../../../../apps/web/src/content.config.ts). |
+| [FieldGuideLayout.astro](../../../../../apps/web/src/layouts/FieldGuideLayout.astro) | Implements the shell for Field Guide pages. |
+| [field-guide.ts](../../../../../apps/web/src/lib/field-guide.ts) | Loads published article entries for the index and article routes. |
+| [chapters.json](../../../../../apps/web/src/content/field-guide/chapters.json) | Supplies the editorial grouping and order. |
+| [field-guide-chapters.ts](../../../../../apps/web/src/lib/field-guide-chapters.ts) | Maps the chapter configuration and published entries to Tray groups and links. |
 
 ## Scenarios
 
 ```gherkin
 Feature: Field Guide layout
+
+  Scenario: Find an article in a chapter
+    Given a published article belongs to a chapter
+    When a reader opens the Field Guide
+    Then the Tray lists the article under that chapter
 
   Scenario: Follow an article from the Tray
     Given a reader is on the Field Guide index

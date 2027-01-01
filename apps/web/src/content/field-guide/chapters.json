@@ -1,0 +1,10 @@
+[
+  {
+    "label": "Articles",
+    "articles": ["credits", "lexicon", "ship-artwork"]
+  },
+  {
+    "label": "Noise",
+    "articles": ["the-culture-of-making-art"]
+  }
+]

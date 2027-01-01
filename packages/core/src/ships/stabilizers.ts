@@ -21,6 +21,20 @@ export const StabilizerGroupSchema = z.object({
 export type StabilizerPair = z.infer<typeof StabilizerPairSchema>;
 export type StabilizerGroup = z.infer<typeof StabilizerGroupSchema>;
 
+// Each pair selects an outlet side; forceYSide sets the sign of its Y force.
+// The cross product is summed with that side so coupled outlets reinforce the burn.
+export function stabilizerGroupLever(group: StabilizerGroup) {
+  return group.pairs.reduce(
+    (sum, p) => sum + p.side * (p.x * p.fy - p.forceYSide * p.y * p.fx),
+    0,
+  );
+}
+
+// The multiplier assumes every active pair burns at the same duty.
+export function stabilizerEnergyMultiplier(group: StabilizerGroup) {
+  return group.energy === "per-pair" ? group.pairs.length : 1;
+}
+
 const fighterEdge = Math.hypot(66, 20);
 const angle = (degrees: number) => (degrees * Math.PI) / 180;
 

@@ -5,6 +5,7 @@ import {
   FIGHTER_MK1_DRAWING,
   FIGHTER_MK2_DRAWING,
   LHI_BUG_DRAWING,
+  stabilizerEnergyMultiplier,
 } from "@void-drift/core";
 import { loadCanvasFonts } from "@void-drift/design-system/canvas/load-fonts";
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
@@ -32,7 +33,6 @@ import {
   SLOT_STYLE,
   STABILIZER_ENERGY,
   slotAccepts,
-  stabilizerEnergyMultiplier,
   stabilizerGroup,
   WASP,
 } from "@void-drift/mode-a";

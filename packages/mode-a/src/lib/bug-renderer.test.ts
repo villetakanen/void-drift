@@ -1,6 +1,7 @@
 import {
   LHI_BUG_CHASSIS,
   LHI_BUG_DRAWING,
+  stabilizerGroupLever,
   WASP_CHASSIS,
 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
@@ -14,7 +15,6 @@ import { defaultLoadout } from "./schemas/loadout";
 import {
   lhiStabilizers,
   stabilizerGroup,
-  stabilizerGroupLever,
   stabilizerMount,
 } from "./stabilizers";
 

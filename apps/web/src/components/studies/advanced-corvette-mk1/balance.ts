@@ -1,7 +1,6 @@
-import { Vec2 } from "@void-drift/core";
+import { engineImpulse, Vec2 } from "@void-drift/core";
 import {
   ASSEMBLED_ION_DEFAULTS,
-  engineImpulse,
   ION_REFERENCE_MASS,
   PARTS,
   STEP,

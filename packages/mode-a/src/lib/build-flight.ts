@@ -4,8 +4,15 @@ import type {
   StabilizerGroup,
   Star,
 } from "@void-drift/core";
-import { solarCollectionRate } from "@void-drift/core";
-import { advanceAngularMotion, angularBurn } from "./angular-motion";
+import {
+  ANGULAR_ZERO_TOLERANCE,
+  advanceAngularMotion,
+  angularBurn,
+  engineImpulse,
+  solarCollectionRate,
+  stabilizerEnergyMultiplier,
+  stabilizerGroupLever,
+} from "@void-drift/core";
 import { buildMounts, buildNozzlePose } from "./build-renderer";
 import {
   ASSEMBLED_ION_DEFAULTS,
@@ -24,40 +31,8 @@ import {
   shipCommands,
   sideEngineCount,
 } from "./schemas/loadout";
-import {
-  stabilizerEnergyMultiplier,
-  stabilizerGroup,
-  stabilizerGroupLever,
-} from "./stabilizers";
+import { stabilizerGroup } from "./stabilizers";
 
-/** One engine impulse: transverse steering may rotate, never inflate overspeed. */
-export function engineImpulse(
-  ship: GameObject,
-  direction: number,
-  acceleration: number,
-  limit: number,
-  dt: number,
-) {
-  const speed = ship.vel.mag();
-  const dx = Math.cos(direction),
-    dy = Math.sin(direction);
-  const along = speed > 0 ? (ship.vel.x * dx + ship.vel.y * dy) / speed : 0;
-  const taper = Math.max(0, 1 - speed / limit);
-  const radial = acceleration * along;
-  let ax = acceleration * dx,
-    ay = acceleration * dy;
-  if (speed > 0 && radial > 0) {
-    ax -= (ship.vel.x / speed) * radial * (1 - taper);
-    ay -= (ship.vel.y / speed) * radial * (1 - taper);
-  }
-  ship.vel.x += ax * dt;
-  ship.vel.y += ay * dt;
-  const next = ship.vel.mag();
-  // Even a perpendicular finite impulse adds energy unless normalized.
-  const allowed = Math.max(speed, limit);
-  if (next > allowed) ship.vel.mult(allowed / next);
-  return Math.hypot(ax, ay) / acceleration;
-}
 export type EngineTimers = Record<string, number>;
 /** Actual elapsed time, independent of fractional energy delivery. */
 export function engineDuty(
@@ -100,7 +75,7 @@ export function stabilizerBurn(
   const command = Number(input.leftThruster) - Number(input.rightThruster);
   if (
     (group.installation === "optional" && !build.stabilizers) ||
-    (!command && Math.abs(spin) < 1e-10)
+    (!command && Math.abs(spin) < ANGULAR_ZERO_TOLERANCE)
   )
     return { side: 0, duty: 0 };
   const lever = stabilizerGroupLever(group);

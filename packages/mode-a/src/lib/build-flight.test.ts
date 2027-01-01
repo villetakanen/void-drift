@@ -1,6 +1,6 @@
-import { SURVIVAL_CONFIG, Vec2 } from "@void-drift/core";
+import { engineImpulse, SURVIVAL_CONFIG, Vec2 } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
-import { applyBuildEngines, buildDrain, engineImpulse } from "./build-flight";
+import { applyBuildEngines, buildDrain } from "./build-flight";
 import { buildStats, defaultLoadout, LoadoutSchema } from "./schemas/loadout";
 import { Simulation, stockSettings } from "./simulation";
 import { lhiStabilizers } from "./stabilizers";

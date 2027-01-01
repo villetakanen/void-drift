@@ -1,4 +1,4 @@
-import { Vec2 } from "@void-drift/core";
+import { engineImpulse, Vec2 } from "@void-drift/core";
 import {
   AHK_CHASSIS,
   AHK_LOADOUT,
@@ -11,7 +11,6 @@ import {
   DRONE_BODY,
   defaultLoadout,
   EngineIdSchema,
-  engineImpulse,
   type FlightLoadout,
   fittedParts,
   ION_REFERENCE_MASS,

@@ -1,6 +1,6 @@
 import type { GameObject } from "@void-drift/core";
-import { Vec2 } from "@void-drift/core";
-import { applyBuildEngines, buildDrain, engineImpulse } from "./build-flight";
+import { engineImpulse, Vec2 } from "@void-drift/core";
+import { applyBuildEngines, buildDrain } from "./build-flight";
 import type { AssembledIonSettings } from "./schemas/ion";
 import { buildStats, type FlightLoadout, PARTS } from "./schemas/loadout";
 

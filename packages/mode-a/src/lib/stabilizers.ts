@@ -1,13 +1,11 @@
-import { AHK_MK1_STABILIZERS, drawStabilizerOutlet } from "@void-drift/core";
+import {
+  AHK_MK1_STABILIZERS,
+  drawStabilizerOutlet,
+  stabilizerGroupLever,
+} from "@void-drift/core";
 import { FIDDLER } from "./fiddler";
 import { AHK_CHASSIS, CHASSIS, type FlightLoadout } from "./schemas/loadout";
-import { stabilizerGroupLever } from "./stabilizer-helpers";
 import { WASP } from "./wasp";
-
-export {
-  stabilizerEnergyMultiplier,
-  stabilizerGroupLever,
-} from "./stabilizer-helpers";
 
 export function stabilizerGroup(chassis: FlightLoadout["chassis"]) {
   return (chassis === "ahk-mk1" ? AHK_CHASSIS : CHASSIS[chassis]).stabilizers;

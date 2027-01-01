@@ -1,4 +1,3 @@
-export * from "./lib/angular-motion";
 export * from "./lib/build-flight";
 export * from "./lib/build-link";
 export * from "./lib/build-renderer";

@@ -1,10 +1,14 @@
-import { FIGHTER_MK1_CHASSIS, type GameObject, Vec2 } from "@void-drift/core";
 import {
-  ASSEMBLED_ION_DEFAULTS,
   advanceAngularMotion,
   angularBurn,
-  buildStats,
   engineImpulse,
+  FIGHTER_MK1_CHASSIS,
+  type GameObject,
+  Vec2,
+} from "@void-drift/core";
+import {
+  ASSEMBLED_ION_DEFAULTS,
+  buildStats,
   type FlightLoadout,
   flightChassis,
   ION_REFERENCE_MASS,

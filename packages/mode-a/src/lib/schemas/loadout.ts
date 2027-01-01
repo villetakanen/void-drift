@@ -14,6 +14,8 @@ import {
   SCOUT_STABILIZERS,
   ShipCommandsSchema,
   StabilizerGroupSchema,
+  stabilizerEnergyMultiplier,
+  stabilizerGroupLever,
   WASP_CHASSIS,
 } from "@void-drift/core";
 import { z } from "zod";
@@ -21,10 +23,6 @@ import { CRUISER } from "../cruiser";
 import { FIDDLER } from "../fiddler";
 import { FIGHTER } from "../fighter";
 import { SCOUT } from "../scout";
-import {
-  stabilizerEnergyMultiplier,
-  stabilizerGroupLever,
-} from "../stabilizer-helpers";
 import {
   ION_DEFAULTS,
   ION_REFERENCE_MASS,

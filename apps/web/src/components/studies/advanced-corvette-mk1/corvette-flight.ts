@@ -1,10 +1,12 @@
 import type { GameObject } from "@void-drift/core";
 import {
-  ASSEMBLED_ION_DEFAULTS,
   advanceAngularMotion,
   angularBurn,
-  engineDuty,
   engineImpulse,
+} from "@void-drift/core";
+import {
+  ASSEMBLED_ION_DEFAULTS,
+  engineDuty,
   ION_REFERENCE_MASS,
   PARTS,
   STABILIZER_STRENGTH,
