@@ -69,21 +69,6 @@ export const SCOUT_STABILIZERS = {
     },
   ],
 } as const satisfies StabilizerGroup;
-export const CORVETTE_STABILIZERS = {
-  installation: "optional",
-  energy: "per-pair",
-  inertiaPerMass: 564.4166666666667,
-  pairs: [
-    {
-      x: -12.948,
-      y: 7.371,
-      fx: -Math.cos(angle(63)),
-      fy: Math.sin(angle(63)),
-      side: 1,
-      forceYSide: -1,
-    },
-  ],
-} as const satisfies StabilizerGroup;
 export const WASP_STABILIZERS = {
   installation: "built-in",
   energy: "group",

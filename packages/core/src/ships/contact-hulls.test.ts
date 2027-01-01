@@ -8,7 +8,6 @@ describe("contact hulls", () => {
         "bug",
         "fighter",
         "fighter-mk2",
-        "corvette",
         "corvette-mk1",
         "scout",
         "ahk-mk1",

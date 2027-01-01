@@ -62,12 +62,13 @@ const ids = ["storage", "solar", "gravity", "repair"] as const;
 <h2>Existing battery on production hulls</h2>
 <p>
   Real loadouts and production drawing rules, enlarged and at 1 flight scale.
-  Storage occupies the first equipment mount; engines use the default loadout.
+  Storage occupies the first equipment mount. Aft slots are fitted with Light
+  ions.
 </p>
 <div class="gallery">
-  {["wasp", "scout", "fighter", "corvette"].map((id) => (
+  {["wasp", "scout", "fighter", "corvette-mk1"].map((id) => (
     <figure>
-      <figcaption>{id}</figcaption>
+      <figcaption>{id === "corvette-mk1" ? "Corvette Mk.1" : id}</figcaption>
       <canvas
         width="300"
         height="360"

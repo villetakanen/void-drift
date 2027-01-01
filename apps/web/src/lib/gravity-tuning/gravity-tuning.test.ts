@@ -1,6 +1,7 @@
 import { massWellReach } from "@void-drift/core";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_DOCUMENT, GravityTuningConfig } from ".";
+import { GRAVITY_TUNING_SHIPS } from "./fleet";
 
 // Contract: docs/specs/gravity-tuning.md.
 describe("document", () => {
@@ -51,5 +52,19 @@ describe("document", () => {
         well: { ...well, radius: reach },
       }).success,
     ).toBe(false);
+  });
+});
+
+it("uses the specified Corvette fitting for gravity tuning", () => {
+  const { label, loadout } = GRAVITY_TUNING_SHIPS[3];
+  expect(label).toBe("Corvette, aft ions");
+  expect(loadout).toMatchObject({
+    chassis: "corvette-mk1",
+    side: "ion",
+    side2: null,
+    aft: ["ion", "ion"],
+    hull: [null, null, null, null],
+    stabilizers: true,
+    linkedEngines: false,
   });
 });

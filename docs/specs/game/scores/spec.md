@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-11T12:07:57Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2027-01-01T19:01:17Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-11T12:10:04Z"
+    at: "2027-01-01T19:31:40Z"
 ---
 
 # Scores
@@ -80,6 +80,16 @@ scores without exposing those details on the board.
 
 ```gherkin
 Feature: Scores
+
+  Scenario: Read a historical Frigate score
+    Given a valid score on the current board records the Mark II Escort Frigate as "corvette"
+    When Top Scores loads that row
+    Then it retains the score with ship ID "corvette" distinct from "corvette-mk1"
+
+  Scenario: Reject a new Frigate submission
+    Given a new score submission names "corvette" as its ship ID
+    When the client validates the submission
+    Then it rejects the submission before writing the score
 
   Scenario: A first personal best can be zero
     Given my ranked Survival run ends after 0.500 seconds

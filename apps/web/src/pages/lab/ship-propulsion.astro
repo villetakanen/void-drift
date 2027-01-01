@@ -8,11 +8,18 @@ import {
 } from "@void-drift/mode-a";
 import LabLayout from "../../layouts/LabLayout.astro";
 
-const chassisIds = ["scout", "wasp", "fighter", "corvette", "fiddler"] as const;
+const chassisIds = [
+  "scout",
+  "wasp",
+  "fighter",
+  "corvette-mk1",
+  "fiddler",
+] as const;
 const engines = EngineIdSchema.options;
 const fissionEngine = PARTS.fusion;
 const hullBases = chassisIds.map((id) => ({
-  name: id[0].toUpperCase() + id.slice(1),
+  name:
+    id === "corvette-mk1" ? "Corvette Mk.1" : id[0].toUpperCase() + id.slice(1),
   base: CHASSIS[id].baseSpeed,
 }));
 const contributions = engines.map((id) => ({
@@ -22,9 +29,11 @@ const contributions = engines.map((id) => ({
 const examples = chassisIds.map((chassis) => {
   const build = defaultLoadout(chassis);
   build.side = "ion";
+  if (chassis === "corvette-mk1") build.side2 = "ion";
   build.aft = build.aft.map(() => "ion");
   const light = buildStats(build);
   build.side = "fusion";
+  if (chassis === "corvette-mk1") build.side2 = "fusion";
   build.aft = build.aft.map(() => "fusion");
   const fission = buildStats(build);
   return {
@@ -124,9 +133,9 @@ const mixedParts = mixedStats.engineBreakdown
         </table>
       </div>
       <p>
-        The Wasp has one centre main engine. Every other hull has two side
-        mains; fitted aft engines also count. Fiddler's required rear pair is
-        included.
+        The Wasp has one centre main engine. Most other hulls have two side
+        mains. Corvette Mk.1 has four. Fitted aft engines also count. Fiddler's
+        required rear pair is included.
       </p>
     </section>
 
@@ -148,7 +157,11 @@ const mixedParts = mixedStats.engineBreakdown
         <tbody>
           {examples.map((row) => (
             <tr>
-              <td>{row.chassis[0].toUpperCase() + row.chassis.slice(1)}</td>
+              <td>
+                {row.chassis === "corvette-mk1"
+                  ? "Corvette Mk.1"
+                  : row.chassis[0].toUpperCase() + row.chassis.slice(1)}
+              </td>
               <td>{row.count}</td>
               <td>{row.light} u/s</td>
               <td>{row.fission} u/s</td>

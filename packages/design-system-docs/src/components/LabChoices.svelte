@@ -4,7 +4,7 @@ import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte"
 import Switch from "@void-drift/design-system/Switch.svelte";
 import { CHASSIS, SHIP_IDENTITY } from "@void-drift/mode-a";
 
-const ships = ["wasp", "scout", "fighter", "corvette"] as const;
+const ships = ["wasp", "scout", "fighter", "corvette-mk1"] as const;
 let detailed = $state("Fighter");
 let availability = $state("Scout");
 let two = $state("Fit all");

@@ -99,6 +99,15 @@ it("saves a lower first score for the same pilot and ship on a new challenge", a
   });
 });
 
+it("rejects a retired Frigate submission before starting a transaction", async () => {
+  const scores = await import("./firebase");
+  const retired = { ...submission, shipId: "corvette" };
+  await expect(
+    scores.submitHighScore(retired as unknown as HighScoreSubmission),
+  ).resolves.toEqual({ outcome: "failed" });
+  expect(runTransaction).not.toHaveBeenCalled();
+});
+
 it("reports unexpected score failures without allowing the reporter to change outcomes", async () => {
   const scores = await import("./firebase");
   const reporter = vi.fn(() => {

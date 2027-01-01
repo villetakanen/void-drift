@@ -32,6 +32,7 @@ export const HighScoreSubmissionSchema = z.object({
   challenge: z.literal(CHALLENGE),
 });
 export const HighScoreSchema = HighScoreSubmissionSchema.extend({
+  shipId: z.union([ShipProfileIdSchema, z.literal("corvette")]),
   userId: z.string().min(1).max(128),
 }).strict();
 export type HighScore = z.infer<typeof HighScoreSchema>;

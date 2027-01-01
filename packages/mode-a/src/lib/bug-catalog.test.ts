@@ -3,7 +3,6 @@ import { applyBuildLink, encodeBuildLink, parseBuildLink } from "./build-link";
 import { SHIP_IDENTITY } from "./config";
 import {
   buildStats,
-  createPlayerRoster,
   defaultBuildStore,
   defaultLoadout,
   fittedParts,
@@ -17,7 +16,6 @@ describe("Bug catalogue and fittings", () => {
   it("adds a preview Bug only to the current roster", () => {
     expect(PLAYER_ROSTER.ids.at(-1)).toBe("bug");
     expect(PLAYER_ROSTER.chassisClass("bug")).toBe("preview");
-    expect(createPlayerRoster("shipped").isMember("bug")).toBe(false);
     expect(SHIP_IDENTITY.bug.longName).toBe("LHI Bug");
     const bug = defaultLoadout("bug");
     expect(bug).toMatchObject({ side: "ion", hull: [null], aft: [] });
@@ -31,29 +29,6 @@ describe("Bug catalogue and fittings", () => {
     );
     expect(PLAYER_ROSTER.canLaunch(bug, false)).toBe(false);
     expect(PLAYER_ROSTER.canLaunch(bug, true)).toBe(true);
-  });
-
-  it("keeps shipped store defaults and validation scoped to its roster", () => {
-    const shipped = createPlayerRoster("shipped");
-    const defaults = shipped.defaultBuildStore();
-    expect(defaults).not.toHaveProperty("bug");
-    expect(defaults).toHaveProperty("fighter");
-    expect(shipped.BuildStoreSchema.safeParse(defaults).success).toBe(true);
-    expect(
-      shipped.BuildStoreSchema.safeParse({
-        ...defaults,
-        bug: defaultLoadout("bug"),
-      }).success,
-    ).toBe(false);
-    expect(
-      shipped.BuildStoreSchema.safeParse({ ...defaults, activeChassis: "bug" })
-        .success,
-    ).toBe(false);
-    expect(
-      PLAYER_ROSTER.BuildStoreSchema.safeParse(
-        PLAYER_ROSTER.defaultBuildStore(),
-      ).success,
-    ).toBe(true);
   });
 
   it("counts the physical engine and uses declared directional commands", () => {

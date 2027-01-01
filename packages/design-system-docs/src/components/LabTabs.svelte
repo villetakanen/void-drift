@@ -10,7 +10,7 @@ let { label = "Tabs design system" }: { label?: string } = $props();
 // The Tabs reference. Every example is the shared component over the ship
 // catalog; all state is local to this page.
 type ShipId = keyof typeof CHASSIS & keyof typeof SHIP_IDENTITY;
-const fleet: ShipId[] = ["wasp", "scout", "fighter", "corvette", "fiddler"];
+const fleet: ShipId[] = ["wasp", "scout", "fighter", "corvette-mk1", "fiddler"];
 const three = fleet.slice(0, 3);
 const four = fleet.slice(0, 4);
 

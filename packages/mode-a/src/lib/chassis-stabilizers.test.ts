@@ -1,6 +1,5 @@
 import {
   AHK_MK1_STABILIZERS,
-  CORVETTE_STABILIZERS,
   FIDDLER_STABILIZERS,
   FIGHTER_MK1_STABILIZERS,
   SCOUT_STABILIZERS,
@@ -14,7 +13,6 @@ it("validates roster stabilizers and resolves the parsed chassis data", () => {
   const declarations = {
     fighter: FIGHTER_MK1_STABILIZERS,
     scout: SCOUT_STABILIZERS,
-    corvette: CORVETTE_STABILIZERS,
     wasp: WASP_STABILIZERS,
     fiddler: FIDDLER_STABILIZERS,
     "ahk-mk1": AHK_MK1_STABILIZERS,

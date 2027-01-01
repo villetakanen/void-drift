@@ -17,7 +17,7 @@ function specimens(id: "plasma-rifle" | "drone-launcher") {
     "wasp",
     "scout",
     "fighter",
-    "corvette",
+    "corvette-mk1",
     "fiddler",
   ].map((chassis) => {
     const build = defaultLoadout(chassis as Loadout["chassis"]);

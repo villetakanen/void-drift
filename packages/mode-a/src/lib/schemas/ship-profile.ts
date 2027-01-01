@@ -5,7 +5,6 @@ export const ShipProfileIdSchema = z.enum([
   "scout",
   "fighter",
   "fighter-mk2",
-  "corvette",
   "corvette-mk1",
   "fiddler",
   "bug",
@@ -21,7 +20,7 @@ export const ShipProfileSchema = z.object({
   tint: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
 });
 
-export const ShipProfilesSchema = z.array(ShipProfileSchema).length(8);
+export const ShipProfilesSchema = z.array(ShipProfileSchema).length(7);
 
 /** Display identity is independent of the roster id. */
 export const ShipIdentitySchema = z
@@ -38,7 +37,6 @@ export const ShipIdentitiesSchema = z
     scout: ShipIdentitySchema,
     fighter: ShipIdentitySchema,
     "fighter-mk2": ShipIdentitySchema,
-    corvette: ShipIdentitySchema,
     "corvette-mk1": ShipIdentitySchema,
     fiddler: ShipIdentitySchema,
     bug: ShipIdentitySchema,

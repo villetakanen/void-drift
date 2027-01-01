@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "run_id": "88dbcdad-22de-4680-9219-0d458f44960e",
+  "recorded_at": "2027-01-01T19:36:01+00:00",
+  "loop": "Core motion extraction and retirement of the Mark II Escort Frigate",
+  "worked": [
+    "Tracing callers distinguished live Lab fixtures from historical captures.",
+    "Separate score and flight validation preserved archived rows and rejected retired submissions.",
+    "The final 1,371 tests, type checks and production build passed."
+  ],
+  "issues": [
+    {
+      "area": "context",
+      "observation": "I proposed moving Cruiser into Core before checking current roster membership.",
+      "effect": "The user had to flag the retired ship before I investigated deletion.",
+      "interpretation": "I gave too much weight to the presence of a chassis definition."
+    },
+    {
+      "area": "project",
+      "observation": "Four unrelated metadata findings failed repository-wide spec lint.",
+      "effect": "I checked each of the four amended specs individually and all passed.",
+      "interpretation": null
+    },
+    {
+      "area": "harness",
+      "observation": "A camera replay test exceeded its timeout during the motion extraction.",
+      "effect": "I reran the suite with three workers and it passed.",
+      "interpretation": "Concurrent load may have affected timing. The cause was not isolated."
+    }
+  ]
+}

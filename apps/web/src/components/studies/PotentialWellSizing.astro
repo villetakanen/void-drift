@@ -1,7 +1,16 @@
 ---
-import { buildMounts, defaultLoadout } from "@void-drift/mode-a";
+import { buildMounts, buildStats, defaultLoadout } from "@void-drift/mode-a";
 
-const ships = ["wasp", "scout", "fighter", "corvette"] as const;
+const ships = ["wasp", "scout", "fighter", "corvette-mk1"] as const;
+function engineCount(id: (typeof ships)[number]) {
+  const build = defaultLoadout(id);
+  build.side = "ion";
+  build.aft.fill("ion");
+  return buildStats(build).engineBreakdown.reduce(
+    (sum, item) => sum + item.count,
+    0,
+  );
+}
 ---
 
 <div class="sizing" id="potential-sizing">
@@ -36,13 +45,12 @@ const ships = ["wasp", "scout", "fighter", "corvette"] as const;
   </div>
   <p>
     Shared size across all ships. Enlarged views 3×; lower views 1× flight
-    scale. Production equipment mounts are below Wasp and Scout, above Fighter
-    and Corvette.
+    scale. Production layering follows each equipment mount.
   </p>
   <div class="ships">
     {ships.map((id) => (
       <figure>
-        <figcaption>{id}</figcaption>
+        <figcaption>{id === "corvette-mk1" ? "Corvette Mk.1" : id}</figcaption>
         <label>
           Equipment mount
           <select data-mount={id} aria-label={`${id} equipment mount`}>
@@ -64,7 +72,7 @@ const ships = ["wasp", "scout", "fighter", "corvette"] as const;
         <p>
           {id === "wasp"
             ? "1 Light ion · no aft mounts"
-            : `${2 + defaultLoadout(id).aft.length} Light ions including all aft mounts`}
+            : `${engineCount(id)} Light ions including all aft mounts`}
         </p>
       </figure>
     ))}
@@ -78,7 +86,7 @@ import {
   drawPotentialWell,
 } from "@void-drift/mode-a";
 
-const ships = ["wasp", "scout", "fighter", "corvette"] as const;
+const ships = ["wasp", "scout", "fighter", "corvette-mk1"] as const;
 const host = document.querySelector<HTMLDivElement>("#potential-sizing");
 if (host) {
   const slider = host.querySelector<HTMLInputElement>("input");

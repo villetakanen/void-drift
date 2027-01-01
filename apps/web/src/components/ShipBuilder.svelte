@@ -1,40 +1,30 @@
 <script lang="ts">
-import {
-  COLOR,
-  CORVETTE_MK1_DRAWING,
-  FIGHTER_MK1_DRAWING,
-  FIGHTER_MK2_DRAWING,
-  LHI_BUG_DRAWING,
-  stabilizerEnergyMultiplier,
-} from "@void-drift/core";
+import { COLOR, stabilizerEnergyMultiplier } from "@void-drift/core";
 import { loadCanvasFonts } from "@void-drift/design-system/canvas/load-fonts";
 import PageHeader from "@void-drift/design-system/PageHeader.svelte";
 import SegmentedControl from "@void-drift/design-system/SegmentedControl.svelte";
 import Switch from "@void-drift/design-system/Switch.svelte";
 import Tabs from "@void-drift/design-system/Tabs.svelte";
 import {
+  buildHullPoints,
   buildMounts,
   buildSlotLinks,
   buildStats,
   CHASSIS,
-  CRUISER,
   defaultLoadout,
   drawBuild,
   encodeBuildLink,
-  FIDDLER,
   LoadoutSchema,
   PARTS,
   type PartId,
   PLAYER_ROSTER,
   type PlayEnvironment,
-  SCOUT,
   SHIP_IDENTITY,
   type ShipProfileId,
   SLOT_STYLE,
   STABILIZER_ENERGY,
   slotAccepts,
   stabilizerGroup,
-  WASP,
 } from "@void-drift/mode-a";
 import { onMount } from "svelte";
 import { applyMountChoice, canEmptyMount } from "../lib/hangar-fitting";
@@ -104,23 +94,7 @@ let previewWidth = $state(600);
 let previewHeight = $state(540);
 let titleHeight = $state(48);
 const framing = $derived.by(() => {
-  const hull =
-    chosen === "fighter"
-      ? FIGHTER_MK1_DRAWING.hull
-      : chosen === "fighter-mk2"
-        ? FIGHTER_MK2_DRAWING.facets.flatMap((f) => f.points)
-        : chosen === "corvette-mk1"
-          ? CORVETTE_MK1_DRAWING.facets.flatMap((f) => f.points)
-          : (chosen === "bug"
-              ? LHI_BUG_DRAWING.facets
-              : chosen === "fiddler"
-                ? FIDDLER.facets
-                : chosen === "wasp"
-                  ? WASP.facets
-                  : chosen === "scout"
-                    ? SCOUT.facets
-                    : CRUISER.facets
-            ).flatMap((f) => f.points);
+  const hull = buildHullPoints(chosen);
   const points: number[][] = hull.map((p) => [p[0], p[1]]);
   for (const m of mounts) {
     // Bounds include the fitting, slot number, caption and selection brackets.

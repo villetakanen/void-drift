@@ -1,18 +1,15 @@
 <script lang="ts">
 import ToolToggle from "@void-drift/design-system/ToolToggle.svelte";
-import {
-  buildMounts,
-  ENGINE_ART,
-  PARTS,
-  starterLoadout,
-} from "@void-drift/mode-a";
+import { ENGINE_ART, PARTS } from "@void-drift/mode-a";
 import medium from "./pivot-medium.svg.txt?raw";
 
 // CAD: +x across, +y aft. Game: +x forward, +y across.
 const pivot = 9.9125;
-const baseline = buildMounts(starterLoadout("corvette"))
-  .filter((mount) => mount.group === "aft")
-  .map((mount) => ({ x: mount.y, y: pivot - mount.x }));
+const baseline = [
+  { x: -7.15, y: pivot + 24.05 },
+  { x: 0, y: pivot + 19.825 },
+  { x: 7.15, y: pivot + 24.05 },
+];
 const variants = [
   {
     title: "Cruiser baseline",

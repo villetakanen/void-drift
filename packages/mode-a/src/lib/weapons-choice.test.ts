@@ -51,10 +51,10 @@ describe("run-local weapons choice", () => {
     [["plasma-rifle", "light-ion-cannon", "battery"], 10.001],
     [["rail", null, "battery"], 10],
   ])("derives emergency from the next debit for %j", (hull, funded) => {
-    const loadout = defaultLoadout("corvette");
-    loadout.hull = hull;
+    const loadout = defaultLoadout("corvette-mk1");
+    loadout.hull = [...hull, null];
     const sim = new Simulation({
-      ...stockSettings("corvette"),
+      ...stockSettings("corvette-mk1"),
       mode: "practice",
       loadout,
     });

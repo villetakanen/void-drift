@@ -14,13 +14,7 @@ let { label = "Production cannon fitting" }: { label?: string } = $props();
 import { onMount } from "svelte";
 import "@void-drift/design-system/styles/buttons.css";
 
-const ships: ShipProfileId[] = [
-  "scout",
-  "wasp",
-  "fighter",
-  "corvette",
-  "fiddler",
-];
+const ships: ShipProfileId[] = ["scout", "wasp", "fighter", "fiddler"];
 let ship = $state<ShipProfileId>("wasp");
 let selected = $state("hull-0");
 

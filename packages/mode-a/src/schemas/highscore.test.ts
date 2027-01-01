@@ -15,7 +15,7 @@ const score = {
   seconds: 42.5,
   score: 57,
   deathCause: "STAR",
-  shipId: "corvette",
+  shipId: "corvette-mk1",
   fitting: ["ion", "ion", "battery"],
   stabilizers: true,
   linkedEngines: false,
@@ -27,6 +27,11 @@ const accepts = (patch: Record<string, unknown>) =>
   HighScoreSubmissionSchema.safeParse({ ...submission, ...patch }).success;
 
 describe("leaderboard rows", () => {
+  it("retains historical Frigate scores as a distinct ship", () => {
+    const historical = { ...score, shipId: "corvette" };
+    expect(parseHighScores([historical, score])).toEqual([historical, score]);
+    expect(HighScoreSubmissionSchema.safeParse(historical).success).toBe(false);
+  });
   it("excludes scores of other rulesets", () => {
     expect(
       parseHighScores([score, { ...score, challenge: "ion-storm" }]),

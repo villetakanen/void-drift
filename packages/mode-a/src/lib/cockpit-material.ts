@@ -4,7 +4,6 @@ import {
   FIGHTER_MK2_DRAWING,
 } from "@void-drift/core";
 import { AEGIS_VISOR_MK2_OUTLINE } from "@void-drift/core/ships/aegis-visor";
-import { CRUISER } from "./cruiser";
 import { FIDDLER } from "./fiddler";
 import { SCOUT } from "./scout";
 import { WASP } from "./wasp";
@@ -12,7 +11,7 @@ import { WASP } from "./wasp";
 type Point = readonly [number, number];
 function glass(
   ctx: CanvasRenderingContext2D,
-  ship: "scout" | "fighter" | "wasp" | "fiddler" | "corvette",
+  ship: "scout" | "fighter" | "wasp" | "fiddler",
 ) {
   const panes: readonly (readonly Point[])[] =
     ship === "fighter"
@@ -21,9 +20,7 @@ function glass(
         ? WASP.facets.slice(-2).map((f) => f.points)
         : ship === "fiddler"
           ? FIDDLER.facets.slice(-1).map((f) => f.points)
-          : ship === "corvette"
-            ? CRUISER.facets.slice(-2).map((f) => f.points)
-            : [];
+          : [];
   const all = panes.flat();
   const front =
     ship === "scout"

@@ -6,7 +6,6 @@ import {
   AHK_MK1_STABILIZERS,
   BeamSchema,
   CORVETTE_MK1_CHASSIS,
-  CORVETTE_STABILIZERS,
   FIDDLER_STABILIZERS,
   FIGHTER_MK2_CHASSIS,
   LHI_BUG_CHASSIS,
@@ -19,7 +18,6 @@ import {
   WASP_CHASSIS,
 } from "@void-drift/core";
 import { z } from "zod";
-import { CRUISER } from "../cruiser";
 import { FIDDLER } from "../fiddler";
 import { FIGHTER } from "../fighter";
 import { SCOUT } from "../scout";
@@ -246,20 +244,6 @@ export const CHASSIS = {
     angle: 42,
     arm: 11.7,
     sideX: -4.875,
-  }),
-  corvette: ChassisSchema.parse({
-    releaseClass: "preview",
-    stabilizers: CORVETTE_STABILIZERS,
-    mass: 140,
-    baseSpeed: 240,
-    hull: 3,
-    aft: 3,
-    angle: CRUISER.angle,
-    arm: CRUISER.arm,
-    sideX: CRUISER.sideX,
-    length: CRUISER.length,
-    width: 16.25,
-    slotLinkLines: { right: -36.4 },
   }),
 };
 /** Flight-only hostile chassis; it is deliberately absent from the player catalog. */
@@ -623,12 +607,7 @@ export function starterLoadout(chassis: Loadout["chassis"]): Loadout {
     build.hull = ["ion-point-defence", "light-ion-cannon"];
   if (chassis === "fiddler")
     build.hull = [null, null, "battery", "battery", "gravity-coil"];
-  const packs =
-    chassis === "fighter" || chassis === "fighter-mk2"
-      ? 1
-      : chassis === "corvette"
-        ? 2
-        : 0;
+  const packs = chassis === "fighter" || chassis === "fighter-mk2" ? 1 : 0;
   for (let i = 0; i < packs; i++) build.hull[i] = "battery";
   return LoadoutSchema.parse(build);
 }
@@ -641,7 +620,6 @@ const BuildStoreBaseSchema = z
     scout: LoadoutSchema,
     fighter: LoadoutSchema,
     "fighter-mk2": LoadoutSchema.default(() => defaultLoadout("fighter-mk2")),
-    corvette: LoadoutSchema,
     "corvette-mk1": LoadoutSchema.default(() => defaultLoadout("corvette-mk1")),
   })
   .strict();
@@ -661,7 +639,6 @@ export function defaultBuilds() {
     scout: defaultLoadout("scout"),
     fighter: defaultLoadout("fighter"),
     "fighter-mk2": defaultLoadout("fighter-mk2"),
-    corvette: defaultLoadout("corvette"),
     "corvette-mk1": defaultLoadout("corvette-mk1"),
   };
 }
@@ -707,26 +684,17 @@ export function fittedParts(build: FlightLoadout): PartId[] {
   ];
   return ids.filter((id): id is PartId => id !== null);
 }
-/** Construct the player boundary independently of the broad simulation catalog. */
-export function createPlayerRoster<R extends "shipped" | "mk2">(release: R) {
-  const ids = ShipProfileIdSchema.options.filter((id) =>
-    release === "shipped"
-      ? id !== "bug" && id !== "corvette-mk1"
-      : id !== "fighter" && id !== "corvette",
+/** Player boundary independent of the broad simulation catalog. */
+export const PLAYER_ROSTER = (() => {
+  const ids: Loadout["chassis"][] = ShipProfileIdSchema.options.filter(
+    (id) => id !== "fighter",
   );
   const PlayerIdSchema = ShipProfileIdSchema.refine((id) => ids.includes(id));
   const PlayerLoadoutSchema = LoadoutSchema.refine((build) =>
     ids.includes(build.chassis),
   );
-  const ShippedBuildStoreSchema = BuildStoreBaseSchema.omit({
-    bug: true,
-    "corvette-mk1": true,
-  })
-    .extend({ activeChassis: PlayerIdSchema.default("wasp") })
-    .refine(fittingsMatchKeys);
-  const CandidateBuildStoreSchema = BuildStoreBaseSchema.omit({
+  const BuildStoreSchema = BuildStoreBaseSchema.omit({
     fighter: true,
-    corvette: true,
   })
     .extend({ activeChassis: PlayerIdSchema.default("wasp") })
     .refine(fittingsMatchKeys);
@@ -734,35 +702,21 @@ export function createPlayerRoster<R extends "shipped" | "mk2">(release: R) {
   const chassisClass = (id: Loadout["chassis"]) =>
     !isMember(id)
       ? undefined
-      : release === "mk2" && id === "fighter-mk2"
+      : id === "fighter-mk2"
         ? ("scored" as const)
         : CHASSIS[id].releaseClass;
   const partClass = (id: PartId) =>
-    release === "mk2" &&
-    (id === "drone-launcher" || id === "fusion" || id === "service-ion")
+    id === "drone-launcher" || id === "fusion" || id === "service-ion"
       ? ("scored" as const)
       : PARTS[id].releaseClass;
   return {
-    release,
     ids,
     PlayerIdSchema,
     PlayerLoadoutSchema,
-    BuildStoreSchema:
-      release === "shipped"
-        ? ShippedBuildStoreSchema
-        : CandidateBuildStoreSchema,
+    BuildStoreSchema,
     defaultBuildStore: () => {
-      const builds = defaultBuildStore();
-      if (release === "shipped") {
-        const { bug: _, "corvette-mk1": _mk1, ...shipped } = builds;
-        return shipped as R extends "shipped"
-          ? Omit<typeof builds, "bug" | "corvette-mk1">
-          : Omit<typeof builds, "fighter" | "corvette">;
-      }
-      const { fighter: _, corvette: _corvette, ...candidate } = builds;
-      return candidate as R extends "shipped"
-        ? Omit<typeof builds, "bug" | "corvette-mk1">
-        : Omit<typeof builds, "fighter" | "corvette">;
+      const { fighter: _, ...builds } = defaultBuildStore();
+      return builds;
     },
     isMember,
     chassisClass,
@@ -773,14 +727,12 @@ export function createPlayerRoster<R extends "shipped" | "mk2">(release: R) {
         (chassisClass(build.chassis) === "scored" &&
           fittedParts(build).every((id) => partClass(id) === "scored"))),
   };
-}
-
-export const PLAYER_ROSTER = createPlayerRoster("mk2");
+})();
 
 /** Whether this complete fitting uses only catalog entries eligible for scored play. */
 export function isScoredEligible(
   build: Loadout,
-  roster: ReturnType<typeof createPlayerRoster> = PLAYER_ROSTER,
+  roster: typeof PLAYER_ROSTER = PLAYER_ROSTER,
 ): boolean {
   return roster.canLaunch(build, false);
 }

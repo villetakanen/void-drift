@@ -3,7 +3,6 @@ import { SHIP_IDENTITY } from "./config";
 import {
   buildStats,
   CHASSIS,
-  createPlayerRoster,
   defaultLoadout,
   fittedParts,
   LoadoutSchema,
@@ -52,13 +51,12 @@ describe("Corvette Mk.1 fittings", () => {
     expect(base.stabilizers).toBe(true);
     expect(base.linkedEngines).toBe(false);
   });
-  it("replaces the historical corvette in the candidate roster only", () => {
+  it("replaces the historical corvette in the player roster", () => {
     expect(PLAYER_ROSTER.ids).toContain("corvette-mk1");
     expect(PLAYER_ROSTER.ids).not.toContain("corvette");
     expect(PLAYER_ROSTER.chassisClass("corvette-mk1")).toBe("preview");
-    expect(createPlayerRoster("shipped").ids).toContain("corvette");
-    expect(CHASSIS.corvette).toBeDefined();
-    expect(SHIP_IDENTITY.corvette).toBeDefined();
+    expect("corvette" in CHASSIS).toBe(false);
+    expect("corvette" in SHIP_IDENTITY).toBe(false);
   });
   it("sums each fitted pair's thrust and torque", () => {
     for (const [side, side2] of [

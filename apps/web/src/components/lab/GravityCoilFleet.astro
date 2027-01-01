@@ -1,5 +1,5 @@
 ---
-const ships = ["wasp", "scout", "fighter", "corvette"] as const;
+const ships = ["wasp", "scout", "fighter", "corvette-mk1"] as const;
 const views = [
   { label: "Enlarged · 3×", scale: 3, width: 240, height: 400 },
   { label: "Native · 1×", scale: 1, width: 120, height: 140 },
@@ -10,7 +10,7 @@ const views = [
 <div class="fleet">
   {ships.map((ship) => (
     <article>
-      <h3>{ship}</h3>
+      <h3>{ship === "corvette-mk1" ? "Corvette Mk.1" : ship}</h3>
       {views.map((view) => (
         <figure>
           <figcaption>{view.label}</figcaption>

@@ -66,7 +66,15 @@ describe("shared ship setup persistence", () => {
         wasp,
         scout: defaultLoadout("scout"),
         fighter: defaultLoadout("fighter"),
-        corvette: defaultLoadout("corvette"),
+        corvette: {
+          version: 2,
+          chassis: "corvette",
+          side: "ion",
+          aft: [null, null, null],
+          hull: [null, null, null],
+          stabilizers: true,
+          linkedEngines: false,
+        },
       }),
     );
 
@@ -93,12 +101,21 @@ describe("shared ship setup persistence", () => {
     const storage = new MemoryStorage();
     const builds = defaultBuildStore();
     builds.wasp.hull[0] = "laser";
-    builds.corvette.stabilizers = false;
-    builds.corvette.linkedEngines = true;
-    builds.corvette.hull[0] = "battery";
     storage.setItem(
       "void-drift-builds-v3",
-      JSON.stringify({ ...builds, activeChassis: "corvette" }),
+      JSON.stringify({
+        ...builds,
+        corvette: {
+          version: 2,
+          chassis: "corvette",
+          side: "ion",
+          aft: ["ion", null, null],
+          hull: ["battery", null, null],
+          stabilizers: false,
+          linkedEngines: true,
+        },
+        activeChassis: "corvette",
+      }),
     );
     initializeShipSetup(storage);
     expect(shipSetup.get().builds.activeChassis).toBe("wasp");

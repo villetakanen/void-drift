@@ -88,5 +88,20 @@ describe("release player roster", () => {
     expect(() =>
       encodeBuildLink(defaultLoadout("fighter"), true, roster),
     ).toThrow();
+    const replacement = encodeBuildLink(defaultLoadout("corvette-mk1"), true);
+    const retired = replacement.replace("ship=corvette-mk1", "ship=corvette");
+    for (const on of [false, true]) {
+      expect(parseBuildLink(replacement, on).kind).toBe("valid");
+      expect(parseBuildLink(retired, on).kind).toBe("malformed");
+    }
+    const retiredBuild = {
+      ...defaultLoadout("corvette-mk1"),
+      chassis: "corvette",
+    };
+    expect(LoadoutSchema.safeParse(retiredBuild).success).toBe(false);
+    expect(roster.PlayerLoadoutSchema.safeParse(retiredBuild).success).toBe(
+      false,
+    );
+    expect(roster.canLaunch(retiredBuild as never, true)).toBe(false);
   });
 });

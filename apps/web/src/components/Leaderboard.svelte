@@ -91,7 +91,11 @@ onMount(() => {
                   <strong>{row.initials}</strong
                   ><small>{row.userId.slice(-4)}</small>
                 </td>
-                <td>{SHIP_IDENTITY[row.shipId].shortName}</td>
+                <td>
+                  {row.shipId === "corvette"
+                    ? "Frigate"
+                    : SHIP_IDENTITY[row.shipId].shortName}
+                </td>
                 <td class:sorted={order === "score"}>{row.score}</td>
                 <td class:sorted={order === "time"}>
                   {formatSeconds(row.seconds)}s

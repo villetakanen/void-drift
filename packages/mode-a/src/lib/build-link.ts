@@ -1,7 +1,6 @@
 import { buildMounts } from "./build-renderer";
 import { buildLinkSchema, type ParsedBuildLink } from "./schemas/build-link";
 import {
-  type createPlayerRoster,
   EngineIdSchema,
   flightChassis,
   type Loadout,
@@ -23,7 +22,7 @@ export type BuildLinkParseResult =
 export function parseBuildLink(
   query: string,
   playgroundOn: boolean,
-  roster: ReturnType<typeof createPlayerRoster> = PLAYER_ROSTER,
+  roster: typeof PLAYER_ROSTER = PLAYER_ROSTER,
 ): BuildLinkParseResult {
   const params = new URLSearchParams(query);
   if (!keys.some((key) => params.has(key))) return { kind: "none" };
@@ -131,16 +130,12 @@ export function applyBuildLink(
 export function encodeBuildLink(
   build: Loadout,
   playgroundOn: boolean,
-  roster: ReturnType<typeof createPlayerRoster> = PLAYER_ROSTER,
+  roster: typeof PLAYER_ROSTER = PLAYER_ROSTER,
 ): string {
   const fitting = roster.PlayerLoadoutSchema.parse(build);
   const parts = orderedMounts(fitting).map(({ part }) =>
     part === null || part === "rail" ? "-" : part,
   );
-  const ship =
-    roster.release === "shipped" && fitting.chassis === "fighter-mk2"
-      ? "fighter"
-      : fitting.chassis;
-  const query = `v=1&ship=${ship}&parts=${parts.join(",")}`;
+  const query = `v=1&ship=${fitting.chassis}&parts=${parts.join(",")}`;
   return playgroundOn ? `${query}&playground=on` : query;
 }

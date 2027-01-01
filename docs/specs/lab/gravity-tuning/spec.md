@@ -1,10 +1,10 @@
 ---
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-17T12:06:57Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2027-01-01T19:01:17Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T12:24:54Z"
+    at: "2027-01-01T19:31:40Z"
 ---
 
 # Gravity tuning
@@ -64,7 +64,7 @@ definitions rather than copying them.
 | Wasp               | wasp     | light ion | none                        | built in    | no             |
 | Fighter            | fighter  | light ion | none                        | yes         | no             |
 | Fighter, aft ions  | fighter  | light ion | light ion, light ion        | yes         | no             |
-| Corvette, aft ions | corvette | light ion | light ion, light ion, empty | yes         | no             |
+| Corvette, aft ions | corvette-mk1 | forward pair light ion, rear pair empty | light ion, light ion | yes | no |
 
 Each loadout is a `LoadoutSchema` value (`packages/mode-a/src/lib/schemas/loadout.ts`).
 

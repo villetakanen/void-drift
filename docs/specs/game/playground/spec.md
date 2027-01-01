@@ -1,11 +1,11 @@
 ---
 title: "Spec: Playground"
 generated:
-  by: "openai-codex/gpt-6.2-sol"
-  at: "2026-12-16T19:54:44Z"
+  by: "openai-codex/gpt-6.2-astra"
+  at: "2027-01-01T19:25:25Z"
 verified:
   - by: "human:ville-takanen"
-    at: "2026-12-17T05:19:20Z"
+    at: "2027-01-01T19:31:40Z"
 ---
 
 # Playground
@@ -65,17 +65,9 @@ presentation.
 
 ### Constraints
 
-- **Corvette roster eligibility.** The fourth player ship is the
-  [Advance X-D Pursuit Corvette Mk.1](../../core/ships/corvette-mk1/spec.md)
-  (`corvette-mk1`), classed `preview`. Its eligibility is Playground-only
-  and does not change ranked Survival. `corvette` retires from the player
-  roster only: it still identifies the Mark II Escort Frigate in historical
-  scores and is not an alias for `corvette-mk1`.
 - **Playground-only tuning.** Playground On can override tuning for sanctioned
-  ships in every Mode A flight mode: Survival, Practice, Derelicts and Gauntlet.
-  In all four modes, `fighter-mk2` uses `lifeSupportDrain: 0.72` with Playground
-  On and `0.8` with it Off. Hangar estimates and flight use the same effective
-  tuning. Overrides do not change chassis IDs, saved parts or system options.
+  ships in every Mode A flight mode. Hangar estimates and flight use the same
+  effective tuning. Overrides preserve chassis IDs, saved parts and system options.
 - **Toggling.** The Switch changes the setting without a confirmation dialog.
   In either direction it keeps the active ship and leaves every ship's saved
   parts and system options unchanged.
@@ -100,7 +92,7 @@ presentation.
   available state. Compatible parts can be fitted subject to the usual restrictions.
 - **Fitting restrictions.** Playground does not override fitting restrictions
   or part retirement. See [Hangar constraints](../hangar/spec.md#constraints)
-  for the rail gun's retirement. Launch eligibility still checks retained
+  for retired parts. Launch eligibility still checks retained
   retired fittings like any other fitted part.
 - **Launch settings.** [Survival](../survival/spec.md#scenarios) owns world
   rules and ranking selection for Survival runs. Validated flight settings
@@ -138,14 +130,14 @@ Feature: Playground
     When I turn Playground On again
     Then the same ship and build stay active and I can launch it
 
-  Scenario: Tune the same Fighter only in Playground
-    Given Playground is Off and my sanctioned Fighter Mk.2 build is active
+  Scenario: Switching Playground changes tuning for the same build
+    Given Playground is Off and my sanctioned ship has a Playground tuning override
     When I turn Playground On in the Hangar
-    Then the same build stays active and its estimates reflect the lower life-support drain
+    Then my build stays active and its estimates use the override
     When I launch Practice
-    Then the flight uses the same lower drain as the estimates
+    Then the flight uses the same tuning as the Hangar estimates
     When I return to the Hangar and turn Playground Off
-    Then the estimates and next Practice flight use the baseline drain without changing the build
+    Then the estimates and next Practice flight use baseline tuning for the same build
 
   Scenario: Unsanctioned content is locked while Off
     Given Playground is Off

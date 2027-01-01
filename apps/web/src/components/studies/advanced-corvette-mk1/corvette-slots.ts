@@ -232,7 +232,7 @@ export function drawCorvetteSlots(
         .map((mount) => [mount.key, mount.x - 8]),
     );
     for (const { primary, points } of buildSlotLinks(
-      "corvette",
+      "corvette-mk1",
       mounts,
       lines,
     )) {

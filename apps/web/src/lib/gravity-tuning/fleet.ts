@@ -16,6 +16,13 @@ export const GRAVITY_TUNING_SHIPS: { label: string; loadout: Loadout }[] = [
   { label: "Fighter, aft ions", loadout: ship("fighter", ["ion", "ion"]) },
   {
     label: "Corvette, aft ions",
-    loadout: ship("corvette", ["ion", "ion", null]),
+    loadout: LoadoutSchema.parse({
+      ...defaultLoadout("corvette-mk1"),
+      side: "ion",
+      side2: null,
+      aft: ["ion", "ion"],
+      stabilizers: true,
+      linkedEngines: false,
+    }),
   },
 ];

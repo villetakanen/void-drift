@@ -53,7 +53,6 @@ it("migrates a v3 build store with Wasp active and preserves the fittings", () =
     wasp,
     scout: defaultLoadout("scout"),
     fighter: defaultLoadout("fighter"),
-    corvette: defaultLoadout("corvette"),
   });
   expect(migrated.activeChassis).toBe("wasp");
   expect(migrated.wasp).toEqual(wasp);

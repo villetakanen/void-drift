@@ -4,7 +4,7 @@ export interface DrawShipOptions {
   rotation: number;
   color?: string;
   size?: number;
-  variant?: "wasp" | "scout" | "fighter" | "corvette";
+  variant?: "wasp" | "scout" | "fighter";
 }
 
 export function drawShip(
@@ -40,15 +40,6 @@ export function drawShip(
     ctx.beginPath();
     ctx.moveTo(-2, 0);
     ctx.lineTo(-12, 0);
-    ctx.stroke();
-  }
-
-  if (variant === "corvette") {
-    ctx.beginPath();
-    ctx.moveTo(-7, 5.5);
-    ctx.lineTo(-11, 3);
-    ctx.moveTo(-7, -5.5);
-    ctx.lineTo(-11, -3);
     ctx.stroke();
   }
 

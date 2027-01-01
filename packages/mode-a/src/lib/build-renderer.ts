@@ -15,7 +15,6 @@ import {
   STABILIZER_OUTLET_DEPTH,
 } from "@void-drift/core";
 import { drawCockpitMaterial } from "./cockpit-material";
-import { CRUISER } from "./cruiser";
 import {
   DRONE_SEAT,
   drawDroneLauncher,
@@ -314,12 +313,7 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
         key: `hull-${index}`,
         type: "equipment",
         label: `Hull ${index + 1} · Equipment`,
-        x:
-          build.chassis === "corvette"
-            ? CRUISER.hullMounts[index]
-            : fighter
-              ? fighterChassis.hullMounts[index][0]
-              : SCOUT.hullX,
+        x: fighter ? fighterChassis.hullMounts[index][0] : SCOUT.hullX,
         y: fighter
           ? fighterChassis.hullMounts[index][1]
           : build.chassis !== "scout"
@@ -340,18 +334,10 @@ export function buildMounts(build: FlightLoadout): BuildMount[] {
         key: `aft-${index}`,
         type: "universal",
         label: `Aft ${index + 1} · Universal`,
-        x:
-          build.chassis === "corvette"
-            ? CRUISER.aftMounts[index][0]
-            : fighter
-              ? fighterChassis.aftMounts[index][0]
-              : SCOUT.aftX,
-        y:
-          build.chassis === "corvette"
-            ? CRUISER.aftMounts[index][1]
-            : fighter
-              ? fighterChassis.aftMounts[index][1]
-              : (index - (c.aft - 1) / 2) * 7.8,
+        x: fighter ? fighterChassis.aftMounts[index][0] : SCOUT.aftX,
+        y: fighter
+          ? fighterChassis.aftMounts[index][1]
+          : (index - (c.aft - 1) / 2) * 7.8,
         angle: 0,
         part,
         group: "aft",
@@ -474,8 +460,6 @@ function buildHullFacets(chassis: FlightLoadout["chassis"]) {
       return WASP.facets;
     case "fiddler":
       return FIDDLER.facets;
-    case "corvette":
-      return CRUISER.facets;
     case "fighter-mk2":
       return FIGHTER_MK2_DRAWING.facets;
     case "corvette-mk1":
@@ -545,24 +529,7 @@ export function drawBuild(
   ctx.save();
   if (slots) ctx.globalAlpha = 0.7;
   const hullFacets = buildHullFacets(build.chassis);
-  if (build.chassis === "corvette") {
-    // Clip out the stern channel without painting over the scene beneath it.
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(-100, -100, 200, 200);
-    CRUISER.notch.forEach(([x, y], i) => {
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
-    ctx.clip("evenodd");
-    for (const facet of hullFacets ?? [])
-      polygon(ctx, facet.points, facet.color);
-    ctx.restore();
-  } else if (
-    build.chassis === "fighter-mk2" ||
-    build.chassis === "corvette-mk1"
-  ) {
+  if (build.chassis === "fighter-mk2" || build.chassis === "corvette-mk1") {
     const drawing =
       build.chassis === "fighter-mk2"
         ? FIGHTER_MK2_DRAWING
@@ -1039,18 +1006,6 @@ function baseBuildCollisionRadius(build: FlightLoadout) {
         Math.hypot(Math.max(forward, rear), Math.max(mount.height / 2, 2.6))
       );
     });
-    return Math.max(hull, ...fittings);
-  }
-  if (build.chassis === "corvette") {
-    const hull = Math.max(
-      ...CRUISER.facets.flatMap((f) =>
-        f.points.map(([x, y]) => Math.hypot(x, y)),
-      ),
-    );
-    const fittings = buildMounts(build).map(
-      (m) =>
-        Math.hypot(m.x, m.y) + Math.hypot(m.width / 2 + 1.95, m.height / 2),
-    );
     return Math.max(hull, ...fittings);
   }
   if (build.chassis === "scout") {
